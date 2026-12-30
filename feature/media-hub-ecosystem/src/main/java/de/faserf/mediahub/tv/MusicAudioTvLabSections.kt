@@ -5,11 +5,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,8 +61,8 @@ internal fun ExtensionsSection(ui: NativePlayerUiState, controller: FaserfPlayba
         if (ui.extensions.isEmpty()) {
             Text(ui.catalogError.ifBlank { "No plugins reported by Media Hub." }, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp)
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(ui.extensions, key = { it.id }) { ext ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ui.extensions.forEach { ext ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(M3ExpressiveTokens.SurfaceContainerLow.copy(alpha = 0.40f)).padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
@@ -105,118 +103,103 @@ internal fun AudioLabSection(
         client?.fetchAudioPrefs()?.let { audioPrefs = it }
     }
 
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.media_audio_dj_automix), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    if (syncNote.isNotBlank()) Text(syncNote, color = FaserfDarkColors.Info, fontSize = 11.sp)
-                }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    item {
-                        ActionChip("Crossfade ${audioPrefs.crossfadeSeconds}s", selected = audioPrefs.crossfadeSeconds > 0) {
-                            val steps = listOf(0, 2, 4, 6, 8, 12)
-                            val next = audioPrefs.copy(crossfadeSeconds = steps[(steps.indexOf(audioPrefs.crossfadeSeconds) + 1) % steps.size])
-                            audioPrefs = next
-                            client?.let { c -> scope.launch { syncNote = if (c.pushAudioPrefs(next)) "Synced to Media Hub" else "Saved locally" } }
-                        }
-                    }
-                    item {
-                        ActionChip(if (audioPrefs.djMixEnabled) "DJ AutoMix: ON" else "DJ AutoMix: OFF", selected = audioPrefs.djMixEnabled) {
-                            val next = audioPrefs.copy(djMixEnabled = !audioPrefs.djMixEnabled)
-                            audioPrefs = next
-                            controller.setTransitionStyle(if (next.djMixEnabled) TransitionStyle.SMART else TransitionStyle.FADE)
-                            client?.let { c -> scope.launch { syncNote = if (c.pushAudioPrefs(next)) "DJ AutoMix synced" else "Saved locally" } }
-                        }
-                    }
-                    item {
-                        ActionChip(if (audioPrefs.gaplessPreload) "Gapless: ON" else "Gapless: OFF", selected = audioPrefs.gaplessPreload) {
-                            val next = audioPrefs.copy(gaplessPreload = !audioPrefs.gaplessPreload)
-                            audioPrefs = next
-                            client?.let { c -> scope.launch { c.pushAudioPrefs(next) } }
-                        }
-                    }
-                    item {
-                        ActionChip(if (audioPrefs.normalizeVolume) "Normalize: ON" else "Normalize: OFF", selected = audioPrefs.normalizeVolume) {
-                            val next = audioPrefs.copy(normalizeVolume = !audioPrefs.normalizeVolume)
-                            audioPrefs = next
-                            client?.let { c -> scope.launch { c.pushAudioPrefs(next) } }
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.media_output_target), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(PlaybackOutputMode.entries) { m -> ActionChip(m.label, selected = ui.outputMode == m) { controller.setOutputMode(m) } }
-                    items(ui.castDevices, key = { it.id }) { d -> ActionChip("Cast: ${d.name}") { controller.castToDevice(d.id) } }
-                }
-            }
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.media_dj_transition), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(TransitionStyle.entries) { st -> ActionChip(st.name, selected = ui.transitionStyle == st) { controller.setTransitionStyle(st) } }
-                }
-            }
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.media_eq_preset), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(FaserfPlaybackController.EQ_PRESETS, key = { it.name }) { p -> ActionChip(p.name, selected = ui.eqPreset.name == p.name) { controller.setEqPreset(p) } }
-                }
-            }
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("DSP Scenes (24)", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(MediaHubDspEngine.DSP_SCENES, key = { it.id }) { scene ->
-                        ActionChip(scene.name, selected = ui.audioLab.dspSceneId == scene.id) {
-                            controller.applyDspScene(scene.id)
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("AutoEq Headphones", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(MediaHubDspEngine.AUTO_EQ_PROFILES, key = { it.id }) { prof ->
-                        ActionChip("${prof.brand} ${prof.modelName}", selected = ui.audioLab.autoEqProfileId == prof.id) {
-                            controller.applyAutoEqProfile(prof.id)
-                        }
-                    }
-                }
-            }
-        }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Karaoke:", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                KaraokeMode.entries.forEach { mode ->
-                    val eff = OnnxAudioSeparationProvider.resolveMode(mode)
-                    ActionChip(MediaHubDspEngine.formatKaraokeLabel(eff), selected = ui.audioLab.karaokeMode == mode) {
-                        controller.updateAudioLab { it.copy(karaokeMode = mode, vocalSuppress = mode != KaraokeMode.OFF) }
-                    }
-                }
-            }
-        }
-        item {
+    Column(
+        modifier = Modifier.padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf(0.75f, 1.0f, 1.25f, 1.5f).forEach { spd ->
-                    ActionChip("${spd}x", selected = ui.playbackSpeed == spd) { controller.setSpeedAndPitch(spd, ui.playbackPitch) }
+                Text(stringResource(R.string.media_audio_dj_automix), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                if (syncNote.isNotBlank()) Text(syncNote, color = FaserfDarkColors.Info, fontSize = 11.sp)
+            }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                item {
+                    ActionChip("Crossfade ${audioPrefs.crossfadeSeconds}s", selected = audioPrefs.crossfadeSeconds > 0) {
+                        val steps = listOf(0, 2, 4, 6, 8, 12)
+                        val next = audioPrefs.copy(crossfadeSeconds = steps[(steps.indexOf(audioPrefs.crossfadeSeconds) + 1) % steps.size])
+                        audioPrefs = next
+                        client?.let { c -> scope.launch { syncNote = if (c.pushAudioPrefs(next)) "Synced to Media Hub" else "Saved locally" } }
+                    }
                 }
-                ActionChip(if (ui.skipSilence) "Skip Silence: ON" else "Skip Silence: OFF", selected = ui.skipSilence) { controller.setSkipSilence(!ui.skipSilence) }
+                item {
+                    ActionChip(if (audioPrefs.djMixEnabled) "DJ AutoMix: ON" else "DJ AutoMix: OFF", selected = audioPrefs.djMixEnabled) {
+                        val next = audioPrefs.copy(djMixEnabled = !audioPrefs.djMixEnabled)
+                        audioPrefs = next
+                        controller.setTransitionStyle(if (next.djMixEnabled) TransitionStyle.SMART else TransitionStyle.FADE)
+                        client?.let { c -> scope.launch { syncNote = if (c.pushAudioPrefs(next)) "DJ AutoMix synced" else "Saved locally" } }
+                    }
+                }
+                item {
+                    ActionChip(if (audioPrefs.gaplessPreload) "Gapless: ON" else "Gapless: OFF", selected = audioPrefs.gaplessPreload) {
+                        val next = audioPrefs.copy(gaplessPreload = !audioPrefs.gaplessPreload)
+                        audioPrefs = next
+                        client?.let { c -> scope.launch { c.pushAudioPrefs(next) } }
+                    }
+                }
+                item {
+                    ActionChip(if (audioPrefs.normalizeVolume) "Normalize: ON" else "Normalize: OFF", selected = audioPrefs.normalizeVolume) {
+                        val next = audioPrefs.copy(normalizeVolume = !audioPrefs.normalizeVolume)
+                        audioPrefs = next
+                        client?.let { c -> scope.launch { c.pushAudioPrefs(next) } }
+                    }
+                }
             }
         }
-        item {
-            TvAudioLabParityRow(controller = controller)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.media_output_target), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(PlaybackOutputMode.entries) { m -> ActionChip(m.label, selected = ui.outputMode == m) { controller.setOutputMode(m) } }
+                items(ui.castDevices, key = { it.id }) { d -> ActionChip("Cast: ${d.name}") { controller.castToDevice(d.id) } }
+            }
         }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.media_dj_transition), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(TransitionStyle.entries) { st -> ActionChip(st.name, selected = ui.transitionStyle == st) { controller.setTransitionStyle(st) } }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.media_eq_preset), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(FaserfPlaybackController.EQ_PRESETS, key = { it.name }) { p -> ActionChip(p.name, selected = ui.eqPreset.name == p.name) { controller.setEqPreset(p) } }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("DSP Scenes (24)", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(MediaHubDspEngine.DSP_SCENES, key = { it.id }) { scene ->
+                    ActionChip(scene.name, selected = ui.audioLab.dspSceneId == scene.id) {
+                        controller.applyDspScene(scene.id)
+                    }
+                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("AutoEq Headphones", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(MediaHubDspEngine.AUTO_EQ_PROFILES, key = { it.id }) { prof ->
+                    ActionChip("${prof.brand} ${prof.modelName}", selected = ui.audioLab.autoEqProfileId == prof.id) {
+                        controller.applyAutoEqProfile(prof.id)
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Karaoke:", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            KaraokeMode.entries.forEach { mode ->
+                val eff = OnnxAudioSeparationProvider.resolveMode(mode)
+                ActionChip(MediaHubDspEngine.formatKaraokeLabel(eff), selected = ui.audioLab.karaokeMode == mode) {
+                    controller.updateAudioLab { it.copy(karaokeMode = mode, vocalSuppress = mode != KaraokeMode.OFF) }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            listOf(0.75f, 1.0f, 1.25f, 1.5f).forEach { spd ->
+                ActionChip("${spd}x", selected = ui.playbackSpeed == spd) { controller.setSpeedAndPitch(spd, ui.playbackPitch) }
+            }
+            ActionChip(if (ui.skipSilence) "Skip Silence: ON" else "Skip Silence: OFF", selected = ui.skipSilence) { controller.setSkipSilence(!ui.skipSilence) }
+        }
+        TvAudioLabParityRow(controller = controller)
     }
 }
 

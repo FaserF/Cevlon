@@ -39,9 +39,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.faserf.common.EcosystemConfigStore
+import de.faserf.mediahub.controller.AvailableExtensionInfo
 import de.faserf.mediahub.controller.ExtensionsStoreSnapshot
 import de.faserf.mediahub.controller.InstalledExtensionInfo
 import de.faserf.mediahub.controller.MusicExtensionsStoreClient
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import de.faserf.common.M3ExpressiveTokens
 import de.faserf.designsystem.tokens.FaserfDarkColors
@@ -56,6 +58,7 @@ import de.faserf.designsystem.tokens.FaserfDarkColors
 fun MusicExtensionsStoreView(
     configStore: EcosystemConfigStore,
     modifier: Modifier = Modifier,
+    embedInScrollable: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
     val client = remember(configStore) {
@@ -78,7 +81,8 @@ fun MusicExtensionsStoreView(
 
     LaunchedEffect(Unit) { reload() }
 
-    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val rootModifier = if (embedInScrollable) modifier.fillMaxWidth() else modifier.fillMaxSize()
+    Column(modifier = rootModifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -121,34 +125,54 @@ fun MusicExtensionsStoreView(
             Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = M3ExpressiveTokens.AccentPrimary)
             }
+        } else if (embedInScrollable) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                CuratedReposSection(
+                    snapshot = snapshot,
+                    client = client,
+                    scope = scope,
+                    onStatus = { statusMsg = it },
+                    onReload = ::reload,
+                )
+                if (snapshot.installed.isNotEmpty()) {
+                    Text("Installed Plugins (${snapshot.installed.size})", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    snapshot.installed.forEach { ext ->
+                        InstalledExtensionRow(
+                            ext = ext,
+                            client = client,
+                            scope = scope,
+                            onEdit = { editingExt = it },
+                            onStatus = { statusMsg = it },
+                            onReload = ::reload,
+                        )
+                    }
+                }
+                if (snapshot.available.isNotEmpty()) {
+                    Text("Available to Install (${snapshot.available.size})", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    snapshot.available.forEach { ext ->
+                        AvailableExtensionRow(
+                            ext = ext,
+                            client = client,
+                            scope = scope,
+                            onStatus = { statusMsg = it },
+                            onReload = ::reload,
+                        )
+                    }
+                }
+            }
         } else {
             LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item(key = "presets") {
-                    Text(androidx.compose.ui.res.stringResource(de.faserf.mediahub.R.string.media_ext_curated_repos), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                        items(MusicExtensionsStoreClient.CURATED_REPOS, key = { it.id }) { preset ->
-                            val added = snapshot.repos.any { it.url.contains(preset.url, ignoreCase = true) }
-                            Column(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(FaserfDarkColors.Surface2)
-                                    .padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(preset.label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                Text(preset.description, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Button(
-                                    onClick = {
-                                        scope.launch {
-                                            statusMsg = client.addRepository(preset.url)
-                                                .fold({ "Added ${preset.label}" }, { it.message ?: "Add failed" })
-                                            reload()
-                                        }
-                                    },
-                                ) { Text(if (added) "Refresh" else "Add Repo", fontSize = 11.sp) }
-                            }
-                        }
-                    }
+                    CuratedReposSection(
+                        snapshot = snapshot,
+                        client = client,
+                        scope = scope,
+                        onStatus = { statusMsg = it },
+                        onReload = ::reload,
+                    )
                 }
 
                 if (snapshot.installed.isNotEmpty()) {
@@ -156,38 +180,14 @@ fun MusicExtensionsStoreView(
                         Text("Installed Plugins (${snapshot.installed.size})", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                     items(snapshot.installed, key = { "inst_${it.id}" }) { ext ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(FaserfDarkColors.Surface2)
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text("${ext.name} v${ext.version}", color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
-                                Text(ext.description.ifBlank { ext.author }, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                ext.pendingUpdateVersion?.let {
-                                    Text("Update available: v$it", color = FaserfDarkColors.Warn, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                            if (ext.schema.isNotEmpty()) {
-                                OutlinedButton(onClick = { editingExt = ext }) { Text(androidx.compose.ui.res.stringResource(de.faserf.mediahub.R.string.media_ext_settings), fontSize = 11.sp) }
-                            }
-                            Switch(checked = ext.enabled, onCheckedChange = { next ->
-                                scope.launch {
-                                    client.toggleEnabled(ext.id, next)
-                                    reload()
-                                }
-                            })
-                            TextButton(onClick = {
-                                scope.launch {
-                                    statusMsg = client.uninstall(ext.id).fold({ "Removed ${ext.name}" }, { it.message ?: "Remove failed" })
-                                    reload()
-                                }
-                            }) { Text(androidx.compose.ui.res.stringResource(de.faserf.mediahub.R.string.media_ext_remove), color = M3ExpressiveTokens.AccentDanger, fontSize = 11.sp) }
-                        }
+                        InstalledExtensionRow(
+                            ext = ext,
+                            client = client,
+                            scope = scope,
+                            onEdit = { editingExt = it },
+                            onStatus = { statusMsg = it },
+                            onReload = ::reload,
+                        )
                     }
                 }
 
@@ -196,26 +196,13 @@ fun MusicExtensionsStoreView(
                         Text("Available to Install (${snapshot.available.size})", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                     items(snapshot.available, key = { "avail_${it.id}" }) { ext ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(M3ExpressiveTokens.SurfaceContainerLow)
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text("${ext.name} v${ext.version}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                Text(ext.description.ifBlank { ext.author }, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp, maxLines = 2)
-                            }
-                            Button(onClick = {
-                                scope.launch {
-                                    statusMsg = client.installById(ext.id).fold({ "Installed ${ext.name}" }, { it.message ?: "Install failed" })
-                                    reload()
-                                }
-                            }) { Text(androidx.compose.ui.res.stringResource(de.faserf.mediahub.R.string.media_ext_install), fontSize = 11.sp) }
-                        }
+                        AvailableExtensionRow(
+                            ext = ext,
+                            client = client,
+                            scope = scope,
+                            onStatus = { statusMsg = it },
+                            onReload = ::reload,
+                        )
                     }
                 }
             }
@@ -267,5 +254,117 @@ fun MusicExtensionsStoreView(
             },
             dismissButton = { TextButton(onClick = { editingExt = null }) { Text(androidx.compose.ui.res.stringResource(de.faserf.mediahub.R.string.media_ext_cancel)) } },
         )
+    }
+}
+
+@Composable
+private fun CuratedReposSection(
+    snapshot: ExtensionsStoreSnapshot,
+    client: MusicExtensionsStoreClient,
+    scope: CoroutineScope,
+    onStatus: (String) -> Unit,
+    onReload: suspend () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(androidx.compose.ui.res.stringResource(de.faserf.mediahub.R.string.media_ext_curated_repos), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(MusicExtensionsStoreClient.CURATED_REPOS, key = { it.id }) { preset ->
+                val added = snapshot.repos.any { it.url.contains(preset.url, ignoreCase = true) }
+                Column(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(FaserfDarkColors.Surface2)
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(preset.label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(preset.description, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                onStatus(
+                                    client.addRepository(preset.url)
+                                        .fold({ "Added ${preset.label}" }, { it.message ?: "Add failed" }),
+                                )
+                                onReload()
+                            }
+                        },
+                    ) { Text(if (added) "Refresh" else "Add Repo", fontSize = 11.sp) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InstalledExtensionRow(
+    ext: InstalledExtensionInfo,
+    client: MusicExtensionsStoreClient,
+    scope: CoroutineScope,
+    onEdit: (InstalledExtensionInfo) -> Unit,
+    onStatus: (String) -> Unit,
+    onReload: suspend () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(FaserfDarkColors.Surface2)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("${ext.name} v${ext.version}", color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+            Text(ext.description.ifBlank { ext.author }, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            ext.pendingUpdateVersion?.let {
+                Text("Update available: v$it", color = FaserfDarkColors.Warn, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        if (ext.schema.isNotEmpty()) {
+            OutlinedButton(onClick = { onEdit(ext) }) { Text(androidx.compose.ui.res.stringResource(de.faserf.mediahub.R.string.media_ext_settings), fontSize = 11.sp) }
+        }
+        Switch(checked = ext.enabled, onCheckedChange = { next ->
+            scope.launch {
+                client.toggleEnabled(ext.id, next)
+                onReload()
+            }
+        })
+        TextButton(onClick = {
+            scope.launch {
+                onStatus(client.uninstall(ext.id).fold({ "Removed ${ext.name}" }, { it.message ?: "Remove failed" }))
+                onReload()
+            }
+        }) { Text(androidx.compose.ui.res.stringResource(de.faserf.mediahub.R.string.media_ext_remove), color = M3ExpressiveTokens.AccentDanger, fontSize = 11.sp) }
+    }
+}
+
+@Composable
+private fun AvailableExtensionRow(
+    ext: AvailableExtensionInfo,
+    client: MusicExtensionsStoreClient,
+    scope: CoroutineScope,
+    onStatus: (String) -> Unit,
+    onReload: suspend () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(M3ExpressiveTokens.SurfaceContainerLow)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("${ext.name} v${ext.version}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(ext.description.ifBlank { ext.author }, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp, maxLines = 2)
+        }
+        Button(onClick = {
+            scope.launch {
+                onStatus(client.installById(ext.id).fold({ "Installed ${ext.name}" }, { it.message ?: "Install failed" }))
+                onReload()
+            }
+        }) { Text(androidx.compose.ui.res.stringResource(de.faserf.mediahub.R.string.media_ext_install), fontSize = 11.sp) }
     }
 }

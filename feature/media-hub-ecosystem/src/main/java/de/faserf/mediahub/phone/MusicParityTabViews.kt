@@ -42,6 +42,7 @@ import de.faserf.mediahub.controller.loadMusicSamples
 import de.faserf.mediahub.controller.loadPodcastFeed
 import de.faserf.mediahub.controller.loadRelatedTracks
 import de.faserf.mediahub.controller.loadReplayAndMixes
+import de.faserf.mediahub.controller.refreshRadioTop
 import de.faserf.mediahub.controller.setAbLoopPoint
 import de.faserf.mediahub.controller.setLyricsOptions
 import de.faserf.mediahub.controller.startTunedRadio
@@ -91,6 +92,20 @@ fun MusicRadioAndPodcastsTabView(controller: FaserfPlaybackController, modifier:
     var variety by remember { mutableStateOf(RadioVariety.BLEND) }
     var mood by remember { mutableStateOf(RadioMood.ANY) }
     var podUrl by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) { if (ui.radioStations.isEmpty()) controller.refreshRadioTop() }
+    val radioTracks = remember(ui.radioStations) {
+        ui.radioStations.map { st ->
+            PlaybackTrack(
+                id = "radio:${st.stationUuid}",
+                uri = st.streamUrl,
+                title = st.name,
+                artist = st.country.ifBlank { "Live Radio" },
+                album = "Radio",
+                artworkUrl = st.favicon,
+                source = "radio",
+            )
+        }
+    }
 
     LazyColumn(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
@@ -157,7 +172,11 @@ fun MusicRadioAndPodcastsTabView(controller: FaserfPlaybackController, modifier:
                 }
             }
         }
-        item { PhoneRadioTab(controller = controller) }
+        phoneRadioItems(
+            stations = ui.radioStations,
+            radioTracks = radioTracks,
+            controller = controller,
+        )
     }
 }
 

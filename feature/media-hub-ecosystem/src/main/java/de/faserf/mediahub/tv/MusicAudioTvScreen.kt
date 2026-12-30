@@ -411,7 +411,10 @@ fun MusicAudioTvScreen(
                         item { TogetherSection(ui, controller) }
                         item {
                             if (configStore != null) {
-                                de.faserf.mediahub.ui.MusicExtensionsStoreView(configStore = configStore)
+                                de.faserf.mediahub.ui.MusicExtensionsStoreView(
+                                    configStore = configStore,
+                                    embedInScrollable = true,
+                                )
                             } else {
                                 ExtensionsSection(ui, controller, onOpenAdminWeb)
                             }

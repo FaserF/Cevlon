@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -172,36 +173,48 @@ fun PhoneRadioTab(controller: FaserfPlaybackController, modifier: Modifier = Mod
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(bottom = 12.dp),
     ) {
-        item {
-            Text(
-                "Live Radio (HTTPS • ${ui.radioStations.size})",
-                color = FaserfDarkColors.Ok,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        items(ui.radioStations.zip(radioTracks), key = { it.first.stationUuid }) { (st, track) ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(FaserfDarkColors.Surface2)
-                    .clickable { controller.playTrack(track, radioTracks) }
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Icon(Icons.Default.Radio, "Radio", tint = FaserfDarkColors.Ok)
-                Column(Modifier.weight(1f)) {
-                    Text(st.name, color = FaserfDarkColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        "${st.country.ifBlank { "Global" }} • ${st.codec} ${if (st.bitrate > 0) "${st.bitrate}k" else ""}",
-                        color = M3ExpressiveTokens.OnSurfaceSubtle,
-                        fontSize = 11.sp,
-                    )
-                }
-                Icon(Icons.Default.PlayArrow, "Play", tint = FaserfDarkColors.Ok)
+        phoneRadioItems(
+            stations = ui.radioStations,
+            radioTracks = radioTracks,
+            controller = controller,
+        )
+    }
+}
+
+internal fun LazyListScope.phoneRadioItems(
+    stations: List<de.faserf.mediahub.controller.RadioStationItem>,
+    radioTracks: List<PlaybackTrack>,
+    controller: FaserfPlaybackController,
+) {
+    item(key = "live_radio_header") {
+        Text(
+            "Live Radio (HTTPS • ${stations.size})",
+            color = FaserfDarkColors.Ok,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+    items(stations.zip(radioTracks), key = { "radio_${it.first.stationUuid}" }) { (st, track) ->
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(FaserfDarkColors.Surface2)
+                .clickable { controller.playTrack(track, radioTracks) }
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(Icons.Default.Radio, "Radio", tint = FaserfDarkColors.Ok)
+            Column(Modifier.weight(1f)) {
+                Text(st.name, color = FaserfDarkColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "${st.country.ifBlank { "Global" }} • ${st.codec} ${if (st.bitrate > 0) "${st.bitrate}k" else ""}",
+                    color = M3ExpressiveTokens.OnSurfaceSubtle,
+                    fontSize = 11.sp,
+                )
             }
+            Icon(Icons.Default.PlayArrow, "Play", tint = FaserfDarkColors.Ok)
         }
     }
 }
