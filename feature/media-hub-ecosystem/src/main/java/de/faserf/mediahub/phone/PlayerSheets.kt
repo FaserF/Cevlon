@@ -64,7 +64,11 @@ private fun BottomGlassModal(title: String, onClose: () -> Unit, content: @Compo
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .background(FaserfDarkColors.Surface2)
-                .clickable(enabled = false) {}
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                )
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {

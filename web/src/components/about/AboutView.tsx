@@ -262,36 +262,36 @@ export function AboutView({ onNavigate }: { onNavigate?: (route: AppRouteId) => 
         </h2>
         {loadingSys ? (
           <p className="text-xs text-text-muted">Loading runtime telemetry…</p>
-        ) : sysInfo ? (
+        ) : sysInfo && sysInfo.runtime && sysInfo.platform && sysInfo.storage ? (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <div className="rounded-xl border border-border bg-bg/60 p-3 space-y-1 text-xs">
               <div className="font-semibold text-text">Runtime Stack</div>
-              <div className="text-text-muted">Python: <span className="font-mono text-text">{sysInfo.runtime.python}</span></div>
-              <div className="text-text-muted">FastAPI: <span className="font-mono text-text">{sysInfo.runtime.fastapi}</span></div>
-              <div className="text-text-muted">Pydantic: <span className="font-mono text-text">{sysInfo.runtime.pydantic}</span></div>
-              <div className="text-text-muted">Uvicorn: <span className="font-mono text-text">{sysInfo.runtime.uvicorn}</span></div>
+              <div className="text-text-muted">Python: <span className="font-mono text-text">{sysInfo.runtime.python ?? "—"}</span></div>
+              <div className="text-text-muted">FastAPI: <span className="font-mono text-text">{sysInfo.runtime.fastapi ?? "—"}</span></div>
+              <div className="text-text-muted">Pydantic: <span className="font-mono text-text">{sysInfo.runtime.pydantic ?? "—"}</span></div>
+              <div className="text-text-muted">Uvicorn: <span className="font-mono text-text">{sysInfo.runtime.uvicorn ?? "—"}</span></div>
             </div>
             <div className="rounded-xl border border-border bg-bg/60 p-3 space-y-1 text-xs">
               <div className="font-semibold text-text">Platform & Uptime</div>
-              <div className="text-text-muted">OS: <span className="font-mono text-text">{sysInfo.platform.os}</span></div>
-              <div className="text-text-muted">Arch: <span className="font-mono text-text">{sysInfo.platform.arch}</span></div>
-              <div className="text-text-muted">Uptime: <span className="font-mono text-text">{formatUptime(sysInfo.uptime_seconds)}</span></div>
-              <div className="text-text-muted">Sub-apps: <span className="font-mono text-text">{sysInfo.enabled_subapps.length} enabled</span></div>
+              <div className="text-text-muted">OS: <span className="font-mono text-text">{sysInfo.platform.os ?? "—"}</span></div>
+              <div className="text-text-muted">Arch: <span className="font-mono text-text">{sysInfo.platform.arch ?? "—"}</span></div>
+              <div className="text-text-muted">Uptime: <span className="font-mono text-text">{formatUptime(sysInfo.uptime_seconds ?? 0)}</span></div>
+              <div className="text-text-muted">Sub-apps: <span className="font-mono text-text">{sysInfo.enabled_subapps?.length ?? 0} enabled</span></div>
             </div>
             <div className="rounded-xl border border-border bg-bg/60 p-3 space-y-1 text-xs">
               <div className="flex items-center gap-1.5 font-semibold text-text">
                 <HardDrive className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
                 Storage & Plugins
               </div>
-              <div className="text-text-muted">DB Backend: <span className="font-mono text-text">{sysInfo.storage.db_backend}</span></div>
+              <div className="text-text-muted">DB Backend: <span className="font-mono text-text">{sysInfo.storage.db_backend ?? "—"}</span></div>
               <div className="text-text-muted">
                 Disk Free:{" "}
                 <span className="font-mono text-text">
-                  {sysInfo.storage.disk_free_mb !== null ? `${Math.round(sysInfo.storage.disk_free_mb / 1024)} GB` : "—"}
+                  {sysInfo.storage.disk_free_mb != null ? `${Math.round(sysInfo.storage.disk_free_mb / 1024)} GB` : "—"}
                 </span>
               </div>
-              <div className="text-text-muted">Plugins: <span className="font-mono text-text">{sysInfo.plugins.installed_count} installed</span></div>
-              <div className="text-text-muted">Cache Limit: <span className="font-mono text-text">{sysInfo.storage.cache_max_mb} MB</span></div>
+              <div className="text-text-muted">Plugins: <span className="font-mono text-text">{sysInfo.plugins?.installed_count ?? 0} installed</span></div>
+              <div className="text-text-muted">Cache Limit: <span className="font-mono text-text">{sysInfo.storage.cache_max_mb ?? "—"} MB</span></div>
             </div>
           </div>
         ) : (

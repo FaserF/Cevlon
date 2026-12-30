@@ -270,14 +270,12 @@ internal object AutomationActionExecutors {
                 ActionStepResult("screen_timeout", r.succeeded, r.output)
             }
             DeviceControlKind.AUTO_ROTATE -> {
-                val on = if (v.equals("on", true) || v == "1" || v.equals("true", true)) 1 else 0
-                val cur = runCatching { Settings.System.getInt(ctx.contentResolver, Settings.System.ACCELEROMETER_ROTATION).toString() }.getOrNull()
-                if (guard.shouldYieldToManual("auto_rotate", cur, boundary, nowMs)) {
-                    return ActionStepResult("auto_rotate", true, "yielded_manual_override")
+                val rule = AutomationRuntimeBridge.engine?.rules?.value?.firstOrNull {
+                    it.id == de.faserf.automation.SmartAutomationPresetsPower.PRESET_AUTO_ROTATE_ALLOWLIST
                 }
-                val r = runPriv(ctx, "settings put system accelerometer_rotation $on", ShellPrivilegeLevel.AUTO, cfg, adb)
-                if (r.succeeded) guard.recordAutomationWrite("auto_rotate", on.toString(), boundary)
-                ActionStepResult("auto_rotate", r.succeeded, "$on")
+                val allowlist = AutoRotatePolicyHelper.resolveAllowlistPackages(rule)
+                val rotateBoundary = AutoRotatePolicyHelper.boundaryKeyFor(LauncherAccessibilityService.foregroundPackage, allowlist)
+                AutoRotatePolicyHelper.applyAutoRotate(ctx, AutoRotatePolicyHelper.parseEnabled(v), rotateBoundary, guard, cfg, adb, nowMs)
             }
             DeviceControlKind.LOCK_SCREEN -> {
                 val dpm = ctx.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
@@ -301,20 +299,7 @@ internal object AutomationActionExecutors {
                 vib.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
                 ActionStepResult("vibrate", true, "${ms}ms")
             }
-            DeviceControlKind.RING_MODE -> runCatching {
-                val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-                val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                val target = when (v.lowercase(Locale.ROOT)) {
-                    "silent" -> AudioManager.RINGER_MODE_SILENT
-                    "vibrate" -> AudioManager.RINGER_MODE_VIBRATE
-                    else -> AudioManager.RINGER_MODE_NORMAL
-                }
-                if (target == AudioManager.RINGER_MODE_SILENT && !nm.isNotificationPolicyAccessGranted) {
-                    return ActionStepResult("ring_mode", false, "DND policy access required")
-                }
-                am.ringerMode = target
-                ActionStepResult("ring_mode", true, v)
-            }.getOrElse { ActionStepResult("ring_mode", false, it.message.orEmpty()) }
+            DeviceControlKind.RING_MODE -> SilentRingerHelper.applyRingerMode(ctx, v)
             DeviceControlKind.WIFI_TOGGLE -> {
                 val cmd = if (v.equals("off", true) || v == "0") "svc wifi disable" else "svc wifi enable"
                 val r = runPriv(ctx, cmd, ShellPrivilegeLevel.AUTO, cfg, adb)

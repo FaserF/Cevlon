@@ -23,4 +23,5 @@
     <string name="routine_v10_all_presets_section">All Templates</string>
     <string name="routine_v10_no_runs">No routine runs recorded yet.</string>
     <string name="routine_v10_pro_short">Pro</string>
+    <string name="auto_wizard_rotate_packages">Auto-Rotate Packages (comma-separated)</string>
 </resources>

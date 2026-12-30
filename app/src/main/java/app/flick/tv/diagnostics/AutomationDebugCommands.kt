@@ -247,7 +247,7 @@ internal object AutomationDebugCommands {
             }
             SmartAutomationPresetsPower.PRESET_AUTO_ROTATE_ALLOWLIST -> {
                 val pkgs = intent.getStringExtra("packages").orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                    .ifEmpty { listOf("com.google.android.apps.photos") }
+                    .ifEmpty { SmartAutomationPresetsPower.DEFAULT_AUTO_ROTATE_PACKAGES }
                 existing.copy(
                     enabled = enabled,
                     triggers = listOf(TriggerSpec.ForegroundApp(pkgs)),

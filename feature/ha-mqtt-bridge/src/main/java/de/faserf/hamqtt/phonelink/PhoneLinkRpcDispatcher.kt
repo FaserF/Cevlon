@@ -341,14 +341,8 @@ object PhoneLinkRpcDispatcher {
     }
 
     private fun setRinger(context: Context, mode: String): JSONObject {
-        val am = context.getSystemService(AudioManager::class.java) ?: return JSONObject().put("ok", false)
-        val target = when (mode.lowercase()) {
-            "silent" -> AudioManager.RINGER_MODE_SILENT
-            "vibrate" -> AudioManager.RINGER_MODE_VIBRATE
-            else -> AudioManager.RINGER_MODE_NORMAL
-        }
-        val ok = runCatching { am.ringerMode = target; true }.getOrDefault(false)
-        return JSONObject().put("ok", ok)
+        val res = de.faserf.hamqtt.SilentRingerHelper.applyRingerMode(context, mode)
+        return JSONObject().put("ok", res.succeeded).apply { if (!res.succeeded && res.detail.isNotBlank()) put("error", res.detail) }
     }
 
     private fun setDnd(context: Context, enabled: Boolean): JSONObject {

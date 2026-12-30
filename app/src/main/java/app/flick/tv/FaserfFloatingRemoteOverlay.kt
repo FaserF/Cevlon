@@ -2,6 +2,7 @@
 package app.flick.tv
 
 import androidx.activity.compose.BackHandler
+import app.flick.tv.ui.components.blockUnderlyingTouches
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -112,7 +113,7 @@ internal fun FaserfFloatingRemoteOverlay(
                 modifier = Modifier
                     .padding(20.dp)
                     .widthIn(min = 264.dp, max = 320.dp)
-                    .clickable(enabled = false, onClick = {}), // tv-touch-backdrop
+                    .blockUnderlyingTouches()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),

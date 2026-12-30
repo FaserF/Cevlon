@@ -85,14 +85,14 @@ export function buildSidebarNavGroups(input: BuildNavGroupsInput): SidebarNavGro
       ]
     : isControl
       ? [
-          { id: "smarthome", label: "Devices", icon: <Tv className="h-4 w-4" />, active: route === "smarthome", onClick: () => setRoute("smarthome") },
+          { id: "control:devices", label: "Devices", icon: <Tv className="h-4 w-4" />, active: route === "smarthome", onClick: () => setRoute("smarthome") },
           { id: "routines", label: t("nav.routines"), icon: <Workflow className="h-4 w-4" />, active: route === "routines", onClick: () => setRoute("routines") },
           { id: "tv_studio", label: t("nav.tv_studio"), icon: <Tv className="h-4 w-4" />, active: route === "tv_studio", onClick: () => setRoute("tv_studio") },
         ]
       : isApps
         ? [
             ...(appsEnabled || !hideUnavailableFeatures
-              ? [{ id: "apps", label: "Launcher Apps", icon: <LayoutGrid className="h-4 w-4" />, active: route === "apps", onClick: () => setRoute("apps") }]
+              ? [{ id: "apps:launcher", label: "Launcher Apps", icon: <LayoutGrid className="h-4 w-4" />, active: route === "apps", onClick: () => setRoute("apps") }]
               : []),
             ...(hermesEnabled || !hideUnavailableFeatures
               ? [{ id: "hermes", label: t("nav.hermes"), icon: <Bot className="h-4 w-4" />, active: route === "hermes", onClick: () => setRoute("hermes") }]

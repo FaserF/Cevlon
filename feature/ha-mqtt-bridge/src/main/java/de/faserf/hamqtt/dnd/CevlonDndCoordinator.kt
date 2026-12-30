@@ -129,6 +129,9 @@ object CevlonDndCoordinator {
 
     fun hasNotificationPolicyAccess(): Boolean = osDriver?.isNotificationPolicyAccessGranted() == true
 
+    /** Suppresses spurious OS interruption-filter echo broadcasts when this app toggles silent ringer mode. */
+    fun suppressOsEcho() { osDriver?.markExternalSelfWrite() }
+
     fun openPolicyAccessSettings() {
         val ctx = appContext ?: return
         runCatching { osDriver?.createPolicyAccessSettingsIntent()?.let { ctx.startActivity(it) } }

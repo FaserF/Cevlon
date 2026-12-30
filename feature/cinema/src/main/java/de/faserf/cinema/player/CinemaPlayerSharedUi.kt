@@ -308,7 +308,11 @@ internal fun CinemaPlayerSettingsDrawer(
                 .fillMaxHeight(0.88f)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .tvAdaptiveGlass(tier = tvTier, shape = RoundedCornerShape(22.dp), baseFill = cs.surfaceContainerLow.copy(alpha = 0.96f))
-                .clickable(enabled = false) {},
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                ),
             shape = RoundedCornerShape(22.dp),
             color = cs.surfaceContainerLow.copy(alpha = 0.96f),
             tonalElevation = 8.dp,
