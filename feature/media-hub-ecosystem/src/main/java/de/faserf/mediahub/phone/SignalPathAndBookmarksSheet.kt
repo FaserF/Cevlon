@@ -139,15 +139,16 @@ fun SignalPathAndBookmarksDialog(
                                 )
                             }
                         }
-                        SettingToggleRow("Adaptive DRC Normalization", adaptiveDrcEnabled, isTv, onToggleAdaptiveDrc)
+                        SettingToggleRow(stringResource(R.string.mediahub_adaptive_drc), adaptiveDrcEnabled, isTv, onToggleAdaptiveDrc)
                         if (!isTv) {
-                            SettingToggleRow("Music Haptics (Kick Pulse)", musicHapticsEnabled, false, onToggleMusicHaptics)
+                            SettingToggleRow(stringResource(R.string.mediahub_music_haptics), musicHapticsEnabled, false, onToggleMusicHaptics)
                         }
-                        SettingToggleRow("USB DAC Bit-Perfect (API 34+)", usbBitPerfectPreferred, isTv, onToggleUsbBitPerfect)
-                        SettingToggleRow("5.1/7.1 Surround Downmix", surroundDownmixEnabled, isTv, onToggleSurroundDownmix)
+                        SettingToggleRow(stringResource(R.string.mediahub_usb_dac_bit_perfect), usbBitPerfectPreferred, isTv, onToggleUsbBitPerfect)
+                        SettingToggleRow(stringResource(R.string.mediahub_surround_downmix), surroundDownmixEnabled, isTv, onToggleSurroundDownmix)
                         Text(stringResource(R.string.mediahub_sample_rate_cap), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(0 to "Off", 48_000 to "48 kHz", 96_000 to "96 kHz").forEach { (hz, label) ->
+                            val offLabel = stringResource(R.string.mediahub_off)
+                            listOf(0 to offLabel, 48_000 to "48 kHz", 96_000 to "96 kHz").forEach { (hz, label) ->
                                 FilterChip(
                                     selected = sampleRateCapHz == hz,
                                     onClick = { onSetSampleRateCapHz(hz) },
@@ -160,7 +161,7 @@ fun SignalPathAndBookmarksDialog(
                 }
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Bookmarks (${bookmarks.size})", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.mediahub_bookmarks_count, bookmarks.size), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Button(onClick = onAddBookmark, modifier = Modifier.let { if (isTv) it.faserfFocus(RoundedCornerShape(50), accent = Color.White) else it }) {
                             Icon(Icons.Rounded.BookmarkAdd, null, modifier = Modifier.size(16.dp))
                             Text(" ${formatTime(currentPositionMs)}", fontSize = 11.sp)

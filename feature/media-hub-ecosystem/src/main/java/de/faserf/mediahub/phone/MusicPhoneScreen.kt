@@ -242,7 +242,7 @@ fun MusicPhoneScreen(
                 },
                 trailingActionOrb = de.faserf.designsystem.shell.FaserfPillActionOrb(
                     icon = Icons.Rounded.Search,
-                    contentDescription = "Search",
+                    contentDescription = stringResource(R.string.mediahub_search),
                     selected = showSearchSheet,
                     onClick = { val next = !showSearchSheet; closeSidePanels(); showSearchSheet = next },
                 ),
@@ -253,19 +253,19 @@ fun MusicPhoneScreen(
                     controller.setProviderFilter(filter)
                     if (filter == MusicProviderFilter.JELLYFIN_EMBY) controller.refreshServerMusic()
                 },
-                sourceSheetTitle = "Music source",
+                sourceSheetTitle = stringResource(R.string.mediahub_music_source),
                 isSyncing = ui.isLoadingCatalog,
                 actions = {
                     if (configStore != null) {
                         IconButton(onClick = { val next = !showAccountsSheet; closeSidePanels(); showAccountsSheet = next }) {
-                            Icon(Icons.Rounded.Key, "Accounts", tint = if (showAccountsSheet) musicAccent else MaterialTheme.colorScheme.onSurface)
+                            Icon(Icons.Rounded.Key, stringResource(R.string.mediahub_accounts), tint = if (showAccountsSheet) musicAccent else MaterialTheme.colorScheme.onSurface)
                         }
                     }
                     IconButton(onClick = { val next = !showQueueSheet; closeSidePanels(); showQueueSheet = next }) {
-                        Icon(Icons.AutoMirrored.Rounded.QueueMusic, "Queue", tint = if (showQueueSheet) musicAccent else MaterialTheme.colorScheme.onSurface)
+                        Icon(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.mediahub_queue), tint = if (showQueueSheet) musicAccent else MaterialTheme.colorScheme.onSurface)
                     }
                     IconButton(onClick = { showCastPicker = true }) {
-                        Icon(Icons.Rounded.Cast, "Cast queue", tint = MaterialTheme.colorScheme.onSurface)
+                        Icon(Icons.Rounded.Cast, stringResource(R.string.mediahub_cast_queue), tint = MaterialTheme.colorScheme.onSurface)
                     }
                 },
                 overflowMenuContent = { dismiss ->
@@ -275,9 +275,9 @@ fun MusicPhoneScreen(
                     DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) }, text = { Text(stringResource(R.string.media_studio_audio_lab)) }, onClick = { dismiss(); closeSidePanels(); showStudioSheet = true })
                     DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.OpenInBrowser, null) }, text = { Text(stringResource(R.string.media_emergency_spotify_web)) }, onClick = { dismiss(); emergencyPwaService = EmergencyMediaService.SPOTIFY })
                     DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.OpenInBrowser, null) }, text = { Text(stringResource(R.string.media_emergency_ytm_web)) }, onClick = { dismiss(); emergencyPwaService = EmergencyMediaService.YOUTUBE_MUSIC })
-                    DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Shuffle, null) }, text = { Text(if (ui.shuffle) "Shuffle: On" else "Shuffle: Off") }, onClick = { dismiss(); controller.toggleShuffle() })
-                    DropdownMenuItem(leadingIcon = { Icon(if (ui.repeatMode == "one") Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, null) }, text = { Text("Repeat: ${ui.repeatMode}") }, onClick = { dismiss(); controller.cycleRepeatMode() })
-                    DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) }, text = { Text(if (ui.amoledBlack) "Look: Classic Dark" else "Look: Immersive") }, onClick = { dismiss(); controller.setAmoledBlack(!ui.amoledBlack) })
+                    DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Shuffle, null) }, text = { Text(stringResource(if (ui.shuffle) R.string.mediahub_shuffle_on else R.string.mediahub_shuffle_off)) }, onClick = { dismiss(); controller.toggleShuffle() })
+                    DropdownMenuItem(leadingIcon = { Icon(if (ui.repeatMode == "one") Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, null) }, text = { Text(stringResource(R.string.mediahub_repeat_mode, ui.repeatMode)) }, onClick = { dismiss(); controller.cycleRepeatMode() })
+                    DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) }, text = { Text(stringResource(if (ui.amoledBlack) R.string.mediahub_look_classic_dark else R.string.mediahub_look_immersive)) }, onClick = { dismiss(); controller.setAmoledBlack(!ui.amoledBlack) })
                     DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) }, text = { Text(stringResource(R.string.mediahub_library_tools)) }, onClick = { dismiss(); showToolsSheet = true })
                     if (configStore != null) {
                         DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Extension, null) }, text = { Text(stringResource(R.string.mediahub_extensions_plugins)) }, onClick = { dismiss(); closeSidePanels(); showPluginsSheet = true })
@@ -464,9 +464,9 @@ private fun PhoneHomeFeedBody(
         } else if (combined.isEmpty()) {
             item {
                 FaserfServiceSetupCard(
-                    icon = Icons.Rounded.LibraryMusic, title = "Connect music sources",
-                    body = "Sign in to Spotify or YT Music in Accounts, or add Jellyfin/Emby in Settings.",
-                    primaryActionLabel = "Open Accounts", onPrimaryAction = onOpenAccounts,
+                    icon = Icons.Rounded.LibraryMusic, title = stringResource(R.string.mediahub_connect_music_sources),
+                    body = stringResource(R.string.mediahub_connect_music_body),
+                    primaryActionLabel = stringResource(R.string.mediahub_open_accounts), onPrimaryAction = onOpenAccounts,
                     secondaryActionLabel = stringResource(R.string.media_retry),
                     onSecondaryAction = { controller.refreshHomeAndLibrary(); controller.refreshServerMusic() },
                     accentColor = musicAccent,
@@ -476,7 +476,7 @@ private fun PhoneHomeFeedBody(
             item { SpeedDialGrid(tracks = combined, onPlay = { t, list -> controller.playTrack(t, list) }) }
             item {
                 QuickPicksSection(
-                    title = "Quick Picks", tracks = combined.drop(6).ifEmpty { combined },
+                    title = stringResource(R.string.mediahub_quick_picks), tracks = combined.drop(6).ifEmpty { combined },
                     onPlay = { t, list -> controller.playTrack(t, list) },
                     onPlayNext = controller::playNext, onAddToQueue = controller::addToQueue,
                     onAddToPlaylist = onAddToPlaylist,

@@ -43,4 +43,24 @@
     <string name="mediahub_import_clipboard">Aus Zwischenablage importieren</string>
     <string name="mediahub_replay_gain">ReplayGain</string>
     <string name="mediahub_sample_rate_cap">Abtastraten-Limit</string>
+    <string name="mediahub_search">Suchen</string>
+    <string name="mediahub_music_source">Musikquelle</string>
+    <string name="mediahub_accounts">Konten</string>
+    <string name="mediahub_queue">Warteschlange</string>
+    <string name="mediahub_cast_queue">Warteschlange übertragen</string>
+    <string name="mediahub_shuffle_on">Zufall: Ein</string>
+    <string name="mediahub_shuffle_off">Zufall: Aus</string>
+    <string name="mediahub_repeat_mode">Wiederholen: %1$s</string>
+    <string name="mediahub_look_classic_dark">Look: Klassisch Dunkel</string>
+    <string name="mediahub_look_immersive">Look: Immersiv</string>
+    <string name="mediahub_connect_music_sources">Musikquellen verbinden</string>
+    <string name="mediahub_connect_music_body">Melde dich in den Konten bei Spotify oder YT Music an oder füge Jellyfin/Emby in den Einstellungen hinzu.</string>
+    <string name="mediahub_open_accounts">Konten öffnen</string>
+    <string name="mediahub_quick_picks">Schnellauswahl</string>
+    <string name="mediahub_adaptive_drc">Adaptive DRC-Normalisierung</string>
+    <string name="mediahub_music_haptics">Musik-Haptik (Kick-Puls)</string>
+    <string name="mediahub_usb_dac_bit_perfect">USB-DAC Bit-Perfekt (API 34+)</string>
+    <string name="mediahub_surround_downmix">5.1/7.1-Surround-Downmix</string>
+    <string name="mediahub_off">Aus</string>
+    <string name="mediahub_bookmarks_count">Lesezeichen (%1$d)</string>
 </resources>
