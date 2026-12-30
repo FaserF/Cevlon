@@ -60,6 +60,13 @@ fun FaserfPlaybackController.updateBeatEnergy(energy: Float) {
     }
 }
 
+fun FaserfPlaybackController.updateDiagnosticsRows(rows: List<Pair<String, String>>) {
+    val cur = _uiState.value
+    if (cur.diagnosticsRows != rows) {
+        _uiState.value = cur.copy(diagnosticsRows = rows)
+    }
+}
+
 fun FaserfPlaybackController.pushRhythmDspState() {
     val ui = _uiState.value
     val targetLufs = when (ui.audioLab.lufsTarget) {

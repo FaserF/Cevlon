@@ -466,7 +466,7 @@ fun NativeVideoPlayerScreen(
             VideoPlayerEnhancementsSheet(
                 videoId = bundle.videoId, channelId = bundle.channelId, channelName = bundle.channelName, positionMs = positionMs, durationMs = durationMs, segments = bundle.sponsorSegments,
                 loopEnabled = loopEnabled, abStartMs = abStartMs, abEndMs = abEndMs, sleepRemainingMin = sleepRemainingMin, sleepAtEndOfVideo = sleepAtEndOfVideo, whitelist = controller.sponsorWhitelist,
-                oledDimAlpha = oledDimAlpha, onOledDimAlphaChanged = { oledDimAlpha = it }, audioDelayMs = audioDelayMs, onAudioDelayMsChanged = { audioDelayMs = VideoPlayerP2Helpers.clampAudioDelayMs(it) }, showAudioDelayControl = useLibMpv, zoomMode = zoomMode, onZoomModeChanged = { zoomMode = it }, onToggleLoop = { loopEnabled = it }, onSetAbStart = { abStartMs = it }, onSetAbEnd = { abEndMs = it },
+                oledDimAlpha = oledDimAlpha, onOledDimAlphaChanged = { oledDimAlpha = it }, audioDelayMs = audioDelayMs, onAudioDelayMsChanged = { audioDelayMs = VideoPlayerP2Helpers.clampAudioDelayMs(it) }, showAudioDelayControl = useLibMpv && mpvEngine != null, zoomMode = zoomMode, onZoomModeChanged = { zoomMode = it }, onToggleLoop = { loopEnabled = it }, onSetAbStart = { abStartMs = it }, onSetAbEnd = { abEndMs = it },
                 onStartSleepTimer = { sleepRemainingMin = it }, onToggleSleepAtEnd = { sleepAtEndOfVideo = it }, onWhitelistChanged = { whitelistVersion++ }, onDismiss = { showEnhancements = false }, modifier = Modifier.align(Alignment.CenterEnd),
             )
         }

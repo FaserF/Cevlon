@@ -96,4 +96,5 @@ data class NativePlayerUiState(
     val isResolvingDeepLink: Boolean = false,
     val directPlaylists: List<de.faserf.mediacore.providers.DirectPlaylistSummary> = emptyList(),
     val suggestEmergencyPwa: Boolean = false,
+    val diagnosticsRows: List<Pair<String, String>> = emptyList(),
 )

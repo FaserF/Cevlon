@@ -249,7 +249,7 @@ internal fun TvSignalPathDialogHost(
         adaptiveDrcEnabled = ui.adaptiveDrcEnabled, musicHapticsEnabled = false,
         usbBitPerfectPreferred = ui.usbBitPerfectPreferred, surroundDownmixEnabled = ui.surroundDownmixEnabled,
         sampleRateCapHz = ui.sampleRateCapHz, bookmarks = ui.activeTrackBookmarks,
-        currentPositionMs = pos, isTv = true,
+        currentPositionMs = pos, isTv = true, diagnosticsRows = ui.diagnosticsRows,
         onSetReplayGainMode = { controller.setReplayGainMode(it) },
         onToggleAdaptiveDrc = { controller.setAdaptiveDrcEnabled(it) },
         onToggleMusicHaptics = {}, onToggleUsbBitPerfect = { controller.setUsbBitPerfectPreferred(it) },

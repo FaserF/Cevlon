@@ -24,6 +24,7 @@ import de.faserf.mediacore.engine.TransitionStyle
 import de.faserf.mediahub.controller.FaserfPlaybackController
 import de.faserf.mediahub.controller.MediaHubDspEngine
 import de.faserf.mediahub.controller.updateBeatEnergy
+import de.faserf.mediahub.controller.updateDiagnosticsRows
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,6 +45,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
     private var dualDeck: DualDeckPlayerEngine? = null
     private var standbyController: FaserfMediaSessionController? = null
     private var standbyListenerPlayer: Player? = null
+    private var diagnosticsJob: kotlinx.coroutines.Job? = null
     private val standbyPlayerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             standbyController?.notifyPlaybackState(isPlaying)
@@ -131,6 +133,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         )
         engine.initFlatIfNeeded()
         dualDeck = engine
+        bindActiveDiagnostics(engine)
         serviceScope.launch {
             runCatching {
                 MusicOfflineCacheProvider.pruneCacheWithAdaptiveEvictor(applicationContext)
@@ -266,6 +269,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
             .setSessionActivity(sessionActivityIntent)
             .build()
         engine.onActivePlayerChanged = { nextPlayer ->
+            bindActiveDiagnostics(engine)
             standbyListenerPlayer?.removeListener(standbyPlayerListener)
             standbyListenerPlayer = nextPlayer
             nextPlayer.addListener(standbyPlayerListener)
@@ -309,7 +313,18 @@ class FaserfMediaLibraryService : MediaLibraryService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
         mediaLibrarySession
 
+    private fun bindActiveDiagnostics(engine: DualDeckPlayerEngine) {
+        diagnosticsJob?.cancel()
+        diagnosticsJob = serviceScope.launch(Dispatchers.Main.immediate) {
+            engine.activeDiagnostics.snapshot.collect { snap ->
+                FaserfPlaybackController.peekInstance()?.updateDiagnosticsRows(snap.toDisplayRows())
+            }
+        }
+    }
+
     override fun onDestroy() {
+        diagnosticsJob?.cancel()
+        diagnosticsJob = null
         serviceScope.cancel()
         standbyListenerPlayer?.removeListener(standbyPlayerListener)
         standbyListenerPlayer = null

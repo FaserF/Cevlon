@@ -441,7 +441,7 @@ fun ImmersivePlayerOverlay(
                                 adaptiveDrcEnabled = ui.adaptiveDrcEnabled, musicHapticsEnabled = ui.musicHapticsEnabled,
                                 usbBitPerfectPreferred = ui.usbBitPerfectPreferred, surroundDownmixEnabled = ui.surroundDownmixEnabled,
                                 sampleRateCapHz = ui.sampleRateCapHz, bookmarks = ui.activeTrackBookmarks,
-                                currentPositionMs = pos, isTv = false,
+                                currentPositionMs = pos, isTv = false, diagnosticsRows = ui.diagnosticsRows,
                                 onSetReplayGainMode = controller::setReplayGainMode, onToggleAdaptiveDrc = controller::setAdaptiveDrcEnabled,
                                 onToggleMusicHaptics = controller::setMusicHapticsEnabled, onToggleUsbBitPerfect = controller::setUsbBitPerfectPreferred,
                                 onToggleSurroundDownmix = controller::setSurroundDownmixEnabled, onSetSampleRateCapHz = controller::setSampleRateCapHz,

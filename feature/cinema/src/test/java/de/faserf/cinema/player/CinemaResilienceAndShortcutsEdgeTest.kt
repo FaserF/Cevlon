@@ -132,5 +132,14 @@ class CinemaResilienceAndShortcutsEdgeTest {
         )
         assertEquals(Double.MAX_VALUE, speeds.last(), 0.0)
         assertTrue(resets.isEmpty())
+
+        speeds.clear(); seeks.clear(); resets.clear()
+        WatchTogetherSyncDecision(SyncCorrectionKind.TEMPO_CATCHUP, 10_500L, 1.0005f).applyTo(
+            localPositionMs = 10_000L, isPaused = false, baseSpeed = 1.0,
+            seekToMs = { seeks += it }, setTempSpeed = { speeds += it }, scheduleSpeedReset = { resets += it },
+        )
+        assertEquals(listOf(1.0), speeds)
+        assertTrue(seeks.isEmpty())
+        assertTrue(resets.isEmpty())
     }
 }
