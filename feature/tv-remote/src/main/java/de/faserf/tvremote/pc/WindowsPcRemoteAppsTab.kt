@@ -109,7 +109,7 @@ internal fun AppsAndWindowsTab(
             }
         }
 
-        items(state.windows, key = { it.handle.ifBlank { "${it.pid}-${it.title}" } }) { win ->
+        items(state.windows.mapIndexed { i, w -> i to w }, key = { (i, w) -> w.handle.ifBlank { "${w.pid}-${w.title}" } + "_$i" }) { (_, win) ->
             val target = win.handle.ifBlank { win.title }
             PcRemoteCard(accent = if (win.isActive) PcRemotePalette.Accent else PcRemotePalette.Border) {
                 Row(

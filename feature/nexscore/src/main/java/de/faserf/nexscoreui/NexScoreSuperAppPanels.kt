@@ -100,7 +100,7 @@ internal fun DiscoverGamesPanel(isTv: Boolean) {
                 }, isTv = isTv)
             }
         }
-        items(wishlist, key = { it }) { title ->
+        items(wishlist.mapIndexed { i, t -> i to t }, key = { (i, t) -> "wish_${i}_$t" }) { (_, title) ->
             NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Amber) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(title, color = NexScorePalette.TextPrimary, fontWeight = FontWeight.SemiBold)

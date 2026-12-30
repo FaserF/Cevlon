@@ -410,7 +410,7 @@ fun HermesAgentScreen(
                     Text(insight.body, color = FaserfDarkColors.Text, fontSize = 13.sp, lineHeight = 20.sp)
                     if (insight.actions.isNotEmpty()) {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                            items(insight.actions, key = { "${insight.id}_${it.label}" }) { chip ->
+                            items(insight.actions.mapIndexed { i, c -> i to c }, key = { (i, c) -> "${insight.id}_${i}_${c.label}" }) { (_, chip) ->
                                 Surface(
                                     onClick = { executeAction(chip) },
                                     shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
