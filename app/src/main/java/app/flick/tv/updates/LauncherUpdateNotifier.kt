@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.app.NotificationCompat
 import app.flick.tv.R
+import de.faserf.notify.android.Android18StyleBuilder
 import de.faserf.notify.android.FaserfNotificationChannelRegistry
 import de.faserf.notify.android.UpdateNotificationPermissionHelper
 import de.faserf.updater.ManagedUpdateItem
@@ -22,6 +23,7 @@ object LauncherUpdateNotifier {
     const val NOTIFICATION_ID = 7105
     const val FLEET_NOTIFICATION_ID = 7106
     const val FLEET_AUTO_INSTALLED_NOTIFICATION_ID = 7107
+    const val GROUP_KEY = FaserfNotificationChannelRegistry.CH_SYS_UPDATES
     const val ACTION_SNOOZE_24H = "app.flick.tv.updates.ACTION_SNOOZE_24H"
     const val ACTION_SKIP_VERSION = "app.flick.tv.updates.ACTION_SKIP_VERSION"
     const val EXTRA_VERSION = "extra_update_version"
@@ -68,6 +70,7 @@ object LauncherUpdateNotifier {
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(openIntent)
+            .setGroup(GROUP_KEY)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .setSilent(suppressAlert)
@@ -78,6 +81,7 @@ object LauncherUpdateNotifier {
             .addAction(0, if (isDe) "Überspringen" else "Skip", skipIntent)
 
         nm.notify(NOTIFICATION_ID, builder.build())
+        postUpdatesGroupSummary(app, isDe, title)
     }
 
     /**
@@ -113,16 +117,19 @@ object LauncherUpdateNotifier {
                 .setContentText(summaryBody)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(summaryBody))
                 .setContentIntent(openFleetIntent)
+                .setGroup(GROUP_KEY)
                 .setAutoCancel(true)
                 .setSilent(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setCategory(NotificationCompat.CATEGORY_STATUS)
                 .build()
             nm.notify(FLEET_AUTO_INSTALLED_NOTIFICATION_ID, autoNotif)
+            postUpdatesGroupSummary(app, isDe, summaryTitle)
         }
 
         if (pendingItems.isEmpty()) {
             nm.cancel(FLEET_NOTIFICATION_ID)
+            Android18StyleBuilder.cancelGroupSummaryIfOrphaned(app, GROUP_KEY)
             return
         }
         if (otaSettings.isSnoozed()) return
@@ -170,6 +177,7 @@ object LauncherUpdateNotifier {
             .setContentText(compactText.ifBlank { summaryLine })
             .setStyle(if (pendingItems.size > 1) inbox else NotificationCompat.BigTextStyle().bigText(summaryLine))
             .setContentIntent(openFleetIntent)
+            .setGroup(GROUP_KEY)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
             .setSilent(suppressAlert)
@@ -190,6 +198,7 @@ object LauncherUpdateNotifier {
         }
 
         nm.notify(FLEET_NOTIFICATION_ID, builder.build())
+        postUpdatesGroupSummary(app, isDe, title)
     }
 
     internal fun compactFleetTitle(rawTitle: String): String {
@@ -233,13 +242,27 @@ object LauncherUpdateNotifier {
         items.sortedBy { it.id }.joinToString("|") { "${it.id}@${it.latestVersion}@${it.sha256.take(8)}" }
 
     fun dismiss(context: Context) {
-        val nm = context.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val app = context.applicationContext
+        val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         nm.cancel(NOTIFICATION_ID)
+        Android18StyleBuilder.cancelGroupSummaryIfOrphaned(app, GROUP_KEY)
     }
 
     fun dismissFleet(context: Context) {
-        val nm = context.applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val app = context.applicationContext
+        val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         nm.cancel(FLEET_NOTIFICATION_ID)
+        Android18StyleBuilder.cancelGroupSummaryIfOrphaned(app, GROUP_KEY)
+    }
+
+    private fun postUpdatesGroupSummary(context: Context, isDe: Boolean, summaryText: String = "") {
+        Android18StyleBuilder.postGroupSummary(
+            context = context,
+            channelId = FaserfNotificationChannelRegistry.CH_SYS_UPDATES,
+            groupKey = GROUP_KEY,
+            title = if (isDe) "App- & System-Updates" else "App & System Updates",
+            summaryText = summaryText,
+        )
     }
 
     fun handleSnooze(context: Context) {
