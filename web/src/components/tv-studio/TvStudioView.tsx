@@ -222,6 +222,7 @@ export const TvStudioView = ({
             <div className="mt-2 p-2 rounded bg-[var(--faserf-surface-1)]">
               <label className="text-xs">Card Size:</label>
               <select
+                aria-label="Card size"
                 value={cardSize}
                 onChange={(e) => setCardSize(e.target.value as TvStudioTypes.CardSize)}
                 className="mt-1 p-1 border rounded"
@@ -234,6 +235,7 @@ export const TvStudioView = ({
               </select>
               <label className="text-xs ml-2">Layout:</label>
               <select
+                aria-label="Layout"
                 value={layout}
                 onChange={(e) => setLayout(e.target.value as "row" | "grid")}
                 className="mt-1 p-1 border rounded"
@@ -243,6 +245,7 @@ export const TvStudioView = ({
               </select>
               <label className="text-xs ml-2">Max Items:</label>
               <select
+                aria-label="Max items"
                 value={maxItems}
                 onChange={(e) => setMaxItems(parseInt(e.target.value))}
                 className="mt-1 p-1 border rounded"
@@ -292,6 +295,7 @@ export const TvStudioView = ({
             <div>
               <label className="text-xs">Mode:</label>
               <select
+                aria-label="Wallpaper mode"
                 value={wallpaper.mode}
                 onChange={(e) => setWallpaper({ ...wallpaper, mode: e.target.value as TvStudioTypes.TVWallpaper["mode"] })}
                 className="mt-1 p-1 border rounded w-full"
@@ -316,6 +320,7 @@ export const TvStudioView = ({
             <div className="mt-2 space-y-2">
               <label className="text-xs">Theme:</label>
               <select
+                aria-label="Theme"
                 value={appearance.theme}
                 onChange={(e) => setAppearance({ ...appearance, theme: e.target.value as TvStudioTypes.TVAppearance["theme"] })}
                 className="mt-1 p-1 border rounded w-full"

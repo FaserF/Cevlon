@@ -75,7 +75,7 @@ export function SkyjoDoppelkopfPanel({ active, roster, totals, onTotalsChange }:
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <select value={enderId} onChange={(e) => setEnderId(e.target.value)} className="rounded-lg border border-border bg-bg px-2 py-1 text-text">
+            <select aria-label="Round ender" value={enderId} onChange={(e) => setEnderId(e.target.value)} className="rounded-lg border border-border bg-bg px-2 py-1 text-text">
               <option value="">No round ender</option>
               {roster.map((p) => <option key={p.id} value={p.id}>{p.name} ended round</option>)}
             </select>
