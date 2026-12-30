@@ -33,6 +33,7 @@ interface Props {
   items: PaletteResultItem[];
   activeIdx: number;
   rankedState: UniversalSearchState<PaletteResultItem>;
+  activeItemId?: string;
   expandedSections: Record<string, boolean>;
   showHiddenSections: boolean;
   inAppChips: UniversalSearchItem[];
@@ -49,7 +50,7 @@ interface Props {
 export function GlobalCommandPaletteResults(props: Props) {
   const {
     loading, isShortAppOnly, showZeroQuery, showCommandPalette, speechSupported,
-    recents, items, activeIdx, rankedState, expandedSections, showHiddenSections,
+    recents, items, activeIdx, rankedState, activeItemId, expandedSections, showHiddenSections,
     inAppChips, onSetActiveIdx, onChoose, onSetQuery, onToggleVoice, onClearRecents,
     onToggleSection, onToggleHiddenSections, onClose,
   } = props;
@@ -104,8 +105,9 @@ export function GlobalCommandPaletteResults(props: Props) {
         <>
           {rankedState.topHit?.payload && (
             <button
+              id={rankedState.topHit.payload.id} role="option" aria-selected={activeItemId === rankedState.topHit.payload.id}
               type="button" onClick={() => onChoose(rankedState.topHit?.payload)}
-              className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[var(--faserf-accent)]/35 bg-[color-mix(in_oklch,var(--faserf-accent)_16%,transparent)] px-3.5 py-2.5 text-left text-xs"
+              className={`flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-left text-xs ${activeItemId === rankedState.topHit.payload.id ? "border-[var(--faserf-accent)] bg-[color-mix(in_oklch,var(--faserf-accent)_22%,transparent)] ring-1 ring-[var(--faserf-accent)]/50" : "border-[var(--faserf-accent)]/35 bg-[color-mix(in_oklch,var(--faserf-accent)_16%,transparent)]"}`}
             >
               <span className="min-w-0">
                 <span className="block truncate text-sm font-bold text-[var(--faserf-text)]">★ {rankedState.topHit.title}</span>
@@ -131,11 +133,12 @@ export function GlobalCommandPaletteResults(props: Props) {
                   const item = uItem.payload;
                   if (!item) return null;
                   const Icon = GROUP_ICON[item.kind];
+                  const isActive = activeItemId === item.id;
                   return (
                     <button
-                      key={item.id} id={item.id} role="option" aria-selected={false} type="button"
+                      key={item.id} id={item.id} role="option" aria-selected={isActive} type="button"
                       onClick={() => onChoose(item)}
-                      className="flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-2 text-left text-xs text-[var(--faserf-text-muted)] transition hover:bg-[var(--faserf-glass-surface-2)]"
+                      className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-2 text-left text-xs transition ${isActive ? "bg-[color-mix(in_oklch,var(--faserf-accent)_18%,transparent)] text-[var(--faserf-text)]" : "text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-glass-surface-2)]"}`}
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
                         <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--faserf-accent)]" aria-hidden="true" />

@@ -97,6 +97,8 @@ def register_subapp_routes(
 
     async def _serve_spa(request: Request, tail: str = "") -> Response:
         rel = tail.lstrip("/")
+        if rel == "api" or rel.startswith("api/"):
+            return JSONResponse({"error": "not_found"}, status_code=404)
         if rel and rel != "index.html":
             try:
                 candidate = safe_resolve_under(static_root, rel)

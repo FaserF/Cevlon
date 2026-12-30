@@ -29,13 +29,17 @@ export function ScrumTaskDetailModal({ task, labelTaxonomy, onClose, onUpdated }
   const [subtask, setSubtask] = useState("");
   const [followup, setFollowup] = useState("");
   const [busy, setBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const key = encodeURIComponent(task.issue_key || task.task_id);
   const patchTask = async (patch: Record<string, unknown>) => {
     setBusy(true);
+    setErrorMsg(null);
     try {
       await apiJson(`/api/scrum/tasks/${key}`, { method: "PATCH", body: JSON.stringify(patch) });
       await onUpdated();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to update task");
     } finally {
       setBusy(false);
     }
@@ -43,9 +47,12 @@ export function ScrumTaskDetailModal({ task, labelTaxonomy, onClose, onUpdated }
 
   const postAction = async (path: string, body: Record<string, unknown> = {}) => {
     setBusy(true);
+    setErrorMsg(null);
     try {
       await apiJson(`/api/scrum/tasks/${key}${path}`, { method: "POST", body: JSON.stringify(body) });
       await onUpdated();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to run action");
     } finally {
       setBusy(false);
     }
@@ -53,10 +60,13 @@ export function ScrumTaskDetailModal({ task, labelTaxonomy, onClose, onUpdated }
 
   const deleteTask = async () => {
     setBusy(true);
+    setErrorMsg(null);
     try {
       await apiJson(`/api/scrum/tasks/${key}`, { method: "DELETE" });
       await onUpdated();
       onClose();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to delete task");
     } finally {
       setBusy(false);
     }
@@ -92,6 +102,7 @@ export function ScrumTaskDetailModal({ task, labelTaxonomy, onClose, onUpdated }
             </div>
             <h2 className="truncate text-base font-semibold text-text">{task.title}</h2>
             <p className="text-[11px] text-text-muted">{task.repo_full_name || "default"} · {task.source || "manual"} · {task.priority}</p>
+            {errorMsg && <p role="alert" className="rounded bg-err/15 px-2 py-1 text-[11px] font-medium text-err">{errorMsg}</p>}
           </div>
           <button type="button" onClick={onClose} aria-label="Close drawer" className="rounded-xl border border-border p-2 text-text-muted hover:text-text">
             <X className="h-4 w-4" aria-hidden="true" />

@@ -120,6 +120,11 @@ export function GlobalCommandPalette({
         (window as unknown as Record<string, unknown>).webkitSpeechRecognition,
     );
 
+  useEffect(() => {
+    if (!open && recognitionRef.current) { recognitionRef.current.stop(); recognitionRef.current = null; setListening(false); }
+  }, [open]);
+  useEffect(() => () => { recognitionRef.current?.stop(); recognitionRef.current = null; }, []);
+
   function toggleVoiceSearch() {
     if (listening) {
       recognitionRef.current?.stop();
@@ -142,8 +147,13 @@ export function GlobalCommandPalette({
     rec.onerror = () => setListening(false);
     rec.onend = () => setListening(false);
     recognitionRef.current = rec;
-    setListening(true);
-    rec.start();
+    try {
+      rec.start();
+      setListening(true);
+    } catch {
+      recognitionRef.current = null;
+      setListening(false);
+    }
   }
 
   useEffect(() => {
@@ -335,6 +345,20 @@ export function GlobalCommandPalette({
     return { state, byId };
   }, [items, query]);
 
+  const navItems = useMemo(() => {
+    if (parsed.showCommandPalette) return items;
+    const out: PaletteResultItem[] = [];
+    if (rankedState.state.topHit?.payload) out.push(rankedState.state.topHit.payload);
+    const sections = showHiddenSections
+      ? [...rankedState.state.sections, ...rankedState.state.hiddenSections]
+      : rankedState.state.sections;
+    for (const sec of sections) {
+      const list = expandedSections[sec.scope] ? [...sec.items, ...sec.overflowItems] : sec.items;
+      for (const u of list) if (u.payload) out.push(u.payload);
+    }
+    return out.length > 0 ? out : items;
+  }, [parsed.showCommandPalette, items, rankedState.state, showHiddenSections, expandedSections]);
+
   const inAppChips = useMemo(
     () => (isShortAppOnly || parsed.showCommandPalette || parsed.cleanQuery.trim().length < 3 ? [] : buildInAppDeepSearchItems(parsed.cleanQuery, true, 5)),
     [isShortAppOnly, parsed, query],
@@ -380,25 +404,25 @@ export function GlobalCommandPalette({
         <div className={`flex items-center gap-2 border-b border-[var(--faserf-glass-border)] px-4 py-3 ${rejectShake.className}`.trim()}>
           <Search className="h-4 w-4 shrink-0 text-[var(--faserf-accent)]" aria-hidden="true" />
           <input
-            ref={inputRef} type="search" role="combobox" aria-expanded="true" aria-controls="global-palette-list" aria-activedescendant={items[activeIdx]?.id}
+            ref={inputRef} type="search" role="combobox" aria-expanded="true" aria-controls="global-palette-list" aria-activedescendant={navItems[activeIdx]?.id}
             value={query} onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape") onClose();
               else if (shouldTriggerEmptyBackspace(e.key, query)) { rejectShake.trigger(true); }
               else if (e.key === "ArrowDown") {
                 e.preventDefault();
-                if (items.length === 0 || activeIdx >= items.length - 1) edgeBump.bump("down");
-                else setActiveIdx((i) => Math.min(items.length - 1, i + 1));
+                if (navItems.length === 0 || activeIdx >= navItems.length - 1) edgeBump.bump("down");
+                else setActiveIdx((i) => Math.min(navItems.length - 1, i + 1));
               }
               else if (e.key === "ArrowUp") {
                 e.preventDefault();
-                if (items.length === 0 || activeIdx <= 0) edgeBump.bump("up");
+                if (navItems.length === 0 || activeIdx <= 0) edgeBump.bump("up");
                 else setActiveIdx((i) => Math.max(0, i - 1));
               }
               else if (e.key === "Enter") {
                 e.preventDefault();
-                if (!items[activeIdx]) rejectShake.trigger();
-                else choose(items[activeIdx]);
+                if (!navItems[activeIdx]) rejectShake.trigger();
+                else choose(navItems[activeIdx]);
               }
             }}
             placeholder="Search apps, /ha, /scrum, /hermes, /med, or navigate…"
@@ -429,6 +453,7 @@ export function GlobalCommandPalette({
           items={items}
           activeIdx={activeIdx}
           rankedState={rankedState.state}
+          activeItemId={navItems[activeIdx]?.id}
           expandedSections={expandedSections}
           showHiddenSections={showHiddenSections}
           inAppChips={inAppChips}
@@ -452,7 +477,8 @@ export function GlobalCommandPalette({
                   if (kind === "google_web") window.open(`https://www.google.com/search?q=${enc}`, "_blank", "noopener");
                   else if (kind === "google_ai") window.open(`https://www.google.com/search?udm=50&q=${enc}`, "_blank", "noopener");
                   else if (kind === "gemini") window.open(`https://gemini.google.com/app?q=${enc}`, "_blank", "noopener");
-                  else if (kind === "hermes_chat") window.location.hash = "#/hermes";
+                  else if (kind === "ha_assist") window.location.hash = parsed.cleanQuery ? `#/smarthome?assist=${enc}` : "#/smarthome";
+                  else if (kind === "hermes_chat") window.location.hash = parsed.cleanQuery ? `#/hermes?q=${enc}` : "#/hermes";
                   onClose();
                 }}
                 className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${i === 0 ? "bg-[var(--faserf-accent)] text-white" : "bg-[var(--faserf-glass-surface-2)] text-[var(--faserf-text)] hover:opacity-85"}`}
