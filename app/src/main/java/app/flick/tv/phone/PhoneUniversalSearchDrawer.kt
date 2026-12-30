@@ -182,11 +182,7 @@ fun PhoneUniversalSearchDrawer(
         if (now - lastKeyboardReqMs < 350L) return
         lastKeyboardReqMs = now
         var focused = false
-        repeat(3) {
-            withFrameNanos {}
-            focused = runCatching { focusRequester.requestFocus() }.isSuccess
-            if (focused) return@repeat
-        }
+        for (attempt in 0 until 4) { withFrameNanos {}; focused = runCatching { focusRequester.requestFocus() }.isSuccess; if (focused) break }
         delay(60L)
         val act = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
         act?.window?.let { androidx.core.view.WindowInsetsControllerCompat(it, view).show(androidx.core.view.WindowInsetsCompat.Type.ime()) }
@@ -195,21 +191,18 @@ fun PhoneUniversalSearchDrawer(
         runCatching { imm?.showSoftInput(view, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT) }
     }
     LaunchedEffect(focusSearchTrigger) {
-        if (focusSearchTrigger > 0) {
-            val settled = withTimeoutOrNull(2_500L) { snapshotFlow { motion.isSettledOpen }.first { it } } ?: false
-            if (settled && shouldRequestSearchFocus(motion.currentFraction())) {
-                requestDrawerSearchKeyboard()
-            }
+        if (focusSearchTrigger > 0 && (withTimeoutOrNull(2_500L) { snapshotFlow { motion.isSettledOpen }.first { it } } == true) && shouldRequestSearchFocus(motion.currentFraction())) {
+            requestDrawerSearchKeyboard()
         }
     }
     LaunchedEffect(motion) {
-        var wasOpen = motion.isSettledOpen
-        snapshotFlow { motion.isSettledOpen }.distinctUntilChanged().collect { nowOpen ->
-            if (shouldStartAutoKeyboardOnDrawerTransition(wasOpen, nowOpen, autoKeyboardEnabled) && shouldAutoOpenDrawerKeyboard(autoKeyboardEnabled, nowOpen, motion.isDragging)) requestDrawerSearchKeyboard()
+        var wasOpen = motion.isSettledOpen; var pendingAutoKeyboard = false
+        snapshotFlow { Triple(motion.isSettledOpen, motion.isDragging, autoKeyboardEnabled) }.distinctUntilChanged().collect { (nowOpen, dragging, kbEnabled) ->
+            if (shouldStartAutoKeyboardOnDrawerTransition(wasOpen, nowOpen, kbEnabled)) pendingAutoKeyboard = true
+            if (pendingAutoKeyboard && shouldAutoOpenDrawerKeyboard(kbEnabled, nowOpen, dragging)) { pendingAutoKeyboard = false; requestDrawerSearchKeyboard() }
             if (shouldResetDrawerFilterOnTransition(wasOpen, nowOpen)) {
-                selectedCategory = PhoneAppCategory.ALL; activeChipScope = de.faserf.search.SearchScope.ALL
-                if (searchQuery.isNotBlank()) onSearchChange("")
-                personalGridState.scrollToItem(0); workGridState.scrollToItem(0); searchGridState.scrollToItem(0)
+                pendingAutoKeyboard = false; selectedCategory = PhoneAppCategory.ALL; activeChipScope = de.faserf.search.SearchScope.ALL
+                if (searchQuery.isNotBlank()) onSearchChange(""); personalGridState.scrollToItem(0); workGridState.scrollToItem(0); searchGridState.scrollToItem(0)
             }
             wasOpen = nowOpen
         }
