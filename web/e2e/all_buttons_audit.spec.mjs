@@ -16,6 +16,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
 const HUB_URL = (process.env.HUB_URL || "http://127.0.0.1:18198").replace(/\/+$/, "");
+const API_TOKEN = process.env.API_TOKEN || "";
 const ALLOWLIST_PATH = path.resolve(process.cwd(), "e2e/crawl_allowlist.json");
 
 function loadAllowlistLabels() {
@@ -113,10 +114,22 @@ async function main() {
   try {
     for (const vp of viewports) {
       const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, colorScheme: "dark" });
+      if (API_TOKEN) {
+        // Only attach Authorization on non-auth-probe HTTP requests because Playwright route()
+        // cannot attach headers to browser WebSocket upgrades (/api/ws/playback -> 403).
+        await ctx.route(`${HUB_URL}/**`, (route) => {
+          if (route.request().url().includes("/api/v1/auth/me")) {
+            return route.continue();
+          }
+          return route.continue({
+            headers: { ...route.request().headers(), Authorization: `Bearer ${API_TOKEN}` },
+          });
+        });
+      }
       await ctx.addInitScript((isTv) => {
         try {
           window.localStorage.setItem("cevlon.setupDone", "1");
-          if (isTv) window.localStorage.setItem("cevlon.uiMode", "tv");
+          if (isTv) window.localStorage.setItem("cevlon_ui_mode", "tv");
         } catch {
           // ignore
         }
@@ -124,15 +137,44 @@ async function main() {
       const page = await ctx.newPage();
       page.on("pageerror", (e) => errs.push(`[${vp.name} pageerror] ${e.message}`));
       page.on("console", (msg) => {
-        if (msg.type() === "error" && !/favicon|fonts\.g|status of 401/i.test(msg.text())) {
-          errs.push(`[${vp.name} console.error] ${msg.text()}`);
-        }
+        if (msg.type() !== "error") return;
+        const txt = msg.text();
+        if (/favicon|fonts\.g/i.test(txt)) return;
+        if (API_TOKEN && txt.includes("WebSocket handshake: Unexpected response code: 403")) return;
+        errs.push(`[${vp.name} console.error] ${txt}`);
       });
       await page.goto(`${HUB_URL}/${vp.hash}`, { waitUntil: "domcontentloaded", timeout: 25000 });
       await page.waitForTimeout(800);
+      // Dismiss first-boot Setup Wizard modal if it blocks underlying controls.
+      const wizardDialog = page.locator('[role="dialog"][aria-labelledby="setup-wizard-title"]');
+      await wizardDialog.waitFor({ state: "visible", timeout: 2500 }).catch(() => {});
+      if (await wizardDialog.isVisible().catch(() => false)) {
+        const dismissBtn = wizardDialog.getByRole("button", { name: /skip|überspringen|close|schließen/i }).first();
+        if (await dismissBtn.isVisible().catch(() => false)) {
+          await dismissBtn.click({ timeout: 3000 });
+        } else {
+          await page.keyboard.press("Escape");
+        }
+        await wizardDialog.waitFor({ state: "hidden", timeout: 2000 }).catch(() => {});
+        await page.waitForTimeout(150);
+      }
+      // Exclude already-active aria-pressed="true" toggle buttons (e.g. current UI surface mode)
+      // because auditRouteButtons skips aria-current="page" but not aria-pressed="true".
+      const activePressedLabels = await page.evaluate(() => {
+        const labels = [];
+        for (const el of document.querySelectorAll('button[aria-pressed="true"], [role="button"][aria-pressed="true"]')) {
+          const r = el.getBoundingClientRect();
+          if (r.width < 4 || r.height < 4) continue;
+          const label = (el.getAttribute("aria-label") || el.getAttribute("title") || el.textContent || "")
+            .trim().replace(/\s+/g, " ").slice(0, 64);
+          if (label) labels.push(label);
+        }
+        return labels;
+      });
+      const vpAllowlist = [...new Set([...allowlistLabels, ...activePressedLabels])];
       const tested = auditRouteButtons
-        ? await auditRouteButtons({ page, routeLabel: vp.name, errs, allowlistLabels, maxButtons: 20, strictNoOp: true })
-        : await runFallbackAudit(page, vp.name, errs, allowlistLabels);
+        ? await auditRouteButtons({ page, routeLabel: vp.name, errs, allowlistLabels: vpAllowlist, maxButtons: 20, strictNoOp: true })
+        : await runFallbackAudit(page, vp.name, errs, vpAllowlist);
       console.log(`[all-buttons-audit] viewport=${vp.name} tested=${tested} errs=${errs.length}`);
       await ctx.close();
     }

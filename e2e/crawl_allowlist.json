@@ -3,11 +3,7 @@
   "exact_labels": [
     "OK",
     "Version",
-    "Build",
-    "Collapse sidebar",
-    "Expand sidebar",
-    "Desktop",
-    "Mobile"
+    "Build"
   ],
   "label_patterns": [
     "^v?\\d+\\.\\d+\\.\\d+",

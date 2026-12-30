@@ -96,6 +96,7 @@ export function WebTvShell({ onNavigate, onSwitchToCastOnly, onExitTvMode }: Web
               type="button"
               className="cevlon-tv-tab"
               data-active={selectedTab === t.id}
+              aria-current={selectedTab === t.id ? "page" : undefined}
               onClick={() => {
                 if (t.id === "ha") setHaDrawerOpen(true);
                 else setSelectedTab(t.id);
@@ -106,9 +107,11 @@ export function WebTvShell({ onNavigate, onSwitchToCastOnly, onExitTvMode }: Web
           ))}
         </nav>
 
-        <button type="button" className="cevlon-tv-action" aria-label="Cycle wallpaper" title={`Wallpaper: ${wp.name}`} onClick={() => setWpIdx((i) => (i + 1) % WALLPAPERS.length)}>
-          <Image className="h-4 w-4" />
-        </button>
+        {WALLPAPERS.length > 1 && (
+          <button type="button" className="cevlon-tv-action" aria-label="Cycle wallpaper" title={`Wallpaper: ${wp.name}`} onClick={() => setWpIdx((i) => (i + 1) % WALLPAPERS.length)}>
+            <Image className="h-4 w-4" />
+          </button>
+        )}
         <button type="button" className="cevlon-tv-action" aria-label="Home Assistant Drawer" onClick={() => setHaDrawerOpen((v) => !v)}>
           <Home className="h-4 w-4" />
         </button>
