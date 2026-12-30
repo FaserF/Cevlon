@@ -153,12 +153,14 @@ export function SettingsView({
   useEffect(() => setHubTab(initialHubTab), [initialHubTab]);
 
   useEffect(() => {
-    fetchFleetDevices().then((list) => {
-      if (list.length > 0) setFleetDevices([localWebDevice, ...list.filter((d) => d.deviceId !== "web_local")]);
-    });
+    fetchFleetDevices()
+      .then((list) => {
+        if (list.length > 0) setFleetDevices([localWebDevice, ...list.filter((d) => d.deviceId !== "web_local")]);
+      })
+      .catch(() => setRemoteError("Failed to load fleet devices"));
     fetchPluginSyncState()
       .then((st) => setPluginContributions(toPluginContributions(st.plugins)))
-      .catch(() => {});
+      .catch(() => setRemoteError("Failed to sync plugin state"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

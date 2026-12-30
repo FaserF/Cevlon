@@ -2,6 +2,7 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { TvLivePreviewCanvas } from "./TvLivePreviewCanvas";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import * as TvStudioTypes from "./tvStudioTypes";
 import { fetchDevices, fetchDeviceState, applyDeviceUpdates, captureDeviceScreenshot, toggleChannelVisibility } from "./tvStudioTypes";
 
@@ -26,6 +27,8 @@ export const TvStudioView = ({
   const [autoSync, setAutoSync] = useState(false);
   const [showScreenshot, setShowScreenshot] = useState(false);
   const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const screenshotDialogRef = useDialogA11y({ open: showScreenshot, onClose: () => setShowScreenshot(false) });
 
   // Load devices when component mounts
   useEffect(() => {
@@ -75,45 +78,45 @@ export const TvStudioView = ({
     return () => { mounted = false; };
   }, [deviceId]);
 
-  const handleApply = useCallback(async (updates: any) => {
+  const handleApply = useCallback(async (_updates: any) => {
+    if (!deviceId) return;
     setIsPushingLive(true);
+    setActionError(null);
     try {
-      const result = await applyDeviceUpdates(deviceId!, {
+      const result = await applyDeviceUpdates(deviceId, {
         channels,
         pinned_apps: pinnedApps,
         wallpaper,
         appearance,
       });
-      // Refresh device state after apply
-      if (deviceId) {
-        await fetchDeviceState(deviceId);
-      }
+      await fetchDeviceState(deviceId);
       return result;
     } catch (err) {
-      console.error("Apply failed:", err);
-      throw err;
+      setActionError(err instanceof Error ? err.message : "Failed to apply TV updates");
+      return null;
     } finally {
       setIsPushingLive(false);
     }
   }, [deviceId, channels, pinnedApps, appearance, wallpaper]);
 
   const handleCaptureScreenshot = useCallback(async () => {
+    if (!deviceId) return;
+    setActionError(null);
     try {
-      const result = await captureDeviceScreenshot(deviceId!);
+      const result = await captureDeviceScreenshot(deviceId);
       setScreenshotUrl(result.url);
       setShowScreenshot(true);
     } catch (err) {
-      console.error("Screenshot failed:", err);
+      setActionError(err instanceof Error ? err.message : "Failed to capture screenshot");
     }
   }, [deviceId]);
 
   // Auto-sync effect
   useEffect(() => {
     if (autoSync && deviceId && deviceState) {
-      // Periodically apply changes
       const interval = setInterval(() => {
-        handleApply({});
-      }, 30000); // every 30 seconds
+        void handleApply({});
+      }, 30000);
       return () => clearInterval(interval);
     }
   }, [autoSync, deviceId, deviceState, handleApply]);
@@ -125,6 +128,7 @@ export const TvStudioView = ({
         <p>Select a device to begin</p>
         {devices.length > 0 ? (
           <select
+            aria-label="Select TV device"
             onChange={(e) => setDeviceId(e.target.value)}
             className="mt-2 p-2 border rounded"
           >
@@ -384,12 +388,18 @@ export const TvStudioView = ({
               <span>Auto-sync</span>
             </label>
             <button
+              type="button"
               onClick={handleCaptureScreenshot}
               disabled={isPushingLive}
               className="w-full py-2 px-4 rounded mt-2 bg-[var(--faserf-surface-2)] text-[var(--faserf-text)] border border-[var(--faserf-border)] font-medium hover:bg-[var(--faserf-surface-3)] transition-colors"
             >
               {deviceState.online ? "Capture Real TV Screenshot" : "Companion Offline (503)"}
             </button>
+            {actionError && (
+              <p role="alert" className="mt-2 rounded border border-red-500/40 bg-red-500/10 px-2.5 py-1.5 text-xs text-red-300">
+                {actionError}
+              </p>
+            )}
           </div>
         </div>
       </main>
@@ -397,13 +407,24 @@ export const TvStudioView = ({
       {/* Screenshot Modal */}
       {showScreenshot &&
         createPortal(
-          <div className="fixed inset-0 bg-black/60 backdrop-blur z-50 flex items-center justify-center">
+          <div
+            ref={screenshotDialogRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="TV Screenshot"
+            onClick={() => setShowScreenshot(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur z-50 flex items-center justify-center"
+          >
             <img
               src={screenshotUrl ?? undefined}
               alt="TV Screenshot"
+              onClick={(e) => e.stopPropagation()}
               className="max-w-full max-h-[80vh] rounded bg-white"
             />
             <button
+              type="button"
+              aria-label="Close screenshot"
               onClick={() => setShowScreenshot(false)}
               className="absolute top-4 right-4 text-[var(--faserf-text)] hover:text-[var(--faserf-accent)]"
             >
