@@ -29,3 +29,13 @@ def test_detect_repeated_ad_spans_unaligned_offsets() -> None:
 def test_hash_fixed_chunks_empty() -> None:
     assert hash_fixed_chunks(b"") == []
     assert detect_repeated_ad_spans(b"\x01" * 8192, b"\x02" * 8192, chunk_size=2048) == []
+
+
+def test_detect_repeated_ad_spans_ignores_zero_padding_runs() -> None:
+    ad_block = bytes((i * 53 + 29) % 256 for i in range(10_240))
+    ep_a = (b"\x01" * 4096) + ad_block + (b"\x02" * 4096)
+    ep_b = (b"\x00" * 40_960) + (b"\x03" * 2048) + ad_block + (b"\x04" * 4096)
+    spans = detect_repeated_ad_spans(ep_a, ep_b, chunk_size=2048, min_run_chunks=4)
+    assert len(spans) == 1
+    assert spans[0].start_byte == 4096
+    assert spans[0].end_byte == 4096 + len(ad_block)

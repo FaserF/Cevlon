@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-30
-- **Scope:** `:core:cinema-engine`, `:feature:cinema`, `:feature:video-hub`, `:feature:shorts-hub`, `:feature:media-hub-ecosystem`, `:app-desktop`, `web/`, `server/media_hub/`
+- **Scope:** `:core:cinema-engine`, `:feature:cinema`, `:feature:video-hub`, `:feature:media-hub-ecosystem`, `:app-desktop`, `web/`, `server/media_hub/` (`:feature:shorts-hub` verified unchanged consumer of VideoHub/InnerTube)
 
 ## Context
 
@@ -36,4 +36,4 @@ Cevlon unifies Cinema, Video, Shorts, Music, and Podcasts across Android TV, And
 
 - Pure-JVM value helpers (`AspectPair`, `CropBox`, `ClickArbiter`, `VideoTransformState`, `MusicQueueOperations`, `BestPartDetector`, `BedtimeSchedulePolicy`) keep unit tests fast and Android-stub-free.
 - All modified files remain `<= 500` lines; upstream names are restricted exclusively to `THIRD_PARTY_NOTICES.md` (enforced by `scripts/check-branding.py`).
-- Verification spans Dell Gradle FIFO builds (`:core:cinema-engine`, `:feature:cinema`, `:feature:video-hub`, `:feature:shorts-hub`, `:feature:media-hub-ecosystem`, `:app-desktop`), Web `tsc`/`vitest`/`vite build`, and Server `pytest`.
+- Verification spans Dell Gradle FIFO builds (`:app` both flavors, `:core:cinema-engine`, `:feature:cinema`, `:feature:video-hub`, `:feature:media-hub-ecosystem`, `:app-desktop`, plus `:feature:shorts-hub` regression tests), Web `tsc`/`vitest`/`vite build`, and Server `pytest`.

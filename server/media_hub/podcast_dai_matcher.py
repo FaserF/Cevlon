@@ -60,10 +60,12 @@ def detect_repeated_ad_spans(
     limit_b = len(episode_b) - chunk_size
     for pos_b in range(0, limit_b + 1, scan_step):
         sig = episode_b[pos_b : pos_b + sig_len]
+        if len(set(sig)) <= 1:
+            continue
         bucket = index_b.get(sig)
         if bucket is None:
             index_b[sig] = [pos_b]
-        elif len(bucket) < 8:
+        elif len(bucket) < 32:
             bucket.append(pos_b)
 
     spans: list[AdSpan] = []
