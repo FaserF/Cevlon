@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -64,7 +65,10 @@ fun MusicSamplesTabView(controller: FaserfPlaybackController, modifier: Modifier
         return
     }
     LazyColumn(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(ui.samplesFeed, key = { "smp:${it.id}" }) { sample ->
+        itemsIndexed(
+            ui.samplesFeed,
+            key = { index, sample -> "smp:${sample.id.ifBlank { "idx" }}:$index" },
+        ) { _, sample ->
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

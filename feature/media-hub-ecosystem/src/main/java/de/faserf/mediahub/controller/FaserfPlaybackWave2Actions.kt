@@ -59,8 +59,11 @@ private fun httpPostJson(url: String, body: JSONObject, token: String): JSONObje
     }
 }
 
-private fun parseTrackObj(o: JSONObject): PlaybackTrack = PlaybackTrack(
-    id = o.optString("id", o.optString("track_id")),
+internal fun parseTrackObj(o: JSONObject): PlaybackTrack = PlaybackTrack(
+    id = o.optString("id").takeIf { it.isNotBlank() && it != "null" }
+        ?: o.optString("track_id").takeIf { it.isNotBlank() && it != "null" }
+        ?: o.optString("stream_url", o.optString("uri")).takeIf { it.isNotBlank() && it != "null" }
+        ?: "${o.optString("title")}:${o.optString("artist")}",
     uri = o.optString("stream_url", o.optString("uri")),
     title = o.optString("title", "Untitled"),
     artist = o.optString("artist", "Unknown Artist"),

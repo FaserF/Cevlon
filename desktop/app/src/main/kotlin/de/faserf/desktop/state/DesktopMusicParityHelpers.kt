@@ -215,7 +215,7 @@ class DesktopMusicParityClient(
                             val o = arr.optJSONObject(i) ?: continue
                             add(
                                 DesktopMiniBarTrack(
-                                    id = o.optString("id", "sample:$i"),
+                                    id = o.optString("id").ifBlank { o.optString("track_id").ifBlank { "sample:$i" } },
                                     title = o.optString("title", "Sample"),
                                     artist = o.optString("artist", "Artist"),
                                     streamUrl = o.optString("stream_url", ""),
