@@ -75,6 +75,7 @@ class DesktopAllButtonsDynamicAuditTest {
             "settings",
             "explore",
             "d",
+            "notifications",
         )
 
         for (route in listOf(
