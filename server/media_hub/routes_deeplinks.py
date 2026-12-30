@@ -18,13 +18,13 @@ from .auth import AuthPrincipal
 _LOGGER = logging.getLogger("media_hub.routes_deeplinks")
 _SPOTIFY_SHORT_HOSTS = {"spotify.link", "spoti.fi", "spotify.app.link", "link.tospotify.com"}
 _SPOTIFY_ENTITY_RE = re.compile(
-    r"(?:spotify:|open\.spotify\.com/(?:intl-[a-z]{2}/)?|play\.spotify\.com/)"
+    r"(?:spotify:|open\.spotify\.com/(?:intl-[a-z]{2}(?:-[a-z0-9]{2,4})?/)?|play\.spotify\.com/)"
     r"(track|album|playlist|artist|show|episode|jam|socialsession|blend(?:/(?:taste-match|invitation))?)"
     r"[:/]([A-Za-z0-9_-]+)",
     re.IGNORECASE,
 )
 _HTML_SPOTIFY_URL_RE = re.compile(
-    r"https?://open\.spotify\.com/(?:intl-[a-z]{2}/)?(?:track|album|playlist|artist|show|episode|jam|socialsession|blend/[a-z-]+)/[A-Za-z0-9_-]+[^\s\"'<>\\]*",
+    r"https?://open\.spotify\.com/(?:intl-[a-z]{2}(?:-[a-z0-9]{2,4})?/)?(?:track|album|playlist|artist|show|episode|jam|socialsession|blend/[a-z-]+)/[A-Za-z0-9_-]+[^\s\"'<>\\]*",
     re.IGNORECASE,
 )
 _YT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")

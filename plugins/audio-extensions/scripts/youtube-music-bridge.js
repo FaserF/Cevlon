@@ -21,7 +21,7 @@
     if (api && api.settings && typeof api.settings.get === 'function') {
       try {
         var configured = String(api.settings.get('instance_url') || '').trim();
-        if (configured && configured.indexOf('https://') === 0) {
+        if (configured && (configured.indexOf('https://') === 0 || configured.indexOf('http://') === 0)) {
           return configured.replace(/\/+$/, '');
         }
       } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[youtube-music] settings.get failed', _e); }
@@ -31,8 +31,9 @@
 
   function _extractVideoId(raw) {
     var s = String(raw || '').trim();
-    var m = s.match(/(?:v=|\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/);
-    return m ? m[1] : s;
+    if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+    var m = s.match(/(?:v=|\/watch\?v=|youtu\.be\/|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : '';
   }
 
   function search(input, apiArg) {
@@ -61,7 +62,9 @@
               type: 'track',
             };
           }).filter(function (it) { return Boolean(it.id && it.title); });
-          return { provider: MANIFEST.provider, query: query, items: mapped };
+          if (mapped.length) {
+            return { provider: MANIFEST.provider, query: query, items: mapped };
+          }
         }
       } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[youtube-music] search http.get failed', _e); }
     }
@@ -83,9 +86,18 @@
         var resp = api.http.get(_instanceBase(api) + '/streams/' + encodeURIComponent(vid));
         if (resp && Number(resp.status) >= 200 && Number(resp.status) < 300) {
           var data = typeof resp.json === 'function' ? resp.json() : JSON.parse(resp.body || '{}');
-          var streams = (data && data.audioStreams) || [];
-          if (Array.isArray(streams) && streams.length) {
-            streams.sort(function (a, b) { return Number(b.bitrate || 0) - Number(a.bitrate || 0); });
+          var streams = ((data && data.audioStreams) || []).filter(function (s) {
+            return Boolean(s && s.url && !s.videoOnly);
+          });
+          if (streams.length) {
+            streams.sort(function (a, b) {
+              var ac = String(a.codec || '').toLowerCase();
+              var bc = String(b.codec || '').toLowerCase();
+              var aPref = ac.indexOf('opus') >= 0 || ac.indexOf('mp4a') >= 0 ? 1 : 0;
+              var bPref = bc.indexOf('opus') >= 0 || bc.indexOf('mp4a') >= 0 ? 1 : 0;
+              if (bPref !== aPref) return bPref - aPref;
+              return Number(b.bitrate || 0) - Number(a.bitrate || 0);
+            });
             var best = streams[0];
             if (best && best.url) {
               return {

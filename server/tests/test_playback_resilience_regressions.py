@@ -269,3 +269,85 @@ def test_resolve_audio_uses_builtin_fallback_without_extensions() -> None:
     body = resp.json()
     assert body["resolved"] is True
     assert body["source"]["result"]["url"] == "https://audio.example.invalid/song.webm"
+
+
+def test_spotify_regional_locale_url_matching() -> None:
+    assert extract_spotify_track_id("https://open.spotify.com/intl-pt-br/track/4uLU6hMCjMI75M1A2tKUQC") == "4uLU6hMCjMI75M1A2tKUQC"
+    assert extract_spotify_track_id("https://open.spotify.com/intl-es-419/track/4uLU6hMCjMI75M1A2tKUQC") == "4uLU6hMCjMI75M1A2tKUQC"
+
+
+@pytest.mark.asyncio
+async def test_spotify_embed_fallback_when_oembed_fails() -> None:
+    next_data = {
+        "props": {
+            "pageProps": {
+                "state": {
+                    "data": {
+                        "entity": {
+                            "name": "Embed Title",
+                            "artists": [{"name": "Embed Artist"}],
+                            "visualIdentity": {"image": [{"url": "https://img.example.invalid/emb.jpg"}]},
+                        }
+                    }
+                }
+            }
+        }
+    }
+    html = f'<html><script id="__NEXT_DATA__" type="application/json">{json.dumps(next_data)}</script></html>'
+
+    def _handler(request: httpx.Request) -> httpx.Response:
+        if "oembed" in str(request.url):
+            return httpx.Response(429, text="rate limited")
+        if "/embed/track/" in str(request.url):
+            return httpx.Response(200, text=html)
+        return httpx.Response(404)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(_handler)) as http:
+        norm = await normalize_spotify_track({"uri": "spotify:track:4uLU6hMCjMI75M1A2tKUQC"}, client=http)
+    assert norm["title"] == "Embed Title"
+    assert norm["artist"] == "Embed Artist"
+    assert norm["artwork_url"] == "https://img.example.invalid/emb.jpg"
+
+
+@pytest.mark.asyncio
+async def test_innertube_prefers_original_audio_and_invalidates_visitor_cache() -> None:
+    from server.media_hub import video_innertube_fallback as mod
+
+    mod._VISITOR_CACHE["VISIONOS"] = ("poisoned-visitor", 9e12)
+    calls = {"player": 0}
+
+    def _handler(request: httpx.Request) -> httpx.Response:
+        if "/visitor_id" in str(request.url):
+            return httpx.Response(200, json={"responseContext": {"visitorData": "fresh-visitor"}})
+        calls["player"] += 1
+        if calls["player"] == 1:
+            return httpx.Response(200, json={"playabilityStatus": {"status": "LOGIN_REQUIRED"}})
+        return httpx.Response(
+            200,
+            json={
+                "playabilityStatus": {"status": "OK"},
+                "videoDetails": {"title": "Audio Test", "author": "Artist", "lengthSeconds": "180"},
+                "streamingData": {
+                    "adaptiveFormats": [
+                        {
+                            "url": "https://cdn.example.invalid/dubbed.webm",
+                            "mimeType": "audio/webm; codecs=\"opus\"",
+                            "bitrate": 256000,
+                            "audioTrack": {"displayName": "English (auto-dubbed)", "audioIsDefault": False},
+                        },
+                        {
+                            "url": "https://cdn.example.invalid/orig.webm",
+                            "mimeType": "audio/webm; codecs=\"opus\"",
+                            "bitrate": 160000,
+                            "audioTrack": {"displayName": "German original", "audioIsDefault": True},
+                        },
+                    ]
+                },
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(_handler)) as http:
+        res = await resolve_video_innertube("dQw4w9WgXcQ", audio_only=True, client=http)
+    assert "VISIONOS" not in mod._VISITOR_CACHE
+    assert res is not None
+    assert res["url"] == "https://cdn.example.invalid/orig.webm"

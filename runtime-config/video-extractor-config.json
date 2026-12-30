@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "version": "2026.12.1",
-  "updated_at": "2026-12-24T00:00:00Z",
-  "updatedAt": "2026-12-24T00:00:00Z",
+  "version": "2026.12.2",
+  "updated_at": "2026-12-30T00:00:00Z",
+  "updatedAt": "2026-12-30T00:00:00Z",
   "signature_algorithm": "sha256",
-  "innertubeBaseUrl": "https://www.youtube.com/youtubei/v1",
+  "innertubeBaseUrl": "https://youtubei.googleapis.com/youtubei/v1",
   "pipedFallbackInstances": [
-    "https://pipedapi.kavin.rocks"
+    "https://pipedapi.kavin.rocks",
+    "https://pipedapi.adminforge.de",
+    "https://pipedapi.in.projectsegfau.lt"
   ],
   "fallback_order": [
     "extension",
@@ -15,32 +17,20 @@
   ],
   "clients": [
     {
-      "id": "TVHTML5",
+      "id": "VISIONOS",
       "priority": 1,
-      "client_name": "TVHTML5",
-      "client_version": "7.20250101.00.00",
-      "requires_po_token": false,
-      "supports_adaptive": true,
-      "supports_hdr": true,
-      "supports_oauth": true,
-      "max_height": 2160,
-      "notes": "Primary living-room client profile with broad codec and OAuth support."
-    },
-    {
-      "id": "IOS",
-      "priority": 2,
-      "client_name": "IOS",
-      "client_version": "20.10.4",
+      "client_name": "VISIONOS",
+      "client_version": "1.02",
       "requires_po_token": false,
       "supports_adaptive": true,
       "supports_hdr": true,
       "supports_oauth": false,
       "max_height": 2160,
-      "notes": "Reliable HLS/DASH adaptive fallback for high-bitrate playback."
+      "notes": "Primary unauthenticated audio/video client profile per ADR-012."
     },
     {
       "id": "ANDROID_VR",
-      "priority": 3,
+      "priority": 2,
       "client_name": "ANDROID_VR",
       "client_version": "1.62.27",
       "requires_po_token": false,
@@ -51,10 +41,34 @@
       "notes": "Headless-friendly fallback without browser challenge overhead."
     },
     {
-      "id": "WEB_REMIX",
+      "id": "TVHTML5",
+      "priority": 3,
+      "client_name": "TVHTML5",
+      "client_version": "7.20260101.00.00",
+      "requires_po_token": false,
+      "supports_adaptive": true,
+      "supports_hdr": true,
+      "supports_oauth": true,
+      "max_height": 2160,
+      "notes": "Living-room client profile with broad codec and OAuth support."
+    },
+    {
+      "id": "IOS",
       "priority": 4,
+      "client_name": "IOS",
+      "client_version": "20.10.4",
+      "requires_po_token": false,
+      "supports_adaptive": true,
+      "supports_hdr": true,
+      "supports_oauth": false,
+      "max_height": 2160,
+      "notes": "Reliable HLS/DASH adaptive fallback for high-bitrate playback."
+    },
+    {
+      "id": "WEB_REMIX",
+      "priority": 5,
       "client_name": "WEB_REMIX",
-      "client_version": "1.20250101.01.00",
+      "client_version": "1.20260101.01.00",
       "requires_po_token": true,
       "supports_adaptive": true,
       "supports_hdr": false,
@@ -64,9 +78,9 @@
     },
     {
       "id": "WEB",
-      "priority": 5,
+      "priority": 6,
       "client_name": "WEB",
-      "client_version": "2.20250101.00.00",
+      "client_version": "2.20260101.00.00",
       "requires_po_token": true,
       "supports_adaptive": true,
       "supports_hdr": true,
@@ -77,9 +91,34 @@
   ],
   "profiles": [
     {
+      "id": "VISIONOS",
+      "clientName": "VISIONOS",
+      "clientVersion": "1.02",
+      "clientHeaderId": "101",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+      "deviceMake": "Apple",
+      "deviceModel": "RealityDevice17,1",
+      "osName": "visionOS",
+      "osVersion": "2.3.1.22N900",
+      "supportsOAuth": false
+    },
+    {
+      "id": "ANDROID_VR",
+      "clientName": "ANDROID_VR",
+      "clientVersion": "1.62.27",
+      "clientHeaderId": "28",
+      "userAgent": "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+      "deviceMake": "Oculus",
+      "deviceModel": "Quest 3",
+      "osName": "Android",
+      "osVersion": "12L",
+      "androidSdkVersion": 32,
+      "supportsOAuth": false
+    },
+    {
       "id": "TVHTML5",
       "clientName": "TVHTML5",
-      "clientVersion": "7.20250101.00.00",
+      "clientVersion": "7.20260101.00.00",
       "clientHeaderId": "7",
       "userAgent": "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version",
       "supportsOAuth": true
@@ -97,22 +136,9 @@
       "supportsOAuth": false
     },
     {
-      "id": "ANDROID_VR",
-      "clientName": "ANDROID_VR",
-      "clientVersion": "1.62.27",
-      "clientHeaderId": "28",
-      "userAgent": "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
-      "deviceMake": "Oculus",
-      "deviceModel": "Quest 3",
-      "osName": "Android",
-      "osVersion": "12L",
-      "androidSdkVersion": 32,
-      "supportsOAuth": false
-    },
-    {
       "id": "WEB_REMIX",
       "clientName": "WEB_REMIX",
-      "clientVersion": "1.20250101.01.00",
+      "clientVersion": "1.20260101.01.00",
       "clientHeaderId": "67",
       "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
       "supportsOAuth": true
@@ -120,7 +146,7 @@
     {
       "id": "WEB",
       "clientName": "WEB",
-      "clientVersion": "2.20250101.00.00",
+      "clientVersion": "2.20260101.00.00",
       "clientHeaderId": "1",
       "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
       "supportsOAuth": true
@@ -152,12 +178,14 @@
     ]
   },
   "endpoints": {
-    "innertube_base": "https://www.youtube.com/youtubei/v1",
+    "innertube_base": "https://youtubei.googleapis.com/youtubei/v1",
     "sponsorblock_api": "https://sponsor.ajay.app/api/skipSegments",
     "dearrow_api": "https://sponsor.ajay.app/api/branding",
     "ryd_api": "https://returnyoutubedislikeapi.com/votes",
     "piped_fallbacks": [
-      "https://pipedapi.kavin.rocks"
+      "https://pipedapi.kavin.rocks",
+      "https://pipedapi.adminforge.de",
+      "https://pipedapi.in.projectsegfau.lt"
     ]
   }
 }

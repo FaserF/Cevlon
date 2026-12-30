@@ -18,7 +18,7 @@ from .video_innertube_fallback import resolve_video_innertube, search_audio_inne
 from .video_ytdlp_resolver import resolve_video_ytdlp
 
 _LOGGER = logging.getLogger("media_hub.music_spotify_bridge")
-_SPOTIFY_ID_RE = re.compile(r"(?:spotify:track:|open\.spotify\.com/(?:intl-[a-z]{2}/)?track/)([A-Za-z0-9]{22})")
+_SPOTIFY_ID_RE = re.compile(r"(?:spotify:track:|open\.spotify\.com/(?:intl-[a-z]{2}(?:-[a-z0-9]{2,4})?/)?track/)([A-Za-z0-9]{22})", re.IGNORECASE)
 _BARE_SPOTIFY_ID_RE = re.compile(r"^[A-Za-z0-9]{22}$")
 _YT_VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _YT_PREFIX_RE = re.compile(r"^(?:yt|ytm|youtube|youtube_music):", re.IGNORECASE)
@@ -45,20 +45,24 @@ def _extract_yt_video_id(track: dict[str, Any]) -> str:
     return ""
 
 
-async def _fetch_spotify_embed_artist(http: httpx.AsyncClient, sp_id: str) -> str:
+async def _fetch_spotify_embed_meta(http: httpx.AsyncClient, sp_id: str) -> dict[str, str]:
     try:
         resp = await http.get(f"https://open.spotify.com/embed/track/{sp_id}", headers={"User-Agent": "Mozilla/5.0"})
         if resp.status_code != 200:
-            return ""
+            return {}
         match = _NEXT_DATA_RE.search(resp.text)
         if not match:
-            return ""
+            return {}
         ent = ((((json.loads(match.group(1)).get("props") or {}).get("pageProps") or {}).get("state") or {}).get("data") or {}).get("entity") or {}
         artists = ent.get("artists") or []
         names = [str(a.get("name") or "").strip() for a in artists if isinstance(a, dict) and a.get("name")]
-        return ", ".join(names) or str(ent.get("subtitle") or "").replace("\u00a0", " ").strip()
+        artist = ", ".join(names) or str(ent.get("subtitle") or "").replace("\u00a0", " ").strip()
+        title = str(ent.get("name") or ent.get("title") or "").strip()
+        cover_sources = ((ent.get("visualIdentity") or {}).get("image") or [])
+        artwork = str(cover_sources[0].get("url") or "").strip() if cover_sources and isinstance(cover_sources[0], dict) else ""
+        return {"title": title, "artist": artist, "artwork_url": artwork}
     except (httpx.HTTPError, ValueError, TypeError):
-        return ""
+        return {}
 
 
 def extract_spotify_track_id(raw: str, *, allow_bare: bool = False) -> str:
@@ -104,33 +108,39 @@ async def normalize_spotify_track(
     owns_client = client is None
     http = client or httpx.AsyncClient(timeout=6.0, follow_redirects=True)
     try:
-        oembed_url = f"https://open.spotify.com/oembed?url={quote(f'https://open.spotify.com/track/{sp_id}', safe='')}"
-        resp = await http.get(oembed_url)
-        if resp.status_code == 200:
-            data = resp.json()
-            if isinstance(data, dict):
-                raw_title = str(data.get("title") or "").strip()
-                author = str(data.get("author_name") or "").strip()
-                enriched = dict(track)
-                if raw_title and not title:
-                    if " - " in raw_title and not author:
-                        parts = raw_title.split(" - ", 1)
-                        enriched["title"] = parts[0].strip()
-                        enriched.setdefault("artist", parts[1].strip())
-                    else:
-                        enriched["title"] = raw_title
-                if author and not artist:
-                    enriched["artist"] = author
-                elif not artist:
-                    emb_artist = await _fetch_spotify_embed_artist(http, sp_id)
-                    if emb_artist:
-                        enriched["artist"] = emb_artist
-                if data.get("thumbnail_url") and not enriched.get("artwork_url"):
-                    enriched["artwork_url"] = str(data["thumbnail_url"])
-                enriched.setdefault("spotify_id", sp_id)
-                return enriched
-    except (httpx.HTTPError, ValueError, TypeError) as exc:
-        _LOGGER.debug("Spotify oEmbed normalization failed for %s: %s", sp_id, exc)
+        enriched = dict(track)
+        enriched.setdefault("spotify_id", sp_id)
+        try:
+            oembed_url = f"https://open.spotify.com/oembed?url={quote(f'https://open.spotify.com/track/{sp_id}', safe='')}"
+            resp = await http.get(oembed_url)
+            if resp.status_code == 200:
+                data = resp.json()
+                if isinstance(data, dict):
+                    raw_title = str(data.get("title") or "").strip()
+                    author = str(data.get("author_name") or "").strip()
+                    if raw_title and not str(enriched.get("title") or "").strip():
+                        if " - " in raw_title and not author:
+                            parts = raw_title.split(" - ", 1)
+                            enriched["title"] = parts[0].strip()
+                            enriched.setdefault("artist", parts[1].strip())
+                        else:
+                            enriched["title"] = raw_title
+                    if author and not str(enriched.get("artist") or "").strip():
+                        enriched["artist"] = author
+                    if data.get("thumbnail_url") and not enriched.get("artwork_url"):
+                        enriched["artwork_url"] = str(data["thumbnail_url"])
+        except (httpx.HTTPError, ValueError, TypeError) as exc:
+            _LOGGER.debug("Spotify oEmbed normalization failed for %s: %s", sp_id, exc)
+        if not str(enriched.get("title") or "").strip() or not str(enriched.get("artist") or "").strip():
+            emb = await _fetch_spotify_embed_meta(http, sp_id)
+            if emb.get("title") and not str(enriched.get("title") or "").strip():
+                enriched["title"] = emb["title"]
+            if emb.get("artist") and not str(enriched.get("artist") or "").strip():
+                enriched["artist"] = emb["artist"]
+            if emb.get("artwork_url") and not enriched.get("artwork_url"):
+                enriched["artwork_url"] = emb["artwork_url"]
+        if str(enriched.get("title") or "").strip() or str(enriched.get("artist") or "").strip():
+            return enriched
     finally:
         if owns_client:
             await http.aclose()

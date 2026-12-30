@@ -45,7 +45,7 @@ _ANDROID_VR_PROFILE: dict[str, Any] = {
     "context": {
         "client": {
             "clientName": "ANDROID_VR",
-            "clientVersion": "1.60.19",
+            "clientVersion": "1.62.27",
             "deviceMake": "Oculus",
             "deviceModel": "Quest 3",
             "osName": "Android",
@@ -56,7 +56,7 @@ _ANDROID_VR_PROFILE: dict[str, Any] = {
             "gl": "US",
         }
     },
-    "ua": "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+    "ua": "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
 }
 
 
@@ -106,6 +106,10 @@ def _parse_formats(
         mime = _mime_from_raw(str(fmt.get("mimeType") or ""))
         height = int(fmt.get("height") or 0)
         bitrate_kbps = max(0, int(fmt.get("bitrate") or 0) // 1000)
+        audio_track = fmt.get("audioTrack") if isinstance(fmt.get("audioTrack"), dict) else {}
+        display_name = str(audio_track.get("displayName") or "").lower()
+        audio_is_default = bool(audio_track.get("audioIsDefault", False))
+        is_dubbed = "dubbed" in display_name or "auto-dubbed" in display_name
         entry = {
             "url": url,
             "mime_type": mime,
@@ -114,12 +118,14 @@ def _parse_formats(
             "itag": int(fmt.get("itag") or 0),
             "is_muxed": bool(fmt.get("width") and fmt.get("audioQuality")),
             "is_audio_only": mime.startswith("audio/"),
+            "audio_is_default": audio_is_default,
+            "is_dubbed": is_dubbed,
         }
         if entry["is_audio_only"]:
             audios.append(entry)
         else:
             videos.append(entry)
-    audios.sort(key=lambda f: f["bitrate_kbps"], reverse=True)
+    audios.sort(key=lambda f: (not f["is_dubbed"], f["audio_is_default"], f["bitrate_kbps"]), reverse=True)
     if audio_only:
         if audios:
             return str(audios[0]["url"]), str(audios[0]["mime_type"]), videos, audios
@@ -177,6 +183,8 @@ async def resolve_video_innertube(
                     continue
                 status = str((data.get("playabilityStatus") or {}).get("status") or "").upper()
                 if status and status != "OK":
+                    if status in {"LOGIN_REQUIRED", "UNPLAYABLE", "ERROR"}:
+                        _VISITOR_CACHE.pop(str(profile["name"]), None)
                     continue
                 streaming = data.get("streamingData") or {}
                 if not isinstance(streaming, dict):
