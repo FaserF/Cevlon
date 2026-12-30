@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Brightness2
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Lyrics
@@ -217,7 +218,7 @@ fun TvNowPlayingScreen(
                             TvTransportBtn(if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder, if (liked) "Unlike" else "Like", { controller.toggleLikeTrack() }, liked)
                             TvTransportBtn(if (showQueue) Icons.Default.Lyrics else Icons.AutoMirrored.Filled.QueueMusic, "Toggle lyrics or queue", { showQueue = !showQueue })
                             TvTransportBtn(Icons.Default.Brightness2, "OLED Blackout", { oledBlackout = true })
-                            onToggleAudioOnly?.let { TvTransportBtn(Icons.Default.PlayArrow, "Audio Only", it) }
+                            onToggleAudioOnly?.let { TvTransportBtn(Icons.Default.Headphones, "Audio Only", it) }
                         }
                         Column(Modifier.graphicsLayer { alpha = chromeAlpha }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             MusicStatsForNerdsHud(controller = controller)
