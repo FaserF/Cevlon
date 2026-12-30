@@ -91,6 +91,9 @@ class LauncherAccessibilityService : AccessibilityService() {
         if (event.action == KeyEvent.ACTION_DOWN) {
             AutomationRuntimeBridge.notifyUserInteraction("key:${event.keyCode}")
         }
+        if (!buttonMapperEngine.isRecording && de.faserf.hamqtt.companion.VolumeInputDebouncer
+                .shouldConsumeHardwareKey(event.keyCode, event.action == KeyEvent.ACTION_DOWN, event.repeatCount)
+        ) return true
         val cfg = ButtonMapperStore.load(this)
         if (!cfg.enabled && !buttonMapperEngine.isRecording) return false
         val isDown = event.action == KeyEvent.ACTION_DOWN
@@ -135,8 +138,6 @@ class LauncherAccessibilityService : AccessibilityService() {
         } else {
             performGlobalAction(GLOBAL_ACTION_HOME)
         }
-        executeButtonAction(matched.action)
-        return true
         executeButtonAction(matched.action)
         return true
     }

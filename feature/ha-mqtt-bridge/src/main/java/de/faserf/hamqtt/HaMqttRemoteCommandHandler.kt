@@ -34,7 +34,16 @@ internal class HaMqttRemoteCommandHandler(
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }
             cmdRaw == "SHELL" -> obj.optString("cmd").takeIf { it.isNotBlank() }?.let { adb.shell(it, cfg.localAdbHost, cfg.localAdbPort) }
-            cmdRaw == "KEYCODE" || numericCode != null -> numericCode?.let { adb.sendKeyEvent(it, cfg.localAdbHost, cfg.localAdbPort) }
+            cmdRaw == "KEYCODE" || numericCode != null -> numericCode?.let { code ->
+                val mediaCmd = when (code) {
+                    KeyEvent.KEYCODE_VOLUME_UP -> MEDIA_MAP.getValue("VOLUME_UP")
+                    KeyEvent.KEYCODE_VOLUME_DOWN -> MEDIA_MAP.getValue("VOLUME_DOWN")
+                    KeyEvent.KEYCODE_VOLUME_MUTE -> MEDIA_MAP.getValue("MUTE")
+                    else -> null
+                }
+                if (mediaCmd != null) onMediaCommand(mediaCmd)
+                else adb.sendKeyEvent(code, cfg.localAdbHost, cfg.localAdbPort)
+            }
         }
     }
 

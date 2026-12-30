@@ -75,14 +75,17 @@ class TvCompanionMediaOps(
                 }
             }
             "volume_up" -> {
+                if (!VolumeInputDebouncer.shouldAllow("VOLUME_UP")) return ok(action, "debounced")
                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
                 ok(action, "native")
             }
             "volume_down" -> {
+                if (!VolumeInputDebouncer.shouldAllow("VOLUME_DOWN")) return ok(action, "debounced")
                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
                 ok(action, "native")
             }
             "mute", "volume_mute" -> {
+                if (!VolumeInputDebouncer.shouldAllow("MUTE")) return ok(action, "debounced")
                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI)
                 ok(action, "native")
             }
