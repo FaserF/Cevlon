@@ -338,7 +338,7 @@ private fun NowPlayingWidgetContent(
 ) {
     val cs = MaterialTheme.colorScheme
     val bus by NowPlayingDreamBus.state.collectAsState()
-    val systemMedia by app.flick.tv.notifications.LauncherNotificationListenerService.media.collectAsState()
+    val systemMedia by de.faserf.hamqtt.LauncherNotificationListenerService.media.collectAsState()
     val uiState = controller?.uiState?.collectAsState()?.value
     val title = uiState?.track?.title?.takeIf { it.isNotBlank() }
         ?: bus?.title?.takeIf { it.isNotBlank() }

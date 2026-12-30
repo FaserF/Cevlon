@@ -72,19 +72,19 @@ internal fun loadGlanceBaseSnapshots(
     )
 
     // 2) HOME_CONTROLS (curated through HaEntityFilter for parity with Smart Home & Hub)
-    val rawHaEntities = runCatching {
-        (context.applicationContext as? FlickApplication)?.ecosystem?.haLiveRepo?.state?.value?.entities.orEmpty()
-    }.getOrDefault(emptyList())
+    val flickApp = context.applicationContext as? FlickApplication
+    val rawHaEntities = runCatching { flickApp?.ecosystem?.haLiveRepo?.state?.value?.entities.orEmpty() }.getOrDefault(emptyList())
+    val tuning = runCatching { flickApp?.ecosystem?.tuning?.current }.getOrNull()
     val haEntities = HaEntityFilter.curate(
         items = rawHaEntities,
         entityIdOf = { it.entityId },
         stateOf = { it.state },
         syncedCsv = "",
-        pinnedCsv = eco.haPinnedEntities,
-        hiddenCsv = eco.haHiddenEntities,
+        pinnedCsv = tuning?.haPinnedEntities.orEmpty(),
+        hiddenCsv = tuning?.haHiddenEntities.orEmpty(),
         showHidden = false,
         ignoreSyncedAllowlist = true,
-        excludedPatternsCsv = eco.haExcludedPatterns,
+        excludedPatternsCsv = tuning?.haExcludedPatterns.orEmpty(),
         isHaHiddenOf = { it.hiddenBy.isNotBlank() },
     )
     val featured = PhoneSmartWidgetHelpers.selectFeaturedHaEntities(haEntities, maxCount = 3)

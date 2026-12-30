@@ -122,23 +122,6 @@ class ServerHandoffClient(
         runCatching { ws.send(msg.toString()) }
     }
 
-    fun sendHandoffAck(
-        handoffId: String,
-        sourceDevice: String,
-        ok: Boolean = true,
-        message: String = "resumed",
-    ) {
-        val ws = socket ?: return
-        val msg = JSONObject()
-            .put("type", "handoff_ack")
-            .put("handoff_id", handoffId)
-            .put("source_device", sourceDevice)
-            .put("target_device", configStore.current.deviceId)
-            .put("ok", ok)
-            .put("message", message)
-        runCatching { ws.send(msg.toString()) }
-    }
-
     suspend fun refreshTargets(): List<HandoffTarget> = withContext(Dispatchers.IO) {
         val json = getJson("/api/v1/handoff/targets") ?: return@withContext emptyList()
         val list = ServerHandoffJsonParser.parseTargets(json.optJSONArray("targets"))
