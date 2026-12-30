@@ -52,8 +52,21 @@ internal class EyeCareBreakOverlayPresenter(
                     notificationId = notifId,
                     actionReceiverPackage = appContext.packageName,
                 )
-                val cleaned = if (!baseReq.ongoing && isWellbeing) {
-                    baseReq.copy(promotedShortText = "", progress = null, progressIndeterminate = false)
+                val isGerman = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+                val cleaned = if (isWellbeing) {
+                    val safeGroup = baseReq.groupKey?.takeIf(String::isNotBlank) ?: "wellbeing"
+                    val safeSummaryTitle = baseReq.groupSummaryTitle.ifBlank {
+                        if (isGerman) "Wohlbefinden" else "Wellbeing"
+                    }
+                    val normalized = baseReq.copy(
+                        groupKey = safeGroup,
+                        groupSummaryTitle = safeSummaryTitle,
+                    )
+                    if (!normalized.ongoing) {
+                        normalized.copy(promotedShortText = "", progress = null, progressIndeterminate = false)
+                    } else {
+                        normalized
+                    }
                 } else {
                     baseReq
                 }

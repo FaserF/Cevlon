@@ -114,6 +114,21 @@ class LauncherNotificationListenerService : NotificationListenerService() {
     }
 
     private fun handleNotificationPosted(sbn: StatusBarNotification) {
+        val notif = sbn.notification
+        if (sbn.packageName == packageName &&
+            isSystemAutoGroupSummary(
+                notificationId = sbn.id,
+                tag = sbn.tag,
+                groupKey = notif?.group,
+                flags = notif?.flags ?: 0,
+            )
+        ) {
+            FaserfLogger.d(
+                "NotifListener",
+                "Ignoring system auto-group summary channel=${notif?.channelId.orEmpty()} id=${sbn.id} tag=${sbn.tag.orEmpty()}",
+            )
+            return
+        }
         de.faserf.notify.android.FaserfNotificationIntegrityGuard.inspectLiveOwnNotification(sbn, packageName) { finding ->
             FaserfLogger.anomaly(
                 anomalyType = finding.anomalyType,
@@ -333,5 +348,19 @@ class LauncherNotificationListenerService : NotificationListenerService() {
 
         fun setPlaybackSpeed(context: Context, speed: Float): Boolean =
             MediaSessionTracker.setPlaybackSpeed(context, speed)
+
+        internal const val RANKER_GROUP_KEY = "ranker_group"
+
+        internal fun isSystemAutoGroupSummary(
+            notificationId: Int,
+            tag: String?,
+            groupKey: String?,
+            flags: Int,
+        ): Boolean {
+            if ((flags and android.app.Notification.FLAG_GROUP_SUMMARY) == 0) return false
+            return tag == RANKER_GROUP_KEY ||
+                groupKey == RANKER_GROUP_KEY ||
+                (notificationId == 0 && !tag.orEmpty().startsWith("group:"))
+        }
     }
 }
