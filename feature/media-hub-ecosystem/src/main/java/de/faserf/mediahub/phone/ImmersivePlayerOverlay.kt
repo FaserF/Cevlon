@@ -288,10 +288,11 @@ fun ImmersivePlayerOverlay(
                                 maxLines = 1,
                                 modifier = Modifier.basicMarquee(),
                             )
+                            val spectralBadge = de.faserf.mediahub.controller.PerDeviceAudioProfileStore.formatSpectralBadge(ui.spectralReport, ui.codecBadge)
                             Text(
                                 listOfNotNull(
                                     ui.track?.artist?.takeIf { it.isNotBlank() },
-                                    ui.codecBadge.takeIf { it.isNotBlank() },
+                                    spectralBadge.takeIf { it.isNotBlank() } ?: ui.codecBadge.takeIf { it.isNotBlank() },
                                 ).joinToString("  •  "),
                                 color = Color.White.copy(alpha = 0.82f),
                                 fontSize = 14.sp,

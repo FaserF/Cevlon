@@ -244,20 +244,84 @@ class NativeVideoHubGateway(
         return removed
     }
 
+    private var hubManagedDeviceCode: String? = null
+
     override suspend fun startDeviceCodeSignIn(): DeviceCodeChallenge? {
         val clientId = runtimeConfigStore.current().oauthClientId
-        if (clientId.isBlank()) {
-            FaserfLogger.w(TAG, "OAuth client ID missing in runtime extractor config")
-            return null
+        if (clientId.isNotBlank()) {
+            hubManagedDeviceCode = null
+            return authVault.startDeviceCodeFlow(clientId)
         }
-        return authVault.startDeviceCodeFlow(clientId)
+        val hubChallenge = startHubDeviceCodeFlow()
+        if (hubChallenge != null) {
+            hubManagedDeviceCode = hubChallenge.deviceCode
+            return hubChallenge
+        }
+        FaserfLogger.w(TAG, "OAuth client ID missing in runtime extractor config and Hub device flow unavailable")
+        return null
     }
 
     override suspend fun pollDeviceCodeSignIn(challenge: DeviceCodeChallenge, syncAcrossDevices: Boolean): VideoAuthSession? {
+        if (hubManagedDeviceCode == challenge.deviceCode) {
+            val hubRes = pollHubDeviceCodeFlow(challenge.deviceCode) ?: return null
+            if (!hubRes) return null
+            hubManagedDeviceCode = null
+            return syncYouTubeAuthFromHub(syncAcrossDevices = true)
+        }
         val cfg = runtimeConfigStore.current()
         val session = authVault.pollDeviceToken(cfg.oauthClientId, cfg.oauthClientSecret, challenge.deviceCode) ?: return null
         persistAndOptionallyPushAuth(syncAcrossDevices)
         return session
+    }
+
+    private suspend fun startHubDeviceCodeFlow(): DeviceCodeChallenge? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val base = mediaHubUrlProvider().trimEnd('/')
+        if (base.isBlank()) return@withContext null
+        runCatching {
+            val conn = (java.net.URL("$base/api/v1/accounts/sync/youtube/device/start").openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 8_000
+                readTimeout = 10_000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                val tok = mediaHubTokenProvider().trim()
+                if (tok.isNotBlank()) setRequestProperty("Authorization", "Bearer $tok")
+            }
+            conn.outputStream.use { it.write("{}".toByteArray(Charsets.UTF_8)) }
+            if (conn.responseCode !in 200..299) return@runCatching null
+            val json = org.json.JSONObject(conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            val dc = json.optString("device_code").trim()
+            val uc = json.optString("user_code").trim()
+            if (dc.isEmpty() || uc.isEmpty()) return@runCatching null
+            DeviceCodeChallenge(
+                deviceCode = dc,
+                userCode = uc,
+                verificationUrl = json.optString("verification_url").ifBlank { "https://www.google.com/device" },
+                expiresInSec = json.optInt("expires_in", 600),
+                intervalSec = json.optInt("interval", 5),
+            )
+        }.onFailure { FaserfLogger.w(TAG, "Hub YouTube device start failed: ${it.message}") }.getOrNull()
+    }
+
+    private suspend fun pollHubDeviceCodeFlow(deviceCode: String): Boolean? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val base = mediaHubUrlProvider().trimEnd('/')
+        if (base.isBlank()) return@withContext null
+        runCatching {
+            val conn = (java.net.URL("$base/api/v1/accounts/sync/youtube/device/poll").openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 8_000
+                readTimeout = 10_000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                val tok = mediaHubTokenProvider().trim()
+                if (tok.isNotBlank()) setRequestProperty("Authorization", "Bearer $tok")
+            }
+            val payload = org.json.JSONObject().put("device_code", deviceCode).put("link_both_youtube", true).put("device_id", "android").toString()
+            conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+            if (conn.responseCode !in 200..299) return@runCatching null
+            val json = org.json.JSONObject(conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            json.optBoolean("ok", false) && json.optString("status") == "authorized"
+        }.onFailure { FaserfLogger.w(TAG, "Hub YouTube device poll failed: ${it.message}") }.getOrNull()
     }
 
     override suspend fun signOutEverywhere(syncAcrossDevices: Boolean): Boolean {

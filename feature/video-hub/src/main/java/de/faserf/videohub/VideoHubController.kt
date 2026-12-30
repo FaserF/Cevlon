@@ -118,7 +118,13 @@ class VideoHubController(
 
     suspend fun startDeviceCodeSignIn() {
         val challenge = gateway.startDeviceCodeSignIn()
-        _uiState.update { it.copy(deviceCodeChallenge = challenge, isAuthModalVisible = true, syncStatusMessage = if (challenge == null) "OAuth device flow unavailable." else null) }
+        _uiState.update {
+            it.copy(
+                deviceCodeChallenge = challenge,
+                isAuthModalVisible = true,
+                syncStatusMessage = if (challenge == null) "Device-code OAuth is not configured on this server. Use in-app Sign-In or Sync from Media Hub." else null,
+            )
+        }
     }
 
     suspend fun pollDeviceCodeSignIn(): Boolean {

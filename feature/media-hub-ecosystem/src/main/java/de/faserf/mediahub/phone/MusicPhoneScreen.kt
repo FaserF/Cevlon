@@ -114,14 +114,13 @@ import kotlinx.coroutines.launch
 
 private enum class MusicPhoneTab(val id: String, val label: String) {
     HOME("home", "Home"),
-    SEARCH("search", "Search"),
     LIBRARY("library", "Library"),
-    RADIO_PODS("radio", "Radio & Pods"),
+    RADIO("radio", "Radio"),
 }
 
 /**
- * Calm 4-tab Phone `Music` Virtual App (`Home`, `Search`, `Library`, `Radio & Pods`)
- * with Accounts/Privacy, Studio/Replay, Emergency Web Player & Tools inside the top menu.
+ * Calm 3-tab Phone `Music` Virtual App (`Home`, `Library`, `Radio`) matching Media Hub's
+ * stacked-icon pill bar + trailing Search orb, with top-bar Accounts icon.
  */
 @Composable
 fun MusicPhoneScreen(
@@ -154,6 +153,7 @@ fun MusicPhoneScreen(
     var searchQuery by remember { mutableStateOf("") }
     var showCastPicker by remember { mutableStateOf(false) }
     var showQueueSheet by remember { mutableStateOf(false) }
+    var showSearchSheet by remember { mutableStateOf(false) }
     var showPluginsSheet by remember { mutableStateOf(false) }
     var showToolsSheet by remember { mutableStateOf(false) }
     var showAccountsSheet by remember { mutableStateOf(false) }
@@ -182,13 +182,14 @@ fun MusicPhoneScreen(
     }
 
     val hasSubScreen = expandedPlayer || activeArtist != null || activeCollection != null
-    val hasOverlay = showCastPicker || showQueueSheet || showPluginsSheet || showToolsSheet ||
+    val hasOverlay = showCastPicker || showQueueSheet || showSearchSheet || showPluginsSheet || showToolsSheet ||
         showAccountsSheet || showStudioSheet || showCreatePlaylist || playlistTargetTrack != null
     val backState = rememberPredictiveBackScrubState(enabled = hasOverlay || hasSubScreen || activeTab != MusicPhoneTab.HOME) {
         when {
             playlistTargetTrack != null -> playlistTargetTrack = null
             showCreatePlaylist -> showCreatePlaylist = false
             showCastPicker -> showCastPicker = false
+            showSearchSheet -> showSearchSheet = false
             showQueueSheet -> showQueueSheet = false
             showPluginsSheet -> showPluginsSheet = false
             showToolsSheet -> showToolsSheet = false
@@ -217,11 +218,10 @@ fun MusicPhoneScreen(
     }
     val tabs = listOf(
         FaserfVirtualTab(MusicPhoneTab.HOME.id, MusicPhoneTab.HOME.label, Icons.Rounded.Explore),
-        FaserfVirtualTab(MusicPhoneTab.SEARCH.id, MusicPhoneTab.SEARCH.label, Icons.Rounded.Search),
         FaserfVirtualTab(MusicPhoneTab.LIBRARY.id, MusicPhoneTab.LIBRARY.label, Icons.Rounded.LibraryMusic),
-        FaserfVirtualTab(MusicPhoneTab.RADIO_PODS.id, MusicPhoneTab.RADIO_PODS.label, Icons.Rounded.Radio),
+        FaserfVirtualTab(MusicPhoneTab.RADIO.id, MusicPhoneTab.RADIO.label, Icons.Rounded.Radio),
     )
-    val closeSidePanels = { showQueueSheet = false; showPluginsSheet = false; showAccountsSheet = false; showStudioSheet = false }
+    val closeSidePanels = { showQueueSheet = false; showSearchSheet = false; showPluginsSheet = false; showAccountsSheet = false; showStudioSheet = false }
     val visualLook = if (ui.amoledBlack) FaserfMediaVisualLook.CLASSIC_DARK else FaserfMediaVisualLook.IMMERSIVE
 
     val musicRoot: @Composable () -> Unit = {
@@ -240,7 +240,13 @@ fun MusicPhoneScreen(
                     activeTab = MusicPhoneTab.entries.firstOrNull { it.id == id } ?: MusicPhoneTab.HOME
                     if (id == MusicPhoneTab.LIBRARY.id) controller.refreshServerMusic()
                 },
-                sources = sources,
+                trailingActionOrb = de.faserf.designsystem.shell.FaserfPillActionOrb(
+                    icon = Icons.Rounded.Search,
+                    contentDescription = "Search",
+                    selected = showSearchSheet,
+                    onClick = { val next = !showSearchSheet; closeSidePanels(); showSearchSheet = next },
+                ),
+                sources = if (activeTab == MusicPhoneTab.RADIO || showAccountsSheet || showStudioSheet) emptyList() else sources,
                 selectedSourceId = ui.activeProviderFilter.name,
                 onSelectSource = { name ->
                     val filter = MusicProviderFilter.entries.firstOrNull { it.name == name } ?: MusicProviderFilter.ALL
@@ -250,6 +256,11 @@ fun MusicPhoneScreen(
                 sourceSheetTitle = "Music source",
                 isSyncing = ui.isLoadingCatalog,
                 actions = {
+                    if (configStore != null) {
+                        IconButton(onClick = { val next = !showAccountsSheet; closeSidePanels(); showAccountsSheet = next }) {
+                            Icon(Icons.Rounded.Key, "Accounts", tint = if (showAccountsSheet) musicAccent else MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
                     IconButton(onClick = { val next = !showQueueSheet; closeSidePanels(); showQueueSheet = next }) {
                         Icon(Icons.AutoMirrored.Rounded.QueueMusic, "Queue", tint = if (showQueueSheet) musicAccent else MaterialTheme.colorScheme.onSurface)
                     }
@@ -303,7 +314,19 @@ fun MusicPhoneScreen(
                 Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
                     when {
                         showAccountsSheet && configStore != null -> SheetPanel("Accounts & Privacy", { showAccountsSheet = false }) {
-                            PhoneConnectedAccountsTab(configStore, { onOpenSettings?.invoke() }) { if (it.ok) linkedAccountCount = it.connectedCount }
+                            PhoneConnectedAccountsTab(configStore, { onOpenSettings?.invoke() }, musicOnly = true) { if (it.ok) linkedAccountCount = it.connectedCount }
+                        }
+                        showSearchSheet -> SheetPanel("Search", { showSearchSheet = false }) {
+                            PhoneSearchSection(
+                                query = searchQuery, onQueryChange = { searchQuery = it },
+                                onSearch = { controller.searchCatalog(it, ui.activeProviderFilter) },
+                                fetchSuggestions = { q -> controller.fetchSearchSuggestions(q) },
+                                recentSearches = ui.recentSearches, results = ui.searchResults,
+                                error = ui.catalogError, accentColor = musicAccent,
+                                onPlay = { t, list -> controller.playTrack(t, list) },
+                                onPlayNext = controller::playNext, onAddToQueue = controller::addToQueue,
+                                onAddToPlaylist = { playlistTargetTrack = it },
+                            )
                         }
                         showStudioSheet -> SheetPanel("Studio, Replay & Audio Lab", { showStudioSheet = false }) {
                             MusicStudioAndReplayTabView(controller = controller)
@@ -325,13 +348,16 @@ fun MusicPhoneScreen(
                                     musicAccent = musicAccent, linkedAccountCount = linkedAccountCount,
                                     activeMood = activeMood, moodTracks = moodTracks,
                                     onMoodClick = { mood ->
+                                        if (activeMood == mood) { activeMood = ""; moodTracks = emptyList(); return@PhoneHomeFeedBody }
                                         activeMood = mood
                                         configStore?.let { store ->
                                             scope.launch {
-                                                val shelf = SmartMusicRecommendationEngine.generateAiPlaylist(store.current, mood)
-                                                moodTracks = shelf.items.map {
-                                                    PlaybackTrack(it.id, it.streamUrl, it.title, it.artist, it.album, it.artworkUrl, 0L, it.source)
-                                                }.filter { it.uri.isNotBlank() }
+                                                val shelf = runCatching { SmartMusicRecommendationEngine.generateAiPlaylist(store.current, mood) }.getOrNull()
+                                                if (shelf != null) {
+                                                    moodTracks = shelf.items.map {
+                                                        PlaybackTrack(it.id, it.streamUrl, it.title, it.artist, it.album, it.artworkUrl, 0L, it.source)
+                                                    }
+                                                }
                                             }
                                         }
                                     },
@@ -339,18 +365,8 @@ fun MusicPhoneScreen(
                                     onOpenPwa = { emergencyPwaService = it },
                                     onAddToPlaylist = { playlistTargetTrack = it },
                                 )
-                                MusicPhoneTab.SEARCH -> PhoneSearchSection(
-                                    query = searchQuery, onQueryChange = { searchQuery = it },
-                                    onSearch = { controller.searchCatalog(it, ui.activeProviderFilter) },
-                                    fetchSuggestions = { q -> controller.fetchSearchSuggestions(q) },
-                                    recentSearches = ui.recentSearches, results = ui.searchResults,
-                                    error = ui.catalogError, accentColor = musicAccent,
-                                    onPlay = { t, list -> controller.playTrack(t, list) },
-                                    onPlayNext = controller::playNext, onAddToQueue = controller::addToQueue,
-                                    onAddToPlaylist = { playlistTargetTrack = it },
-                                )
                                 MusicPhoneTab.LIBRARY -> PhoneLibraryTab(controller, onOpenCollection = { activeCollection = it }, onCreatePlaylistClick = { showCreatePlaylist = true })
-                                MusicPhoneTab.RADIO_PODS -> MusicRadioAndPodcastsTabView(controller = controller)
+                                MusicPhoneTab.RADIO -> MusicRadioAndPodcastsTabView(controller = controller)
                             }
                         }
                     }
@@ -383,9 +399,9 @@ fun MusicPhoneScreen(
                 activeArtist != null -> activeArtist?.let { artist ->
                     MusicArtistDetailView(
                         artist = artist, activeTrackId = ui.track?.id, onPlayTrack = { t, list -> controller.playTrack(t, list) },
-                        onStartRadio = { controller.searchCatalog(artist.name, ui.activeProviderFilter); activeArtist = null; activeTab = MusicPhoneTab.SEARCH },
+                        onStartRadio = { controller.searchCatalog(artist.name, ui.activeProviderFilter); activeArtist = null; closeSidePanels(); showSearchSheet = true },
                         onOpenAlbum = { album -> activeArtist = null; activeCollection = album },
-                        onOpenSimilarArtist = { name -> controller.searchCatalog(name, ui.activeProviderFilter); activeArtist = null; activeTab = MusicPhoneTab.SEARCH },
+                        onOpenSimilarArtist = { name -> controller.searchCatalog(name, ui.activeProviderFilter); activeArtist = null; closeSidePanels(); showSearchSheet = true },
                         onBack = { activeArtist = null }, isTv = isTv, handleBack = false,
                     )
                 }
@@ -419,7 +435,11 @@ private fun PhoneHomeFeedBody(
         ui.homeShelves.flatMap { it.items } + ui.serverMusic.tracks + ui.libraryTracks)
         .filter { ui.activeProviderFilter.matchesTrack(it) }.distinctBy { "${it.source}:${it.id}" }
 
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(bottom = 110.dp)) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 24.dp),
+    ) {
         if (ui.suggestEmergencyPwa) {
             item { EmergencyPwaSuggestionBanner(ui.activeProviderFilter, onOpenPwa, controller::dismissEmergencyPwaSuggestion) }
         }
@@ -462,10 +482,7 @@ private fun PhoneHomeFeedBody(
                     onAddToPlaylist = onAddToPlaylist,
                 )
             }
-            items(ui.providerShelves, key = { "ps:${it.id}" }) { shelf ->
-                HorizontalShelfCarousel(shelf.title, shelf.items.map { it.toPlaybackTrack() }) { t, list -> controller.playTrack(t, list) }
-            }
-            items(ui.homeShelves, key = { "hs:${it.id}" }) { shelf ->
+            items(ui.homeShelves.distinctBy { "${it.id}:${it.title}" }, key = { "hs:${it.id}:${it.title}" }) { shelf ->
                 HorizontalShelfCarousel(shelf.title, shelf.items) { t, list -> controller.playTrack(t, list) }
             }
         }

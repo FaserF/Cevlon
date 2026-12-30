@@ -182,10 +182,12 @@ fun FaserfPlaybackController.startTunedRadio(
                 }
             }
             if (tracks.isNotEmpty()) {
-                _uiState.value = _uiState.value.copy(
-                    statusMessage = DynamicRadioTuner.buildStationTitle(cfg),
-                )
-                playTrack(tracks.first(), tracks)
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    _uiState.value = _uiState.value.copy(
+                        statusMessage = DynamicRadioTuner.buildStationTitle(cfg),
+                    )
+                    playTrack(tracks.first(), tracks)
+                }
             }
         }
     }

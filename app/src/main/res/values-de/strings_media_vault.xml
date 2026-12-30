@@ -62,4 +62,7 @@
     <string name="media_tab_live_offline">Live</string>
     <string name="media_live_tv">Live-TV</string>
     <string name="media_downloads">Downloads</string>
+    <string name="media_sub_requests">Anfragen</string>
+    <string name="media_sub_discover">Entdecken</string>
+    <string name="media_sub_ai_search">KI-Suche</string>
 </resources>

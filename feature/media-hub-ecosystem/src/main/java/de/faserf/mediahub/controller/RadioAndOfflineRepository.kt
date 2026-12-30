@@ -126,12 +126,24 @@ class RadioAndOfflineRepository(
                 val durCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
                 while (cursor.moveToNext() && out.size < 200) {
                     val id = cursor.getLong(idCol)
+                    val durMs = cursor.getLong(durCol)
+                    if (durMs in 1L..14_999L) continue
+                    val rawArtist = cursor.getString(artistCol).orEmpty().trim()
+                    val cleanArtist = if (rawArtist.isBlank() || rawArtist.equals(MediaStore.UNKNOWN_STRING, ignoreCase = true) || rawArtist.equals("<unknown>", ignoreCase = true)) {
+                        "Local Audio"
+                    } else rawArtist
+                    val rawTitle = cursor.getString(titleCol).orEmpty().trim()
+                    val cleanTitle = rawTitle
+                        .replace(Regex("""[-_]\d{5,}$"""), "")
+                        .replace(Regex("""[_-]+"""), " ")
+                        .trim()
+                        .ifBlank { "Track $id" }
                     out += LocalAudioItem(
                         id = "local:$id",
-                        title = cursor.getString(titleCol).orEmpty().ifBlank { "Track $id" },
-                        artist = cursor.getString(artistCol).orEmpty().ifBlank { "Local Audio" },
+                        title = cleanTitle,
+                        artist = cleanArtist,
                         uri = "${MediaStore.Audio.Media.EXTERNAL_CONTENT_URI}/$id",
-                        durationMs = cursor.getLong(durCol),
+                        durationMs = durMs,
                     )
                 }
             }
@@ -139,12 +151,24 @@ class RadioAndOfflineRepository(
         out
     }
 
-    fun listOfflineFiles(): List<File> =
-        offlineDir.listFiles()?.filter { it.isFile && it.length() > 0 }?.sortedByDescending { it.lastModified() }.orEmpty()
+    /**
+     * Lists verified offline audio files with cold-boot integrity cleanup:
+     * prunes leftover `.tmp` or 0-byte files and deduplicates by canonical base name (keeping newest).
+     */
+    fun listOfflineFiles(): List<File> {
+        val all = offlineDir.listFiles().orEmpty()
+        all.filter { it.isFile && (it.name.endsWith(".tmp") || it.length() <= 0L) }
+            .forEach { runCatching { it.delete() } }
+        return all
+            .filter { it.isFile && !it.name.endsWith(".tmp") && it.length() > 0L }
+            .sortedByDescending { it.lastModified() }
+            .distinctBy { it.nameWithoutExtension }
+    }
 
     suspend fun downloadTrackOffline(trackId: String, streamUrl: String): Boolean = withContext(Dispatchers.IO) {
         val safeName = trackId.replace(Regex("[^a-zA-Z0-9_-]"), "_").take(64)
         val target = File(offlineDir, "$safeName.audio")
+        val tmp = File(offlineDir, "$safeName.audio.tmp")
         runCatching {
             val conn = (URL(streamUrl).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10_000
@@ -154,9 +178,18 @@ class RadioAndOfflineRepository(
             }
             try {
                 if (conn.responseCode !in 200..299) return@runCatching false
-                conn.inputStream.use { inp -> target.outputStream().use { out -> inp.copyTo(out) } }
-                target.length() > 0
+                conn.inputStream.use { inp -> tmp.outputStream().use { out -> inp.copyTo(out) } }
+                if (tmp.length() <= 0L) {
+                    tmp.delete()
+                    return@runCatching false
+                }
+                if (!tmp.renameTo(target)) {
+                    tmp.copyTo(target, overwrite = true)
+                    tmp.delete()
+                }
+                target.length() > 0L
             } finally {
+                if (tmp.exists()) runCatching { tmp.delete() }
                 conn.disconnect()
             }
         }.getOrDefault(false)

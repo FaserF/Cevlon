@@ -70,6 +70,7 @@ class StreamingHubController(
     private val tvContractReader: ((StreamingConfig) -> Pair<List<StreamingTitle>, List<StreamingTitle>>)? = null,
     private val clockMs: () -> Long = { System.currentTimeMillis() },
     private val historyFile: File? = context?.let { File(it.filesDir, HISTORY_FILE_NAME) },
+    private val catalogCacheFile: File? = context?.let { File(it.filesDir, StreamingHubCatalogCache.CACHE_FILE_NAME) },
     private val observerScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     observeMediaFlow: Boolean = true,
 ) {
@@ -155,8 +156,14 @@ class StreamingHubController(
                 movies.getOrNull()?.let(::addAll)
                 tv.getOrNull()?.let(::addAll)
             }
-            val err = if (combined.isEmpty()) movies.exceptionOrNull()?.message ?: tv.exceptionOrNull()?.message else null
-            combined to err
+            if (combined.isNotEmpty()) {
+                StreamingHubCatalogCache.save(catalogCacheFile, combined)
+                combined to null
+            } else {
+                val cached = StreamingHubCatalogCache.load(catalogCacheFile)
+                val rawErr = movies.exceptionOrNull() ?: tv.exceptionOrNull()
+                cached to StreamingHubCatalogCache.formatFriendlyError(rawErr, showingCached = cached.isNotEmpty())
+            }
         }
 
         val merged = StreamingCatalogMerger.merge(
@@ -227,7 +234,7 @@ class StreamingHubController(
             it.copy(
                 isSearching = false,
                 searchResults = visible,
-                errorMessage = if (merged.isEmpty()) remoteRes.exceptionOrNull()?.message else null,
+                errorMessage = if (merged.isEmpty()) StreamingHubCatalogCache.formatFriendlyError(remoteRes.exceptionOrNull(), showingCached = false) else null,
             )
         }
         return visible

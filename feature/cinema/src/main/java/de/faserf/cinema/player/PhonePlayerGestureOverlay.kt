@@ -256,7 +256,7 @@ fun PhonePlayerGestureOverlay(
             )
         }
 
-        if (state.isOsdVisible && !state.isInPip) {
+        if (state.isOsdVisible && !state.isInPip && !showSheet && !showSplitTracks) {
             Row(
                 modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.53f)).padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -383,15 +383,11 @@ fun PhonePlayerGestureOverlay(
         }
 
         if (showSheet && !state.isInPip) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                    CinemaPlayerSettingsDrawer(
-                        state = state,
-                        callbacks = callbacks,
-                        onDismiss = { showSheet = false },
-                    )
-                }
-            }
+            CinemaPlayerSettingsDrawer(
+                state = state,
+                callbacks = callbacks,
+                onDismiss = { showSheet = false },
+            )
         }
     }
 }

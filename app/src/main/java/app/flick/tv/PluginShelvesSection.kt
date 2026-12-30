@@ -370,7 +370,18 @@ internal fun PluginOverlayScreenRouter(
     }
     when (target) {
         EcosystemOverlay.StreamingHub -> PluginFeatureOverlayHost(stringResource(R.string.vapp_streaming_hub_long), ecosystem, ecoCfg, isTv, onBack) {
-            StreamingHubScreen(controller = runtime.streamingHubController, isTv = isTv)
+            StreamingHubScreen(
+                controller = runtime.streamingHubController,
+                isTv = isTv,
+                onOpenPluginSettings = {
+                    ecosystem.openOverlay(
+                        EcosystemOverlay.StoreAndPlugins(
+                            initialTab = "official",
+                            initialPluginSlug = de.faserf.pluginstore.BuiltinPluginConfigMappings.SLUG_STREAMING_HUB,
+                        ),
+                    )
+                },
+            )
         }
         is EcosystemOverlay.MessagingHub -> {
             val osThreads by runtime.messagingOsDriver.threadsFlow.collectAsState()

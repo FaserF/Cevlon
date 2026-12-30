@@ -123,7 +123,7 @@ fun PhoneRelatedTracksSheet(
                     modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(ui.relatedTracks, key = { "rel:${it.id}" }) { track ->
+                    items(ui.relatedTracks.distinctBy { it.id }, key = { "rel:${it.id}" }) { track ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

@@ -76,6 +76,8 @@ fun StreamingHubScreen(
     isTv: Boolean,
     modifier: Modifier = Modifier,
     onTitleOpened: ((StreamingTitle) -> Unit)? = null,
+    embedded: Boolean = false,
+    onOpenPluginSettings: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -140,46 +142,48 @@ fun StreamingHubScreen(
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = {
-                            val bridge = UniversalHandoffBridgeHost.instance ?: return@IconButton
-                        val active = lastOpenedTitle
-                        val payload = if (active != null && (!active.webUrl.isNullOrBlank() || !active.deepLinkUri.isNullOrBlank())) {
-                            UniversalHandoffPayload(
-                                kind = if (!active.webUrl.isNullOrBlank()) HandoffContentKind.WEB_URL else HandoffContentKind.VIRTUAL_APP,
-                                title = active.title,
-                                subtitle = active.service.displayName,
-                                artworkUrl = active.backdropUrl ?: active.posterUrl.orEmpty(),
-                                webUrl = active.webUrl ?: active.deepLinkUri,
-                                provider = active.service.name.lowercase(),
-                                virtualAppId = "streaming_hub",
-                                virtualAppRoute = "faserf-app://streaming",
-                                virtualAppStateJson = JSONObject()
-                                    .put("deepLinkUri", active.deepLinkUri.orEmpty())
-                                    .put("webUrl", active.webUrl.orEmpty())
-                                    .put("provider", active.service.name.lowercase())
-                                    .put("service", state.selectedService?.name.orEmpty())
-                                    .put("query", queryDraft)
-                                    .toString(),
-                            )
-                        } else {
-                            UniversalHandoffPayload(
-                                kind = HandoffContentKind.VIRTUAL_APP,
-                                title = "Streaming Hub",
-                                provider = state.selectedService?.name?.lowercase(),
-                                virtualAppId = "streaming_hub",
-                                virtualAppRoute = "faserf-app://streaming",
-                                virtualAppStateJson = JSONObject()
-                                    .put("service", state.selectedService?.name.orEmpty())
-                                    .put("query", queryDraft)
-                                    .toString(),
-                            )
+                    if (!embedded) {
+                        IconButton(
+                            onClick = {
+                                val bridge = UniversalHandoffBridgeHost.instance ?: return@IconButton
+                                val active = lastOpenedTitle
+                                val payload = if (active != null && (!active.webUrl.isNullOrBlank() || !active.deepLinkUri.isNullOrBlank())) {
+                                    UniversalHandoffPayload(
+                                        kind = if (!active.webUrl.isNullOrBlank()) HandoffContentKind.WEB_URL else HandoffContentKind.VIRTUAL_APP,
+                                        title = active.title,
+                                        subtitle = active.service.displayName,
+                                        artworkUrl = active.backdropUrl ?: active.posterUrl.orEmpty(),
+                                        webUrl = active.webUrl ?: active.deepLinkUri,
+                                        provider = active.service.name.lowercase(),
+                                        virtualAppId = "streaming_hub",
+                                        virtualAppRoute = "faserf-app://streaming",
+                                        virtualAppStateJson = JSONObject()
+                                            .put("deepLinkUri", active.deepLinkUri.orEmpty())
+                                            .put("webUrl", active.webUrl.orEmpty())
+                                            .put("provider", active.service.name.lowercase())
+                                            .put("service", state.selectedService?.name.orEmpty())
+                                            .put("query", queryDraft)
+                                            .toString(),
+                                    )
+                                } else {
+                                    UniversalHandoffPayload(
+                                        kind = HandoffContentKind.VIRTUAL_APP,
+                                        title = "Streaming Hub",
+                                        provider = state.selectedService?.name?.lowercase(),
+                                        virtualAppId = "streaming_hub",
+                                        virtualAppRoute = "faserf-app://streaming",
+                                        virtualAppStateJson = JSONObject()
+                                            .put("service", state.selectedService?.name.orEmpty())
+                                            .put("query", queryDraft)
+                                            .toString(),
+                                    )
+                                }
+                                bridge.requestHandoff(payload, payload.title)
+                            }, modifier = Modifier.focusRequester(entryFocus).faserfFocus(androidx.compose.foundation.shape.CircleShape)) {
+                            Icon(Icons.Default.Cast, contentDescription = "Handoff", tint = MaterialTheme.colorScheme.primary)
                         }
-                        bridge.requestHandoff(payload, payload.title)
-                    }, modifier = Modifier.focusRequester(entryFocus).faserfFocus(androidx.compose.foundation.shape.CircleShape)) {
-                        Icon(Icons.Default.Cast, contentDescription = "Handoff", tint = MaterialTheme.colorScheme.primary)
                     }
-                    IconButton(onClick = { scope.launch { controller.refresh() } }) {
+                    IconButton(onClick = { scope.launch { controller.refresh() } }, modifier = if (embedded) Modifier.focusRequester(entryFocus) else Modifier) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.streaming_hub_refresh), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
@@ -234,15 +238,22 @@ fun StreamingHubScreen(
             item {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.20f),
+                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.40f)),
                 ) {
-                    Text(
-                        text = err,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
-                    )
+                    Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(text = err, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodySmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (onOpenPluginSettings != null) {
+                                androidx.compose.material3.OutlinedButton(onClick = onOpenPluginSettings) {
+                                    Text(stringResource(R.string.streaming_hub_open_settings), style = MaterialTheme.typography.labelMedium)
+                                }
+                            }
+                            androidx.compose.material3.TextButton(onClick = { scope.launch { controller.refresh() } }) {
+                                Text(stringResource(R.string.streaming_hub_retry), style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -286,15 +297,22 @@ fun StreamingHubScreen(
 
         if (!state.isLoading && state.continueWatching.isEmpty() && state.trending.isEmpty() && state.searchQuery.isBlank()) {
             item {
-                FaserfEmptyStateCard(
-                    title = stringResource(R.string.streaming_hub_empty_hint),
-                    icon = Icons.Default.Refresh,
-                    actionLabel = stringResource(R.string.streaming_hub_refresh),
-                    onAction = { scope.launch { controller.refresh() } },
-                    accentColor = MaterialTheme.colorScheme.primary,
-                    compact = true,
-                    modifier = Modifier.padding(vertical = 12.dp),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    FaserfEmptyStateCard(
+                        title = stringResource(R.string.streaming_hub_empty_hint),
+                        icon = Icons.Default.Refresh,
+                        actionLabel = stringResource(R.string.streaming_hub_refresh),
+                        onAction = { scope.launch { controller.refresh() } },
+                        accentColor = MaterialTheme.colorScheme.primary,
+                        compact = true,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    if (onOpenPluginSettings != null) {
+                        androidx.compose.material3.OutlinedButton(onClick = onOpenPluginSettings) {
+                            Text(stringResource(R.string.streaming_hub_open_settings))
+                        }
+                    }
+                }
             }
         }
     }

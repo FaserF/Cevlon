@@ -231,7 +231,7 @@ fun HorizontalShelfCarousel(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(tracks.take(18), key = { "shelf:${title}:${it.source}:${it.id}" }) { track ->
+            items(tracks.distinctBy { "${it.source}:${it.id}" }.take(18), key = { "shelf:${title}:${it.source}:${it.id}" }) { track ->
                 Column(
                     modifier = Modifier
                         .width(132.dp)
@@ -293,7 +293,7 @@ fun PhoneSearchSection(
             onSubmit = { onSearch(query) },
             placeholder = "Search songs, artists, albums",
         )
-        val chips = if (suggestions.isNotEmpty()) suggestions else recentSearches.take(6)
+        val chips = (if (suggestions.isNotEmpty()) suggestions else recentSearches.take(6)).distinct()
         if (chips.isNotEmpty()) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(chips, key = { it }) { term ->
@@ -316,9 +316,9 @@ fun PhoneSearchSection(
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 96.dp),
+                contentPadding = PaddingValues(bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 24.dp),
             ) {
-                items(results, key = { "srch:${it.source}:${it.id}" }) { track ->
+                items(results.distinctBy { "${it.source}:${it.id}" }, key = { "srch:${it.source}:${it.id}" }) { track ->
                     SwipeableTrackRow(
                         onPlayNext = { onPlayNext(track) },
                         onAddToQueue = { onAddToQueue(track) },

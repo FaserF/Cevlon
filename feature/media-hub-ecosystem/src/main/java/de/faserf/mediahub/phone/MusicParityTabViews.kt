@@ -85,7 +85,7 @@ fun MusicSamplesTabView(controller: FaserfPlaybackController, modifier: Modifier
     }
 }
 
-/** Unified Radio Tuner + Radio Browser + Podcasts tab content. */
+/** Unified Radio Tuner + Radio Browser + Podcasts tab content (avoids nested LazyColumns). */
 @Composable
 fun MusicRadioAndPodcastsTabView(controller: FaserfPlaybackController, modifier: Modifier = Modifier) {
     val ui by controller.uiState.collectAsState()
@@ -93,39 +93,37 @@ fun MusicRadioAndPodcastsTabView(controller: FaserfPlaybackController, modifier:
     var variety by remember { mutableStateOf(RadioVariety.BLEND) }
     var mood by remember { mutableStateOf(RadioMood.ANY) }
 
-    LazyColumn(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item {
-            Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(stringResource(R.string.mediahub_dynamic_radio_tuner), color = Color.White, fontWeight = FontWeight.SemiBold)
-                OutlinedTextField(
-                    value = seedsText,
-                    onValueChange = { seedsText = it },
-                    label = { Text(stringResource(R.string.mediahub_seed_artists_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(RadioVariety.entries) { v ->
-                        FilterChip(selected = variety == v, onClick = { variety = v }, label = { Text(v.label) })
-                    }
+    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(stringResource(R.string.mediahub_dynamic_radio_tuner), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+            OutlinedTextField(
+                value = seedsText,
+                onValueChange = { seedsText = it },
+                label = { Text(stringResource(R.string.mediahub_seed_artists_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(RadioVariety.entries) { v ->
+                    FilterChip(selected = variety == v, onClick = { variety = v }, label = { Text(v.label) })
                 }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(RadioMood.entries) { m ->
-                        FilterChip(selected = mood == m, onClick = { mood = m }, label = { Text(m.label) })
-                    }
-                }
-                Button(onClick = {
-                    val seeds = seedsText.split(",").map(String::trim).filter(String::isNotEmpty)
-                    controller.startTunedRadio(seeds, variety, mood)
-                }) { Text(stringResource(R.string.mediahub_start_tuned_radio)) }
             }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(RadioMood.entries) { m ->
+                    FilterChip(selected = mood == m, onClick = { mood = m }, label = { Text(m.label) })
+                }
+            }
+            Button(onClick = {
+                val seeds = seedsText.split(",").map(String::trim).filter(String::isNotEmpty)
+                controller.startTunedRadio(seeds, variety, mood)
+            }) { Text(stringResource(R.string.mediahub_start_tuned_radio)) }
         }
-        item { PodcastPlayerView(controller = controller) }
-        item { PhoneRadioTab(controller = controller) }
+        PodcastPlayerView(controller = controller)
+        PhoneRadioTab(controller = controller, modifier = Modifier.weight(1f).fillMaxWidth())
     }
 }
 

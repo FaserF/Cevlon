@@ -91,6 +91,7 @@ fun NativeVideoHubScreen(
     finishOnEnded: Boolean = false,
     onVideoEnded: (() -> Unit)? = null,
     embedded: Boolean = false,
+    onOpenWebViewSignIn: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val pwaBridge = remember(context) { VideoVaultPwaSessionBridge(MusicCredentialVault.forContext(context)) }
@@ -334,6 +335,7 @@ fun NativeVideoHubScreen(
                 separatePerDeviceAuth = state.separatePerDeviceAuth,
                 onToggleStrictFreeTier = controller::setStrictFreeTierFiltering,
                 onToggleSeparatePerDevice = controller::setSeparatePerDeviceAuth,
+                onOpenWebViewSignIn = onOpenWebViewSignIn,
             )
         }
         if (state.showEmergencyPwa) {

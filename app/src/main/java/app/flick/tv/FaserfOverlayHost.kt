@@ -255,6 +255,7 @@ internal fun FaserfOverlayHost(
                     if (!EcosystemGlueHelpers.isNativeVideoEnabled(ecoCfg)) {
                         LaunchedEffect(target.initialVideoId) { ecosystem.launchExternalYouTube(target.initialVideoId); dismissOverlay() }
                     } else {
+                        var showYtWebLogin by remember { mutableStateOf(false) }
                         de.faserf.videohub.ui.NativeVideoHubScreen(
                             controller = ecosystem.videoHubController,
                             configStore = ecosystem.configStore,
@@ -275,7 +276,15 @@ internal fun FaserfOverlayHost(
                             initialVideoId = target.initialVideoId, initialStartMs = target.startMs,
                             finishOnEnded = target.finishOnEnded,
                             onVideoEnded = if (target.finishOnEnded) dismissOverlay else null,
+                            onOpenWebViewSignIn = if (!isTv) ({ showYtWebLogin = true }) else null,
                         )
+                        if (showYtWebLogin) {
+                            de.faserf.mediahub.accounts.ProviderWebViewLoginDialog(
+                                provider = "youtube",
+                                onCaptured = { _ -> showYtWebLogin = false; ecosystem.videoHubController.setAuthModalVisible(false); scope.launch { ecosystem.videoHubController.syncYouTubeAuthFromHub() } },
+                                onDismiss = { showYtWebLogin = false },
+                            )
+                        }
                     }
                 }
                 is EcosystemOverlay.Agents -> AgyControlCenterOverlay(

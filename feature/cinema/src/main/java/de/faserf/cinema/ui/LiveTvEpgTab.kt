@@ -126,17 +126,18 @@ fun LiveTvEpgTab(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
+        val accent = androidx.compose.material3.MaterialTheme.colorScheme.primary
         de.faserf.designsystem.components.FaserfScrollableChipBar(
             horizontalPadding = 16.dp,
             verticalPadding = 6.dp,
-            spacing = 8.dp,
+            spacing = 6.dp,
         ) {
             item("epg_all") {
                 de.faserf.designsystem.components.FaserfSingleLineFilterChip(
                     label = stringResource(R.string.cinema_all_channels),
                     selected = !showDvrTimers && !favoritesOnly,
                     onClick = { showDvrTimers = false; favoritesOnly = false },
-                    accentColor = CinemaColors.Accent,
+                    accentColor = accent,
                 )
             }
             item("epg_fav") {
@@ -144,7 +145,7 @@ fun LiveTvEpgTab(
                     label = stringResource(R.string.cinema_favorites),
                     selected = !showDvrTimers && favoritesOnly,
                     onClick = { showDvrTimers = false; favoritesOnly = true },
-                    accentColor = CinemaColors.Accent,
+                    accentColor = accent,
                 )
             }
             item("epg_now") {
@@ -152,7 +153,7 @@ fun LiveTvEpgTab(
                     label = stringResource(R.string.cinema_whats_on),
                     selected = showWhatsOnSheet,
                     onClick = { showWhatsOnSheet = true },
-                    accentColor = CinemaColors.Accent,
+                    accentColor = accent,
                 )
             }
             item("epg_dvr") {
@@ -160,19 +161,19 @@ fun LiveTvEpgTab(
                     label = "DVR (${dvrTimers.size + dvrSeriesTimers.size})",
                     selected = showDvrTimers,
                     onClick = { showDvrTimers = true },
-                    accentColor = CinemaColors.Accent,
+                    accentColor = accent,
                 )
             }
             dvrNotice?.let { note ->
                 item("epg_note") {
-                    Text(note, color = CinemaColors.Accent, fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                    Text(note, color = accent, fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
 
         if (isLoading) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = CinemaColors.Accent)
+                CircularProgressIndicator(color = accent)
             }
             return@Column
         }
@@ -213,7 +214,7 @@ fun LiveTvEpgTab(
         val totalTimelineWidth = EPG_DP_PER_MINUTE * (EPG_WINDOW_HOURS * 60L).toFloat()
 
         val isTv = de.faserf.common.DeviceModeHelper.isTvHardware(androidx.compose.ui.platform.LocalContext.current)
-        val channelColWidth = if (isTv) EPG_CHANNEL_COL_WIDTH else 118.dp
+        val channelColWidth = if (isTv) EPG_CHANNEL_COL_WIDTH else 136.dp
         val bottomInset = de.faserf.designsystem.components.LocalBottomBarInsetDp.current
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -224,7 +225,7 @@ fun LiveTvEpgTab(
                 color = CinemaColors.TextMuted,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.width(channelColWidth + 10.dp),
+                modifier = Modifier.width(channelColWidth + 16.dp).padding(start = 6.dp),
             )
             Row(modifier = Modifier.weight(1f).horizontalScroll(hScroll)) {
                 for (slot in 0 until slotCount) {
@@ -265,7 +266,7 @@ fun LiveTvEpgTab(
                                 .clickable { onTuneChannel(ch.serverId, ch.id, ch.name) }
                                 .padding(horizontal = 4.dp, vertical = 4.dp),
                         ) {
-                            Text("${ch.number?.let { "$it · " }.orEmpty()}${ch.name}", color = CinemaColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${ch.number?.let { "$it · " }.orEmpty()}${ch.name}", color = CinemaColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 14.sp, overflow = TextOverflow.Ellipsis)
                             Text(ch.currentProgram?.name ?: "Live", color = CinemaColors.TextMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (isTv) {
@@ -318,10 +319,10 @@ fun LiveTvEpgTab(
                                         .focusable()
                                         .clickable { selectedProgram = ch to prog },
                                     shape = RoundedCornerShape(8.dp),
-                                    color = if (prog.isLive) CinemaColors.AccentSoft else CinemaColors.SurfaceElevated,
+                                    color = if (prog.isLive) accent.copy(alpha = 0.22f) else CinemaColors.SurfaceElevated,
                                 ) {
-                                    Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
-                                        Text(prog.name, color = CinemaColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Column(modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp)) {
+                                        Text(prog.name, color = CinemaColors.TextPrimary, fontSize = 11.5.sp, lineHeight = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                         Text("${EPG_TIME_FMT.format(pStart)}–${EPG_TIME_FMT.format(pEnd)}", color = CinemaColors.TextMuted, fontSize = 10.sp, maxLines = 1)
                                     }
                                 }

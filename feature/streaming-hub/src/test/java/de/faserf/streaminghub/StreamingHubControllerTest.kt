@@ -12,6 +12,7 @@ import de.faserf.plugin.PluginOptionType
 import de.faserf.streaming.StreamingConfig
 import de.faserf.streaming.StreamingService
 import de.faserf.streaming.StreamingSource
+import de.faserf.streaming.StreamingTitle
 import de.faserf.streaming.TmdbWatchProviderClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -196,6 +197,41 @@ class StreamingHubControllerTest {
             assertEquals(1, reloaded.size)
             assertEquals("Severance", reloaded.first().title)
             assertEquals(StreamingService.DISNEY_PLUS, reloaded.first().service)
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `formatFriendlyError hides raw hostname and reports cache fallback`() {
+        val raw = java.net.UnknownHostException("""Unable to resolve host "seerr.example.invalid": No address associated with hostname""")
+        val withoutCache = StreamingHubCatalogCache.formatFriendlyError(raw, showingCached = false).orEmpty()
+        val withCache = StreamingHubCatalogCache.formatFriendlyError(raw, showingCached = true).orEmpty()
+        assertTrue(withoutCache.contains("Plugin Settings"))
+        assertTrue(!withoutCache.contains("seerr.example.invalid"))
+        assertTrue(withCache.contains("cached titles"))
+    }
+
+    @Test
+    fun `catalog cache round trips trending titles`() {
+        val tempDir = Files.createTempDirectory("streaming-cat-cache").toFile()
+        try {
+            val cacheFile = java.io.File(tempDir, StreamingHubCatalogCache.CACHE_FILE_NAME)
+            val sample = listOf(
+                StreamingTitle(
+                    id = "tmdb:movie:1",
+                    title = "Dune",
+                    subtitle = "2021",
+                    service = StreamingService.NETFLIX,
+                    source = StreamingSource.TMDB_TRENDING,
+                    posterUrl = "https://image.tmdb.org/t/p/w500/test.jpg",
+                ),
+            )
+            StreamingHubCatalogCache.save(cacheFile, sample)
+            val loaded = StreamingHubCatalogCache.load(cacheFile)
+            assertEquals(1, loaded.size)
+            assertEquals("Dune", loaded.first().title)
+            assertEquals(StreamingService.NETFLIX, loaded.first().service)
         } finally {
             tempDir.deleteRecursively()
         }

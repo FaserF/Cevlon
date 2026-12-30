@@ -142,13 +142,15 @@ class CinemaPlayerActivity : ComponentActivity() {
                         putExtra("isPlaying", isPlaying); putExtra("positionMs", posMs); putExtra("stopped", stopped)
                     },
                 )
+                val artUrl = (vaultManager.activeServer?.preferredUrl?.takeIf { it.isNotBlank() } ?: vaultManager.activeServer?.baseUrls?.firstOrNull())?.trimEnd('/')?.takeIf { it.isNotBlank() }
+                    ?.let { base -> uiState.value.itemId?.takeIf { it.isNotBlank() }?.let { "$base/Items/$it/Images/Primary" } }.orEmpty()
                 sendBroadcast(
                     Intent(ACTION_PLAYBACK_STATE).setPackage(packageName).apply {
                         putExtra("active", !stopped)
                         putExtra("media_id", uiState.value.itemId.orEmpty())
                         putExtra("title", title)
                         putExtra("subtitle", subtitle)
-                        putExtra("artwork_url", "")
+                        putExtra("artwork_url", artUrl)
                         putExtra("is_playing", isPlaying)
                         putExtra("position_ms", posMs)
                         putExtra("duration_ms", uiState.value.durationMs)
@@ -165,6 +167,7 @@ class CinemaPlayerActivity : ComponentActivity() {
         }
 
         setContent {
+            de.faserf.designsystem.tokens.FaserfTheme(darkTheme = true) {
             val state by uiState.collectAsState()
             val tvTier = rememberTvGraphicsCapabilityTier()
             CompositionLocalProvider(LocalFaserfTvGraphicsTier provides tvTier) {
@@ -268,6 +271,7 @@ class CinemaPlayerActivity : ComponentActivity() {
                     ),
                 )
                 }
+            }
             }
             }
             }

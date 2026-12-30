@@ -136,7 +136,7 @@ fun MusicLibraryToolsDialog(
                                 }
                             }
                         }
-                        items(mix.take(12), key = { it.id }) { t ->
+                        items(mix.distinctBy { it.id }.take(12), key = { it.id }) { t ->
                             Row(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
                                     .background(Color.White.copy(alpha = 0.06f))

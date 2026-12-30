@@ -118,6 +118,7 @@ class FaserfPlaybackController(
     private var tickerJob: Job? = null
     @Volatile internal var uiTickerForeground: Boolean = true
     internal var lastSkippedTargetMs: Long = -1L
+    internal var consecutiveSkipCount: Int = 0
     private var lastWidgetTrackId: String = ""
     private var lastWidgetPlaying: Boolean = false
 
@@ -195,6 +196,7 @@ class FaserfPlaybackController(
                             drawSignal.invalidate()
                         }
                         override fun onPlaybackStateChanged(playbackState: Int) {
+                            if (playbackState == Player.STATE_READY) consecutiveSkipCount = 0
                             if (playbackState == Player.STATE_ENDED && _uiState.value.outputMode == PlaybackOutputMode.LOCAL_MEDIA3) handleTrackEndedInternal()
                         }
                         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
@@ -244,13 +246,11 @@ class FaserfPlaybackController(
                 } else {
                     directDeps.failureTracker.recordFailure()
                     val suggestPwa = directDeps.failureTracker.shouldSuggestEmergencyPwa()
-                    progressClock.update(0L, track.durationMs, false, _uiState.value.playbackSpeed)
-                    _uiState.value = _uiState.value.copy(
-                        isPlaying = false,
-                        suggestEmergencyPwa = suggestPwa,
-                        statusMessage = if (suggestPwa) "Stream unavailable. Open Emergency Web Player." else "Stream unavailable for ${track.title}",
+                    skipUnavailableOrFail(
+                        trackTitle = track.title,
+                        fallbackStatus = if (suggestPwa) "Stream unavailable. Open Emergency Web Player." else "Stream unavailable for ${track.title}",
+                        suggestPwa = suggestPwa,
                     )
-                    drawSignal.invalidate()
                 }
                 val nextIdx = nextQueue.indexOfFirst { it.id == track.id } + 1
                 val nextTrack = nextQueue.getOrNull(nextIdx)
@@ -269,6 +269,20 @@ class FaserfPlaybackController(
             }
             if (_uiState.value.togetherConnected) togetherClient.sendSync(track.id, 0L, true)
         }
+    }
+
+    internal fun skipUnavailableOrFail(trackTitle: String, fallbackStatus: String, suggestPwa: Boolean, resumePosMs: Long = 0L) {
+        val nextIdx = computeNextQueueIndex(1)
+        if (nextIdx != null && consecutiveSkipCount < 5 && _uiState.value.queue.size > 1) {
+            consecutiveSkipCount++
+            _uiState.value = _uiState.value.copy(statusMessage = "Skipped unavailable: $trackTitle")
+            scope.launch(Dispatchers.Main) { skipNext() }
+            return
+        }
+        consecutiveSkipCount = 0
+        progressClock.update(resumePosMs, _uiState.value.durationMs, false, _uiState.value.playbackSpeed)
+        _uiState.value = _uiState.value.copy(isPlaying = false, positionMs = resumePosMs, suggestEmergencyPwa = suggestPwa, statusMessage = fallbackStatus)
+        drawSignal.invalidate()
     }
 
     private fun loadIntoMediaController(track: PlaybackTrack, resolved: ResolvedPlayback) =

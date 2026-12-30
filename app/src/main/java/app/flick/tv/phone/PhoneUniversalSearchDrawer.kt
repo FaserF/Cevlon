@@ -99,6 +99,7 @@ fun PhoneUniversalSearchDrawer(
     onOpenCinemaItem: ((String) -> Unit)? = null,
     onOpenMusicHub: (() -> Unit)? = null,
     onDragAppToHome: ((AppEntry) -> Unit)? = null,
+    onDragStartDismissPopup: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -107,9 +108,8 @@ fun PhoneUniversalSearchDrawer(
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
     val autoKeyboardEnabled by rememberUpdatedState(config.drawerAutoKeyboard)
-    val personalGridState = rememberLazyGridState()
-    val workGridState = rememberLazyGridState()
-    val searchGridState = rememberLazyGridState()
+    val personalGridState = rememberLazyGridState(); val workGridState = rememberLazyGridState(); val searchGridState = rememberLazyGridState()
+    val appsByPkg = remember(apps) { apps.associateBy { it.packageName } }
 
     var selectedCategory by remember { mutableStateOf(PhoneAppCategory.ALL) }
     var privateUnlocked by remember { mutableStateOf(false) }
@@ -234,21 +234,21 @@ fun PhoneUniversalSearchDrawer(
     val assistCoord = remember(context, scope) { app.flick.tv.phone.search.PhoneContextAndAssistCoordinator(context, scope) { liveEcoCfg } }
     val currentConfig = androidx.compose.ui.platform.LocalConfiguration.current
     val voiceIsDe = remember(currentConfig) { (currentConfig.locales.get(0) ?: java.util.Locale.ENGLISH).language.startsWith("de") }
-    val voiceSearchLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        if (res.resultCode == Activity.RESULT_OK) {
-            PhoneSystemActions.extractTopVoiceResult(res.data)?.takeIf(String::isNotBlank)?.let { spoken ->
+    val drawerVoiceController = de.faserf.designsystem.search.rememberFaserfVoiceSearchController(
+        german = voiceIsDe,
+        onResult = { spoken ->
+            if (spoken.isNotBlank()) {
                 onSearchChange(spoken)
-                assistCoord.runHaAssist(spoken, voiceIsDe)
+                if (liveEcoCfg.haConfigured && spoken.trim().startsWith("/ha")) assistCoord.runHaAssist(spoken, voiceIsDe)
             }
+        },
+    )
+    LaunchedEffect(drawerVoiceController.state.errorMessage) {
+        drawerVoiceController.state.errorMessage?.takeIf(String::isNotBlank)?.let { err ->
+            android.widget.Toast.makeText(context, err, android.widget.Toast.LENGTH_SHORT).show(); drawerVoiceController.clearError()
         }
     }
-    val startDrawerVoiceSearch: () -> Unit = {
-        val offline = de.faserf.pixelai.OnDeviceQueryIntelligence.buildOfflineAssistSpeechIntent(if (voiceIsDe) "de-DE" else "en-US")
-        val fallback = PhoneSystemActions.buildVoiceSearchIntent()
-        val intent = if (offline.resolveActivity(context.packageManager) != null) offline else fallback
-        val ok = runCatching { if (intent.resolveActivity(context.packageManager) != null) { voiceSearchLauncher.launch(intent); true } else false }.getOrDefault(false)
-        if (!ok) onAskAi(searchQuery)
-    }
+    val startDrawerVoiceSearch: () -> Unit = { drawerVoiceController.startListening() }
 
     val effectiveOverrides = if (config.drawerAiCategorization) aiOverrides else emptyMap()
     val excludedPkgs = config.excludedPackages
@@ -427,6 +427,7 @@ fun PhoneUniversalSearchDrawer(
                         onContinueGemini = { q -> PhoneSystemActions.openAskGemini(context, q) },
                         onContinueHermes = { onSearchChange(""); onClose(); onAskAi(searchQuery) },
                         onHideKeyboard = { keyboard?.hide() },
+                        appsByPkg = appsByPkg, onDragAppToHome = onDragAppToHome, onDragStartDismissPopup = onDragStartDismissPopup,
                     )
                 } else {
                     HorizontalPager(
@@ -451,9 +452,8 @@ fun PhoneUniversalSearchDrawer(
                             workProfile = if (pageIsWork) workProfile else null,
                             reducedMotion = reducedMotion,
                             onSelectCategory = { selectedCategory = it },
-                            onLaunchApp = onLaunchApp,
-                            onLongPressApp = onLongPressApp,
-                            onDragAppToHome = onDragAppToHome,
+                            onLaunchApp = onLaunchApp, onLongPressApp = onLongPressApp,
+                            onDragAppToHome = onDragAppToHome, onDragStartDismissPopup = onDragStartDismissPopup,
                             onTogglePrivateVault = togglePrivateVault,
                             onToggleWorkPause = if (pageIsWork) toggleWorkPause else null,
                             onHideKeyboard = { keyboard?.hide() },

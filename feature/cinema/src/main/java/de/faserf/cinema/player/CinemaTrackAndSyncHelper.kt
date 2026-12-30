@@ -82,7 +82,7 @@ object CinemaTrackAndSyncHelper {
         return FINISH_FMT.format(Instant.ofEpochMilli(nowEpochMs + scaledRemainingMs))
     }
 
-    /** Formats a track into human-readable Line 1 (language + title) & technical Line 2 (codec + flags). */
+    /** Formats a track into human-readable Line 1 (deduplicated language/title/flags) & technical Line 2 (codec + flags). */
     fun formatTrackLabel(track: TrackInfo, locale: Locale = Locale.getDefault()): FormattedTrackLabel {
         val rawLang = track.language?.trim().orEmpty()
         val langName = if (rawLang.isNotBlank() && !rawLang.equals("und", ignoreCase = true)) {
@@ -92,11 +92,25 @@ object CinemaTrackAndSyncHelper {
                 ?: rawLang.uppercase(locale)
         } else null
 
-        val cleanTitle = track.title?.trim()?.takeIf { it.isNotBlank() }
+        val rawTitle = track.title?.trim().orEmpty()
+        val isSdh = rawTitle.contains("sdh", ignoreCase = true)
+        val isForced = track.isForced || rawTitle.contains("forced", ignoreCase = true)
+        val isCommentary = rawTitle.contains("commentary", ignoreCase = true)
+
+        var cleaned = rawTitle
+        if (rawLang.isNotBlank()) cleaned = cleaned.replace(Regex("""\b${Regex.escape(rawLang)}\b""", RegexOption.IGNORE_CASE), "")
+        cleaned = cleaned
+            .replace(Regex("""\(\s*(sdh|forced|default|cc|hi)\s*\)""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""\b(sdh|forced)\b""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""^[·\-—:\s/]+|[·\-—:\s/]+$"""), "")
+            .replace(Regex("""\s*[·\-—]\s*[·\-—]\s*"""), " · ")
+            .replace(Regex("""\s{2,}"""), " ")
+            .trim()
+        if (langName != null && cleaned.equals(langName, ignoreCase = true)) cleaned = ""
+
         val primary = when {
-            langName != null && cleanTitle != null && !cleanTitle.contains(langName, ignoreCase = true) ->
-                "$langName — $cleanTitle"
-            cleanTitle != null -> cleanTitle
+            langName != null && cleaned.isNotBlank() && !cleaned.contains(langName, ignoreCase = true) -> "$langName · $cleaned"
+            cleaned.isNotBlank() -> cleaned
             langName != null -> langName
             else -> "Track ${track.id}"
         }
@@ -105,10 +119,10 @@ object CinemaTrackAndSyncHelper {
             val codec = track.codec?.trim().orEmpty()
             if (codec.isNotBlank()) add(codec.uppercase(Locale.US))
             if (track.isDefault) add("Default")
-            if (track.isForced) add("Forced")
+            if (isForced) add("Forced")
             if (track.isExternal) add("External")
-            if (cleanTitle?.contains("sdh", ignoreCase = true) == true) add("SDH")
-            if (cleanTitle?.contains("commentary", ignoreCase = true) == true) add("Commentary")
+            if (isSdh) add("SDH")
+            if (isCommentary) add("Commentary")
         }
         return FormattedTrackLabel(
             primary = primary,

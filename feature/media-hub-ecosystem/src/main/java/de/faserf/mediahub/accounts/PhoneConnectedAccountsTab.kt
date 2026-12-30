@@ -68,9 +68,9 @@ fun PhoneZeroAccountsBanner(
             Icon(Icons.Rounded.Key, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
             Text(
                 if (german) {
-                    "Noch keine Konten verknüpft – verbinde Spotify, YouTube Music, YouTube oder GitHub."
+                    "Gastmodus aktiv (YouTube Music) – melde dich für Spotify & eigene Playlists an."
                 } else {
-                    "No accounts linked yet — connect Spotify, YouTube Music, YouTube, or GitHub."
+                    "Guest Mode active (YouTube Music) — sign in for Spotify & personal playlists."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -87,6 +87,7 @@ fun PhoneZeroAccountsBanner(
 fun PhoneConnectedAccountsTab(
     configStore: EcosystemConfigStore,
     onOpenSettings: () -> Unit = {},
+    musicOnly: Boolean = false,
     onStatusUpdated: (HubAccountsSnapshot) -> Unit = {},
 ) {
     val client = remember(configStore) { HubAccountsClient(configStore) }
@@ -194,9 +195,17 @@ fun PhoneConnectedAccountsTab(
         hubOk || localOk
     }
 
+    val visibleProviders = remember(musicOnly) {
+        if (musicOnly) listOf("spotify", "youtube_music") else HubAccountsClient.PROVIDER_ORDER
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 12.dp,
+            bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 28.dp,
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -209,9 +218,9 @@ fun PhoneConnectedAccountsTab(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             if (german) {
-                                "Verknüpfte Konten · $effectiveConnectedCount/${snap?.totalProviders ?: 4}"
+                                "Verknüpfte Konten · $effectiveConnectedCount/${visibleProviders.size}"
                             } else {
-                                "Connected Accounts · $effectiveConnectedCount/${snap?.totalProviders ?: 4}"
+                                "Connected Accounts · $effectiveConnectedCount/${visibleProviders.size}"
                             },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
@@ -295,7 +304,7 @@ fun PhoneConnectedAccountsTab(
             }
         }
 
-        items(HubAccountsClient.PROVIDER_ORDER, key = { it }) { id ->
+        items(visibleProviders, key = { it }) { id ->
             val st = snap?.providers?.get(id)
             val localConnected = when (id) {
                 "spotify" -> localSpotifyConnected

@@ -151,6 +151,7 @@ fun UnifiedMediaVirtualAppScreen(
     var selectedItem by remember { mutableStateOf<MediaItem?>(null) }
     var showVaultWizard by remember { mutableStateOf(false) }
     var showCastSheet by remember { mutableStateOf(false) }
+    var showYtWebLogin by remember { mutableStateOf(false) }
 
     fun openCinemaItemById(itemId: String, serverId: String?) {
         scope.launch {
@@ -349,24 +350,23 @@ fun UnifiedMediaVirtualAppScreen(
                         de.faserf.designsystem.components.FaserfScrollableChipBar(isTv = isTv) {
                             item("sub_lib") { MediaSubModeChip(stringResource(R.string.media_tab_library), cinemaSubMode == "library", isTv) { cinemaSubMode = "library" } }
                             item("sub_stream") { MediaSubModeChip(stringResource(R.string.media_tab_streaming), cinemaSubMode == "streaming", isTv) { cinemaSubMode = "streaming" } }
-                            item("sub_req") { MediaSubModeChip("Requests", cinemaSubMode == "explore", isTv) { cinemaSubMode = "explore" } }
-                            item("sub_disc") { MediaSubModeChip("Discover", cinemaSubMode == "trackers", isTv) { cinemaSubMode = "trackers" } }
-                            item("sub_ai") { MediaSubModeChip("AI Search", cinemaSubMode == "ai_search", isTv) { cinemaSubMode = "ai_search" } }
+                            item("sub_req") { MediaSubModeChip(stringResource(R.string.media_sub_requests), cinemaSubMode == "explore", isTv) { cinemaSubMode = "explore" } }
+                            item("sub_disc") { MediaSubModeChip(stringResource(R.string.media_sub_discover), cinemaSubMode == "trackers", isTv) { cinemaSubMode = "trackers" } }
+                            item("sub_ai") { MediaSubModeChip(stringResource(R.string.media_sub_ai_search), cinemaSubMode == "ai_search", isTv) { cinemaSubMode = "ai_search" } }
                         }
                         when (cinemaSubMode) {
                             "streaming" -> StreamingHubScreen(
                                 controller = ecosystem.pluginRuntime.streamingHubController,
                                 isTv = isTv,
                                 modifier = Modifier.fillMaxSize(),
+                                embedded = true,
+                                onOpenPluginSettings = { ecosystem.openOverlay(EcosystemOverlay.StoreAndPlugins(initialTab = "official", initialPluginSlug = de.faserf.pluginstore.BuiltinPluginConfigMappings.SLUG_STREAMING_HUB)) },
                             )
                             "explore" -> SeerrHubScreen(coordinator = coordinator, onOpenLocalItem = { selectedItem = it })
                             "trackers" -> {
-                                val ecoCfg by ecosystem.configStore.state.collectAsState()
+                                    val ecoCfg by ecosystem.configStore.state.collectAsState()
                                 ExploreCatalogTab(
-                                    config = ExploreCatalogConfig(
-                                        seerrBaseUrl = ecoCfg.seerrUrl.takeIf { it.isNotBlank() },
-                                        seerrApiKey = ecoCfg.seerrApiKey.takeIf { it.isNotBlank() },
-                                    ),
+                                    config = ExploreCatalogConfig(ecoCfg.seerrUrl.takeIf { it.isNotBlank() }, ecoCfg.seerrApiKey.takeIf { it.isNotBlank() }),
                                     onOpenLocalItem = { srvId, itemId -> openCinemaItemById(itemId, srvId) },
                                     onRequestExternal = { cinemaSubMode = "explore" },
                                 )
@@ -385,13 +385,10 @@ fun UnifiedMediaVirtualAppScreen(
                         onBack = { activeTab = UnifiedMediaTab.FOR_YOU },
                         onOpenSettings = onOpenSettings,
                         onPlayAudioOnly = { vid, title, url -> EcosystemGlueHelpers.handoffVideoToAudioPlayer(ecosystem, vid, title, url) },
-                        onOpenShorts = if (!isTv) { vid ->
-                            ecosystem.openOverlay(
-                                EcosystemOverlay.Shorts(initialUrlOrId = vid, initialProvider = "youtube"),
-                            )
-                        } else null,
+                            onOpenShorts = if (!isTv) ({ vid -> ecosystem.openOverlay(EcosystemOverlay.Shorts(initialUrlOrId = vid, initialProvider = "youtube")) }) else null,
                         initialVideoId = activeVideoId,
                         embedded = true,
+                        onOpenWebViewSignIn = if (!isTv) ({ showYtWebLogin = true }) else null,
                     )
                     UnifiedMediaTab.LIVE_OFFLINE -> Column(modifier = Modifier.fillMaxSize()) {
                         de.faserf.designsystem.components.FaserfScrollableChipBar(isTv = isTv) {
@@ -463,6 +460,13 @@ fun UnifiedMediaVirtualAppScreen(
     }
     if (showCastSheet) {
         CinemaCastSheet(coordinator = coordinator, activeItem = selectedItem, onDismiss = { showCastSheet = false })
+    }
+    if (showYtWebLogin) {
+        de.faserf.mediahub.accounts.ProviderWebViewLoginDialog(
+            provider = "youtube",
+            onCaptured = { _ -> showYtWebLogin = false; ecosystem.videoHubController.setAuthModalVisible(false); scope.launch { ecosystem.videoHubController.syncYouTubeAuthFromHub() } },
+            onDismiss = { showYtWebLogin = false },
+        )
     }
 }
 

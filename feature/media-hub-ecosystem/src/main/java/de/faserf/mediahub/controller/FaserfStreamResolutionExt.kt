@@ -212,18 +212,16 @@ internal fun FaserfPlaybackController.handlePlaybackErrorWithRecovery(error: Pla
         } else {
             directDeps.failureTracker.recordFailure()
             val suggestPwa = directDeps.failureTracker.shouldSuggestEmergencyPwa()
-            progressClock.update(resumePosMs, _uiState.value.durationMs, false, _uiState.value.playbackSpeed)
-            _uiState.value = _uiState.value.copy(
-                isPlaying = false,
-                positionMs = resumePosMs,
-                suggestEmergencyPwa = suggestPwa,
-                statusMessage = if (suggestPwa) {
+            skipUnavailableOrFail(
+                trackTitle = curTrack.title,
+                fallbackStatus = if (suggestPwa) {
                     "Native playback failed. Tap Emergency Web Player to continue."
                 } else {
                     "Playback failed: ${error.errorCodeName}"
                 },
+                suggestPwa = suggestPwa,
+                resumePosMs = resumePosMs,
             )
-            drawSignal.invalidate()
         }
     }
 }

@@ -380,7 +380,16 @@ def build_video_router(state: Any, get_user: Any) -> APIRouter:
 
     @router.get("/config", dependencies=user_auth)
     async def video_config() -> dict[str, Any]:
+        import hashlib
+
+        from .routes_accounts_helpers import get_oauth_config_store
+
         cfg, sha256 = load_signed_runtime_config()
+        oauth_cfg = get_oauth_config_store(state).get()
+        if oauth_cfg.get("google_oauth_client_id") and not cfg.get("oauthClientId"):
+            cfg = {**cfg, "oauthClientId": oauth_cfg["google_oauth_client_id"]}
+            canonical = json.dumps(cfg, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            sha256 = hashlib.sha256(canonical).hexdigest()
         pot_url = get_pot_base_url(str(state.options.get("bgutil_pot_base_url") or ""))
         sidecar_ok = is_ytdlp_available()
         return {

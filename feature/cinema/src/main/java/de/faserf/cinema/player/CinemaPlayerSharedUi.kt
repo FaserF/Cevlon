@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -293,57 +296,41 @@ internal fun CinemaPlayerSettingsDrawer(
     var subLangQuery by remember { mutableStateOf("eng") }
     val tvTier = rememberTvGraphicsCapabilityTier()
 
-    Box(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.53f)).clickable { onDismiss() }) {
+    val cs = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.68f)).clickable { onDismiss() },
+        contentAlignment = Alignment.Center,
+    ) {
         Surface(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(16.dp)
-                .tvAdaptiveGlass(tier = tvTier, shape = RoundedCornerShape(22.dp), baseFill = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f))
+                .widthIn(max = 680.dp)
+                .fillMaxHeight(0.88f)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .tvAdaptiveGlass(tier = tvTier, shape = RoundedCornerShape(22.dp), baseFill = cs.surfaceContainerLow.copy(alpha = 0.96f))
                 .clickable(enabled = false) {},
             shape = RoundedCornerShape(22.dp),
-            color = Color.Transparent,
+            color = cs.surfaceContainerLow.copy(alpha = 0.96f),
+            tonalElevation = 8.dp,
         ) {
             Column(
                 modifier = Modifier.padding(18.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "${stringResource(R.string.cinema_audio_subtitles)} · ${state.activeEngineLabel}",
-                        color = Color.White,
+                        color = cs.onSurface,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
                     )
-                    OutlinedButton(onClick = callbacks.onPlayExternally) {
-                        Text(stringResource(R.string.cinema_open_externally), color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
-                    }
-                }
-
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(state.audioTracks, key = { "a-${it.id}" }) { track ->
-                        FilterChip(
-                            selected = track.selected,
-                            onClick = { callbacks.onSelectAudio(track.id) },
-                            label = { Text(track.title ?: track.language ?: "Audio ${track.id}") },
-                        )
-                    }
-                    item {
-                        FilterChip(
-                            selected = state.subtitleTracks.none { it.selected },
-                            onClick = { callbacks.onSelectSubtitle(null) },
-                            label = { Text(stringResource(R.string.cinema_sub_off)) },
-                        )
-                    }
-                    items(state.subtitleTracks, key = { "s-${it.id}" }) { track ->
-                        FilterChip(
-                            selected = track.selected,
-                            onClick = { callbacks.onSelectSubtitle(track.id) },
-                            label = {
-                                val extTag = if (track.isExternal) " (ext)" else ""
-                                Text("${track.title ?: track.language ?: "Sub ${track.id}"}$extTag")
-                            },
-                        )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(onClick = callbacks.onPlayExternally) {
+                            Text(stringResource(R.string.cinema_open_externally), color = cs.primary, fontSize = 11.sp)
+                        }
+                        androidx.compose.material3.TextButton(onClick = onDismiss) {
+                            Text("Close", color = cs.onSurfaceVariant, fontSize = 12.sp)
+                        }
                     }
                 }
 

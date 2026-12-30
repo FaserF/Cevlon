@@ -183,7 +183,7 @@ internal fun DiscoverList(
         return
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
-        items(tracks, key = { "${it.source}:${it.id}" }) { track ->
+        items(tracks.distinctBy { "${it.source}:${it.id}" }, key = { "${it.source}:${it.id}" }) { track ->
             SwipeableTrackRow(
                 onPlayNext = { onPlayNext(track) },
                 onAddToQueue = { onAddToQueue(track) },

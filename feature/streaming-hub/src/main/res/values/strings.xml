@@ -12,4 +12,6 @@
     <string name="streaming_hub_trending_on">Trending on %1$s</string>
     <string name="streaming_hub_trending_all">Trending Across Services</string>
     <string name="streaming_hub_empty_hint">No titles available yet. Configure Seerr/Media-Hub or add a TMDB token in Plugin Settings.</string>
+    <string name="streaming_hub_open_settings">Plugin Settings</string>
+    <string name="streaming_hub_retry">Retry</string>
 </resources>

@@ -198,10 +198,11 @@ fun LibraryBrowseTab(
         mode.label
     }
     val bottomInset = LocalBottomBarInsetDp.current
+    val accent = androidx.compose.material3.MaterialTheme.colorScheme.primary
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -210,7 +211,7 @@ fun LibraryBrowseTab(
                     shape = RoundedCornerShape(999.dp),
                     color = CinemaColors.SurfaceElevated,
                     modifier = Modifier
-                        .faserfFocus(RoundedCornerShape(999.dp), accent = CinemaColors.Accent, borderWidth = 2.dp, focusedScale = 1.04f)
+                        .faserfFocus(RoundedCornerShape(999.dp), accent = accent, borderWidth = 2.dp, focusedScale = 1.04f)
                         .clickable { showLibraryMenu = true },
                 ) {
                     Row(
@@ -219,7 +220,7 @@ fun LibraryBrowseTab(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(activeSourceLabel, color = CinemaColors.TextPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                        Icon(Icons.Rounded.ArrowDropDown, contentDescription = "Select library", tint = CinemaColors.Accent)
+                        Icon(Icons.Rounded.ArrowDropDown, contentDescription = "Select library", tint = accent)
                     }
                 }
                 DropdownMenu(
@@ -251,37 +252,37 @@ fun LibraryBrowseTab(
                     }
                 }
             }
-            FaserfGlassChipRow(modifier = Modifier.weight(1f)) {
+            FaserfGlassChipRow(modifier = Modifier.weight(1f).padding(end = 4.dp)) {
                 FaserfGlassChip(
                     label = "A–Z",
                     selected = sortBy == MediaSortBy.SORT_NAME,
                     onClick = { sortBy = MediaSortBy.SORT_NAME },
-                    accentColor = CinemaColors.Accent,
+                    accentColor = accent,
                 )
                 FaserfGlassChip(
                     label = stringResource(R.string.cinema_recent),
                     selected = sortBy == MediaSortBy.DATE_CREATED,
                     onClick = { sortBy = MediaSortBy.DATE_CREATED; sortOrder = MediaSortOrder.DESCENDING },
-                    accentColor = CinemaColors.Accent,
+                    accentColor = accent,
                 )
                 FaserfGlassChip(
                     label = stringResource(R.string.cinema_rating),
                     selected = sortBy == MediaSortBy.COMMUNITY_RATING,
                     onClick = { sortBy = MediaSortBy.COMMUNITY_RATING; sortOrder = MediaSortOrder.DESCENDING },
-                    accentColor = CinemaColors.Accent,
+                    accentColor = accent,
                 )
                 FaserfGlassChip(
                     label = stringResource(R.string.cinema_unplayed),
                     selected = unplayedOnly,
                     onClick = { unplayedOnly = !unplayedOnly },
-                    accentColor = CinemaColors.Accent,
+                    accentColor = accent,
                 )
                 if (mode == LibraryMode.PLAYLISTS && items.size > 1) {
                     FaserfGlassChip(
                         label = stringResource(R.string.cinema_reorder),
                         selected = showPlaylistReorder,
                         onClick = { showPlaylistReorder = true },
-                        accentColor = CinemaColors.Accent,
+                        accentColor = accent,
                     )
                 }
             }
@@ -294,7 +295,7 @@ fun LibraryBrowseTab(
                             .getOrNull()?.let(onShufflePlay)
                     }
                 },
-            ) { Icon(Icons.Rounded.Shuffle, "Shuffle Library", tint = CinemaColors.Accent) }
+            ) { Icon(Icons.Rounded.Shuffle, "Shuffle Library", tint = accent) }
         }
 
         if (mode == LibraryMode.LIBRARY) {
@@ -308,7 +309,7 @@ fun LibraryBrowseTab(
 
         if (isLoading) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = CinemaColors.Accent)
+                CircularProgressIndicator(color = accent)
             }
         } else if (items.isEmpty()) {
             Box(
@@ -321,7 +322,7 @@ fun LibraryBrowseTab(
                     icon = Icons.Rounded.VideoLibrary,
                     actionLabel = if (hasFilter) "Clear filters" else null,
                     onAction = if (hasFilter) ({ letterFilter = null; unplayedOnly = false }) else null,
-                    accentColor = CinemaColors.Accent,
+                    accentColor = accent,
                     compact = true,
                 )
             }

@@ -50,4 +50,58 @@ class CinemaTrackAndSyncHelperTest {
         assertTrue(hold.onKeyDown(true))
         assertTrue(hold.onKeyUp(true)) // normal short press
     }
+
+    @Test
+    fun formatTrackLabelDeduplicatesSdhAndLanguageCode() {
+        val track = TrackInfo(
+            id = 4L,
+            type = "sub",
+            language = "de-DE",
+            title = "SDH · de-DE (SDH)",
+            codec = "subrip",
+            isDefault = false,
+            isForced = false,
+            isExternal = false,
+            selected = false,
+        )
+        val formatted = CinemaTrackAndSyncHelper.formatTrackLabel(track, Locale.ENGLISH)
+        assertEquals("German", formatted.primary)
+        assertEquals("SUBRIP · SDH", formatted.secondary)
+    }
+
+    @Test
+    fun formatTrackLabelDeduplicatesForcedSignsTag() {
+        val track = TrackInfo(
+            id = 5L,
+            type = "sub",
+            language = "de-DE",
+            title = "Signs · de-DE (Forced)",
+            codec = "ass",
+            isDefault = false,
+            isForced = true,
+            isExternal = false,
+            selected = false,
+        )
+        val formatted = CinemaTrackAndSyncHelper.formatTrackLabel(track, Locale.ENGLISH)
+        assertEquals("German · Signs", formatted.primary)
+        assertEquals("ASS · Forced", formatted.secondary)
+    }
+
+    @Test
+    fun formatTrackLabelHandlesPlainLanguageWithoutRedundancy() {
+        val track = TrackInfo(
+            id = 1L,
+            type = "audio",
+            language = "de",
+            title = "German",
+            codec = "aac",
+            isDefault = true,
+            isForced = false,
+            isExternal = false,
+            selected = false,
+        )
+        val formatted = CinemaTrackAndSyncHelper.formatTrackLabel(track, Locale.ENGLISH)
+        assertEquals("German", formatted.primary)
+        assertEquals("AAC · Default", formatted.secondary)
+    }
 }

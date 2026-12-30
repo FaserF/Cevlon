@@ -155,7 +155,7 @@ fun CinemaDetailScreen(
                     AsyncImage(
                         model = CinemaImageSizing.imageRequest(
                             context = context,
-                            url = detail.backdropImageUrl ?: detail.primaryImageUrl,
+                            url = detail.backdropImageUrl ?: detail.parentBackdropImageUrl ?: detail.parentThumbImageUrl ?: detail.seriesPrimaryImageUrl ?: detail.primaryImageUrl,
                             widthPx = 1280,
                             heightPx = 720,
                         ),
@@ -191,141 +191,80 @@ fun CinemaDetailScreen(
 
             item {
                 val playFocus = remember { FocusRequester() }
-                LaunchedEffect(detail.id) {
-                    runCatching { playFocus.requestFocus() }
-                }
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
+                val accent = MaterialTheme.colorScheme.primary
+                LaunchedEffect(detail.id) { runCatching { playFocus.requestFocus() } }
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    item {
-                        Button(
-                            onClick = { onPlay(detail, selectedSourceId, detail.playbackPositionMs) },
-                            modifier = Modifier.focusRequester(playFocus),
-                        ) {
-                            Icon(Icons.Rounded.PlayArrow, null)
-                            Text(if (detail.playbackPositionMs > 0L) "Resume" else "Play")
-                        }
+                    Button(
+                        onClick = { onPlay(detail, selectedSourceId, detail.playbackPositionMs) },
+                        modifier = Modifier.focusRequester(playFocus),
+                    ) {
+                        Icon(Icons.Rounded.PlayArrow, null)
+                        Text(if (detail.playbackPositionMs > 0L) "Resume" else "Play")
                     }
-                    item {
-                        OutlinedButton(onClick = { onPlayExternally(detail, selectedSourceId, detail.playbackPositionMs) }) {
-                            Icon(Icons.Rounded.OpenInNew, null)
-                            Text(stringResource(R.string.cinema_play_externally))
-                        }
+                    OutlinedButton(onClick = { onPlayExternally(detail, selectedSourceId, detail.playbackPositionMs) }) {
+                        Icon(Icons.Rounded.OpenInNew, null)
+                        Text(stringResource(R.string.cinema_play_externally))
                     }
-                    item {
-                        OutlinedButton(onClick = {
-                            val localTrailer = nativeTrailer
-                            if (localTrailer != null) {
-                                context.startActivity(
-                                    CinemaPlayerIntentBuilder.playOfflineFile(
-                                        context = context,
-                                        localPath = localTrailer.streamUrl,
-                                        title = localTrailer.title ?: "${detail.name} — Trailer",
-                                    ),
-                                )
-                                statusNotice = "Playing native trailer"
-                            } else {
-                                val trailerTarget = remoteTrailers.firstOrNull()
-                                    ?: "${detail.name} ${detail.productionYear ?: ""} trailer"
-                                val result = coordinator.launchTrailer(trailerTarget)
-                                statusNotice = result.fold(
-                                    onSuccess = { "Playing trailer via ${it.displayLabel}" },
-                                    onFailure = { it.message ?: "No trailer backend available" },
-                                )
-                            }
-                        }) {
-                            Icon(Icons.Rounded.SmartDisplay, null)
-                            Text(if (nativeTrailer != null) "Play Trailer" else stringResource(R.string.cinema_trailer))
+                    OutlinedButton(onClick = {
+                        val localTrailer = nativeTrailer
+                        if (localTrailer != null) {
+                            context.startActivity(CinemaPlayerIntentBuilder.playOfflineFile(context, localTrailer.streamUrl, localTrailer.title ?: "${detail.name} — Trailer"))
+                            statusNotice = "Playing native trailer"
+                        } else {
+                            val trailerTarget = remoteTrailers.firstOrNull() ?: "${detail.name} ${detail.productionYear ?: ""} trailer"
+                            val result = coordinator.launchTrailer(trailerTarget)
+                            statusNotice = result.fold(onSuccess = { "Playing trailer via ${it.displayLabel}" }, onFailure = { it.message ?: "No trailer backend available" })
                         }
+                    }) {
+                        Icon(Icons.Rounded.SmartDisplay, null)
+                        Text(if (nativeTrailer != null) "Play Trailer" else stringResource(R.string.cinema_trailer))
                     }
-                    item {
-                        OutlinedButton(onClick = {
-                            val link = CinemaPluginsBridge.buildSoundtrackDeepLink(detail.name)
-                            if (onOpenSoundtrack != null) {
-                                onOpenSoundtrack(link)
-                            } else {
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                    )
-                                }.onFailure { statusNotice = "Open Music to search soundtrack" }
-                            }
-                        }) {
-                            Icon(Icons.Rounded.MusicNote, null)
-                            Text(stringResource(R.string.cinema_soundtrack))
-                        }
+                    OutlinedButton(onClick = {
+                        val link = CinemaPluginsBridge.buildSoundtrackDeepLink(detail.name)
+                        if (onOpenSoundtrack != null) onOpenSoundtrack(link)
+                        else runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            .onFailure { statusNotice = "Open Music to search soundtrack" }
+                    }) {
+                        Icon(Icons.Rounded.MusicNote, null)
+                        Text(stringResource(R.string.cinema_soundtrack))
                     }
                     if (detail.type.equals("Series", ignoreCase = true)) {
-                        item {
-                            OutlinedButton(onClick = {
-                                offlineStore.upsertRule(
-                                    ShowSyncRule(
-                                        seriesId = detail.id,
-                                        serverId = detail.serverId,
-                                        targetUnwatchedCount = 3,
-                                        enabled = true,
-                                    ),
-                                )
-                                CinemaDownloadWorker.enqueueSyncAndOutbox(context)
-                                statusNotice = "Auto-sync rule enabled (keep next 3 unwatched)"
-                            }) {
-                                Icon(Icons.Rounded.Sync, null)
-                                Text(stringResource(R.string.cinema_auto_sync_series))
-                            }
+                        OutlinedButton(onClick = {
+                            offlineStore.upsertRule(ShowSyncRule(seriesId = detail.id, serverId = detail.serverId, targetUnwatchedCount = 3, enabled = true))
+                            CinemaDownloadWorker.enqueueSyncAndOutbox(context)
+                            statusNotice = "Auto-sync rule enabled (keep next 3 unwatched)"
+                        }) {
+                            Icon(Icons.Rounded.Sync, null)
+                            Text(stringResource(R.string.cinema_auto_sync_series))
                         }
                     }
-                    item {
-                        IconButton(onClick = {
-                            CinemaDownloadWorker.enqueueDownload(context, detail.serverId, detail.id)
-                            statusNotice = "Queued for offline download"
-                        }) { Icon(Icons.Rounded.Download, "Download", tint = CinemaColors.TextPrimary) }
-                    }
-                    item {
-                        IconButton(onClick = {
-                            val srv = coordinator.vaultManager.clientForServerId(detail.serverId)?.config
-                            val video = CastItem.Video(
-                                itemId = detail.id,
-                                startMs = detail.playbackPositionMs.coerceAtLeast(0L),
-                                mediaSourceId = selectedSourceId,
-                                title = detail.name,
-                                artworkUrl = detail.primaryImageUrl ?: detail.backdropImageUrl,
-                            )
-                            val dispatched = coordinator.handoffItem(
-                                server = srv,
-                                item = video,
-                                title = detail.name,
-                                artworkUrl = detail.primaryImageUrl ?: detail.backdropImageUrl.orEmpty(),
-                            )
-                            if (!dispatched) onOpenCast()
-                        }) { Icon(Icons.Rounded.Cast, "Cast / Handoff", tint = CinemaColors.TextPrimary) }
-                    }
-                    item {
-                        IconButton(onClick = {
-                            UniversalHandoffBridgeHost.instance?.startTogetherRoom(
-                                mediaKind = "cinema",
-                                itemId = detail.id,
-                                title = detail.name,
-                                positionMs = detail.playbackPositionMs.coerceAtLeast(0L),
-                            ) ?: run { statusNotice = "Together Mode unavailable right now" }
-                        }) { Icon(Icons.Rounded.Groups, "Together Mode", tint = CinemaColors.Accent) }
-                    }
-                    item {
-                        IconButton(onClick = {
-                            scope.launch {
-                                val client = coordinator.vaultManager.clientForServerId(detail.serverId) ?: return@launch
-                                runCatching { client.browse.setFavorite(detail.id, !detail.isFavorite) }
-                                    .onSuccess { fav -> detail = detail.copy(isFavorite = fav) }
-                            }
-                        }) { Icon(if (detail.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Favorite", tint = CinemaColors.Accent) }
-                    }
-                    item { IconButton(onClick = { showEditMetadata = true }) { Icon(Icons.Rounded.Edit, "Edit Metadata", tint = CinemaColors.TextPrimary) } }
-                    item { IconButton(onClick = { showWatchParty = true }) { Icon(Icons.Rounded.Groups, "Watch Party Relay", tint = CinemaColors.Accent) } }
-                    item { IconButton(onClick = { showFileInfo = true }) { Icon(Icons.Rounded.Info, "File Info", tint = CinemaColors.TextPrimary) } }
-                    item { IconButton(onClick = { showShareDialog = true }) { Icon(Icons.Rounded.Share, "Share", tint = CinemaColors.TextPrimary) } }
+                    IconButton(onClick = { CinemaDownloadWorker.enqueueDownload(context, detail.serverId, detail.id); statusNotice = "Queued for offline download" }) { Icon(Icons.Rounded.Download, "Download", tint = CinemaColors.TextPrimary) }
+                    IconButton(onClick = {
+                        val srv = coordinator.vaultManager.clientForServerId(detail.serverId)?.config
+                        val video = CastItem.Video(itemId = detail.id, startMs = detail.playbackPositionMs.coerceAtLeast(0L), mediaSourceId = selectedSourceId, title = detail.name, artworkUrl = detail.primaryImageUrl ?: detail.backdropImageUrl)
+                        if (!coordinator.handoffItem(srv, video, detail.name, detail.primaryImageUrl ?: detail.backdropImageUrl.orEmpty())) onOpenCast()
+                    }) { Icon(Icons.Rounded.Cast, "Cast / Handoff", tint = CinemaColors.TextPrimary) }
+                    IconButton(onClick = {
+                        UniversalHandoffBridgeHost.instance?.startTogetherRoom("cinema", detail.id, detail.name, detail.playbackPositionMs.coerceAtLeast(0L))
+                            ?: run { statusNotice = "Together Mode unavailable right now" }
+                    }) { Icon(Icons.Rounded.Groups, "Together Mode", tint = accent) }
+                    IconButton(onClick = {
+                        scope.launch {
+                            val client = coordinator.vaultManager.clientForServerId(detail.serverId) ?: return@launch
+                            runCatching { client.browse.setFavorite(detail.id, !detail.isFavorite) }.onSuccess { fav -> detail = detail.copy(isFavorite = fav) }
+                        }
+                    }) { Icon(if (detail.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Favorite", tint = accent) }
+                    IconButton(onClick = { showEditMetadata = true }) { Icon(Icons.Rounded.Edit, "Edit Metadata", tint = CinemaColors.TextPrimary) }
+                    IconButton(onClick = { showWatchParty = true }) { Icon(Icons.Rounded.Groups, "Watch Party Relay", tint = accent) }
+                    IconButton(onClick = { showFileInfo = true }) { Icon(Icons.Rounded.Info, "File Info", tint = CinemaColors.TextPrimary) }
+                    IconButton(onClick = { showShareDialog = true }) { Icon(Icons.Rounded.Share, "Share", tint = CinemaColors.TextPrimary) }
                 }
-                statusNotice?.let { Text(it, color = CinemaColors.Accent, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) }
+                statusNotice?.let { Text(it, color = accent, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) }
             }
 
             if (ratings.ratings.isNotEmpty()) {
@@ -358,15 +297,15 @@ fun CinemaDetailScreen(
                     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (!audioSummary.isNullOrBlank()) {
                             item {
-                                Surface(shape = RoundedCornerShape(999.dp), color = CinemaColors.SurfaceElevated) {
-                                    Text("Audio: $audioSummary", color = CinemaColors.TextPrimary, fontSize = 11.5.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                                Surface(shape = RoundedCornerShape(999.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                                    Text("Audio: $audioSummary", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.5.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                                 }
                             }
                         }
                         if (!subSummary.isNullOrBlank()) {
                             item {
-                                Surface(shape = RoundedCornerShape(999.dp), color = CinemaColors.SurfaceElevated) {
-                                    Text("Sub: $subSummary", color = CinemaColors.TextMuted, fontSize = 11.5.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                                Surface(shape = RoundedCornerShape(999.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                                    Text("Sub: $subSummary", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.5.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                                 }
                             }
                         }
@@ -407,7 +346,8 @@ fun CinemaDetailScreen(
                                 ) {
                                     Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
                                         Text(p.name, color = CinemaColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                        Text(p.role ?: p.type.orEmpty(), color = CinemaColors.TextMuted, fontSize = 11.sp)
+                                        val cleanRole = (p.role ?: p.type.orEmpty()).takeUnless { it.isBlank() || it.equals("Unknown", ignoreCase = true) }
+                                        if (cleanRole != null) Text(cleanRole, color = CinemaColors.TextMuted, fontSize = 11.sp)
                                     }
                                 }
                             }

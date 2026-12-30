@@ -12,4 +12,6 @@
     <string name="streaming_hub_trending_on">Beliebt bei %1$s</string>
     <string name="streaming_hub_trending_all">Beliebt bei allen Diensten</string>
     <string name="streaming_hub_empty_hint">Noch keine Titel verfügbar. Konfiguriere Seerr/Media-Hub oder füge in den Plugin-Einstellungen ein TMDB-Token hinzu.</string>
+    <string name="streaming_hub_open_settings">Plugin-Einstellungen</string>
+    <string name="streaming_hub_retry">Erneut versuchen</string>
 </resources>

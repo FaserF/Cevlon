@@ -123,6 +123,7 @@
     <string name="video_auth_sync_enabled">Cross-device sync enabled via Media Hub</string>
     <string name="video_auth_sync_local">Local vault only (cross-device sync off)</string>
     <string name="video_auth_start_flow">Start Device-Code Sign-In</string>
+    <string name="video_webview_sign_in">Sign In with YouTube</string>
     <string name="video_auth_check_status">Check Authorization</string>
     <string name="video_auth_sync_hub">Sync from Media Hub</string>
     <string name="video_auth_signed_in_as">Signed in (%1$s)</string>
