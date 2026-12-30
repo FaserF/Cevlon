@@ -261,7 +261,12 @@ async def http_get_pending(_request: web.Request) -> web.Response:
 
 @oversight_routes.post("/api/oversight/register")
 async def http_register_pending(request: web.Request) -> web.Response:
-    body = await request.json()
+    try:
+        body = await request.json()
+    except (ValueError, UnicodeDecodeError):
+        return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"ok": False, "error": "json_object_required"}, status=400)
     entry = register_pending_approval(
         source=str(body.get("source") or "paseo"),
         summary=str(body.get("summary") or "Kritische Operation"),
@@ -276,7 +281,12 @@ async def http_register_pending(request: web.Request) -> web.Response:
 
 @oversight_routes.post("/api/oversight/voice-intent")
 async def http_voice_intent(request: web.Request) -> web.Response:
-    body = await request.json()
+    try:
+        body = await request.json()
+    except (ValueError, UnicodeDecodeError):
+        return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"ok": False, "error": "json_object_required"}, status=400)
     decision = str(body.get("decision") or "").strip().lower()
     transcript = str(body.get("transcript") or "").strip()
     approval_id = body.get("approval_id")
@@ -299,7 +309,12 @@ async def http_voice_intent(request: web.Request) -> web.Response:
 
 @oversight_routes.post("/api/oversight/resolve")
 async def http_resolve_approval(request: web.Request) -> web.Response:
-    body = await request.json()
+    try:
+        body = await request.json()
+    except (ValueError, UnicodeDecodeError):
+        return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"ok": False, "error": "json_object_required"}, status=400)
     decision = str(body.get("decision") or "").strip().lower()
     if decision not in ("approve", "allow", "deny", "reject"):
         return web.json_response({"ok": False, "error": f"invalid decision: {decision}"}, status=400)

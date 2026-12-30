@@ -280,7 +280,12 @@ def _cosine(a: list[float], b: list[float]) -> float:
 async def ingest_short_signal(request: web.Request) -> web.Response:
     """Ingest a secret-redacted Shorts engagement signal into PG18 pgvector (or JSON fallback)."""
     auth_uid = _require_auth(request)
-    body = await request.json()
+    try:
+        body = await request.json()
+    except (ValueError, UnicodeDecodeError):
+        return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"ok": False, "error": "json_object_required"}, status=400)
     profile_id = _clean_slug(str(body.get("profile_id") or auth_uid), auth_uid)
     provider = str(body.get("provider") or "youtube").strip().lower()
     if provider not in _ALLOWED_PROVIDERS:
@@ -335,7 +340,12 @@ async def ingest_short_signal(request: web.Request) -> web.Response:
 async def rank_short_candidates(request: web.Request) -> web.Response:
     """Rank candidate shorts using PG18 cosine similarity + explicit topic/creator weights."""
     auth_uid = _require_auth(request)
-    body = await request.json()
+    try:
+        body = await request.json()
+    except (ValueError, UnicodeDecodeError):
+        return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"ok": False, "error": "json_object_required"}, status=400)
     profile_id = _clean_slug(str(body.get("profile_id") or auth_uid), auth_uid)
     candidates = body.get("candidates") if isinstance(body.get("candidates"), list) else []
     pg = get_pooled_pg("hermes_memory")
@@ -453,7 +463,12 @@ async def get_wellbeing_state(request: web.Request) -> web.Response:
 async def sync_wellbeing_state(request: web.Request) -> web.Response:
     """Persist optional cross-device Wellbeing policy & Commitment-Lock snapshot."""
     auth_uid = _require_auth(request)
-    body = await request.json()
+    try:
+        body = await request.json()
+    except (ValueError, UnicodeDecodeError):
+        return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"ok": False, "error": "json_object_required"}, status=400)
     profile_id = _clean_slug(str(body.get("profile_id") or auth_uid), auth_uid)
     policy = body.get("policy") if isinstance(body.get("policy"), dict) else {}
     usage = body.get("usage") if isinstance(body.get("usage"), dict) else {}
