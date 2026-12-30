@@ -62,8 +62,9 @@ internal fun CustomMetricBentoCard(
         }
     }
     val heroValue = metricResult?.value?.takeIf(String::isNotBlank) ?: snapshot?.heroValue.orEmpty()
+    val currentMetricError = metricResult?.error
     val subtitle = when {
-        metricResult != null && metricResult!!.error.isNotBlank() -> metricResult!!.error
+        !currentMetricError.isNullOrBlank() -> currentMetricError
         config.data.haEntityIds.isNotEmpty() -> if (german) "${config.data.haEntityIds.size} HA-Entitäten" else "${config.data.haEntityIds.size} HA entities"
         else -> snapshot?.subtitle?.ifBlank { widgetFallbackSubtitle(SmartWidgetId.CUSTOM_METRIC, german) }
             ?: widgetFallbackSubtitle(SmartWidgetId.CUSTOM_METRIC, german)

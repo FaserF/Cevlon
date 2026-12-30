@@ -102,8 +102,9 @@ internal fun DiscoverAiFleetHubCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (!lead?.body.isNullOrBlank()) {
-                    Text(lead!!.body, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                val leadBody = lead?.body
+                if (!leadBody.isNullOrBlank()) {
+                    Text(leadBody, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
                 Surface(
                     onClick = onOpenHermes,

@@ -102,14 +102,14 @@ internal object EcosystemDeviceMeshFactory {
         }
         val data = intent.data
         val scheme = data?.scheme?.lowercase().orEmpty()
-        if (scheme in setOf("faserf", "faserf-app", "cevlon", "http", "https", "smarthome-launcher", "homeassistant", "spotify", "hermes", "hermeslink", "de.fabiseitz.launcher") &&
-            EcosystemDeepLinkRouter.dispatch(context, data!!, host, standalone = true)
+        if (data != null && scheme in setOf("faserf", "faserf-app", "cevlon", "http", "https", "smarthome-launcher", "homeassistant", "spotify", "hermes", "hermeslink", "de.fabiseitz.launcher") &&
+            EcosystemDeepLinkRouter.dispatch(context, data, host, standalone = true)
         ) return true
         if (data?.scheme.equals("mediahub", ignoreCase = true) && data?.host.equals("recognize", ignoreCase = true)) {
             openOverlay(EcosystemOverlay.Music, true); return true
         }
-        if (PassDeepLinkHandler.isPassUri(data)) {
-            PassDeepLinkHandler.handle(data!!, host.configStore, host.ioScope); return true
+        if (data != null && PassDeepLinkHandler.isPassUri(data)) {
+            PassDeepLinkHandler.handle(data, host.configStore, host.ioScope); return true
         }
         val extraSurface = intent.getStringExtra(AliasIconManager.EXTRA_START_SURFACE)
         if (!extraSurface.isNullOrBlank()) return openSurfaceById(extraSurface, true)

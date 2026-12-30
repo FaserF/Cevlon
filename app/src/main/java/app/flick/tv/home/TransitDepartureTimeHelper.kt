@@ -68,7 +68,7 @@ internal object TransitDepartureTimeHelper {
                     clock to delta
                 }
                 dep.minutesUntilDeparture != null -> {
-                    val delta = dep.minutesUntilDeparture!! - elapsedSinceFetchMin
+                    val delta = (dep.minutesUntilDeparture ?: 0) - elapsedSinceFetchMin
                     val targetZoned = Instant.ofEpochMilli(nowMs + delta * 60_000L).atZone(zoneId)
                     val clock = formatHourMinute(targetZoned.hour * 60 + targetZoned.minute)
                     clock to delta

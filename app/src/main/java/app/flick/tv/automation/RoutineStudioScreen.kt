@@ -146,10 +146,11 @@ fun RoutineStudioScreen(
     val reducedMotion = de.faserf.designsystem.dpad.rememberIsReducedMotion()
     val editorBackScrub = de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = editingRule != null) { editingRule = null }
 
-    if (wizardRule != null) {
+    val currentWizardRule = wizardRule
+    if (currentWizardRule != null) {
         ModalBottomSheet(onDismissRequest = { wizardRule = null }) {
             AutomationPresetWizardContent(
-                rule = wizardRule!!,
+                rule = currentWizardRule,
                 onSave = { updated ->
                     engine.upsertRule(updated)
                     AutomationRuntimeBridge.syncMonitors()
@@ -307,7 +308,8 @@ fun RoutineStudioScreen(
     }
     }
     }
-    if (editingRule != null) {
+    val currentEditingRule = editingRule
+    if (currentEditingRule != null) {
         de.faserf.designsystem.motion.PredictiveLayerPeekContainer(
             progress = editorBackScrub.progress,
             swipeEdge = editorBackScrub.swipeEdge,
@@ -315,7 +317,7 @@ fun RoutineStudioScreen(
             underneathContent = routinesShell,
             foregroundContent = {
                 RoutineEditorScreen(
-                    initialRule = editingRule!!,
+                    initialRule = currentEditingRule,
                     onSave = { updated ->
                         engine.upsertRule(updated)
                         AutomationRuntimeBridge.syncMonitors()
