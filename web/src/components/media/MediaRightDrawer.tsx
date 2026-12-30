@@ -1,8 +1,8 @@
-import { useEffect } from "react";
 import { X, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { useMediaPlaybackTime, useMediaPlayer } from "../../media/MediaPlayerContext";
 import type { DrawerTab } from "../../media/mediaTypes";
 import { AudioLabPanel } from "./AudioLabPanel";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import { CodecBadge } from "./CodecBadge";
 import { KaraokeLyricsView } from "./KaraokeLyricsView";
 import { QueueHistoryDrawerSection } from "./QueueHistoryDrawerSection";
@@ -17,18 +17,13 @@ const TABS: ReadonlyArray<{ id: DrawerTab; label: string }> = [
 export function MediaRightDrawer() {
   const mp = useMediaPlayer();
   const { positionSec } = useMediaPlaybackTime();
-  useEffect(() => {
-    if (!mp.drawerOpen) return;
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") mp.setDrawerOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [mp.drawerOpen, mp.setDrawerOpen]);
+  const dialogRef = useDialogA11y({ open: mp.drawerOpen, onClose: () => mp.setDrawerOpen(false) });
   if (!mp.drawerOpen) return null;
 
   return (
     <aside
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="Media drawer"

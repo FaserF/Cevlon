@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { BarChart3, Clock, X } from "lucide-react";
 import { fetchListeningStats, type ListeningStatsSummary, type StatsRangeKey } from "../../media/mediaProApi";
 import { formatHoursMinutes } from "../../lib/webUtils";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 
 const RANGES: Array<{ key: StatsRangeKey; label: string }> = [
   { key: "today", label: "Today" },
@@ -24,19 +25,14 @@ export function ListeningStatsModal({ open, onClose }: { open: boolean; onClose:
       .catch(() => setStats(null));
   }, [open, range]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  const dialogRef = useDialogA11y({ open, onClose });
 
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}

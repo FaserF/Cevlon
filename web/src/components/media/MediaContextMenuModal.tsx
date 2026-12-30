@@ -2,6 +2,7 @@ import React from "react";
 import { createPortal } from "react-dom";
 import { Check, Copy, Info, Play, RotateCcw, X } from "lucide-react";
 import type { MediaTrack } from "../../media/mediaTypes";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 
 export interface MediaContextMenuProps {
   item: MediaTrack | null;
@@ -24,14 +25,7 @@ export function MediaContextMenuModal({
   const [copied, setCopied] = React.useState(false);
   const [showInfo, setShowInfo] = React.useState(false);
 
-  React.useEffect(() => {
-    if (!item) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [item, onClose]);
+  const dialogRef = useDialogA11y({ open: Boolean(item), onClose });
 
   if (!item) return null;
 
@@ -51,6 +45,8 @@ export function MediaContextMenuModal({
 
   return createPortal(
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"

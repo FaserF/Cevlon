@@ -1,6 +1,7 @@
-import { useEffect, useId } from "react";
+import { useId } from "react";
 import { createPortal } from "react-dom";
 import { X, Keyboard } from "lucide-react";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 
 const SHORTCUTS: ReadonlyArray<[string, string]> = [
   ["Space", "Play / Pause"],
@@ -14,18 +15,13 @@ const SHORTCUTS: ReadonlyArray<[string, string]> = [
 export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const titleId = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  const dialogRef = useDialogA11y({ open, onClose });
 
   if (!open || typeof document === "undefined") return null;
   return createPortal(
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
