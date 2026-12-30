@@ -331,7 +331,7 @@ private fun ChannelRowCard(
                         AssistChip(onClick = onOpenOsSettings, label = { Text(if (isDe) "DND umgehen" else "DND Bypass", color = Color(0xFFFCA5A5)) })
                     }
                     if (state.allowBubbles) {
-                        AssistChip(onClick = onOpenOsSettings, label = { Text("Bubbles", color = Color(0xFF93C5FD)) })
+                        AssistChip(onClick = onOpenOsSettings, label = { Text(if (isDe) "Sprechblasen" else "Bubbles", color = Color(0xFF93C5FD)) })
                     }
                     if (state.lockscreenPublic) {
                         AssistChip(onClick = onOpenOsSettings, label = { Text(if (isDe) "Sperrbildschirm" else "Lockscreen Public", color = Color(0xFFCBD5E1)) })
