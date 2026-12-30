@@ -217,7 +217,7 @@ fun TvNowPlayingScreen(
                             TvTransportBtn(if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder, if (liked) "Unlike" else "Like", { controller.toggleLikeTrack() }, liked)
                             TvTransportBtn(if (showQueue) Icons.Default.Lyrics else Icons.AutoMirrored.Filled.QueueMusic, "Toggle lyrics or queue", { showQueue = !showQueue })
                             TvTransportBtn(Icons.Default.Brightness2, "OLED Blackout", { oledBlackout = true })
-                            onToggleAudioOnly?.let { TvTransportBtn(Icons.Default.Brightness2, "Audio Only", it) }
+                            onToggleAudioOnly?.let { TvTransportBtn(Icons.Default.PlayArrow, "Audio Only", it) }
                         }
                         Column(Modifier.graphicsLayer { alpha = chromeAlpha }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             MusicStatsForNerdsHud(controller = controller)

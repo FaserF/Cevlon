@@ -326,15 +326,28 @@ internal fun FaserfPlaybackController.handleTrackEndedInternal() {
         return
     }
     when (ui.repeatMode) {
-        "one" -> { seekToMs(0L); mediaController?.play() }
-        "all" -> computeNextQueueIndex(1)?.let { playTrack(ui.queue[it], ui.queue) }
+        "one" -> {
+            mediaController?.repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
+            seekToMs(0L)
+            mediaController?.play()
+        }
+        "all" -> {
+            if (ui.queue.size <= 1) {
+                seekToMs(0L); mediaController?.play()
+            } else {
+                computeNextQueueIndex(1)?.let { playTrack(ui.queue[it], ui.queue) }
+            }
+        }
         else -> {
+            mediaController?.repeatMode = androidx.media3.common.Player.REPEAT_MODE_OFF
             val idx = ui.queue.indexOfFirst { it.id == cur.id }
-            if (ui.shuffle && ui.queue.size > 1) computeNextQueueIndex(1)?.let { playTrack(ui.queue[it], ui.queue) }
-            else if (idx in 0 until ui.queue.lastIndex) playTrack(ui.queue[idx + 1], ui.queue)
-            else {
+            if (idx in 0 until ui.queue.lastIndex) {
+                playTrack(ui.queue[idx + 1], ui.queue)
+            } else {
+                progressClock.update(ui.durationMs, ui.durationMs, false, ui.playbackSpeed)
                 _uiState.value = ui.copy(isPlaying = false, positionMs = ui.durationMs)
                 sendVolumeCommand(mediaController, 1f)
+                drawSignal.invalidate()
             }
         }
     }

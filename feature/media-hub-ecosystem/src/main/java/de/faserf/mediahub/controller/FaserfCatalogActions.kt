@@ -43,11 +43,11 @@ fun FaserfPlaybackController.refreshHomeAndLibrary() {
                     .getOrDefault(emptyList())
             }
             val spLikedJob = async {
-                if (!hasSpotify) emptyList() else runCatching { directDeps.directSpotify.fetchLikedTracks(50) }
+                if (!hasSpotify) emptyList() else runCatching { directDeps.directSpotify.fetchLikedTracks(2000) }
                     .getOrDefault(emptyList())
             }
             val spPlsJob = async {
-                if (!hasSpotify) emptyList() else runCatching { directDeps.directSpotify.fetchUserPlaylists(40) }
+                if (!hasSpotify) emptyList() else runCatching { directDeps.directSpotify.fetchUserPlaylists(200) }
                     .getOrDefault(emptyList())
             }
             val ytmShelvesJob = async {
@@ -233,7 +233,15 @@ fun FaserfPlaybackController.searchCatalog(
     }
 }
 
-internal suspend fun FaserfPlaybackController.loadLyricsForTrack(track: PlaybackTrack) {
+private val prefetchedLyricsCache = object : LinkedHashMap<String, List<de.faserf.designsystem.lyrics.LyricLine>>(16, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<de.faserf.designsystem.lyrics.LyricLine>>?): Boolean = size > 12
+}
+
+private fun lyricsCacheKey(track: PlaybackTrack): String = "${track.artist.lowercase()}|${track.title.lowercase()}"
+
+internal suspend fun FaserfPlaybackController.fetchLyricsLinesOnly(track: PlaybackTrack): List<de.faserf.designsystem.lyrics.LyricLine> {
+    val key = lyricsCacheKey(track)
+    synchronized(prefetchedLyricsCache) { prefetchedLyricsCache[key] }?.takeIf { it.isNotEmpty() }?.let { return it }
     val provider = MusicSourceProvider.fromRaw(track.source)
     var lines = when {
         provider == MusicSourceProvider.JELLYFIN || provider == MusicSourceProvider.EMBY ->
@@ -252,6 +260,17 @@ internal suspend fun FaserfPlaybackController.loadLyricsForTrack(track: Playback
             }
         }
     }
+    if (lines.isNotEmpty()) synchronized(prefetchedLyricsCache) { prefetchedLyricsCache[key] = lines }
+    return lines
+}
+
+internal suspend fun FaserfPlaybackController.prefetchLyricsForTrack(track: PlaybackTrack) {
+    if (track.title.isBlank()) return
+    runCatching { fetchLyricsLinesOnly(track) }
+}
+
+internal suspend fun FaserfPlaybackController.loadLyricsForTrack(track: PlaybackTrack) {
+    val lines = fetchLyricsLinesOnly(track)
     if (_uiState.value.track?.id == track.id && lines.isNotEmpty()) {
         _uiState.value = _uiState.value.copy(lyrics = lines)
         val lrcText = lines.joinToString("\n") { ln ->

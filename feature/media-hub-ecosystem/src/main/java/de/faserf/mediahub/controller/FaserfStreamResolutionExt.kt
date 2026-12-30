@@ -193,6 +193,7 @@ internal fun FaserfPlaybackController.handlePlaybackErrorWithRecovery(error: Pla
     val curTrack = _uiState.value.track ?: return
     val resumePosMs = (mediaController?.currentPosition?.takeIf { it > 0L } ?: _positionMsFlow.value).coerceAtLeast(0L)
     FaserfLogger.w(FaserfPlaybackController.TAG, "Audio playback error for '${curTrack.title}' at ${resumePosMs}ms: ${error.message}", error)
+    val gen = playbackGeneration.get()
     scope.launch {
         val bitrate = MusicNetworkBitratePolicy.resolveEffectivePreset(appContext, manualBitrateOverride)
         val allowSameTierRefresh = directDeps.sameTierRetriedForTrackId != curTrack.id
@@ -203,6 +204,7 @@ internal fun FaserfPlaybackController.handlePlaybackErrorWithRecovery(error: Pla
             failedTiersForCurrentTrack
         }
         val retry = resolvePlayableUrl(curTrack, bitrate, skipTiers = skipSet)
+        if (playbackGeneration.get() != gen) return@launch
         if (retry != null && retry.url.isNotBlank()) {
             if (!allowSameTierRefresh || retry.tier in failedTiersForCurrentTrack) {
                 failedTiersForCurrentTrack.add(retry.tier)

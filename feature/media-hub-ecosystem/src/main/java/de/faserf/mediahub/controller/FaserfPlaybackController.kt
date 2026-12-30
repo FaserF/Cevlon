@@ -119,6 +119,7 @@ class FaserfPlaybackController(
     @Volatile internal var uiTickerForeground: Boolean = true
     internal var lastSkippedTargetMs: Long = -1L
     internal var consecutiveSkipCount: Int = 0
+    internal val playbackGeneration = java.util.concurrent.atomic.AtomicLong(0L)
     private var lastWidgetTrackId: String = ""
     private var lastWidgetPlaying: Boolean = false
 
@@ -214,6 +215,7 @@ class FaserfPlaybackController(
     }
 
     fun playTrack(track: PlaybackTrack, queue: List<PlaybackTrack> = _uiState.value.queue) {
+        val gen = playbackGeneration.incrementAndGet()
         val nextQueue = queue.ifEmpty { listOf(track) }
         val bitrate = MusicNetworkBitratePolicy.resolveEffectivePreset(appContext, manualBitrateOverride)
         lastSkippedTargetMs = -1L
@@ -240,6 +242,7 @@ class FaserfPlaybackController(
                 failedTiersForCurrentTrack.clear()
                 directDeps.sameTierRetriedForTrackId = ""
                 val resolved = resolvePlayableUrl(track, bitrate)
+                if (playbackGeneration.get() != gen) return@launch
                 if (resolved != null && resolved.url.isNotBlank()) {
                     failedTiersForCurrentTrack.add(resolved.tier)
                     loadTrackIntoMediaController(track, resolved)
@@ -252,13 +255,18 @@ class FaserfPlaybackController(
                         suggestPwa = suggestPwa,
                     )
                 }
+                if (playbackGeneration.get() != gen) return@launch
                 val nextIdx = nextQueue.indexOfFirst { it.id == track.id } + 1
                 val nextTrack = nextQueue.getOrNull(nextIdx)
-                if (nextTrack != null && deckStateMachine.config.gaplessEnabled) {
-                    val nextResolved = resolvePlayableUrl(nextTrack, bitrate)
-                    if (nextResolved != null && nextResolved.url.isNotBlank()) {
-                        val nextCacheKey = de.faserf.mediacore.cache.TrackCacheKeyPolicy.keyFor(nextTrack.source, nextTrack.id, bitrate.toKbpsOrDefault())
-                        sendPreloadNextCommand(mediaController, nextTrack, nextResolved.url, _uiState.value.playbackSpeed, _uiState.value.playbackPitch, nextCacheKey)
+                if (nextTrack != null) {
+                    launch { prefetchLyricsForTrack(nextTrack) }
+                    if (deckStateMachine.config.gaplessEnabled) {
+                        val nextResolved = resolvePlayableUrl(nextTrack, bitrate)
+                        if (playbackGeneration.get() != gen) return@launch
+                        if (nextResolved != null && nextResolved.url.isNotBlank()) {
+                            val nextCacheKey = de.faserf.mediacore.cache.TrackCacheKeyPolicy.keyFor(nextTrack.source, nextTrack.id, bitrate.toKbpsOrDefault())
+                            sendPreloadNextCommand(mediaController, nextTrack, nextResolved.url, _uiState.value.playbackSpeed, _uiState.value.playbackPitch, nextCacheKey)
+                        }
                     }
                 }
             }
