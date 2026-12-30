@@ -21,7 +21,6 @@ private val PREFERRED_TV_PACKAGES = listOf(
     "com.amazon.amazonvideo.livingroom.mod",
     "org.smarttube.stable",
     "org.jellyfin.androidtv",
-    "com.edde746.plezy",
     "com.disney.disneyplus",
 )
 
