@@ -162,21 +162,26 @@ object PhoneSystemActions {
         de.faserf.pixelai.GeminiAppBridge.launch(context, de.faserf.pixelai.GeminiLaunchAction.LIVE)
 
     /**
-     * Opens Google Lens via dedicated package, Google app Lens activity, `googleapp://lens`,
-     * web fallback, and finally [onFallbackQr] if nothing could be launched.
+     * Opens Google Lens via dedicated package, `googleapp://lens` (Google app first, then generic),
+     * Lens activities, `lens.google.com` in a real browser / Custom Tab, and finally [onFallbackQr].
      */
     fun openGoogleLens(context: Context, onFallbackQr: (() -> Unit)? = null): Boolean {
         val pm = context.packageManager
         val candidates = listOfNotNull(
-            pm.getLaunchIntentForPackage("com.google.ar.lens"),
+            pm.getLaunchIntentForPackage(de.faserf.pixelai.GeminiAppBridge.LENS_PACKAGE),
+            Intent(Intent.ACTION_VIEW, Uri.parse("googleapp://lens"))
+                .setPackage(de.faserf.pixelai.GeminiAppBridge.GOOGLE_APP_PACKAGE),
+            Intent(Intent.ACTION_VIEW, Uri.parse("googleapp://lens")),
             Intent(Intent.ACTION_MAIN).setClassName(
-                "com.google.android.googlequicksearchbox",
-                "com.google.android.apps.search.lens.LensExportedActivity",
+                de.faserf.pixelai.GeminiAppBridge.GOOGLE_APP_PACKAGE,
+                "com.google.android.apps.search.lens.LensActivity",
+            ),
+            Intent(Intent.ACTION_MAIN).setClassName(
+                de.faserf.pixelai.GeminiAppBridge.GOOGLE_APP_PACKAGE,
+                de.faserf.pixelai.GeminiAppBridge.LENS_ACTIVITY,
             ),
             Intent("com.google.android.gms.lens.ACTION_LENS")
-                .setPackage("com.google.android.googlequicksearchbox"),
-            Intent(Intent.ACTION_VIEW, Uri.parse("googleapp://lens")),
-            Intent(Intent.ACTION_VIEW, Uri.parse("https://lens.google.com/")),
+                .setPackage(de.faserf.pixelai.GeminiAppBridge.GOOGLE_APP_PACKAGE),
         )
         for (intent in candidates) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -188,8 +193,52 @@ object PhoneSystemActions {
             }.getOrDefault(false)
             if (started) return true
         }
+        if (de.faserf.pixelai.GoogleAiSearchLauncher.openUrlInBrowser(context, "https://lens.google.com/")) {
+            return true
+        }
         onFallbackQr?.invoke()
-        return false
+        return onFallbackQr != null
+    }
+
+    /** Launches external Google / Gemini Voice Assistant directly, falling back to [onFallbackInApp]. */
+    fun openVoiceAssistant(context: Context, onFallbackInApp: (() -> Unit)? = null): Boolean {
+        val candidates = buildList {
+            if (de.faserf.pixelai.GeminiAppBridge.isGeminiInstalled(context)) {
+                add(
+                    Intent(Intent.ACTION_VOICE_COMMAND)
+                        .setPackage(de.faserf.pixelai.GeminiAppBridge.GEMINI_PACKAGE),
+                )
+            }
+            add(
+                Intent(Intent.ACTION_VOICE_COMMAND)
+                    .setPackage(de.faserf.pixelai.GeminiAppBridge.GOOGLE_APP_PACKAGE),
+            )
+            add(Intent(Intent.ACTION_VOICE_COMMAND))
+            add(Intent(Intent.ACTION_ASSIST))
+            add(Intent(RecognizerIntent.ACTION_WEB_SEARCH))
+        }
+        for (intent in candidates) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val started = runCatching {
+                context.startActivity(intent)
+                true
+            }.onFailure {
+                FaserfLogger.d("PhoneSystemActions", "Voice assistant candidate unavailable: ${it.message}")
+            }.getOrDefault(false)
+            if (started) return true
+        }
+        onFallbackInApp?.invoke()
+        return onFallbackInApp != null
+    }
+
+    internal fun resolveEffectiveAiTarget(
+        target: PhoneQsbAiTarget,
+        hermesConfigured: Boolean,
+        preferGeminiFallback: Boolean = false,
+    ): PhoneQsbAiTarget = when {
+        target == PhoneQsbAiTarget.HERMES_AI && !hermesConfigured ->
+            if (preferGeminiFallback) PhoneQsbAiTarget.GEMINI_APP else PhoneQsbAiTarget.GOOGLE_AI_SEARCH
+        else -> target
     }
 
     /** Launches the configured QSB AI shortcut target with graceful fallbacks. */
@@ -197,8 +246,10 @@ object PhoneSystemActions {
         context: Context,
         target: PhoneQsbAiTarget,
         query: String = "",
+        hermesConfigured: Boolean = true,
+        preferGeminiFallback: Boolean = false,
         onOpenHermes: (String) -> Unit,
-    ): Boolean = when (target) {
+    ): Boolean = when (resolveEffectiveAiTarget(target, hermesConfigured, preferGeminiFallback)) {
         PhoneQsbAiTarget.GOOGLE_AI_SEARCH -> openGoogleAiSearch(context, query)
         PhoneQsbAiTarget.HERMES_AI -> {
             onOpenHermes(query)

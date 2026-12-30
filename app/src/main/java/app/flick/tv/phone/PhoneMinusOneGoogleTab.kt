@@ -225,15 +225,11 @@ internal fun launchGoogleSearch(context: Context) {
 }
 
 internal fun launchGoogleVoiceSearch(context: Context) {
-    val intent = Intent(RecognizerIntent.ACTION_WEB_SEARCH).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    runCatching { context.startActivity(intent) }.onFailure { launchGoogleSearch(context) }
+    PhoneSystemActions.openVoiceAssistant(context) { launchGoogleSearch(context) }
 }
 
 internal fun launchGoogleLens(context: Context) {
-    val intent = context.packageManager.getLaunchIntentForPackage(GOOGLE_LENS_PKG)
-        ?: Intent(Intent.ACTION_VIEW, Uri.parse("googleapp://lens"))
-    runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        .onFailure { launchGoogleSearch(context) }
+    PhoneSystemActions.openGoogleLens(context) { launchGoogleSearch(context) }
 }
 
 internal fun launchGoogleDiscover(context: Context) {

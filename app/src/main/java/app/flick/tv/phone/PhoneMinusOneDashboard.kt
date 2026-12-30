@@ -114,6 +114,8 @@ fun PhoneMinusOneDashboard(
     ecoConfig: FaserfRuntimeConfig? = null,
     weather: WeatherReading? = null,
     onOpenHermes: (() -> Unit)? = null,
+    onOpenSearch: (() -> Unit)? = null,
+    onOpenQrOrLens: (() -> Unit)? = null,
     onConfigureSection: ((String) -> Unit)? = null,
     onHideUnavailable: (() -> Unit)? = null,
     onSetLightBrightness: ((String, Int) -> Unit)? = null,
@@ -289,23 +291,17 @@ fun PhoneMinusOneDashboard(
             modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
         ) {
             item(key = "discover_top_bar") {
+                val hermesReady = ecoConfig?.let { it.hermesConfigured || it.hermesHubUrl.isNotBlank() } ?: false
+                val preferGemini = ecoConfig?.aiAssistantProvider == de.faserf.common.DeviceModeHelper.AI_GEMINI
                 DiscoverTopCommandBar(
-                    german = german,
-                    onSearch = { launchGoogleSearch(context) },
-                    onVoice = { launchGoogleVoiceSearch(context) },
-                    onLens = { PhoneSystemActions.openGoogleLens(context) },
-                    onAiPrompt = { onOpenHermes?.invoke() ?: PhoneSystemActions.openGoogleAiSearch(context) },
-                    onOpenStudio = { showStudio = true },
+                    german = german, onOpenStudio = { showStudio = true },
+                    onSearch = { onOpenSearch?.invoke() ?: launchGoogleSearch(context) },
+                    onVoice = { PhoneSystemActions.openVoiceAssistant(context) { launchGoogleVoiceSearch(context) } },
+                    onLens = { PhoneSystemActions.openGoogleLens(context, onFallbackQr = onOpenQrOrLens) },
+                    onAiPrompt = { PhoneSystemActions.openAiShortcut(context, phonePrefs.qsbAiTarget, hermesConfigured = hermesReady, preferGeminiFallback = preferGemini) { onOpenHermes?.invoke() ?: PhoneSystemActions.openGoogleAiSearch(context) } },
                 )
             }
-
-            item(key = "discover_hub_tabs") {
-                DiscoverHubTabBar(
-                    selected = selectedTab,
-                    german = german,
-                    onSelect = { selectedTab = it },
-                )
-            }
+            item(key = "discover_hub_tabs") { DiscoverHubTabBar(selected = selectedTab, german = german, onSelect = { selectedTab = it }) }
 
             if (selectedTab == DiscoverHubTab.FOR_YOU) {
                 item(key = "cevlon_at_a_glance_hub") {

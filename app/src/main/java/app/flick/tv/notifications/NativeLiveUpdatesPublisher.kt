@@ -28,6 +28,19 @@ object NativeLiveUpdatesPublisher {
             RichNotificationDispatcher.endLiveUpdate(context, notificationId, cancelAfter = true)
             return
         }
+        val openIntent = android.content.Intent(
+            android.content.Intent.ACTION_VIEW,
+            android.net.Uri.parse("faserf-app://ai-notifications"),
+        ).apply {
+            setPackage(context.packageName)
+            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        val openPi = android.app.PendingIntent.getActivity(
+            context,
+            notificationId,
+            openIntent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+        )
         RichNotificationDispatcher.publish(
             context,
             RichNotificationRequest(
@@ -43,6 +56,7 @@ object NativeLiveUpdatesPublisher {
                 progress = progress,
                 progressMax = maxProgress,
                 promotedShortText = shortPillText,
+                contentIntent = openPi,
                 actionReceiverPackage = context.packageName,
                 progressSegments = segments,
                 progressPoints = points,

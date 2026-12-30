@@ -87,12 +87,26 @@ object AgyNotificationHelper {
             replyPi,
         ).addRemoteInput(replyRemote).build()
 
+        val openIntent = Intent(
+            Intent.ACTION_VIEW,
+            android.net.Uri.parse("faserf-app://agents?entry_id=${android.net.Uri.encode(session.nodeEntryId)}&session_id=${android.net.Uri.encode(session.id)}"),
+        ).apply {
+            setPackage(context.packageName)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        val openPi = PendingIntent.getActivity(
+            context,
+            session.id.hashCode(),
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(openPi)
             .setAutoCancel(true)
             .addAction(replyAction)
 

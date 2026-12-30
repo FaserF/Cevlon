@@ -174,3 +174,25 @@ internal fun routeSmartWidgetTap(widgetId: String, ctx: PhoneSmartWidgetContext)
         else -> ctx.onOpenDiscover()
     }
 }
+
+internal fun buildPhoneSmartWidgetContext(
+    haEntities: List<HaLiveEntity>,
+    weather: WeatherReading?,
+    playbackController: FaserfPlaybackController?,
+    onToggleHaEntity: (HaLiveEntity) -> Unit,
+    onOpenSmartHome: () -> Unit,
+    onOpenMediaPlayer: () -> Unit,
+    onOpenMediaHub: () -> Unit,
+    onOpenCinemaItem: ((String) -> Unit)?,
+    onOpenHermes: () -> Unit,
+    onOpenDiscover: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenOverlay: (EcosystemOverlay) -> Unit,
+): PhoneSmartWidgetContext = PhoneSmartWidgetContext(
+    haEntities = haEntities, weather = weather, playbackController = playbackController,
+    onToggleHaEntity = onToggleHaEntity, onOpenSmartHome = onOpenSmartHome,
+    onOpenMediaPlayer = onOpenMediaPlayer, onOpenMediaHub = onOpenMediaHub,
+    onOpenCinemaItem = onOpenCinemaItem, onOpenHermes = onOpenHermes,
+    onOpenDiscover = onOpenDiscover, onOpenSettings = onOpenSettings,
+    onOpenAtAGlance = onOpenSmartHome, onOpenOverlay = onOpenOverlay,
+)

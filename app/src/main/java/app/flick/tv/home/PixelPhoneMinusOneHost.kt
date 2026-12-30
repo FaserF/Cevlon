@@ -48,6 +48,8 @@ internal fun PixelPhoneMinusOneHost(
     onShowSmartHomeSheet: () -> Unit,
     weather: app.flick.tv.weather.WeatherReading? = null,
     onOpenHermes: (() -> Unit)? = null,
+    onOpenSearch: (() -> Unit)? = null,
+    onOpenQrOrLens: (() -> Unit)? = null,
 ) {
     val videoFlow = remember(ecosystem) { ecosystem?.videoHubController?.uiState?.map { it.recommendedItems + it.subscriptionItems }?.distinctUntilChanged() }
     val videoItems by (videoFlow?.collectAsStateWithLifecycle(initialValue = emptyList()) ?: remember { mutableStateOf(emptyList()) })
@@ -68,6 +70,8 @@ internal fun PixelPhoneMinusOneHost(
         ecoConfig = cfg,
         weather = weather,
         onOpenHermes = onOpenHermes,
+        onOpenSearch = onOpenSearch,
+        onOpenQrOrLens = onOpenQrOrLens,
         onConfigureSection = { sec -> ecosystem?.openOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = sec)) },
         onHideUnavailable = {
             ecosystem?.configStore?.update { it.copy(hideUnavailableFeatures = true) }
