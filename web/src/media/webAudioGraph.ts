@@ -254,7 +254,8 @@ export class WebAudioDspGraph {
     this.crossfadeCurve = cfg.crossfadeCurve ?? "equal_power";
     if (!cfg.silenceTrimmerEnabled) this.silenceDetector.reset();
     if (this.crossfeedGain) {
-      const xf = Math.max(0, Math.min(1, cfg.crossfeed ?? 0)) * 0.25;
+      const rawXf = Number.isFinite(cfg.crossfeed) ? cfg.crossfeed : 0;
+      const xf = Math.max(0, Math.min(1, rawXf)) * 0.25;
       this.crossfeedGain.gain.setTargetAtTime(xf, now, 0.05);
     }
     if (this.stereoWidthSide) {
@@ -368,7 +369,10 @@ export class WebAudioDspGraph {
       return false;
     }
     const rms = this.readRmsDbfs();
-    if (rms === null) return false;
+    if (rms === null || rms <= -119) {
+      this.silenceDetector.reset();
+      return false;
+    }
     return this.silenceDetector.feedFrame(rms, frameMs);
   }
 

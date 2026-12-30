@@ -86,6 +86,36 @@ describe("Crossfade curves and podcast silence detector", () => {
     expect(graph.evaluateSilenceSkip(false, 150)).toBe(false);
     expect(graph.evaluateSilenceSkip(true, 150)).toBe(false);
     expect(() => graph.crossfadeBeatAware("B", 2, true, "s_curve")).not.toThrow();
+    vi.spyOn(graph, "readRmsDbfs").mockReturnValue(-120);
+    expect(graph.evaluateSilenceSkip(true, 1000)).toBe(false);
     graph.dispose();
+  });
+
+  it("treats undefined sleepRemainingSec as inactive and supports onExtendSleepTimer", () => {
+    const cfg = buildDefaultAudioLabConfig();
+    const onExtendSleepTimer = vi.fn();
+    const { rerender } = render(
+      createElement(AudioLabPanel, {
+        config: cfg,
+        signalPath: { codec: "FLAC", sampleRateHz: 44100, bitDepth: 16, bitrateKbps: 1411, spectralCutoffHz: 22050, verdict: "lossless_verified", label: "Lossless" },
+        positionSec: 12,
+        sleepRemainingSec: undefined,
+        onChange: vi.fn(),
+        onExtendSleepTimer,
+      }),
+    );
+    expect(screen.queryByText(/Still watching\?/)).toBeNull();
+    rerender(
+      createElement(AudioLabPanel, {
+        config: cfg,
+        signalPath: { codec: "FLAC", sampleRateHz: 44100, bitDepth: 16, bitrateKbps: 1411, spectralCutoffHz: 22050, verdict: "lossless_verified", label: "Lossless" },
+        positionSec: 12,
+        sleepRemainingSec: 15,
+        onChange: vi.fn(),
+        onExtendSleepTimer,
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "+15m" }));
+    expect(onExtendSleepTimer).toHaveBeenCalledWith(15);
   });
 });

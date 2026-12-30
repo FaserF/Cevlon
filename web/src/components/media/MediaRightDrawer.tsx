@@ -5,6 +5,7 @@ import { AudioLabPanel } from "./AudioLabPanel";
 import { useDialogA11y } from "../../lib/useDialogA11y";
 import { CodecBadge } from "./CodecBadge";
 import { KaraokeLyricsView } from "./KaraokeLyricsView";
+import { transformUpcomingQueue } from "./mediaParityHelpers";
 import { QueueHistoryDrawerSection } from "./QueueHistoryDrawerSection";
 
 const TABS: ReadonlyArray<{ id: DrawerTab; label: string }> = [
@@ -59,48 +60,14 @@ export function MediaRightDrawer() {
             <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-text-muted">
               <span>{mp.queue.length} track(s)</span>
               <div className="flex flex-wrap gap-1">
-                <button
-                  type="button"
-                  onClick={() => applyQueueTransform((q, idx) => {
-                    const activeId = q[idx]?.id;
-                    const seen = new Set<string>();
-                    return q.filter((t) => {
-                      if (t.id === activeId) { seen.add(t.id); return true; }
-                      if (seen.has(t.id)) return false;
-                      seen.add(t.id);
-                      return true;
-                    });
-                  })}
-                  className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80"
-                >Dedupe</button>
-                <button
-                  type="button"
-                  onClick={() => applyQueueTransform((q, idx) => [
-                    ...q.slice(0, idx + 1),
-                    ...q.slice(idx + 1).sort((a, b) => a.title.localeCompare(b.title)),
-                  ])}
-                  className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80"
-                >Sort</button>
-                <button
-                  type="button"
-                  onClick={() => applyQueueTransform((q, idx) => [
-                    ...q.slice(0, idx + 1),
-                    ...q.slice(idx + 1).reverse(),
-                  ])}
-                  className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80"
-                >Reverse</button>
-                <button
-                  type="button"
-                  onClick={() => applyQueueTransform((q, idx) => {
-                    const rest = [...q.slice(idx + 1)];
-                    for (let i = rest.length - 1; i > 0; i -= 1) {
-                      const j = Math.floor(Math.random() * (i + 1));
-                      [rest[i], rest[j]] = [rest[j], rest[i]];
-                    }
-                    return [...q.slice(0, idx + 1), ...rest];
-                  })}
-                  className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80"
-                >Shuffle Next</button>
+                {(["dedupe", "sort", "reverse", "shuffle"] as const).map((op) => (
+                  <button
+                    key={op}
+                    type="button"
+                    onClick={() => applyQueueTransform((q, idx) => transformUpcomingQueue(q, idx, op))}
+                    className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80"
+                  >{op === "shuffle" ? "Shuffle Next" : op[0].toUpperCase() + op.slice(1)}</button>
+                ))}
                 <button type="button" onClick={mp.clearQueue} className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80">Clear</button>
               </div>
             </div>
