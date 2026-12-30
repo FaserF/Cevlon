@@ -31,7 +31,7 @@ class PhoneSmartWidgetHelpersTest {
             entity("light.b", "light", "B", "on"),
             entity("climate.main", "climate", "Main", "heat", temp = "21"),
         )
-        assertEquals("2 on · 21°", PhoneSmartWidgetHelpers.haSummaryLabel(entities, german = false))
+        assertEquals("2 lights on · 21°", PhoneSmartWidgetHelpers.haSummaryLabel(entities, german = false))
         assertEquals("2 Licht · 21°", PhoneSmartWidgetHelpers.haSummaryLabel(entities, german = true))
         assertEquals("All off", PhoneSmartWidgetHelpers.haSummaryLabel(emptyList(), german = false))
     }
