@@ -322,9 +322,10 @@ internal fun LazyListScope.renderFlickHomeRows(
                             val rowStyle = computeEffectiveRowAlpha(rowKey, isRowActive, ctx.isIdle, ctx.state.settings.compactTiles, ctx.fontScale)
                             val headerAlpha = rowStyle.headerAlpha
                             val headerWeight = if (isRowActive && !ctx.isIdle) FontWeight.SemiBold else FontWeight.Medium
-                            val leadSlot: (@androidx.compose.runtime.Composable () -> Unit)? = if (showContinueLeadMedia) ({
+                            val mediaActions = ctx.unifiedMediaActions
+                            val leadSlot: (@androidx.compose.runtime.Composable () -> Unit)? = if (showContinueLeadMedia && mediaActions != null) ({
                                 TvInlineContinueMediaCard(
-                                    envelope = ctx.nowPlayingEnvelope, mediaActions = ctx.unifiedMediaActions!!,
+                                    envelope = ctx.nowPlayingEnvelope, mediaActions = mediaActions,
                                     cardWidth = mediaWidth, cardHeight = (mediaWidth.value * 0.56f).coerceIn(112f, 152f).dp,
                                     modifier = ctx.homeFocus("media:continue:lead", !showGutter, false, "continue_watching", 0),
                                 )
