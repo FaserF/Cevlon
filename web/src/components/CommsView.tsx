@@ -219,9 +219,15 @@ export function CommsView({
   };
 
   const copyWebhook = (id: string, path: string) => {
-    navigator.clipboard?.writeText(path).catch(() => {});
-    setCopiedId(id);
-    window.setTimeout(() => setCopiedId(null), 1600);
+    const clip = navigator.clipboard;
+    if (!clip?.writeText) return;
+    void clip
+      .writeText(path)
+      .then(() => {
+        setCopiedId(id);
+        window.setTimeout(() => setCopiedId(null), 1600);
+      })
+      .catch((err: unknown) => console.warn("Clipboard copy failed", err));
   };
 
   return (

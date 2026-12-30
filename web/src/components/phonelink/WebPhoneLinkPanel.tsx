@@ -162,7 +162,7 @@ export function WebPhoneLinkPanel() {
   const toggleStream = async () => {
     if (!deviceId) return;
     if (sessionId) {
-      await stopWebRtcSession(sessionId).catch(() => {});
+      await stopWebRtcSession(sessionId).catch((err: unknown) => console.warn("Failed to stop WebRTC session", err));
       setSessionId("");
       setFrameSrc("");
       return;
