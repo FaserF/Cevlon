@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Monitor, Tv, X } from "lucide-react";
 import { TvRemoteCard } from "../TvRemoteCard";
 import { WindowsPcRemoteCard, type WindowsPcRemoteCardProps } from "./WindowsPcRemoteCard";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 
 export type FloatingRemoteMode = "tv" | "pc";
 
@@ -37,19 +38,14 @@ export function FloatingRemoteDrawer({
     if (open) setMode(initialMode);
   }, [open, initialMode]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  const dialogRef = useDialogA11y({ open, onClose });
 
   if (!open) return null;
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       // @allow-inline-overlay — floating remote drawer backdrop overlay
       className="fixed inset-0 z-50 flex items-end justify-end bg-black/45 p-4 backdrop-blur-sm sm:items-center"
       role="dialog"

@@ -1,8 +1,8 @@
-import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { ShieldAlert, Check, X } from "lucide-react";
 import { useI18n } from "../../i18n";
 import type { HandoffApprovalRequest } from "../../lib/handoffTypes";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 
 export function WanApprovalDialog({
   request,
@@ -14,14 +14,7 @@ export function WanApprovalDialog({
   onReject: () => void;
 }) {
   const { t } = useI18n();
-  useEffect(() => {
-    if (!request) return;
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") onReject();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [request, onReject]);
+  const dialogRef = useDialogA11y({ open: Boolean(request), onClose: onReject });
   if (!request || typeof document === "undefined") return null;
 
   return createPortal(
@@ -31,7 +24,7 @@ export function WanApprovalDialog({
       aria-labelledby="wan-approval-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4 backdrop-blur-md"
     >
-      <div className="w-full max-w-md space-y-4 rounded-2xl border border-warn/40 bg-bg/90 p-5 shadow-2xl backdrop-blur-xl">
+      <div ref={dialogRef} tabIndex={-1} className="w-full max-w-md space-y-4 rounded-2xl border border-warn/40 bg-bg/90 p-5 shadow-2xl backdrop-blur-xl">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warn-soft text-warn">
             <ShieldAlert className="h-5 w-5" aria-hidden="true" />

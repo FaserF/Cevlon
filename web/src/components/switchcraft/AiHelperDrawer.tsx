@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Send, Sparkles, X } from "lucide-react";
 import { useI18n } from "../../i18n";
 import { sendAiChat, type AiChatMessage, type SwitchCraftAnalyzeResult } from "../../lib/switchcraftApi";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 
 export interface AiHelperDrawerProps {
   open: boolean;
@@ -16,6 +17,7 @@ export function AiHelperDrawer({ open, onClose, analysis }: AiHelperDrawerProps)
   const [messages, setMessages] = useState<AiChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const dialogRef = useDialogA11y({ open, onClose });
 
   if (!open) return null;
 
@@ -38,7 +40,7 @@ export function AiHelperDrawer({ open, onClose, analysis }: AiHelperDrawerProps)
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40" role="dialog" aria-label={t("switchcraft.ai_helper_title")}>
+    <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-50 flex justify-end bg-black/40" role="dialog" aria-modal="true" aria-label={t("switchcraft.ai_helper_title")}>
       <div className="flex h-full w-full max-w-md flex-col border-l border-border bg-surface shadow-2xl">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-text">
