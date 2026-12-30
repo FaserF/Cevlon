@@ -118,6 +118,11 @@ fun TvNowPlayingScreen(
     val ui by controller.uiState.collectAsState()
     val tvTier = rememberTvGraphicsCapabilityTier()
     val artCtx = LocalContext.current
+    val perfProfile = remember(artCtx) {
+        val am = artCtx.getSystemService(android.app.ActivityManager::class.java)
+        val is32Bit = android.os.Build.SUPPORTED_64_BIT_ABIS.isEmpty()
+        de.faserf.mediahub.ui.TvDevicePerfProfile.forDevice(am?.isLowRamDevice == true, is32Bit)
+    }
     var oledBlackout by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
     var showSignalPath by remember { mutableStateOf(false) }
@@ -155,12 +160,12 @@ fun TvNowPlayingScreen(
                     if (ev.type == KeyEventType.KeyDown) {
                         lastActivityMs = System.currentTimeMillis()
                         if (oledBlackout) { oledBlackout = false; return@onPreviewKeyEvent true }
-                        chromeVisible = true
+                        if (!chromeVisible) { chromeVisible = true; return@onPreviewKeyEvent true }
                     }
                     false
                 },
         ) {
-            BeatSyncFluidBackdrop(ui.palette.dominant, ui.palette.vibrant, ui.beatEnergy, isTv = true)
+            BeatSyncFluidBackdrop(ui.palette.dominant, ui.palette.vibrant, if (perfProfile.animateBackdrop) ui.beatEnergy else 0f, isTv = true)
             ArtworkContrastScrim(ui.palette.dominant, ui.palette.vibrant)
 
             ProvideFaserfTvPivotScroll(anchorFraction = 0.35f) {
@@ -182,8 +187,9 @@ fun TvNowPlayingScreen(
                             val artUrl = ui.track?.artworkUrl.orEmpty()
                             if (artUrl.isNotBlank()) {
                                 AsyncImage(
-                                    model = remember(artUrl, artCtx) {
-                                        ImageRequest.Builder(artCtx).data(artUrl).crossfade(true).size(520, 520).build()
+                                    model = remember(artUrl, artCtx, perfProfile.artworkDecodeSizePx) {
+                                        ImageRequest.Builder(artCtx).data(artUrl).crossfade(true)
+                                            .size(perfProfile.artworkDecodeSizePx, perfProfile.artworkDecodeSizePx).build()
                                     },
                                     contentDescription = ui.track?.title,
                                     contentScale = ContentScale.Crop,

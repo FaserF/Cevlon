@@ -104,6 +104,7 @@ class ListeningStatsService:
         track_counts: Counter[str] = Counter()
         artist_counts: Counter[str] = Counter()
         track_meta: dict[str, dict[str, Any]] = {}
+        hour_counts: Counter[int] = Counter()
         total_sec = 0.0
         for e in filtered:
             tid = str(e.get("track_id") or "")
@@ -111,6 +112,9 @@ class ListeningStatsService:
             track_counts[tid] += 1
             artist_counts[artist] += 1
             total_sec += float(e.get("listened_sec") or 0.0)
+            played_at = float(e.get("played_at") or 0.0)
+            if played_at > 0:
+                hour_counts[datetime.fromtimestamp(played_at).hour] += 1
             track_meta.setdefault(
                 tid,
                 {
@@ -122,18 +126,31 @@ class ListeningStatsService:
                 },
             )
 
+        peak_hour = hour_counts.most_common(1)[0][0] if hour_counts else None
+        top_tracks = [
+            {**track_meta[tid], "plays": count}
+            for tid, count in track_counts.most_common(15)
+        ]
+        top_artists = [
+            {"artist": artist, "plays": count}
+            for artist, count in artist_counts.most_common(15)
+        ]
         return {
             "range": key,
             "play_count": len(filtered),
             "total_seconds": round(total_sec, 1),
-            "top_tracks": [
-                {**track_meta[tid], "plays": count}
-                for tid, count in track_counts.most_common(15)
-            ],
-            "top_artists": [
-                {"artist": artist, "plays": count}
-                for artist, count in artist_counts.most_common(15)
-            ],
+            "total_minutes": round(total_sec / 60.0, 1),
+            "peak_hour": peak_hour,
+            "top_tracks": top_tracks,
+            "top_artists": top_artists,
+            "replay_poster": {
+                "title": "Your Replay",
+                "period_label": key.upper().replace("_", " "),
+                "total_minutes": int(round(total_sec / 60.0)),
+                "total_plays": len(filtered),
+                "top_tracks": [f"{t['title']} — {t['artist']}" for t in top_tracks[:5]],
+                "top_artists": [a["artist"] for a in top_artists[:5]],
+            },
         }
 
     def build_mixes(self, liked_tracks: list[dict[str, Any]] | None = None) -> dict[str, Any]:

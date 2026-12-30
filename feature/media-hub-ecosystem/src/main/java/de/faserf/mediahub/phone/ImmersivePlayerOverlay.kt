@@ -132,6 +132,17 @@ fun ImmersivePlayerOverlay(
     val view = LocalView.current
     var activeSheet by remember { mutableStateOf(ActivePlayerSheet.NONE) }
     var showCreatePlaylist by remember { mutableStateOf(false) }
+    var abStartMs by remember(ui.track?.id) { mutableStateOf<Long?>(null) }
+    var abEndMs by remember(ui.track?.id) { mutableStateOf<Long?>(null) }
+    val sharePoster = rememberReplayPosterSharer(
+        de.faserf.mediahub.ui.ReplayPosterData(
+            title = ui.track?.title ?: "Your Replay",
+            periodLabel = "NOW PLAYING",
+            totalPlays = ui.queue.size,
+            topTracks = ui.queue.take(5).map { "${it.title} — ${it.artist}" },
+            topArtists = ui.queue.map { it.artist }.filter { it.isNotBlank() }.distinct().take(5),
+        ),
+    )
     val sheetBackProgress = remember { Animatable(0f) }
     val liked = ui.track?.id?.let { it in ui.likedTrackIds } == true
     val likeScale by animateFloatAsState(
@@ -332,6 +343,12 @@ fun ImmersivePlayerOverlay(
                             WaveformSkipSegment(startMs = it.startMs, endMs = it.endMs, label = it.category)
                         },
                     )
+                    val curPosMs by controller.positionMsFlow.collectAsState()
+                    if (ui.track?.source?.equals("podcast", ignoreCase = true) == true) {
+                        PodcastSkipTransportRow(curPosMs, ui.durationMs, de.faserf.mediahub.state.BedtimeSchedulePolicy(), controller::seekToMs)
+                    } else {
+                        ImmersivePlayerParityControlsRow(ui.lyrics, curPosMs, ui.durationMs, abStartMs, abEndMs, controller::seekToMs, { abStartMs = it }, { abEndMs = it }, sharePoster)
+                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),

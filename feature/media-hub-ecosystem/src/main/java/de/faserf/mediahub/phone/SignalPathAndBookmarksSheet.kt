@@ -79,6 +79,7 @@ fun SignalPathAndBookmarksDialog(
     onSeekBookmark: (Long) -> Unit,
     onDeleteBookmark: (String) -> Unit,
     onDismiss: () -> Unit,
+    diagnosticsRows: List<Pair<String, String>> = emptyList(),
     statsSlot: (@Composable () -> Unit)? = null,
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -103,6 +104,22 @@ fun SignalPathAndBookmarksDialog(
             LazyColumn(modifier = Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (statsSlot != null) {
                     item { statsSlot() }
+                }
+                if (diagnosticsRows.isNotEmpty()) {
+                    item {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.06f)).padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text("ExoPlayer Diagnostics", color = Color(0xFF7DD3FC), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            diagnosticsRows.forEach { (k, v) ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(k, color = Color(0xFF94A3B8), fontSize = 10.sp)
+                                    Text(v, color = Color.White, fontSize = 10.sp, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
                 }
                 items(report.checks, key = { it.stage }) { check ->
                     Row(

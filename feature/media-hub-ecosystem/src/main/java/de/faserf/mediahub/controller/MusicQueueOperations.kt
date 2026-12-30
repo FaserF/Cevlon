@@ -53,6 +53,62 @@ object MusicQueueOperations {
     fun trackAt(queue: List<PlaybackTrack>, index: Int): PlaybackTrack? =
         queue.getOrNull(index)
 
+    /** Removes duplicate tracks while keeping the active item and preserving first-occurrence order. */
+    fun deduplicate(
+        queue: List<PlaybackTrack>,
+        activeTrackId: String?,
+    ): List<PlaybackTrack> {
+        val seen = linkedSetOf<String>()
+        if (!activeTrackId.isNullOrBlank()) seen += activeTrackId
+        return queue.filter { track ->
+            val key = track.id.ifBlank { "${track.title}|${track.artist}" }
+            if (track.id.isNotBlank() && track.id == activeTrackId) return@filter true
+            seen.add(key)
+        }
+    }
+
+    /** Sorts only tracks after [activeIndex] by title, artist, or duration without touching history/active. */
+    fun sortUpcoming(
+        queue: List<PlaybackTrack>,
+        activeIndex: Int,
+        by: String = "title",
+    ): List<PlaybackTrack> {
+        val split = (activeIndex + 1).coerceIn(0, queue.size)
+        val head = queue.take(split)
+        val upcoming = queue.drop(split)
+        val sorted = when (by.lowercase()) {
+            "artist" -> upcoming.sortedWith(compareBy({ it.artist.lowercase() }, { it.title.lowercase() }))
+            "duration" -> upcoming.sortedBy { it.durationMs }
+            else -> upcoming.sortedBy { it.title.lowercase() }
+        }
+        return head + sorted
+    }
+
+    /** Reverses only the upcoming portion of the queue after [activeIndex]. */
+    fun reverseUpcoming(
+        queue: List<PlaybackTrack>,
+        activeIndex: Int,
+    ): List<PlaybackTrack> {
+        val split = (activeIndex + 1).coerceIn(0, queue.size)
+        return queue.take(split) + queue.drop(split).asReversed()
+    }
+
+    /** Shuffles only tracks after [activeIndex] so played history and current song stay anchored. */
+    fun shuffleUpcomingOnly(
+        queue: List<PlaybackTrack>,
+        activeIndex: Int,
+        random: kotlin.random.Random = kotlin.random.Random.Default,
+    ): List<PlaybackTrack> {
+        val split = (activeIndex + 1).coerceIn(0, queue.size)
+        return queue.take(split) + queue.drop(split).shuffled(random)
+    }
+
+    /** Returns the upcoming slice after [activeIndex] (e.g. for exporting as a playlist). */
+    fun extractUpcoming(
+        queue: List<PlaybackTrack>,
+        activeIndex: Int,
+    ): List<PlaybackTrack> = queue.drop((activeIndex + 1).coerceIn(0, queue.size))
+
     fun toDesignSystemLyrics(lyrics: MediaHubLyrics?): List<LyricLine> {
         if (lyrics == null) return emptyList()
         if (lyrics.lines.isNotEmpty()) {
