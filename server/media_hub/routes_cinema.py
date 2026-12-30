@@ -128,12 +128,12 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 uid = await resolve_cinema_user_id(client, srv)
-                url = (
-                    _jf_user_url(srv["url"], uid, f"Items/{quote(clean_id)}")
-                    if uid
-                    else f"{srv['url']}/Items/{quote(clean_id)}"
+                if not uid:
+                    raise HTTPException(status_code=502, detail="Could not resolve Cinema user id.")
+                resp = await client.get(
+                    _jf_user_url(srv["url"], uid, f"Items/{quote(clean_id)}"),
+                    headers=jellyfin_auth_headers(srv["api_key"]),
                 )
-                resp = await client.get(url, headers=jellyfin_auth_headers(srv["api_key"]))
                 if resp.status_code == 404:
                     raise HTTPException(status_code=404, detail="Cinema item not found.")
                 resp.raise_for_status()

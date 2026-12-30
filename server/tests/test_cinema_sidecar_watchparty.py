@@ -155,3 +155,24 @@ def test_livetv_aliases_and_cinema_proxy_and_watch_party_v2(tmp_path: Path) -> N
     assert lv["closed"] is False and lv["room"]["host_peer_id"] == "host1" and lv["room"]["host_epoch"] == 3
     assert any(ev == "cinema_watch_party_updated" for ev, _ in events)
     assert build_synthetic_dash_mpd("dQw4w9WgXcQ", [], []) == ""
+
+
+def test_cinema_item_detail_requires_resolved_user_id(tmp_path: Path) -> None:
+    app, _, _events = _build_app(
+        tmp_path,
+        options={"jellyfin_url": "https://jf.example.org", "jellyfin_api_key": "secret-jf-key"},
+    )
+    client = TestClient(app)
+    called_urls: list[str] = []
+
+    async def fake_jf_get(url: str, *args: Any, **kwargs: Any) -> MagicMock:
+        called_urls.append(url)
+        if url.endswith("/Users"):
+            return _mock_resp(200, [])
+        return _mock_resp(200, {"Id": "m1", "Name": "ShouldNotBeCalled"})
+
+    with patch("server.media_hub.routes_cinema.httpx.AsyncClient.get", new=AsyncMock(side_effect=fake_jf_get)):
+        resp = client.get("/api/v1/cinema/items/m1")
+    assert resp.status_code == 502
+    assert "user id" in resp.json()["detail"].lower()
+    assert called_urls == ["https://jf.example.org/Users"]
