@@ -116,8 +116,22 @@ internal class UniversalHandoffDispatcher(
     ): UniversalHandoffOutcome {
         val result = serverClient.sendHandoff(target, payload)
         return result.fold(
-            onSuccess = {
-                UniversalHandoffOutcome(true, "Sent to ${target.name} via ${target.protocol.badgeLabel}", target, ackedByReceiver = true)
+            onSuccess = { body ->
+                val hid = runCatching {
+                    val j = JSONObject(body.ifBlank { "{}" })
+                    j.optString("handoff_id", j.optString("id"))
+                }.getOrDefault("")
+                // For Server Relay media transfers, wait for receiver WS `handoff_ack` before pausing source.
+                val awaitWsAck = target.protocol == HandoffProtocol.SERVER_RELAY &&
+                    payload.pauseSourceOnSuccess &&
+                    payload.kind.isMedia
+                UniversalHandoffOutcome(
+                    ok = true,
+                    message = "Sent to ${target.name} via ${target.protocol.badgeLabel}",
+                    target = target,
+                    ackedByReceiver = !awaitWsAck,
+                    handoffId = hid,
+                )
             },
             onFailure = { err ->
                 UniversalHandoffOutcome(false, err.message ?: "Relay failed for ${target.name}", target)

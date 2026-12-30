@@ -29,23 +29,23 @@ dependencies = [
     "websockets>=13.0",
     "yt-dlp>=2026.1.0",
     "zeroconf>=0.135.0",
-    "faserf-ai-core @ git+https://github.com/FaserF/repo-template.git@v12.7.0#subdirectory=packages/faserf-ai-core",
-    "faserf-addon-sdk @ git+https://github.com/FaserF/repo-template.git@v12.7.0#subdirectory=packages/faserf-addon-sdk",
-    "faserf-scrum-core[postgres] @ git+https://github.com/FaserF/repo-template.git@v12.7.0#subdirectory=packages/faserf-scrum-core",
-    "faserf-update-core @ git+https://github.com/FaserF/repo-template.git@v12.7.0#subdirectory=packages/faserf-update-core",
-    "faserf-hub-core @ git+https://github.com/FaserF/repo-template.git@v12.7.0#subdirectory=packages/faserf-hub-core",
-    "faserf-search-core @ git+https://github.com/FaserF/repo-template.git@v12.7.0#subdirectory=packages/faserf-search-core",
+    "faserf-ai-core @ git+https://github.com/FaserF/repo-template.git@v12#subdirectory=packages/faserf-ai-core",
+    "faserf-addon-sdk @ git+https://github.com/FaserF/repo-template.git@v12#subdirectory=packages/faserf-addon-sdk",
+    "faserf-scrum-core[postgres] @ git+https://github.com/FaserF/repo-template.git@v12#subdirectory=packages/faserf-scrum-core",
+    "faserf-update-core @ git+https://github.com/FaserF/repo-template.git@v12#subdirectory=packages/faserf-update-core",
+    "faserf-hub-core @ git+https://github.com/FaserF/repo-template.git@v12#subdirectory=packages/faserf-hub-core",
+    "faserf-search-core @ git+https://github.com/FaserF/repo-template.git@v12#subdirectory=packages/faserf-search-core",
 ]
 
 [project.optional-dependencies]
 # Optional SwitchCraft & Morphe single-container dependencies (opt-in at runtime)
 extras = [
-    "faserf-packaging-core[all] @ git+https://github.com/FaserF/repo-template.git@v12.7.0#subdirectory=packages/faserf-packaging-core",
-    "faserf-morphe-core[http,r2] @ git+https://github.com/FaserF/repo-template.git@v12.7.0#subdirectory=packages/faserf-morphe-core",
+    "faserf-packaging-core[all] @ git+https://github.com/FaserF/repo-template.git@v12#subdirectory=packages/faserf-packaging-core",
+    "faserf-morphe-core[http,r2] @ git+https://github.com/FaserF/repo-template.git@v12#subdirectory=packages/faserf-morphe-core",
 ]
 dev = [
-    "faserf-packaging-core[all] @ git+https://github.com/FaserF/repo-template.git@v12.7.0#subdirectory=packages/faserf-packaging-core",
-    "faserf-morphe-core[http,r2] @ git+https://github.com/FaserF/repo-template.git@v12.7.0#subdirectory=packages/faserf-morphe-core",
+    "faserf-packaging-core[all] @ git+https://github.com/FaserF/repo-template.git@v12#subdirectory=packages/faserf-packaging-core",
+    "faserf-morphe-core[http,r2] @ git+https://github.com/FaserF/repo-template.git@v12#subdirectory=packages/faserf-morphe-core",
     "pytest>=8.3.0",
     "pytest-asyncio>=0.24.0",
     "ruff>=0.9.0",

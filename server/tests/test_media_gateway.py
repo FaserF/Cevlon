@@ -27,9 +27,9 @@ def _sign(secret: str, rel_path: str, exp: int) -> str:
 
 
 def test_host_matches_suffix() -> None:
-    assert host_matches_suffix("stream.tailnet.example.test", "tailnet.example.test") is True
-    assert host_matches_suffix("tailnet.example.test", ".tailnet.example.test") is True
-    assert host_matches_suffix("evil-tailnet.example.test", "tailnet.example.test") is False
+    assert host_matches_suffix("stream.mesh.example.invalid", "mesh.example.invalid") is True
+    assert host_matches_suffix("mesh.example.invalid", ".mesh.example.invalid") is True
+    assert host_matches_suffix("evil-mesh.example.invalid", "mesh.example.invalid") is False
     assert host_matches_suffix("stream.example.test", "") is False
 
 
@@ -103,20 +103,20 @@ def test_stream_redirect_skips_strm_and_accel_routes_work() -> None:
             assert resp_or.headers["X-Accel-Redirect"] == f"/_oracle_transcode_internal/{quote(rel, safe='/')}"
 
             with (
-                patch.object(mg, "TAILNET_HOST_SUFFIX", "tailnet.example.test"),
+                patch.object(mg, "TAILNET_HOST_SUFFIX", "mesh.example.invalid"),
                 patch.object(mg, "HA_OFFLOAD_ENABLED", True),
-                patch.object(mg, "HA_GATEWAY_HTTPS_URL", "https://stream-ha.tailnet.example.test:8443"),
+                patch.object(mg, "HA_GATEWAY_HTTPS_URL", "https://stream-ha.mesh.example.invalid:8443"),
                 patch.object(mg, "_get_jellyfin_item_info", new=AsyncMock(return_value=mkv_item)),
                 patch.object(mg, "_can_serve_from_ha", new=AsyncMock(return_value=True)),
             ):
                 resp_tail = await client.get(
                     "/api/media/stream_redirect?item_id=abc&api_key=k",
-                    headers={"Host": "stream.tailnet.example.test", "X-Forwarded-Proto": "https"},
+                    headers={"Host": "stream.mesh.example.invalid", "X-Forwarded-Proto": "https"},
                     allow_redirects=False,
                 )
                 assert resp_tail.status == 302
                 assert resp_tail.headers["Location"].startswith(
-                    "https://stream-ha.tailnet.example.test:8443/stream/"
+                    "https://stream-ha.mesh.example.invalid:8443/stream/"
                 )
 
     asyncio.run(run())
@@ -125,7 +125,7 @@ def test_stream_redirect_skips_strm_and_accel_routes_work() -> None:
 def test_extract_jellyfin_token() -> None:
     assert extract_jellyfin_token("  abc123  ") == "abc123"
     assert extract_jellyfin_token("Bearer tok_xyz") == "tok_xyz"
-    assert extract_jellyfin_token('MediaBrowser Client="Plezy", Token="sess_999"') == "sess_999"
+    assert extract_jellyfin_token('MediaBrowser Client="Cevlon", Token="sess_999"') == "sess_999"
     assert extract_jellyfin_token("") == ""
 
 
@@ -219,13 +219,13 @@ def test_stream_redirect_external_user_session_token() -> None:
                 patch.object(mg, "_can_serve_from_cf_worker", new=AsyncMock(return_value=True)) as mock_cf,
             ):
                 resp = await client.get(
-                    "/api/media/stream_redirect?item_id=abc&ApiKey=plezy-user-token",
+                    "/api/media/stream_redirect?item_id=abc&ApiKey=client-user-token",
                     headers={"X-Forwarded-For": "203.0.113.10", "Host": "stream.example.test"},
                     allow_redirects=False,
                 )
                 assert resp.status == 302
                 assert resp.headers["Location"].startswith("https://direct.example.test/play?token=")
-                mock_val.assert_awaited_once_with("plezy-user-token")
+                mock_val.assert_awaited_once_with("client-user-token")
                 mock_cf.assert_awaited_once()
 
             with (
@@ -238,7 +238,7 @@ def test_stream_redirect_external_user_session_token() -> None:
                 patch.object(mg, "_can_serve_from_cf_worker", new=AsyncMock(return_value=False)),
             ):
                 resp_miss = await client.get(
-                    "/api/media/stream_redirect?item_id=abc&ApiKey=plezy-user-token",
+                    "/api/media/stream_redirect?item_id=abc&ApiKey=client-user-token",
                     headers={"X-Forwarded-For": "203.0.113.10", "Host": "stream.example.test"},
                     allow_redirects=False,
                 )

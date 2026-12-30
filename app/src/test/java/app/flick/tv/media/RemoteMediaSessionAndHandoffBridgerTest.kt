@@ -34,7 +34,7 @@ class RemoteMediaSessionAndHandoffBridgerTest {
             mediaArtist = "Creator",
             mediaPackage = "org.smarttube.stable",
             isMusic = false,
-            updatedAtMs = 1_000L,
+            updatedAtMs = System.currentTimeMillis(),
         )
         val targets = RemoteMediaSessionRepository.buildAllTargets(
             localRaw = NowPlayingEnvelope.Empty,

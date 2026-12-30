@@ -372,7 +372,7 @@ class HandoffHub:
 
         trust_zone = classify_trust_zone(client_ip or req.client_ip)
         requires_approval = trust_zone == TrustZone.REMOTE_WAN and any(t not in self._trusted_devices for t in targets)
-        source_dev = req.source_device.strip() or str(snap.get("active_device_id") or "")
+        source_dev = (req.source_device or req.source_device_id).strip() or str(snap.get("active_device_id") or "")
         legacy_track = {
             "id": payload.item_id,
             "title": payload.title,

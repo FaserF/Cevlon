@@ -173,6 +173,34 @@ fun PhoneLibraryTab(
                 }
             }
         }
+        if (!hasAudioPerm) {
+            item {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .clickable { permLauncher.launch(audioPerm) }
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        "Grant local audio permission to browse device music",
+                        color = FaserfDarkColors.Text,
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        "Allow",
+                        color = M3ExpressiveTokens.AccentPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 10.dp),
+                    )
+                }
+            }
+        }
         if (visibleAlbums.isNotEmpty()) {
             items(visibleAlbums.distinctBy { it.id }, key = { "alb:${it.id}" }) { alb ->
                 Row(

@@ -185,3 +185,77 @@ fun FaserfPlaybackController.startTogetherForCurrentTrack() {
         createTogetherRoom(track.title.ifBlank { "Living Room" })
     }
 }
+
+/**
+ * Reconstructs the full track queue & playback state from an incoming [UniversalHandoffPayload]
+ * and resumes seamlessly at `payload.positionMs`.
+ */
+fun FaserfPlaybackController.resumeFromUniversalHandoff(payload: UniversalHandoffPayload): Boolean {
+    val parsedQueue = parseQueueFromHandoffPayload(payload)
+    val queue = parsedQueue.ifEmpty {
+        val fallbackId = payload.itemId?.takeIf { it.isNotBlank() } ?: payload.streamUrl.ifBlank { payload.title }
+        if (fallbackId.isBlank()) return false
+        listOf(
+            de.faserf.mediacore.sync.PlaybackTrack(
+                id = fallbackId,
+                uri = payload.streamUrl,
+                title = payload.title.ifBlank { "Music" },
+                artist = payload.subtitle,
+                artworkUrl = payload.artworkUrl,
+                durationMs = payload.durationMs.coerceAtLeast(0L),
+                source = payload.provider.orEmpty(),
+                streamUrl = payload.streamUrl,
+            ),
+        )
+    }
+    val idx = payload.startIndex.coerceIn(0, queue.lastIndex)
+    val target = queue[idx]
+    val nextRepeat = payload.repeatMode?.lowercase()?.takeIf { it in setOf("off", "all", "one") }
+        ?: _uiState.value.repeatMode
+    _uiState.value = _uiState.value.copy(
+        shuffle = payload.shuffle,
+        repeatMode = nextRepeat,
+        togetherRoomCode = payload.togetherRoomId.orEmpty().ifBlank { _uiState.value.togetherRoomCode },
+    )
+    playTrack(target, queue)
+    val startMs = payload.positionMs.coerceAtLeast(0L)
+    if (startMs > 0L || !payload.isPlaying) {
+        scope.launch {
+            var waited = 0
+            while (waited < 24 && (_uiState.value.track?.id != target.id || _uiState.value.durationMs <= 0L)) {
+                kotlinx.coroutines.delay(200L)
+                waited++
+            }
+            if (startMs > 0L) seekToMs(startMs)
+            if (!payload.isPlaying && _uiState.value.isPlaying) togglePlayPause()
+        }
+    }
+    return true
+}
+
+private fun parseQueueFromHandoffPayload(payload: UniversalHandoffPayload): List<de.faserf.mediacore.sync.PlaybackTrack> {
+    val raw = payload.tracksMetaJson?.takeIf { it.isNotBlank() } ?: return emptyList()
+    return runCatching {
+        val arr = JSONArray(raw)
+        buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val id = o.optString("id").ifBlank { continue }
+                val stream = o.optString("streamUrl", o.optString("stream_url"))
+                add(
+                    de.faserf.mediacore.sync.PlaybackTrack(
+                        id = id,
+                        uri = stream,
+                        title = o.optString("title", "Track"),
+                        artist = o.optString("artist"),
+                        album = o.optString("album"),
+                        artworkUrl = o.optString("artworkUrl", o.optString("artwork_url")),
+                        durationMs = o.optLong("durationMs", o.optLong("duration_ms", 0L)).coerceAtLeast(0L),
+                        source = o.optString("source", payload.provider.orEmpty()),
+                        streamUrl = stream,
+                    ),
+                )
+            }
+        }
+    }.getOrDefault(emptyList())
+}

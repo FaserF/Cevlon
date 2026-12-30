@@ -127,6 +127,21 @@ class HandoffShareActivity : Activity() {
             return
         }
         val payload = HandoffShareParser.parseSharedText(sharedText, subject)
+        val musicUrl = payload.webUrl?.takeIf {
+            payload.kind == HandoffContentKind.MUSIC_AUDIO &&
+                de.faserf.mediacore.deeplink.MusicDeepLinkParser.isSupportedMusicUrl(it)
+        }
+        if (musicUrl != null) {
+            val viewIntent = Intent(Intent.ACTION_VIEW, Uri.parse(musicUrl))
+                .setPackage(packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            runCatching { startActivity(viewIntent) }.onFailure {
+                app.ecosystem.openMusicWithPayload(musicUrl)
+                openMainLauncher()
+            }
+            finish()
+            return
+        }
         coordinator.openPicker(payload, titleOverride = "Hand off")
         openMainLauncher()
         finish()
