@@ -67,7 +67,7 @@ async def hmas_dispatch_endpoint(request: web.Request) -> web.Response:
         return web.json_response(result)
     except Exception as exc:
         log.error("HMAS dispatch failed: %s", exc, exc_info=True)
-        return web.json_response({"error": str(exc)}, status=500)
+        return web.json_response({"error": "HMAS dispatch failed"}, status=500)
 
 
 @hmas_routes.post("/api/hmas/approval")
@@ -99,7 +99,7 @@ async def hmas_approval_endpoint(request: web.Request) -> web.Response:
         return web.json_response(res)
     except Exception as exc:
         log.error("HMAS approval handling failed: %s", exc, exc_info=True)
-        return web.json_response({"error": str(exc)}, status=500)
+        return web.json_response({"error": "HMAS approval handling failed"}, status=500)
 
 
 @hmas_routes.get("/api/hmas/memory/preferences")

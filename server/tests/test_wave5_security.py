@@ -192,3 +192,24 @@ def test_video_proxy_blocks_ssrf_redirect_to_loopback() -> None:
             raise AssertionError("Expected HTTPException(403) for loopback redirect")
     fake_resp.aclose.assert_awaited_once()
     fake_client.aclose.assert_awaited_once()
+
+
+def test_request_trace_middleware_hides_raw_exception_details() -> None:
+    from server.hermes_hub.telemetry import request_trace_middleware
+
+    async def boom(_request: web.Request) -> web.Response:
+        raise RuntimeError("db_secret_dsn_leak://user:pass@internal")
+
+    async def run() -> None:
+        app = web.Application(middlewares=[request_trace_middleware])
+        app.router.add_get("/api/boom", boom)
+        async with TestClient(TestServer(app)) as client:
+            resp = await client.get("/api/boom")
+            assert resp.status == 500
+            payload = await resp.json()
+            error_text = str(payload.get("error", ""))
+            assert "trace=" in error_text
+            assert "db_secret_dsn_leak" not in error_text
+            assert "user:pass" not in error_text
+
+    asyncio.run(run())

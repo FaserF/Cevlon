@@ -490,6 +490,6 @@ async def handle_action_ondemand(request: web.Request) -> web.Response:
             return web.json_response({"ok": True, "data": res})
         else:
             return web.json_response({"error": f"Invalid action: {action}"}, status=400)
-    except Exception as exc:
+    except Exception:
         logger.exception(f"Error executing {action} on {stack_name}")
-        return web.json_response({"error": str(exc)}, status=500)
+        return web.json_response({"error": "Internal server error"}, status=500)

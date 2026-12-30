@@ -269,7 +269,7 @@ async def get_organigram_endpoint(_request: web.Request) -> web.Response:
         return web.json_response(data)
     except Exception as exc:
         log.exception("Error building organigram: %s", exc)
-        return web.json_response({"error": str(exc)}, status=500)
+        return web.json_response({"error": "Failed to build organigram"}, status=500)
 
 
 @company_routes.get("/api/company/team")

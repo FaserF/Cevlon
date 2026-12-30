@@ -310,7 +310,7 @@ async def request_trace_middleware(request: web.Request, handler):
                 "client_ip": client_ip,
             },
         )
-        return web.json_response({"error": f"Internal server error (trace={trace_id}): {exc}"}, status=500)
+        return web.json_response({"error": f"Internal server error (trace={trace_id})"}, status=500)
 
 
 async def get_telemetry_snapshot() -> dict:
