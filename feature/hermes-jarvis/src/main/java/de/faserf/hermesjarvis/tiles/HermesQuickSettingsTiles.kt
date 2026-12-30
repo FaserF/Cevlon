@@ -23,6 +23,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 @SuppressLint("StartActivityAndCollapseDeprecated")
@@ -120,6 +121,11 @@ class AodModeTileService : TileService() {
 
     override fun onStartListening() {
         syncTile(AodTileHelper.readEnabled(this))
+    }
+
+    override fun onDestroy() {
+        ioScope.cancel()
+        super.onDestroy()
     }
 
     override fun onClick() {

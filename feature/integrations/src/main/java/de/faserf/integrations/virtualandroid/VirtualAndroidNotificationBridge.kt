@@ -33,7 +33,7 @@ object VirtualAndroidNotificationBridge {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var pollJob: Job? = null
-    private val postedKeys = mutableMapOf<String, Int>()
+    private val postedKeys = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
     @Synchronized
     fun syncFromConfig(context: Context, configStore: EcosystemConfigStore) {
@@ -158,12 +158,13 @@ class VirtualAndroidNotificationDismissReceiver : BroadcastReceiver() {
         val key = VirtualAndroidNotificationBridge.remoteKeyFromIntent(intent)
         if (key.isBlank()) return
         val pending = goAsync()
-        Thread {
+        val appCtx = context.applicationContext
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                VirtualAndroidNotificationBridge.handleRemoteDismiss(context.applicationContext, key)
+                VirtualAndroidNotificationBridge.handleRemoteDismiss(appCtx, key)
             } finally {
                 pending.finish()
             }
-        }.start()
+        }
     }
 }

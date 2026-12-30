@@ -55,6 +55,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -121,15 +123,11 @@ class FaserfEcosystemHost(internal val context: Context) {
             openVideoOrBridge(videoId, finishOnEnded = true, nativeOnly = true)
         }
         ioScope.launch {
-            configStore.state.collect { de.faserf.integrations.virtualandroid.VirtualAndroidNotificationBridge.syncFromConfig(context.applicationContext, configStore) }
+            configStore.state.map { c ->
+                listOf(c.virtualAndroidEnabled, c.virtualAndroidNotificationsEnabled, c.virtualAndroidUrl, c.virtualAndroidApiToken, c.virtualAndroidNotificationAllowlist, c.virtualAndroidPollIntervalSeconds)
+            }.distinctUntilChanged().collect { de.faserf.integrations.virtualandroid.VirtualAndroidNotificationBridge.syncFromConfig(context.applicationContext, configStore) }
         }
-        ioScope.launch {
-            tuning.state.collect { t ->
-                val combined = app.flick.tv.home.HaEntityFilter.parseCsv(t.haHiddenEntities) +
-                    app.flick.tv.home.HaEntityFilter.parseCsv(t.haExcludedPatterns)
-                haLiveRepo.setExclusionConfig(combined, includeHidden = t.haShowHidden)
-            }
-        }
+        ioScope.launch { tuning.state.collect { t -> haLiveRepo.setExclusionConfig(app.flick.tv.home.HaEntityFilter.parseCsv(t.haHiddenEntities) + app.flick.tv.home.HaEntityFilter.parseCsv(t.haExcludedPatterns), includeHidden = t.haShowHidden) } }
         runCatching { app.flick.tv.cast.AndroidExternalCastHost.attachToHost(this, ioScope) }
     }
     val googleCastBridge: GoogleCastNsdBridge by lazy { GoogleCastNsdBridge(context.applicationContext) }
