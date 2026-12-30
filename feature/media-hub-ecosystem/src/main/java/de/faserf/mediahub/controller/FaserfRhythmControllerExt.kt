@@ -62,8 +62,16 @@ fun FaserfPlaybackController.updateBeatEnergy(energy: Float) {
 
 fun FaserfPlaybackController.pushRhythmDspState() {
     val ui = _uiState.value
+    val targetLufs = when (ui.audioLab.lufsTarget) {
+        -18 -> -18f
+        -11 -> -11f
+        else -> -14f
+    }
+    val trackTags = de.faserf.mediacore.engine.ReplayGainTags(
+        trackGainDb = if (ui.audioLab.lufsTarget != 0) (targetLufs - (-14f)).toDouble() else 0.0,
+    )
     val rgLinear = de.faserf.mediacore.engine.ReplayGainCalculator.computeLinearGain(
-        tags = de.faserf.mediacore.engine.ReplayGainTags(),
+        tags = trackTags,
         mode = ui.replayGainMode,
     )
     sendRhythmDspCommand(

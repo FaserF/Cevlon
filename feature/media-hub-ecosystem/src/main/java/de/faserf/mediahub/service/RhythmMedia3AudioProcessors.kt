@@ -39,6 +39,7 @@ class RhythmDspAudioProcessor(
 
     private val drc = AdaptiveDynamicRangeProcessor(48_000)
     private val hapticsAnalyzer = MusicHapticsAnalyzer(48_000)
+    private val peakLimiter = LookAheadPeakLimiter()
     private var sampleBuffer = FloatArray(0)
     private var hapticsFrameCounter = 0
     private var energyFrameCounter = 0
@@ -195,6 +196,7 @@ class RhythmDspAudioProcessor(
             }
         }
 
+        peakLimiter.processInPlace(sampleBuffer, frameCount)
         val out = replaceOutputBuffer(sampleCount * bytesPerSample)
         if (isFloat) {
             for (i in 0 until sampleCount) out.putFloat(sampleBuffer[i].coerceIn(-1f, 1f))

@@ -291,10 +291,22 @@ fun FaserfPlaybackController.planUpcomingCacheTracks(): List<PlaybackTrack> {
         val tier = if (idx == 0) PrefetchTier.NEXT else PrefetchTier.QUEUE_HEAD
         PrefetchRequest(trackId = track.id, tier = tier, estimatedBytes = 8L * 1024L * 1024L)
     }
+    val thermalStatus = runCatching {
+        de.faserf.mediahub.service.MediaThermalAndPowerGuard(appContext).currentThermalStatus()
+    }.getOrDefault(0)
+    val powerBudget = de.faserf.mediahub.service.MediaThermalAndPowerGuard.computeBudget(
+        powerMode = de.faserf.mediahub.service.MediaPowerMode.STANDARD,
+        thermalStatus = thermalStatus,
+        isBatterySaver = runCatching {
+            de.faserf.mediahub.service.MediaThermalAndPowerGuard(appContext).isPowerSaveMode()
+        }.getOrDefault(false),
+        isMetered = false,
+    )
+    if (!powerBudget.allowPrefetch) return emptyList()
     return PredictiveCachePlanner().plan(
         candidates = candidates,
         budget = BackgroundBudget(),
-        thermalStatus = 0,
+        thermalStatus = thermalStatus,
         nowMs = System.currentTimeMillis(),
-    ).mapNotNull { byId[it.trackId] }
+    ).take(powerBudget.maxPrefetchTracks).mapNotNull { byId[it.trackId] }
 }

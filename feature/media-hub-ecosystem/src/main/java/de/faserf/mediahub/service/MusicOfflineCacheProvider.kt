@@ -108,12 +108,14 @@ object MusicOfflineCacheProvider {
     fun createCacheDataSourceFactory(
         context: Context,
         upstream: DataSource.Factory,
+        urlRefresher: ((android.net.Uri) -> android.net.Uri?)? = null,
     ): CacheDataSource.Factory {
         val simpleCache = getOrCreateCache(context.applicationContext)
+        val lazyUpstream = if (urlRefresher != null) LazyResolvingDataSource.Factory(upstream, urlRefresher) else upstream
         return CacheDataSource.Factory()
             .setCache(simpleCache)
             .setCacheKeyFactory(cacheKeyFactory)
-            .setUpstreamDataSourceFactory(upstream)
+            .setUpstreamDataSourceFactory(lazyUpstream)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
     }
 

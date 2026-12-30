@@ -69,6 +69,8 @@ class FaserfPlaybackController(
     castPairedPeerStore: CastPairedPeerStore? = null,
 ) {
     internal val appContext = context.applicationContext
+    internal val outputLagEstimator = de.faserf.mediahub.service.OutputLagEstimator(appContext)
+    fun effectiveLyricsClockMs(rawPositionMs: Long): Long = (rawPositionMs - outputLagEstimator.currentLagMs() + _uiState.value.lyricsOffsetMs).coerceAtLeast(0L)
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val progressClock = PlaybackProgressClock()
@@ -480,13 +482,9 @@ class FaserfPlaybackController(
 
     companion object {
         internal const val TAG = "FaserfPlaybackCtrl"
-
         val EQ_PRESETS = MediaHubDspEngine.EQ_PRESETS
-
         @Volatile private var instance: FaserfPlaybackController? = null
-
         fun peekInstance(): FaserfPlaybackController? = instance
-
         fun getOrCreate(
             context: Context,
             configStore: EcosystemConfigStore,

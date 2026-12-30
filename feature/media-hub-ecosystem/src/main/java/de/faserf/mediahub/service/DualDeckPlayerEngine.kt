@@ -51,14 +51,21 @@ internal class DualDeckPlayerEngine(
     private val dspB = CrossfadeFilterAudioProcessor()
     private val rhythmA = RhythmDspAudioProcessor(isTvDevice = isTvDevice, onHapticFrame = onHapticFrame, onBeatEnergy = onBeatEnergy)
     private val rhythmB = RhythmDspAudioProcessor(isTvDevice = isTvDevice, onHapticFrame = onHapticFrame, onBeatEnergy = onBeatEnergy)
+    val visualizerA = BeatVisualizerAudioProcessor()
+    val visualizerB = BeatVisualizerAudioProcessor()
+    private val widenerA = PcmBitDepthWidenerAudioProcessor()
+    private val widenerB = PcmBitDepthWidenerAudioProcessor()
+    val usbBitPerfectController = UsbBitPerfectMixerController(context)
     private val stateMachine = DualDeckStateMachine()
     private val focusPolicy = AudioFocusResumePolicy()
     private val handler = Handler(Looper.getMainLooper())
     private var crossfadeJob: Runnable? = null
+    private var pendingOffloadEnable = false
+    private var playAlongsideOtherAudio = false
     var onActivePlayerChanged: ((androidx.media3.common.Player) -> Unit)? = null
 
-    val playerA: ExoPlayer = buildPlayer(context, dspA, rhythmA, mediaSourceFactory, audioAttributes)
-    val playerB: ExoPlayer = buildPlayer(context, dspB, rhythmB, mediaSourceFactory, audioAttributes)
+    val playerA: ExoPlayer = buildPlayer(context, dspA, rhythmA, visualizerA, widenerA, mediaSourceFactory, audioAttributes)
+    val playerB: ExoPlayer = buildPlayer(context, dspB, rhythmB, visualizerB, widenerB, mediaSourceFactory, audioAttributes)
 
     private var masterVolume: Float = 1.0f
     private var currentActiveSlot: DeckSlot = DeckSlot.A
@@ -85,6 +92,8 @@ internal class DualDeckPlayerEngine(
         context: Context,
         dsp: CrossfadeFilterAudioProcessor,
         rhythm: RhythmDspAudioProcessor,
+        visualizer: BeatVisualizerAudioProcessor,
+        widener: PcmBitDepthWidenerAudioProcessor,
         mediaSourceFactory: DefaultMediaSourceFactory,
         audioAttributes: AudioAttributes,
     ): ExoPlayer {
@@ -94,14 +103,39 @@ internal class DualDeckPlayerEngine(
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ): AudioSink = DefaultAudioSink.Builder(ctx)
-                .setAudioProcessors(arrayOf(rhythm, dsp))
+                .setAudioProcessors(arrayOf(rhythm, dsp, visualizer, widener))
                 .build()
         }
         return ExoPlayer.Builder(context, renderersFactory)
             .setMediaSourceFactory(mediaSourceFactory)
             .setAudioAttributes(audioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+    }
+
+    fun setVisualizerVisible(visible: Boolean) {
+        visualizerA.visualizerVisible = visible
+        visualizerB.visualizerVisible = visible
+    }
+
+    fun setPlayAlongsideOtherAudio(enabled: Boolean, audioAttributes: AudioAttributes) {
+        playAlongsideOtherAudio = enabled
+        listOf(playerA, playerB).forEach { it.setAudioAttributes(audioAttributes, !enabled) }
+    }
+
+    fun configureBitPerfectUsb(requested: Boolean, dspActive: Boolean, sampleRateHz: Int, channelCount: Int): BitPerfectMixerState {
+        val res = usbBitPerfectController.configureForTrack(
+            players = listOf(playerA, playerB),
+            requested = requested,
+            dspBypassed = !dspActive,
+            sourceEncoding = C.ENCODING_PCM_16BIT,
+            sampleRateHz = sampleRateHz,
+            channelCount = channelCount,
+        )
+        widenerA.targetEncoding = res.widenerTargetEncoding
+        widenerB.targetEncoding = res.widenerTargetEncoding
+        return res
     }
 
     fun applyRhythmDsp(
@@ -202,9 +236,15 @@ internal class DualDeckPlayerEngine(
                 sampleRateCapHz = activeRhythm.sampleRateCapHz,
             ),
         )
+        val canSwitchOffloadNow = !offloadDecision.allowOffload || !activeP.playWhenReady
+        if (offloadDecision.allowOffload && activeP.playWhenReady) {
+            pendingOffloadEnable = true
+        }
+        val effectiveOffload = offloadDecision.allowOffload && canSwitchOffloadNow
+        if (canSwitchOffloadNow) pendingOffloadEnable = false
         val offloadPrefs = androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.Builder()
             .setAudioOffloadMode(
-                if (offloadDecision.allowOffload) {
+                if (effectiveOffload) {
                     androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
                 } else {
                     androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
@@ -265,6 +305,11 @@ internal class DualDeckPlayerEngine(
         val inRhythm = standbyRhythm
         if (incoming.mediaItemCount == 0) return
 
+        val beatPlan = TrackEnvelopeAndBeatPlanner.planTransition(
+            outgoing = TrackMixShape(trackId = "out", estimatedBpm = (outgoingBpm ?: 0.0).toFloat()),
+            incoming = TrackMixShape(trackId = "in", estimatedBpm = (incomingBpm ?: 0.0).toFloat()),
+            userCrossfadeMs = durationMs,
+        )
         val plan = SmartTransitionPlanner.plan(
             outgoingBpm = outgoingBpm,
             outgoingKey = outgoingKey,
@@ -272,6 +317,13 @@ internal class DualDeckPlayerEngine(
             incomingKey = incomingKey,
             baseCrossfadeSec = (durationMs / 1000L).toInt().coerceIn(2, 16),
         )
+        if (!beatPlan.bypassCrossfade && kotlin.math.abs(beatPlan.incomingTempoRatio - 1f) > 0.005f) {
+            val curParams = incoming.playbackParameters
+            incoming.playbackParameters = PlaybackParameters(
+                (curParams.speed * beatPlan.incomingTempoRatio).coerceIn(0.85f, 1.15f),
+                curParams.pitch,
+            )
+        }
         val safeDur = (if (style == TransitionStyle.SMART) plan.crossfadeMs else durationMs).coerceIn(250L, 16_000L)
         val startedAt = System.currentTimeMillis()
         val usePcmRamp = outDsp.enabled && inDsp.enabled
