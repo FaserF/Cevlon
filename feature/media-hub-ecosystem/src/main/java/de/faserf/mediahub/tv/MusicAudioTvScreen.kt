@@ -316,7 +316,7 @@ fun MusicAudioTvScreen(
                         TvMusicPanel.STUDIO -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                             item { AudioLabSection(ui, controller, configStore) }
                             item { TogetherSection(ui, controller) }
-                            item { if (configStore != null) MusicExtensionsStoreView(configStore) else ExtensionsSection(ui, controller, onOpenAdminWeb) }
+                            item { if (configStore != null) MusicExtensionsStoreView(configStore, embedInScrollable = true) else ExtensionsSection(ui, controller, onOpenAdminWeb) }
                         }
                         TvMusicPanel.NONE -> AnimatedContent(
                             targetState = activeTab,
