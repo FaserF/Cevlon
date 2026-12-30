@@ -53,20 +53,26 @@ class CinemaResilienceAndShortcutsEdgeTest {
 
     @Test
     fun shortcutMapIgnoresMalformedTokensAndDeduplicates() {
-        val parsed = CinemaShortcutMap.deserialize("BAD;TOGGLE_STATS=85;UNKNOWN=12;PLAY_PAUSE=0;TOGGLE_OSD=-5")
-        assertEquals(CinemaShortcutAction.TOGGLE_STATS, parsed.actionForKeyCode(CinemaShortcutMap.KEYCODE_MEDIA_PLAY_PAUSE))
+        val parsed = CinemaShortcutMap.deserialize("BAD;TOGGLE_STATS=85;TOGGLE_OSD=85;UNKNOWN=12;PLAY_PAUSE=0;SEEK_FORWARD=-5")
+        assertEquals(CinemaShortcutAction.TOGGLE_OSD, parsed.actionForKeyCode(CinemaShortcutMap.KEYCODE_MEDIA_PLAY_PAUSE))
         assertNull(parsed.keyCodeFor(CinemaShortcutAction.PLAY_PAUSE))
-        assertEquals(CinemaShortcutMap.KEYCODE_MENU, parsed.keyCodeFor(CinemaShortcutAction.TOGGLE_OSD))
+        assertNull(parsed.keyCodeFor(CinemaShortcutAction.TOGGLE_STATS))
+        assertEquals(CinemaShortcutMap.KEYCODE_MEDIA_FAST_FORWARD, parsed.keyCodeFor(CinemaShortcutAction.SEEK_FORWARD))
         assertEquals("Key#999", CinemaShortcutMap.formatKeyLabel(999))
     }
 
     @Test
     fun spuriousEofAndHttp503WatchdogEnforceRecoveryLimits() {
-        val bridge = CinemaPlayerResilienceBridge(onReloadAt = {}, onForceError = { _, _ -> })
+        var reloadedAt: Long? = null
+        val bridge = CinemaPlayerResilienceBridge(onReloadAt = { reloadedAt = it }, onForceError = { _, _ -> })
         bridge.resetForNewItem()
         val first = bridge.classifyError("HTTP 503 Service Unavailable", isDirectPlay = true)
         assertTrue(first.offerTranscodeFallback)
         val second = bridge.classifyError("HTTP 503 Service Unavailable", isDirectPlay = true)
         assertFalse(second.offerTranscodeFallback)
+
+        val st = de.faserf.cinema.engine.mpv.EngineState(positionSeconds = 30.0, durationSeconds = 600.0, eof = true)
+        assertTrue(bridge.handlePotentialSpuriousEof(st, isLive = false, isDirectPlay = true, isLocalFile = false))
+        assertEquals(30_000L, reloadedAt)
     }
 }

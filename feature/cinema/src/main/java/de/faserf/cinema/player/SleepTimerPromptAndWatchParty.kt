@@ -69,9 +69,9 @@ object WatchTogetherSyncPolicy {
 }
 
 internal fun WatchTogetherSyncDecision.catchupDurationMs(localPositionMs: Long, baseSpeed: Double = 1.0): Long? {
-    if (kind != SyncCorrectionKind.TEMPO_CATCHUP || !baseSpeed.isFinite() || baseSpeed <= 0.0) return null
+    if (kind != SyncCorrectionKind.TEMPO_CATCHUP || !tempoRatio.isFinite() || !baseSpeed.isFinite() || baseSpeed <= 0.0) return null
     val rateDelta = abs(baseSpeed * (tempoRatio.toDouble() - 1.0))
-    if (rateDelta <= 0.001) return null
+    if (!(rateDelta > 0.001)) return null
     return (abs(targetPositionMs - localPositionMs) / rateDelta).roundToLong().coerceIn(500L, 45_000L)
 }
 
@@ -83,14 +83,19 @@ internal fun WatchTogetherSyncDecision.applyTo(
     setTempSpeed: (Double) -> Unit,
     scheduleSpeedReset: (Long) -> Unit = {},
 ) {
+    val safeBase = if (baseSpeed.isFinite() && baseSpeed > 0.0) baseSpeed else 1.0
+    if (!tempoRatio.isFinite() || tempoRatio <= 0f) {
+        if (kind == SyncCorrectionKind.HARD_SEEK) seekToMs(targetPositionMs)
+        return
+    }
     when (kind) {
-        SyncCorrectionKind.NONE -> setTempSpeed(baseSpeed)
-        SyncCorrectionKind.HARD_SEEK -> { setTempSpeed(baseSpeed); seekToMs(targetPositionMs) }
+        SyncCorrectionKind.NONE -> setTempSpeed(safeBase)
+        SyncCorrectionKind.HARD_SEEK -> { setTempSpeed(safeBase); seekToMs(targetPositionMs) }
         SyncCorrectionKind.TEMPO_CATCHUP -> if (isPaused) {
-            setTempSpeed(baseSpeed); seekToMs(targetPositionMs)
+            setTempSpeed(safeBase); seekToMs(targetPositionMs)
         } else {
-            setTempSpeed(baseSpeed * tempoRatio.toDouble())
-            catchupDurationMs(localPositionMs, baseSpeed)?.let(scheduleSpeedReset)
+            setTempSpeed(safeBase * tempoRatio.toDouble())
+            catchupDurationMs(localPositionMs, safeBase)?.let(scheduleSpeedReset)
         }
         SyncCorrectionKind.WAIT_FOR_PEERS -> Unit
     }

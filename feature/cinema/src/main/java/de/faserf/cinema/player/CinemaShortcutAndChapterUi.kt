@@ -149,8 +149,10 @@ internal fun handleRemappedCinemaKey(
     onPrev: () -> Unit,
     onToggleStats: () -> Unit,
     onToggleSubtitles: () -> Unit = {},
+    isRepeat: Boolean = false,
 ): Boolean {
     val action = shortcutMap.actionForKeyCode(keyCode) ?: return false
+    if (isRepeat && action != CinemaShortcutAction.SEEK_FORWARD && action != CinemaShortcutAction.SEEK_BACKWARD) return true
     when (action) {
         CinemaShortcutAction.PLAY_PAUSE -> onTogglePlayPause()
         CinemaShortcutAction.SEEK_FORWARD -> if (!isLive) onSeekByMs(seekForwardSec * 1_000L)

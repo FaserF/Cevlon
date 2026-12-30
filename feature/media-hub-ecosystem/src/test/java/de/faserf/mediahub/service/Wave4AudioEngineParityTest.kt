@@ -166,5 +166,9 @@ class Wave4AudioEngineParityTest {
         val shortEnergy = shortBuf.copyOfRange(tailStart, shortBuf.size).sumOf { (it * it).toDouble() }
         val longEnergy = longBuf.copyOfRange(tailStart, longBuf.size).sumOf { (it * it).toDouble() }
         assertTrue("Expected shorter RT60 tail ($shortEnergy) < longer RT60 tail ($longEnergy)", shortEnergy < longEnergy)
+        val nanRev = KaraokeAndSpatialDsp.CompactReverb(sampleRateHz = sr, rt60Sec = Float.NaN)
+        val nanBuf = FloatArray(512).apply { this[0] = 0.8f; this[1] = 0.8f }
+        nanRev.processStereoInPlace(nanBuf, 256, wetMix = 0.5f)
+        assertTrue(nanBuf.all { it.isFinite() })
     }
 }

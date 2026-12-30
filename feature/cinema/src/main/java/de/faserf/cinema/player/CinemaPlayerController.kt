@@ -139,7 +139,7 @@ internal class CinemaPlayerController(
                         is WatchPartySyncCommand.Play -> { tempoResetJob?.cancel(); WatchTogetherSyncPolicy.evaluate(pos, cmd.positionMs, false).applyTo(pos, false, spd, ::seekToMs, applyTempSpeed, resetAfter); setPaused(false) }
                         is WatchPartySyncCommand.Pause -> { tempoResetJob?.cancel(); applyTempSpeed(spd); seekToMs(cmd.positionMs); setPaused(true) }
                         is WatchPartySyncCommand.Seek -> { tempoResetJob?.cancel(); WatchTogetherSyncPolicy.evaluate(pos, cmd.positionMs, false).applyTo(pos, paused, spd, ::seekToMs, applyTempSpeed, resetAfter) }
-                        is WatchPartySyncCommand.LoadMedia -> { tempoResetJob?.cancel(); cmd.descriptor.sourceItemId?.let { id ->
+                        is WatchPartySyncCommand.LoadMedia -> { tempoResetJob?.cancel(); applyTempSpeed(spd); cmd.descriptor.sourceItemId?.let { id ->
                             handleLaunch(CinemaPlayerLaunchRequest(serverId = cmd.descriptor.sourceServerId, itemId = id, title = cmd.descriptor.title, startMs = cmd.positionMs))
                         } }
                     }

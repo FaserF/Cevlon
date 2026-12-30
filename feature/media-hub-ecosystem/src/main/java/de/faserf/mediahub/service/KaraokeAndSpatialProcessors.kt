@@ -83,8 +83,9 @@ object KaraokeAndSpatialDsp {
         private val combBufs = combDelays.map { FloatArray(it) }
         private val combIdx = IntArray(combDelays.size)
         private val combLp = FloatArray(combDelays.size)
+        private val safeRt60 = if (rt60Sec.isFinite()) rt60Sec.coerceIn(0.3f, 5.0f) else 1.2f
         private val combFeedback = combDelays.map { d ->
-            exp(-6.907755278982137 * d.toDouble() / (rt60Sec.coerceIn(0.3f, 5.0f) * sr.toDouble())).toFloat().coerceIn(0.3f, 0.92f)
+            exp(-6.907755278982137 * d.toDouble() / (safeRt60 * sr.toDouble())).toFloat().coerceIn(0.3f, 0.92f)
         }.toFloatArray()
         private val allpassDelays = intArrayOf(556, 441).map { (it * scale).toInt().coerceAtLeast(8) }
         private val allpassBufs = allpassDelays.map { FloatArray(it) }
