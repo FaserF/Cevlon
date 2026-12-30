@@ -135,3 +135,17 @@ def test_run_crawl_destructive_backup_restore_and_reports(tmp_path: Path) -> Non
     jp, mp = write_reports(report, tmp_path, tmp_path / "junit.xml")
     assert json.loads(jp.read_text(encoding="utf-8"))["routes_visited"] == 1
     assert mp.exists() and (tmp_path / "junit.xml").exists()
+
+
+def test_phone_crawl_uses_jittered_tap_and_long_press_menu(tmp_path: Path) -> None:
+    adb = FakeAdb(xml_seq=[SAMPLE_XML])
+    report = run_crawl(
+        adb=adb, profile="phone", mode="smoke", budget_sec=20, out_dir=tmp_path,
+        allowlist={"exact_labels": [], "label_patterns": [r"^v\d+\.\d+\.\d+"], "resource_id_patterns": [], "ignore_classes": []},
+        destructive_phase=False, settle_sec=0.0, touch_jitter=True,
+    )
+    # Jittered phone tap emits short swipe (+3, +2, 40ms) rather than bare tap.
+    assert any(cmd[:2] == ("input", "swipe") and cmd[-1] == "40" for cmd in adb.shells)
+    # Long-press menu sweep emits 650ms hold swipe and logs route summary.
+    assert any(cmd[:2] == ("input", "swipe") and cmd[-1] == "650" for cmd in adb.shells)
+    assert any(s["route"] == "home#longpress_menu" for s in report.route_summaries)

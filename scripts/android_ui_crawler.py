@@ -129,12 +129,62 @@ def evaluate_interaction(
     return False
 
 
-def _trigger(adb: AdbClient, node: UiNode, profile: str) -> None:
+def _trigger(adb: AdbClient, node: UiNode, profile: str, *, touch_jitter: bool = True) -> None:
     if profile == "tv":
         adb.shell("input", "keyevent", "KEYCODE_DPAD_CENTER")
     else:
         cx, cy = node.center
-        adb.shell("input", "tap", str(cx), str(cy))
+        if touch_jitter:
+            # Realistic 3px finger jitter catches Compose PointerEventPass.Main consumption bugs.
+            adb.shell("input", "swipe", str(cx), str(cy), str(cx + 3), str(cy + 2), "40")
+        else:
+            adb.shell("input", "tap", str(cx), str(cy))
+
+
+def _crawl_phone_home_long_press_menu(
+    *,
+    adb: AdbClient,
+    allowlist: dict[str, Any],
+    out_dir: Path,
+    report: CrawlReport,
+    touch_jitter: bool,
+    settle_sec: float,
+) -> int:
+    """Long-press empty home space to open PhoneHomeLongPressMenu and verify every row."""
+    adb.control("navigate", {"route": "home", "sub": ""})
+    time.sleep(0.5)
+    adb.shell("input", "swipe", "540", "700", "540", "700", "650")
+    time.sleep(0.6)
+    menu_nodes = parse_ui_nodes(adb.dump_ui_xml())
+    menu_controls = [
+        n for n in deduplicate_controls(menu_nodes, "phone", max_per_group=1)
+        if not is_allowlisted(n, allowlist) and not DESTRUCTIVE_RE.search(n.label)
+    ]
+    tested = 0
+    for node in menu_controls:
+        before_ping, log_before = ping_telemetry(adb), adb.logcat_tail(60)
+        _trigger(adb, node, "phone", touch_jitter=touch_jitter)
+        time.sleep(settle_sec)
+        after_nodes = parse_ui_nodes(adb.dump_ui_xml())
+        evaluate_interaction(
+            adb=adb, route_label="home#longpress_menu", control_label=node.label,
+            before_hash=ui_structural_hash(menu_nodes), after_hash=ui_structural_hash(after_nodes),
+            before_texts={n.label for n in menu_nodes if n.label}, after_texts={n.label for n in after_nodes if n.label},
+            before_ping=before_ping, after_ping=ping_telemetry(adb),
+            log_before=log_before, log_after=adb.logcat_tail(60), out_dir=out_dir, report=report,
+        )
+        report.controls_tested += 1
+        tested += 1
+        adb.shell("input", "keyevent", "KEYCODE_BACK")
+        time.sleep(0.3)
+        adb.control("navigate", {"route": "home", "sub": ""})
+        time.sleep(0.4)
+        adb.shell("input", "swipe", "540", "700", "540", "700", "650")
+        time.sleep(0.5)
+        menu_nodes = parse_ui_nodes(adb.dump_ui_xml())
+    adb.shell("input", "keyevent", "KEYCODE_BACK")
+    time.sleep(0.25)
+    return tested
 
 
 def _check_tv_focus_trap(adb: AdbClient, route_label: str, out_dir: Path, report: CrawlReport) -> None:
@@ -161,6 +211,7 @@ def run_crawl(
     allowlist: dict[str, Any],
     destructive_phase: bool,
     settle_sec: float = 0.4,
+    touch_jitter: bool = True,
 ) -> CrawlReport:
     out_dir.mkdir(parents=True, exist_ok=True)
     report = CrawlReport(profile=profile, mode=mode, package=adb.package, started_at=time.time())
@@ -199,7 +250,7 @@ def run_crawl(
                     deferred.append((route, sub, node))
                     continue
                 before_ping, log_before = ping_telemetry(adb), adb.logcat_tail(60)
-                _trigger(adb, node, profile)
+                _trigger(adb, node, profile, touch_jitter=touch_jitter)
                 time.sleep(settle_sec)
                 after_nodes = parse_ui_nodes(adb.dump_ui_xml())
                 evaluate_interaction(
@@ -217,6 +268,12 @@ def run_crawl(
                 if profile == "tv":
                     adb.shell("input", "keyevent", "KEYCODE_DPAD_RIGHT")
             report.route_summaries.append({"route": route_label, "controls_tested": tested_here})
+        if profile == "phone" and time.time() < deadline:
+            lp_tested = _crawl_phone_home_long_press_menu(
+                adb=adb, allowlist=allowlist, out_dir=out_dir, report=report,
+                touch_jitter=touch_jitter, settle_sec=settle_sec,
+            )
+            report.route_summaries.append({"route": "home#longpress_menu", "controls_tested": lp_tested})
         if destructive_phase and deferred and time.time() < deadline + 45:
             for route, sub, node in deferred[:10]:
                 route_label = f"{route}:{sub}" if sub else route
@@ -224,7 +281,7 @@ def run_crawl(
                 time.sleep(0.4)
                 before_nodes = parse_ui_nodes(adb.dump_ui_xml())
                 before_ping, log_before = ping_telemetry(adb), adb.logcat_tail(60)
-                _trigger(adb, node, profile)
+                _trigger(adb, node, profile, touch_jitter=touch_jitter)
                 time.sleep(settle_sec)
                 after_nodes = parse_ui_nodes(adb.dump_ui_xml())
                 evaluate_interaction(
@@ -289,6 +346,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--junit", default=None)
     parser.add_argument("--allowlist", default="e2e/crawl_allowlist.json")
     parser.add_argument("--destructive-phase", action="store_true")
+    parser.add_argument("--touch-jitter", dest="touch_jitter", action="store_true", default=True)
+    parser.add_argument("--no-touch-jitter", dest="touch_jitter", action="store_false")
     parser.add_argument("--fail-on", default=None)
     args = parser.parse_args(argv)
     budget = args.budget_sec or (90 if args.mode == "smoke" else 270)
@@ -298,7 +357,7 @@ def main(argv: list[str] | None = None) -> int:
     profile = detect_profile(adb, args.profile)
     allowlist = load_allowlist(Path(args.allowlist) if args.allowlist else None)
     out_dir = Path(args.out)
-    report = run_crawl(adb=adb, profile=profile, mode=args.mode, budget_sec=budget, out_dir=out_dir, allowlist=allowlist, destructive_phase=args.destructive_phase)
+    report = run_crawl(adb=adb, profile=profile, mode=args.mode, budget_sec=budget, out_dir=out_dir, allowlist=allowlist, destructive_phase=args.destructive_phase, touch_jitter=args.touch_jitter)
     write_reports(report, out_dir, Path(args.junit) if args.junit else None)
     hit = [f for f in report.findings if f.category.upper() in fail_cats]
     print(f"[crawl] profile={profile} mode={args.mode} routes={report.routes_visited} controls={report.controls_tested} findings={len(report.findings)} gating_hits={len(hit)}")
