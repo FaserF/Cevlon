@@ -284,7 +284,7 @@ fun PixelPhoneShell(
             onVoiceQueryResult = { spoken -> oneHandPulledDown = false; dismissTransientOverlays("drawer"); searchQuery = spoken; drawerMotion.open() },
             hermesConfigured = cfg.hermesConfigured || cfg.hermesHubUrl.isNotBlank(), preferGeminiFallback = cfg.aiAssistantProvider == DeviceModeHelper.AI_GEMINI,
             onReorderDockSlot = { from, to -> workspaceStore.update { PhoneWorkspaceDragOps.reorderDockSlot(it, from, to, phoneCfg.dockSlots) } },
-            onDragDockItemToHome = { idx -> val pg = (pagerState.currentPage - minusOneOffset).coerceAtLeast(0); workspaceStore.update { PhoneWorkspaceDragOps.moveDockItemToHome(it, idx, pg, effectiveCols, effectiveRows) }; android.widget.Toast.makeText(context, "Moved to Home", android.widget.Toast.LENGTH_SHORT).show() },
+            onDragDockItemToHome = { idx -> val pg = (pagerState.currentPage - minusOneOffset).coerceAtLeast(0); workspaceStore.update { PhoneWorkspaceDragOps.moveDockItemToHome(it, idx, pg, effectiveCols, effectiveRows) }; android.widget.Toast.makeText(context, context.getString(R.string.phone_moved_to_home), android.widget.Toast.LENGTH_SHORT).show() },
             onDragStateChanged = { d -> draggingTile = d; if (d) popupTarget = null },
             modifier = if (isRail) Modifier else Modifier
                 .oneHandPullDownTrigger(phoneCfg.oneHandReachability, phoneCfg.gestureSensitivity, dockRootRect) { oneHandPulledDown = !oneHandPulledDown }

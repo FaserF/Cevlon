@@ -121,7 +121,7 @@ fun PhoneBottomDockAndQsb(
     val launchRealLens: () -> Unit = {
         PhoneHaptics.tick(view)
         if (!PhoneSystemActions.openGoogleLens(context, onFallbackQr = onOpenQrOrLens)) {
-            android.widget.Toast.makeText(context, "Google Lens unavailable", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, context.getString(R.string.phone_google_lens_unavailable), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
     val launchRealVoice: () -> Unit = {

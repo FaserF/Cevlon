@@ -119,4 +119,9 @@
     <string name="phone_notifs_muted_for">Benachrichtigungen von %1$s stummgeschaltet</string>
     <string name="phone_notif_settings_unavailable">Benachrichtigungseinstellungen nicht verfügbar</string>
     <string name="phone_bubble_settings_unavailable">Bubble-Einstellungen für diese App nicht verfügbar</string>
+    <string name="companion_add_pwa_url">%1$s-URL in Web-Apps (PWA) hinzufügen</string>
+    <string name="companion_not_installed">%1$s ist nicht installiert</string>
+    <string name="phone_google_lens_unavailable">Google Lens nicht verfügbar</string>
+    <string name="search_copied_value">Kopiert: %1$s</string>
+    <string name="phone_moved_to_home">Auf Startseite verschoben</string>
 </resources>

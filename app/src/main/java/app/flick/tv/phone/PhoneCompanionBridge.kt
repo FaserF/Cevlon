@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import app.flick.tv.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -158,9 +159,9 @@ object PhoneCompanionBridge {
             handleInternalRoute(context, haRoute)
         } else if (resolved.spec.isPwa) {
             handleInternalRoute(context, "pwa_manager")
-            Toast.makeText(context, "Add ${resolved.spec.displayName} URL in Web Apps (PWA)", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.companion_add_pwa_url, resolved.spec.displayName), Toast.LENGTH_SHORT).show()
         } else if (!CompanionAppLauncher.openInstallPage(context, resolved.spec)) {
-            Toast.makeText(context, "${resolved.spec.displayName} is not installed", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.companion_not_installed, resolved.spec.displayName), Toast.LENGTH_SHORT).show()
         }
     }
 
