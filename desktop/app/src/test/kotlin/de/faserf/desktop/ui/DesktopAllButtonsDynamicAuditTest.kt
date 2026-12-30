@@ -73,6 +73,8 @@ class DesktopAllButtonsDynamicAuditTest {
             "google home",
             "store",
             "settings",
+            "explore",
+            "d",
         )
 
         for (route in listOf(
