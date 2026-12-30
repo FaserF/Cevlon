@@ -289,7 +289,10 @@ async def login_widget(request: web.Request) -> web.Response:
         return web.json_response({"error": "Legacy Telegram widget login is disabled"}, status=403)
     from .users import record_user_login
 
-    data = dict(request.query) if request.method == "GET" else (await request.json() if request.can_read_body else {})
+    try:
+        data = dict(request.query) if request.method == "GET" else (await request.json() if request.can_read_body else {})
+    except (ValueError, UnicodeDecodeError):
+        return web.json_response({"error": "invalid json"}, status=400)
     if not isinstance(data, dict):
         return web.json_response({"error": "invalid payload"}, status=400)
     clean = {k: str(v) for k, v in data.items() if k not in ("native", "device_id", "redirect", "return_to")}
