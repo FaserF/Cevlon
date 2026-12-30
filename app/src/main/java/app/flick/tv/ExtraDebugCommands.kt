@@ -108,7 +108,10 @@ object ExtraDebugCommands {
             JSONObject().put("ok", true).put("cleared", topic.ifBlank { "all" })
         }
         "insights_flush" -> {
-            kotlinx.coroutines.runBlocking { host.eyeCare.flushInsightsAsync() }
+            kotlinx.coroutines.runBlocking {
+                kotlinx.coroutines.withTimeoutOrNull(10_000L) { host.eyeCare.flushInsightsAsync() }
+                    ?: JSONObject().put("ok", false).put("error", "flush_timeout")
+            }
         }
         else -> app.flick.tv.diagnostics.ExtraFeatureDebugCommands.handle(cmd, context, intent)
     }
