@@ -132,11 +132,14 @@ class FaserfConfigReceiver : BroadcastReceiver() {
                         "phone_auto_dpi", "phone_auto_dpi_grid", "phone_dock_slots", -> {
                             val normKey = if (key == "phone_auto_dpi") "phone_auto_dpi_grid" else key
                             val prefs = PhoneLauncherPrefsStore.get(context)
-                            val patch = JSONObject().apply {
-                                when (normKey) {
-                                    "phone_icon_shape" -> put(normKey, value.uppercase())
-                                    "phone_themed_icons", "phone_auto_dpi_grid" -> put(normKey, value.equals("true", true) || value == "1")
-                                    else -> put(normKey, value.toIntOrNull() ?: return@apply)
+                            val patch = JSONObject()
+                            when (normKey) {
+                                "phone_icon_shape" -> patch.put(normKey, value.uppercase())
+                                "phone_themed_icons", "phone_auto_dpi_grid" -> patch.put(normKey, value.equals("true", true) || value == "1")
+                                else -> {
+                                    val parsedInt = value.toIntOrNull()
+                                        ?: return JSONObject().put("ok", false).put("error", "Invalid integer for $key: $value")
+                                    patch.put(normKey, parsedInt)
                                 }
                             }
                             prefs.applySyncPatch(patch)
@@ -364,6 +367,8 @@ class FaserfConfigReceiver : BroadcastReceiver() {
                 val mode = de.faserf.configbackup.ImportMode.fromWire(intent.getStringExtra("mode"))
                 val passphrase = intent.getStringExtra("passphrase")
                 val fromServer = intent.getStringExtra("from_server").orEmpty()
+                val extraPath = intent.getStringExtra("path")
+                val extraJson = intent.getStringExtra("json")
                 val rawBytes: ByteArray = when {
                     fromServer.equals("latest", ignoreCase = true) -> {
                         val eco = app.ecosystem.configStore.current
@@ -373,12 +378,8 @@ class FaserfConfigReceiver : BroadcastReceiver() {
                             eco.deviceId.ifBlank { "default" },
                         ).getOrThrow()
                     }
-                    !intent.getStringExtra("path").isNullOrBlank() -> {
-                        java.io.File(intent.getStringExtra("path")!!).readBytes()
-                    }
-                    !intent.getStringExtra("json").isNullOrBlank() -> {
-                        intent.getStringExtra("json")!!.toByteArray(Charsets.UTF_8)
-                    }
+                    !extraPath.isNullOrBlank() -> java.io.File(extraPath).readBytes()
+                    !extraJson.isNullOrBlank() -> extraJson.toByteArray(Charsets.UTF_8)
                     else -> return JSONObject().put("ok", false).put("error", "Provide path, json, or from_server=latest")
                 }
                 val bundle = de.faserf.configbackup.LauncherConfigBundle.read(rawBytes)

@@ -102,7 +102,7 @@ internal object EcosystemDeviceMeshFactory {
         }
         val data = intent.data
         val scheme = data?.scheme?.lowercase().orEmpty()
-        if (scheme in setOf("faserf", "faserf-app", "cevlon", "http", "https", "smarthome-launcher", "homeassistant", "spotify") &&
+        if (scheme in setOf("faserf", "faserf-app", "cevlon", "http", "https", "smarthome-launcher", "homeassistant", "spotify", "hermes", "hermeslink", "de.fabiseitz.launcher") &&
             EcosystemDeepLinkRouter.dispatch(context, data!!, host, standalone = true)
         ) return true
         if (data?.scheme.equals("mediahub", ignoreCase = true) && data?.host.equals("recognize", ignoreCase = true)) {

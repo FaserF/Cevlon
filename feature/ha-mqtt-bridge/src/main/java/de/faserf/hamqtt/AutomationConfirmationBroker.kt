@@ -39,10 +39,12 @@ object AutomationConfirmationBroker {
     fun requestConfirmation(ctx: Context, rule: AutomationRule, onApprove: () -> Unit): Boolean {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return false
         ensureChannel(nm)
+        val now = System.currentTimeMillis()
+        pending.entries.removeIf { now > it.value.expiresAtMs }
         val token = UUID.randomUUID().toString().take(8)
         val notifId = 5100 + (rule.id.hashCode() and 0x3FF)
         val timeoutMs = rule.confirmTimeoutSeconds.coerceIn(10, 600) * 1_000L
-        pending[token] = PendingEntry(rule.id, notifId, System.currentTimeMillis() + timeoutMs, onApprove)
+        pending[token] = PendingEntry(rule.id, notifId, now + timeoutMs, onApprove)
 
         val confirmPi = buildActionPi(ctx, token, approved = true, notifId, reqCode = notifId * 2)
         val cancelPi = buildActionPi(ctx, token, approved = false, notifId, reqCode = notifId * 2 + 1)
@@ -65,6 +67,7 @@ object AutomationConfirmationBroker {
             .setContentText(rule.confirmPrompt.ifBlank { if (isDe) "Diese Automation jetzt ausführen?" else "Run this automation now?" })
             .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
             .setContentIntent(openPi)
+            .setGroup("automation_confirmations")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setTimeoutAfter(timeoutMs)
@@ -72,7 +75,18 @@ object AutomationConfirmationBroker {
             .addAction(0, if (isDe) "Abbrechen" else "Cancel", cancelPi)
             .build()
 
-        nm.notify(notifId, notif)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            pending.remove(token)
+            return false
+        }
+        val posted = runCatching { nm.notify(notifId, notif); true }.getOrElse { err ->
+            pending.remove(token)
+            FaserfLogger.w(TAG, "Confirmation notify failed for ${rule.id}: ${err.message}")
+            false
+        }
+        if (!posted) return false
         FaserfLogger.i(TAG, "Confirmation requested for ${rule.id} (token=$token)")
         return true
     }

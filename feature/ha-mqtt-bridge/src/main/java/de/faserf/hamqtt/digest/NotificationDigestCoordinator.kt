@@ -183,8 +183,13 @@ class NotificationDigestCoordinator(
                 SilentDigestNotifier.postScheduledSummary(context, built, slotLabel)
                 store.markSummaryFlushed(pendingItems.map { it.id }.toSet())
             }
-            de.faserf.hamqtt.dnd.CevlonDndCoordinator.setPendingDigestCount(0)
+            syncPendingDigestCount()
         }
+    }
+
+    private fun syncPendingDigestCount() {
+        val remaining = store.pendingForSummary().sumOf { it.count.coerceAtLeast(1) }
+        de.faserf.hamqtt.dnd.CevlonDndCoordinator.setPendingDigestCount(remaining)
     }
 
     /** Dismisses the Scheduled Summary notification and marks all pending held items as read. */
@@ -194,7 +199,7 @@ class NotificationDigestCoordinator(
             store.markSummaryFlushed(pendingIds)
         }
         SilentDigestNotifier.cancelScheduledSummary(context)
-        de.faserf.hamqtt.dnd.CevlonDndCoordinator.setPendingDigestCount(0)
+        syncPendingDigestCount()
     }
 
     fun toggleVipPackage(packageName: String) {
@@ -211,18 +216,21 @@ class NotificationDigestCoordinator(
     fun clearCluster(context: Context, clusterKey: String) {
         store.clearCluster(clusterKey)
         SilentDigestNotifier.cancelCluster(context, clusterKey)
+        syncPendingDigestCount()
     }
 
     fun clearCategory(context: Context, category: NotificationDigestCategory) {
         val keys = store.clusters.value.filter { it.category == category }.map { it.clusterKey }
         store.clearCategory(category)
         SilentDigestNotifier.cancelAll(context, keys)
+        syncPendingDigestCount()
     }
 
     fun clearAll(context: Context) {
         val keys = store.clusters.value.map { it.clusterKey }
         store.clearAll()
         SilentDigestNotifier.cancelAll(context, keys)
+        syncPendingDigestCount()
     }
 
     fun setAppShadeMode(packageName: String, mode: AppShadeMode) {
