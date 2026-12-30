@@ -53,6 +53,7 @@ import de.faserf.videohub.VideoHubDesign
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToLong
 
 /**
  * In-player enhancements drawer: Sleep timer (incl. End of video), Loop / A-B repeat,
@@ -74,6 +75,9 @@ internal fun VideoPlayerEnhancementsSheet(
     whitelist: SponsorBlockChannelWhitelist,
     oledDimAlpha: Float = 0f,
     onOledDimAlphaChanged: (Float) -> Unit = {},
+    audioDelayMs: Long = 0L,
+    onAudioDelayMsChanged: (Long) -> Unit = {},
+    showAudioDelayControl: Boolean = false,
     zoomMode: VideoZoomMode = VideoZoomMode.FIT,
     onZoomModeChanged: (VideoZoomMode) -> Unit = {},
     onToggleLoop: (Boolean) -> Unit,
@@ -167,6 +171,22 @@ internal fun VideoPlayerEnhancementsSheet(
             valueRange = 0f..0.75f,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (showAudioDelayControl) {
+            val clampedDelay = VideoPlayerP2Helpers.clampAudioDelayMs(audioDelayMs)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Audio Delay (${clampedDelay} ms)", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                if (clampedDelay != 0L) {
+                    OutlinedButton(onClick = { onAudioDelayMsChanged(0L) }) { Text("Reset", fontSize = 10.sp) }
+                }
+            }
+            Slider(
+                value = clampedDelay.toFloat(),
+                onValueChange = { onAudioDelayMsChanged(VideoPlayerP2Helpers.clampAudioDelayMs(it.roundToLong())) },
+                valueRange = -500f..500f,
+                steps = 19,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         Text("Zoom Mode", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             VideoZoomMode.entries.forEach { mode ->

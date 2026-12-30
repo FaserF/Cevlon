@@ -75,4 +75,62 @@ class CinemaResilienceAndShortcutsEdgeTest {
         assertTrue(bridge.handlePotentialSpuriousEof(st, isLive = false, isDirectPlay = true, isLocalFile = false))
         assertEquals(30_000L, reloadedAt)
     }
+
+    @Test
+    fun watchTogetherApplyToHandlesNanTempoAndSpeedOverflow() {
+        val speeds = mutableListOf<Double>()
+        val seeks = mutableListOf<Long>()
+        val resets = mutableListOf<Long>()
+
+        WatchTogetherSyncDecision(SyncCorrectionKind.NONE, 10_000L, Float.NaN).applyTo(
+            localPositionMs = 10_000L, isPaused = false, baseSpeed = 1.25,
+            seekToMs = { seeks += it }, setTempSpeed = { speeds += it }, scheduleSpeedReset = { resets += it },
+        )
+        assertEquals(listOf(1.25), speeds)
+        assertTrue(seeks.isEmpty())
+
+        WatchTogetherSyncDecision(SyncCorrectionKind.HARD_SEEK, 42_000L, Float.NaN).applyTo(
+            localPositionMs = 10_000L, isPaused = false, baseSpeed = 1.5,
+            seekToMs = { seeks += it }, setTempSpeed = { speeds += it }, scheduleSpeedReset = { resets += it },
+        )
+        assertEquals(1.5, speeds.last(), 1e-9)
+        assertEquals(42_000L, seeks.last())
+
+        WatchTogetherSyncDecision(SyncCorrectionKind.TEMPO_CATCHUP, 10_500L, Float.NaN).applyTo(
+            localPositionMs = 10_000L, isPaused = true, baseSpeed = 1.1,
+            seekToMs = { seeks += it }, setTempSpeed = { speeds += it }, scheduleSpeedReset = { resets += it },
+        )
+        assertEquals(1.1, speeds.last(), 1e-9)
+        assertEquals(10_500L, seeks.last())
+
+        speeds.clear(); seeks.clear(); resets.clear()
+        WatchTogetherSyncDecision(SyncCorrectionKind.TEMPO_CATCHUP, 10_500L, Float.NaN).applyTo(
+            localPositionMs = 10_000L, isPaused = false, baseSpeed = 1.1,
+            seekToMs = { seeks += it }, setTempSpeed = { speeds += it }, scheduleSpeedReset = { resets += it },
+        )
+        assertEquals(listOf(1.1), speeds)
+        assertTrue(seeks.isEmpty())
+        assertTrue(resets.isEmpty())
+
+        val negRatio = WatchTogetherSyncDecision(SyncCorrectionKind.TEMPO_CATCHUP, 10_500L, -0.9f)
+        assertNull(negRatio.catchupDurationMs(10_000L, baseSpeed = 1.0))
+        assertNull(negRatio.catchupDurationMs(10_000L, baseSpeed = Double.MAX_VALUE * 0.6))
+
+        speeds.clear(); seeks.clear(); resets.clear()
+        WatchTogetherSyncDecision(SyncCorrectionKind.TEMPO_CATCHUP, 10_500L, 0.4f).applyTo(
+            localPositionMs = 10_000L, isPaused = false, baseSpeed = Double.MIN_VALUE,
+            seekToMs = { seeks += it }, setTempSpeed = { speeds += it }, scheduleSpeedReset = { resets += it },
+        )
+        assertEquals(listOf(Double.MIN_VALUE), speeds)
+        assertTrue(resets.isEmpty())
+
+        val overflow = WatchTogetherSyncDecision(SyncCorrectionKind.TEMPO_CATCHUP, 10_500L, 1.05f)
+        assertNull(overflow.catchupDurationMs(10_000L, baseSpeed = Double.MAX_VALUE))
+        overflow.applyTo(
+            localPositionMs = 10_000L, isPaused = false, baseSpeed = Double.MAX_VALUE,
+            seekToMs = { seeks += it }, setTempSpeed = { speeds += it }, scheduleSpeedReset = { resets += it },
+        )
+        assertEquals(Double.MAX_VALUE, speeds.last(), 0.0)
+        assertTrue(resets.isEmpty())
+    }
 }

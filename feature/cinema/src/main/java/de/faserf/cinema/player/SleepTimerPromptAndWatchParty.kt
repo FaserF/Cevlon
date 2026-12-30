@@ -69,10 +69,14 @@ object WatchTogetherSyncPolicy {
 }
 
 internal fun WatchTogetherSyncDecision.catchupDurationMs(localPositionMs: Long, baseSpeed: Double = 1.0): Long? {
-    if (kind != SyncCorrectionKind.TEMPO_CATCHUP || !tempoRatio.isFinite() || !baseSpeed.isFinite() || baseSpeed <= 0.0) return null
+    if (kind != SyncCorrectionKind.TEMPO_CATCHUP || !tempoRatio.isFinite() || tempoRatio <= 0f || !baseSpeed.isFinite() || baseSpeed <= 0.0) return null
+    if (!(baseSpeed * tempoRatio.toDouble()).isFinite()) return null
     val rateDelta = abs(baseSpeed * (tempoRatio.toDouble() - 1.0))
-    if (!(rateDelta > 0.001)) return null
-    return (abs(targetPositionMs - localPositionMs) / rateDelta).roundToLong().coerceIn(500L, 45_000L)
+    if (!rateDelta.isFinite() || !(rateDelta > 0.001)) return null
+    val deltaMs = abs(targetPositionMs.toDouble() - localPositionMs.toDouble())
+    val rawMs = deltaMs / rateDelta
+    if (!rawMs.isFinite()) return 45_000L
+    return rawMs.coerceIn(500.0, 45_000.0).roundToLong()
 }
 
 internal fun WatchTogetherSyncDecision.applyTo(
@@ -84,18 +88,19 @@ internal fun WatchTogetherSyncDecision.applyTo(
     scheduleSpeedReset: (Long) -> Unit = {},
 ) {
     val safeBase = if (baseSpeed.isFinite() && baseSpeed > 0.0) baseSpeed else 1.0
-    if (!tempoRatio.isFinite() || tempoRatio <= 0f) {
-        if (kind == SyncCorrectionKind.HARD_SEEK) seekToMs(targetPositionMs)
-        return
-    }
     when (kind) {
         SyncCorrectionKind.NONE -> setTempSpeed(safeBase)
         SyncCorrectionKind.HARD_SEEK -> { setTempSpeed(safeBase); seekToMs(targetPositionMs) }
         SyncCorrectionKind.TEMPO_CATCHUP -> if (isPaused) {
             setTempSpeed(safeBase); seekToMs(targetPositionMs)
         } else {
-            setTempSpeed(safeBase * tempoRatio.toDouble())
-            catchupDurationMs(localPositionMs, safeBase)?.let(scheduleSpeedReset)
+            val targetSpeed = safeBase * tempoRatio.toDouble()
+            if (tempoRatio.isFinite() && tempoRatio > 0f && targetSpeed.isFinite() && targetSpeed > 0.0) {
+                setTempSpeed(targetSpeed)
+                catchupDurationMs(localPositionMs, safeBase)?.let(scheduleSpeedReset)
+            } else {
+                setTempSpeed(safeBase)
+            }
         }
         SyncCorrectionKind.WAIT_FOR_PEERS -> Unit
     }

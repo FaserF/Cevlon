@@ -167,8 +167,25 @@ class Wave4AudioEngineParityTest {
         val longEnergy = longBuf.copyOfRange(tailStart, longBuf.size).sumOf { (it * it).toDouble() }
         assertTrue("Expected shorter RT60 tail ($shortEnergy) < longer RT60 tail ($longEnergy)", shortEnergy < longEnergy)
         val nanRev = KaraokeAndSpatialDsp.CompactReverb(sampleRateHz = sr, rt60Sec = Float.NaN)
-        val nanBuf = FloatArray(512).apply { this[0] = 0.8f; this[1] = 0.8f }
-        nanRev.processStereoInPlace(nanBuf, 256, wetMix = 0.5f)
+        val refRev = KaraokeAndSpatialDsp.CompactReverb(sampleRateHz = sr, rt60Sec = 1.2f)
+        val nanBuf = FloatArray(16_000).apply { this[0] = 0.8f; this[1] = 0.8f }
+        val refBuf = FloatArray(16_000).apply { this[0] = 0.8f; this[1] = 0.8f }
+        nanRev.processStereoInPlace(nanBuf, 8_000, wetMix = 0.5f)
+        refRev.processStereoInPlace(refBuf, 8_000, wetMix = 0.5f)
         assertTrue(nanBuf.all { it.isFinite() })
+        assertTrue("Expected NaN RT60 to emit reverberant tail energy", nanBuf.drop(2000).any { abs(it) > 1e-4f })
+        for (i in nanBuf.indices) {
+            assertEquals("Mismatch at $i", refBuf[i], nanBuf[i], 1e-5f)
+        }
+    }
+
+    @Test
+    fun exoPlayerDiagnosticsFormatsSnapshotRows() {
+        val collector = ExoPlayerDiagnosticsCollector()
+        collector.updateBufferAndOrigin(bufferAheadMs = 12_500L, origin = "Local Cache", verdict = LosslessIntegrityVerdict.LOSSLESS_VERIFIED)
+        val rows = collector.snapshot.value.toDisplayRows().toMap()
+        assertEquals("12.5 s", rows["Buffer Health"])
+        assertEquals("Local Cache", rows["Source Origin"])
+        assertTrue(rows["Integrity"].orEmpty().contains(LosslessIntegrityVerdict.LOSSLESS_VERIFIED.label))
     }
 }

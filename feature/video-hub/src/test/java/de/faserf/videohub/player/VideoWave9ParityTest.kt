@@ -40,16 +40,36 @@ class VideoWave9ParityTest {
     }
 
     @Test
-    fun `video zoom math computes finite positive scales for all 6 modes`() {
+    fun `video zoom math computes exact scales for all 6 modes`() {
+        val expectedRatio = 2520f / 1920f
         val results = VideoZoomMode.entries.associateWith { mode ->
             VideoZoomMath.computeScale(mode, videoWidth = 1920, videoHeight = 1080, viewWidth = 2520, viewHeight = 1080, customPercent = 130)
         }
-        results.values.forEach { tf ->
-            assertTrue(tf.scaleX.isFinite() && tf.scaleX > 0f)
-            assertTrue(tf.scaleY.isFinite() && tf.scaleY > 0f)
-        }
-        assertTrue(results.getValue(VideoZoomMode.FILL_CROP).scaleX > 1.2f)
-        assertTrue(results.getValue(VideoZoomMode.STRETCH).scaleX != results.getValue(VideoZoomMode.STRETCH).scaleY)
+        assertEquals(1f, results.getValue(VideoZoomMode.FIT).scaleX, 0.001f)
+        assertEquals(1f, results.getValue(VideoZoomMode.FIT).scaleY, 0.001f)
+        assertEquals(expectedRatio, results.getValue(VideoZoomMode.FILL_CROP).scaleX, 0.001f)
+        assertEquals(expectedRatio, results.getValue(VideoZoomMode.FILL_CROP).scaleY, 0.001f)
+        assertEquals(expectedRatio, results.getValue(VideoZoomMode.FIT_WIDTH).scaleX, 0.001f)
+        assertEquals(expectedRatio, results.getValue(VideoZoomMode.FIT_WIDTH).scaleY, 0.001f)
+        assertEquals(1f, results.getValue(VideoZoomMode.FIT_HEIGHT).scaleX, 0.001f)
+        assertEquals(1f, results.getValue(VideoZoomMode.FIT_HEIGHT).scaleY, 0.001f)
+        assertEquals(expectedRatio, results.getValue(VideoZoomMode.STRETCH).scaleX, 0.001f)
+        assertEquals(1f, results.getValue(VideoZoomMode.STRETCH).scaleY, 0.001f)
         assertEquals(1.3f, results.getValue(VideoZoomMode.CUSTOM_PCT).scaleX, 0.001f)
+        assertEquals(1.3f, results.getValue(VideoZoomMode.CUSTOM_PCT).scaleY, 0.001f)
+
+        val portrait = VideoZoomMath.computeScale(VideoZoomMode.FIT_HEIGHT, videoWidth = 1920, videoHeight = 1080, viewWidth = 1080, viewHeight = 1080)
+        assertEquals(1920f / 1080f, portrait.scaleX, 0.001f)
+        assertEquals(1920f / 1080f, portrait.scaleY, 0.001f)
+    }
+
+    @Test
+    fun `audio delay and afr pause delay clamp cleanly`() {
+        assertEquals(-500L, VideoPlayerP2Helpers.clampAudioDelayMs(-900L))
+        assertEquals(-150L, VideoPlayerP2Helpers.clampAudioDelayMs(-150L))
+        assertEquals(500L, VideoPlayerP2Helpers.clampAudioDelayMs(1_200L))
+        assertEquals(0L, VideoPlayerP2Helpers.clampAfrPauseDelayMs(-250L))
+        assertEquals(1_500L, VideoPlayerP2Helpers.clampAfrPauseDelayMs(1_500L))
+        assertEquals(5_000L, VideoPlayerP2Helpers.clampAfrPauseDelayMs(9_999L))
     }
 }

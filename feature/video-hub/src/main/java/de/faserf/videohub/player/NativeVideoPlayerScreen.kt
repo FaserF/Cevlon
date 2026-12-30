@@ -132,7 +132,7 @@ fun NativeVideoPlayerScreen(
     var loopEnabled by remember { mutableStateOf(false) }
     var abStartMs by remember { mutableStateOf<Long?>(null) }; var abEndMs by remember { mutableStateOf<Long?>(null) }
     var sleepRemainingMin by remember { mutableStateOf<Int?>(null) }; var sleepAtEndOfVideo by remember { mutableStateOf(false) }
-    var oledDimAlpha by remember { mutableFloatStateOf(0f) }; var upNextCountdownSec by remember(bundle.videoId) { mutableStateOf<Int?>(null) }
+    var oledDimAlpha by remember { mutableFloatStateOf(0f) }; var audioDelayMs by remember(bundle.videoId) { mutableLongStateOf(0L) }; var upNextCountdownSec by remember(bundle.videoId) { mutableStateOf<Int?>(null) }
     var floatingLiveChat by remember(bundle.videoId) { mutableStateOf(false) }
     var holdSpeedBoost by remember { mutableFloatStateOf(1.0f) }; var whitelistVersion by remember { mutableIntStateOf(0) }
     var translateToLang by remember { mutableStateOf("") }; var lastTranslateToLang by remember(bundle.videoId) { mutableStateOf("") }
@@ -196,6 +196,7 @@ fun NativeVideoPlayerScreen(
         mpvEngine?.setSpeed(spd.toDouble())
     }
     LaunchedEffect(exoPlayer, loopEnabled) { exoPlayer?.repeatMode = if (loopEnabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF }
+    LaunchedEffect(mpvEngine, audioDelayMs) { mpvEngine?.setAudioDelay(VideoPlayerP2Helpers.clampAudioDelayMs(audioDelayMs) / 1000.0) }
     LaunchedEffect(exoPlayer, mpvEngine, zoomToFill) {
         exoPlayer?.videoScalingMode = if (zoomToFill) C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING else C.VIDEO_SCALING_MODE_SCALE_TO_FIT
         mpvEngine?.setVideoLayout(VideoLayout(mode = if (zoomToFill) VideoLayout.Mode.FILL else VideoLayout.Mode.FIT))
@@ -465,7 +466,7 @@ fun NativeVideoPlayerScreen(
             VideoPlayerEnhancementsSheet(
                 videoId = bundle.videoId, channelId = bundle.channelId, channelName = bundle.channelName, positionMs = positionMs, durationMs = durationMs, segments = bundle.sponsorSegments,
                 loopEnabled = loopEnabled, abStartMs = abStartMs, abEndMs = abEndMs, sleepRemainingMin = sleepRemainingMin, sleepAtEndOfVideo = sleepAtEndOfVideo, whitelist = controller.sponsorWhitelist,
-                oledDimAlpha = oledDimAlpha, onOledDimAlphaChanged = { oledDimAlpha = it }, zoomMode = zoomMode, onZoomModeChanged = { zoomMode = it }, onToggleLoop = { loopEnabled = it }, onSetAbStart = { abStartMs = it }, onSetAbEnd = { abEndMs = it },
+                oledDimAlpha = oledDimAlpha, onOledDimAlphaChanged = { oledDimAlpha = it }, audioDelayMs = audioDelayMs, onAudioDelayMsChanged = { audioDelayMs = VideoPlayerP2Helpers.clampAudioDelayMs(it) }, showAudioDelayControl = useLibMpv, zoomMode = zoomMode, onZoomModeChanged = { zoomMode = it }, onToggleLoop = { loopEnabled = it }, onSetAbStart = { abStartMs = it }, onSetAbEnd = { abEndMs = it },
                 onStartSleepTimer = { sleepRemainingMin = it }, onToggleSleepAtEnd = { sleepAtEndOfVideo = it }, onWhitelistChanged = { whitelistVersion++ }, onDismiss = { showEnhancements = false }, modifier = Modifier.align(Alignment.CenterEnd),
             )
         }

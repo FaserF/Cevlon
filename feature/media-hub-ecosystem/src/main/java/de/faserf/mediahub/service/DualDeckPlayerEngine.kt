@@ -55,6 +55,8 @@ internal class DualDeckPlayerEngine(
     val visualizerB = BeatVisualizerAudioProcessor()
     private val widenerA = PcmBitDepthWidenerAudioProcessor()
     private val widenerB = PcmBitDepthWidenerAudioProcessor()
+    val diagnosticsA = ExoPlayerDiagnosticsCollector()
+    val diagnosticsB = ExoPlayerDiagnosticsCollector()
     val usbBitPerfectController = UsbBitPerfectMixerController(context)
     private val stateMachine = DualDeckStateMachine()
     private val focusPolicy = AudioFocusResumePolicy()
@@ -65,11 +67,14 @@ internal class DualDeckPlayerEngine(
     var onActivePlayerChanged: ((androidx.media3.common.Player) -> Unit)? = null
     var crossfadeCurve: CrossfadeCurve = CrossfadeCurve.EQUAL_POWER
 
-    val playerA: ExoPlayer = buildPlayer(context, dspA, rhythmA, visualizerA, widenerA, mediaSourceFactory, audioAttributes)
-    val playerB: ExoPlayer = buildPlayer(context, dspB, rhythmB, visualizerB, widenerB, mediaSourceFactory, audioAttributes)
+    val playerA: ExoPlayer = buildPlayer(context, dspA, rhythmA, visualizerA, widenerA, diagnosticsA, mediaSourceFactory, audioAttributes)
+    val playerB: ExoPlayer = buildPlayer(context, dspB, rhythmB, visualizerB, widenerB, diagnosticsB, mediaSourceFactory, audioAttributes)
 
     private var masterVolume: Float = 1.0f
     private var currentActiveSlot: DeckSlot = DeckSlot.A
+
+    val activeDiagnostics: ExoPlayerDiagnosticsCollector
+        get() = if (currentActiveSlot == DeckSlot.A) diagnosticsA else diagnosticsB
 
     val activePlayer: ExoPlayer
         get() = if (currentActiveSlot == DeckSlot.A) playerA else playerB
@@ -95,6 +100,7 @@ internal class DualDeckPlayerEngine(
         rhythm: RhythmDspAudioProcessor,
         visualizer: BeatVisualizerAudioProcessor,
         widener: PcmBitDepthWidenerAudioProcessor,
+        diagnostics: ExoPlayerDiagnosticsCollector,
         mediaSourceFactory: DefaultMediaSourceFactory,
         audioAttributes: AudioAttributes,
     ): ExoPlayer {
@@ -113,6 +119,7 @@ internal class DualDeckPlayerEngine(
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+            .also { it.addAnalyticsListener(diagnostics) }
     }
 
     fun setVisualizerVisible(visible: Boolean) {

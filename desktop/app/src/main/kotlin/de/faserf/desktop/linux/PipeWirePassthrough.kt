@@ -3,7 +3,6 @@ package de.faserf.desktop.linux
 
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Probes PipeWire (`pw-dump`) audio sinks on Linux to return only the IEC958 passthrough
@@ -25,18 +24,21 @@ object PipeWirePassthrough {
 
     private const val NEGATIVE_CACHE_TTL_NS = 60_000_000_000L
 
-    @Volatile
+    private val stateLock = Any()
     private var cachedCodecs: List<String>? = null
-    @Volatile
     private var negativeCachedAtNs: Long? = null
-    private val probeInFlight = AtomicBoolean(false)
+    private var probeInFlight: Boolean = false
+    private var probeGeneration: Long = 0L
     private val pendingCallbacks = mutableListOf<(List<String>) -> Unit>()
 
     internal fun resetCacheForTests() {
-        cachedCodecs = null
-        negativeCachedAtNs = null
-        synchronized(pendingCallbacks) { pendingCallbacks.clear() }
-        probeInFlight.set(false)
+        synchronized(stateLock) {
+            probeGeneration++
+            cachedCodecs = null
+            negativeCachedAtNs = null
+            probeInFlight = false
+            pendingCallbacks.clear()
+        }
     }
 
     /** Extracts top-level JSON objects while respecting string quotes and escapes. */
@@ -96,31 +98,66 @@ object PipeWirePassthrough {
 
     /** Returns cached probe result immediately without blocking the UI thread; refreshes async if cold or TTL expired. */
     fun getCachedOrProbeAsync(onReady: ((List<String>) -> Unit)? = null): List<String>? {
-        cachedCodecs?.let { return it }
-        val negAt = negativeCachedAtNs
-        if (negAt != null && (System.nanoTime() - negAt) < NEGATIVE_CACHE_TTL_NS) return null
-        if (onReady != null) synchronized(pendingCallbacks) { pendingCallbacks.add(onReady) }
-        if (probeInFlight.compareAndSet(false, true)) {
-            Thread({
-                var result: List<String>? = null
-                try {
-                    result = probeSystemCodecs()
-                    if (result != null) {
-                        cachedCodecs = result
-                        negativeCachedAtNs = null
-                    } else {
+        val shouldStart: Boolean
+        var myGen = 0L
+        synchronized(stateLock) {
+            cachedCodecs?.let { return it }
+            val negAt = negativeCachedAtNs
+            if (negAt != null && (System.nanoTime() - negAt) < NEGATIVE_CACHE_TTL_NS) return null
+            if (onReady != null) pendingCallbacks.add(onReady)
+            if (probeInFlight) {
+                shouldStart = false
+            } else {
+                probeInFlight = true
+                myGen = ++probeGeneration
+                shouldStart = true
+            }
+        }
+        if (shouldStart) {
+            try {
+                Thread({
+                    var result: List<String>? = null
+                    try {
+                        result = probeSystemCodecs()
+                    } finally {
+                        val callbacks: List<(List<String>) -> Unit>
+                        synchronized(stateLock) {
+                            if (myGen == probeGeneration) {
+                                if (result != null) {
+                                    cachedCodecs = result
+                                    negativeCachedAtNs = null
+                                } else {
+                                    negativeCachedAtNs = System.nanoTime()
+                                }
+                                callbacks = pendingCallbacks.toList()
+                                pendingCallbacks.clear()
+                                probeInFlight = false
+                            } else {
+                                callbacks = emptyList()
+                            }
+                        }
+                        if (result != null) {
+                            callbacks.forEach { cb ->
+                                try {
+                                    cb(result)
+                                } catch (t: Throwable) {
+                                    if (t is VirtualMachineError) throw t
+                                    System.err.println("PipeWirePassthrough callback error: ${t.message}")
+                                }
+                            }
+                        }
+                    }
+                }, "pw-dump-probe").apply { isDaemon = true; start() }
+            } catch (t: Throwable) {
+                synchronized(stateLock) {
+                    if (myGen == probeGeneration) {
+                        probeInFlight = false
                         negativeCachedAtNs = System.nanoTime()
-                    }
-                } finally {
-                    val callbacks = synchronized(pendingCallbacks) {
-                        pendingCallbacks.toList().also { pendingCallbacks.clear() }
-                    }
-                    probeInFlight.set(false)
-                    if (result != null) {
-                        callbacks.forEach { cb -> runCatching { cb(result) } }
+                        pendingCallbacks.clear()
                     }
                 }
-            }, "pw-dump-probe").apply { isDaemon = true; start() }
+                throw t
+            }
         }
         return null
     }

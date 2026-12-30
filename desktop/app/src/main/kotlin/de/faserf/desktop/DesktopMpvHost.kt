@@ -99,6 +99,7 @@ class DesktopMpvHost(
         private set
     private val passthroughLock = Any()
     @Volatile private var passthroughGen: Long = 0L
+    private var passthroughProbeAppliedGen: Long = 0L
     @Volatile private var passthroughEnabled: Boolean = false
 
     val isInitialized: Boolean get() = handle != null
@@ -335,25 +336,30 @@ class DesktopMpvHost(
     }
 
     override fun setAudioPassthrough(enabled: Boolean) {
-        val gen = synchronized(passthroughLock) {
+        val gen: Long
+        synchronized(passthroughLock) {
             passthroughEnabled = enabled
-            ++passthroughGen
+            gen = ++passthroughGen
+            if (!enabled || !de.faserf.desktop.linux.LinuxPlatform.isLinux()) {
+                if (handle != null) {
+                    setProperty("audio-spdif", if (!enabled) "" else "ac3,eac3,dts,dts-hd,truehd")
+                }
+                return
+            }
         }
-        val codecs = if (!enabled) {
-            ""
-        } else if (de.faserf.desktop.linux.LinuxPlatform.isLinux()) {
-            val probed = de.faserf.desktop.linux.PipeWirePassthrough.getCachedOrProbeAsync { list ->
-                synchronized(passthroughLock) {
-                    if (passthroughEnabled && passthroughGen == gen && handle != null) {
-                        setProperty("audio-spdif", list.joinToString(","))
-                    }
+        val probed = de.faserf.desktop.linux.PipeWirePassthrough.getCachedOrProbeAsync { list ->
+            synchronized(passthroughLock) {
+                if (passthroughEnabled && passthroughGen == gen && handle != null) {
+                    passthroughProbeAppliedGen = gen
+                    setProperty("audio-spdif", list.joinToString(","))
                 }
             }
-            probed?.joinToString(",") ?: "ac3,eac3,dts,dts-hd,truehd"
-        } else {
-            "ac3,eac3,dts,dts-hd,truehd"
         }
-        setProperty("audio-spdif", codecs)
+        synchronized(passthroughLock) {
+            if (passthroughEnabled && passthroughGen == gen && handle != null && passthroughProbeAppliedGen != gen) {
+                setProperty("audio-spdif", probed?.joinToString(",") ?: "ac3,eac3,dts,dts-hd,truehd")
+            }
+        }
     }
 
     override fun close() {
