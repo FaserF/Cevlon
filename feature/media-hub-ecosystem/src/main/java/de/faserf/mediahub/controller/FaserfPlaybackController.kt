@@ -113,6 +113,7 @@ class FaserfPlaybackController(
     val positionMsFlow: StateFlow<Long> = _positionMsFlow.asStateFlow()
 
     internal var mediaController: MediaController? = null
+    private var controllerFuture: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
     internal var manualBitrateOverride: MusicBitratePreset? = null
     internal var pendingMove: QueueDragMath.PendingMove? = null
     private var sleepTimerJob: Job? = null
@@ -181,6 +182,7 @@ class FaserfPlaybackController(
         runCatching {
             val token = SessionToken(appContext, ComponentName(appContext, FaserfMediaLibraryService::class.java))
             val future = MediaController.Builder(appContext, token).buildAsync()
+            controllerFuture = future
             future.addListener({
                 runCatching {
                     val ctrl = future.get()
@@ -469,6 +471,12 @@ class FaserfPlaybackController(
     fun disconnect() { togetherClient.disconnect(); pauseSocket() }
     fun pauseSocket() { uiTickerForeground = false; socket.close() }
     fun resumeSocket() { uiTickerForeground = true; socket.connect(); syncTickerState() }
+    fun release() {
+        tickerJob?.cancel(); sleepTimerJob?.cancel(); disconnect()
+        controllerFuture?.let { MediaController.releaseFuture(it) } ?: mediaController?.release()
+        controllerFuture = null; mediaController = null
+        if (instance === this) instance = null
+    }
 
     companion object {
         internal const val TAG = "FaserfPlaybackCtrl"

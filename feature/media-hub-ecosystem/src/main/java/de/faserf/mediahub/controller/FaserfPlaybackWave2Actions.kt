@@ -116,7 +116,7 @@ fun FaserfPlaybackController.translateCurrentLyrics(targetLang: String = "en") {
                 }
             }
             _uiState.value = _uiState.value.copy(lyricsTranslations = out)
-        }
+        }.onFailure { de.faserf.common.FaserfLogger.w(FaserfPlaybackController.TAG, "translateLyrics failed", it) }
     }
 }
 
@@ -143,7 +143,7 @@ fun FaserfPlaybackController.loadRelatedTracks() {
                 ).joinToString(" · ")
             } else ""
             _uiState.value = _uiState.value.copy(relatedTracks = tracks, relatedCredits = credits)
-        }
+        }.onFailure { de.faserf.common.FaserfLogger.w(FaserfPlaybackController.TAG, "loadRelatedTracks failed", it) }
     }
 }
 
@@ -161,7 +161,7 @@ fun FaserfPlaybackController.loadMusicSamples(limit: Int = 20) {
                 }
             }
             _uiState.value = _uiState.value.copy(samplesFeed = items)
-        }
+        }.onFailure { de.faserf.common.FaserfLogger.w(FaserfPlaybackController.TAG, "loadMusicSamples failed", it) }
     }
 }
 
@@ -192,7 +192,7 @@ fun FaserfPlaybackController.startTunedRadio(
                     playTrack(tracks.first(), tracks)
                 }
             }
-        }
+        }.onFailure { de.faserf.common.FaserfLogger.w(FaserfPlaybackController.TAG, "startTunedRadio failed", it) }
     }
 }
 
@@ -205,7 +205,7 @@ fun FaserfPlaybackController.loadReplayAndMixes() {
             val stats = httpGetJson("$base/api/v1/stats/replay", token)
             val headline = stats.optString("headline", "${stats.optInt("total_plays", 0)} plays · ${stats.optInt("total_minutes", 0)} min")
             _uiState.value = _uiState.value.copy(replaySummary = headline)
-        }
+        }.onFailure { de.faserf.common.FaserfLogger.w(FaserfPlaybackController.TAG, "loadReplayAndMixes failed", it) }
     }
 }
 
@@ -224,7 +224,7 @@ fun FaserfPlaybackController.triggerAiDjAndAsk(prompt: String = "") {
                 val res = httpPostJson("$base/api/v1/music/ask", JSONObject().put("prompt", prompt), token)
                 _uiState.value = _uiState.value.copy(askMusicAnswer = res.optString("answer"))
             }
-        }
+        }.onFailure { de.faserf.common.FaserfLogger.w(FaserfPlaybackController.TAG, "triggerAiDjAndAsk failed", it) }
     }
 }
 
@@ -242,7 +242,7 @@ fun FaserfPlaybackController.scrobbleEvent(track: PlaybackTrack, completed: Bool
                 .put("duration_sec", (track.durationMs / 1000L).toInt())
                 .put("listened_sec", listenedSec)
             httpPostJson("$base$endpoint", body, token)
-        }
+        }.onFailure { de.faserf.common.FaserfLogger.w(FaserfPlaybackController.TAG, "scrobbleEvent failed", it) }
     }
 }
 
@@ -271,7 +271,7 @@ fun FaserfPlaybackController.loadPodcastFeed(feedUrl: String) {
                 }
             }
             _uiState.value = _uiState.value.copy(podcastEpisodes = eps)
-        }
+        }.onFailure { de.faserf.common.FaserfLogger.w(FaserfPlaybackController.TAG, "loadPodcastFeed failed", it) }
     }
 }
 
