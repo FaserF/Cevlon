@@ -64,7 +64,12 @@ async def get_wiki_page(request: web.Request) -> web.Response:
 
 @openwiki_routes.post("/api/v1/memory/wiki/synthesize")
 async def synthesize_wiki_page(request: web.Request) -> web.Response:
-    body = await request.json() if request.can_read_body else {}
+    try:
+        body = await request.json() if request.can_read_body else {}
+    except (ValueError, UnicodeDecodeError):
+        return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "json object required"}, status=400)
     repo = str(body.get("repo", "")).strip()
     if "/" not in repo:
         return web.json_response({"error": "repo must be owner/name"}, status=400)

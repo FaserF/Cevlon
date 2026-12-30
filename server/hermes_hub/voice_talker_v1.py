@@ -16,7 +16,12 @@ voice_talker_v1_routes = web.RouteTableDef()
 @voice_talker_v1_routes.post("/api/v1/voice/talker")
 async def v1_voice_talker(request: web.Request) -> web.Response:
     """Process a Duplex Voice query, returning reply text, spoken text, and optional receipt."""
-    body = await request.json() if request.can_read_body else {}
+    try:
+        body = await request.json() if request.can_read_body else {}
+    except (ValueError, UnicodeDecodeError):
+        return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "json object required"}, status=400)
     text = str(body.get("text", "")).strip()
     surface = str(body.get("surface", "launcher")).strip()
     if not text:
