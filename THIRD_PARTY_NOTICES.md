@@ -92,6 +92,15 @@ inspired by the following open-source projects (zero `AGPL-3.0` code copied):
   TLS/SPAKE2 pairing, MD5 fingerprint, 330+ offline `tellyscope-devices` `reports` matcher, 7 Safety
   Rules, `AXML` sideload inspector, Home launcher switcher, 2-sample CPU delta, DoT DNS rollback, and
   dual-path Screen+Audio Cast.
+- **Spotifusion** (`p1di/spotifusion`, GPL-3.0): adopted music architecture and helpers including
+  pure `TrackChanges` runaway-skip guard, `DiagnosticDigest` redaction/dedup, `HtmlText` entity
+  decoding, `PlaylistMerge` duplicate planning, Exportify RFC-4180 CSV/M3U/JSON playlist portability,
+  preload/post-play purge cache model with Unlimited cap, `SpeakerKeepAlive` silent low-power
+  `AudioTrack` concept (originally inspired by `Orpheon`), clear-stream podcast downloader with
+  byte-range resume and magic-byte validation, word-boundary track matcher and client-matched range
+  chunking (originally inspired by `BitChord`), pooled muted looping Canvas video player, accent-insensitive
+  `FindInList`, Library Pin/Sort ordering, swipe-to-queue / swipe-to-pin gestures, and Queue Edit
+  edge auto-scroll.
 
 ## Existing Application Components
 
