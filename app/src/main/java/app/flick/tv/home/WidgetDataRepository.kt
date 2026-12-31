@@ -32,6 +32,7 @@ internal data class WidgetBoardState(
     val lastRefreshEpochMs: Long = 0L,
     val actionFeedback: String = "",
     val actionFeedbackIsError: Boolean = false,
+    val actionFeedbackSeq: Long = 0L,
 )
 
 /**
@@ -279,11 +280,11 @@ internal object WidgetDataRepository {
                             if (german) "Private DNS: ${res.state.displayLabel()}" else "Private DNS: ${res.state.displayLabel()}"
                         is de.faserf.privatedns.PrivateDnsApplyResult.ElevationRequired -> {
                             isError = true
-                            res.reason
+                            res.reason.ifBlank { if (german) "Berechtigung erforderlich" else "Permission required" }
                         }
                         is de.faserf.privatedns.PrivateDnsApplyResult.Failure -> {
                             isError = true
-                            res.error
+                            res.error.ifBlank { if (german) "DNS-Fehler" else "DNS change failed" }
                         }
                     }
                 }
@@ -314,17 +315,17 @@ internal object WidgetDataRepository {
                     val conn = registry.get(integrationId) ?: return@runCatching ""
                     conn.executeQuickAction(actionId).getOrElse {
                         isError = true
-                        it.message.orEmpty()
+                        it.message?.takeIf(String::isNotBlank) ?: (if (german) "Aktion fehlgeschlagen" else "Action failed")
                     }
                 }
             }
         }.getOrElse { err ->
             isError = true
-            err.message ?: (if (german) "Aktion fehlgeschlagen" else "Action failed")
+            err.message?.takeIf(String::isNotBlank) ?: (if (german) "Aktion fehlgeschlagen" else "Action failed")
         }
 
         if (feedback.isNotBlank()) {
-            _state.update { it.copy(actionFeedback = feedback, actionFeedbackIsError = isError) }
+            _state.update { it.copy(actionFeedback = feedback, actionFeedbackIsError = isError, actionFeedbackSeq = it.actionFeedbackSeq + 1L) }
         }
         refresh(appCtx, german, force = true)
         return feedback

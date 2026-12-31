@@ -367,15 +367,18 @@ internal fun FaserfOverlayHost(
                 )
                 EcosystemOverlay.SetupWizard -> {
                     val showQrState = remember { mutableStateOf(false) }
+                    var restoringBackup by remember { mutableStateOf(false) }
                     val wizardStep by ecosystem.setupWizardStep.collectAsStateWithLifecycle()
                     if (showQrState.value) {
                         app.flick.tv.home.QrSsoLoginDialog(
                             configStore = ecosystem.configStore,
                             onAuthenticated = { user ->
                                 onMessage("Signed in as $user")
-                                ecosystem.setSetupWizardStep(
-                                    app.flick.tv.home.resolveNextSetupStep(wizardStep, includeTvModeChoice = isTv),
-                                )
+                                if (wizardStep == app.flick.tv.home.SetupStep.PAIR_HUB) {
+                                    ecosystem.setSetupWizardStep(
+                                        app.flick.tv.home.resolveNextSetupStep(wizardStep, includeTvModeChoice = isTv),
+                                    )
+                                }
                                 showQrState.value = false
                             },
                             onDismiss = { showQrState.value = false },
@@ -385,12 +388,19 @@ internal fun FaserfOverlayHost(
                             configStore = ecosystem.configStore,
                             onOpenQrLogin = { showQrState.value = true },
                             onRestoreBackup = {
-                                scope.launch {
-                                    val res = EcosystemGlueHelpers.downloadAndRestorePhoneBackup(context, ecosystem)
-                                    onMessage(res.fold({ it }, { "Restore failed: ${it.message}" }))
-                                    if (res.isSuccess) {
-                                        ecosystem.configStore.update { it.copy(setupCompleted = true) }
-                                        dismissOverlay()
+                                if (!restoringBackup) {
+                                    restoringBackup = true
+                                    scope.launch {
+                                        try {
+                                            val res = EcosystemGlueHelpers.downloadAndRestorePhoneBackup(context, ecosystem)
+                                            onMessage(res.fold({ it }, { "Restore failed: ${it.message}" }))
+                                            if (res.isSuccess) {
+                                                ecosystem.configStore.update { it.copy(setupCompleted = true) }
+                                                dismissOverlay()
+                                            }
+                                        } finally {
+                                            restoringBackup = false
+                                        }
                                     }
                                 }
                             },

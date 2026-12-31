@@ -431,7 +431,7 @@ private fun NowPlayingWidgetContent(
             }
         }
         val canControl = controller != null || hasExternalSystemMedia
-        if (canControl && tile.spanX >= 3) {
+        if (canControl && tile.spanX >= 4) {
             IconButton(onClick = runPrev, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Rounded.SkipPrevious, if (german) "Vorheriger Titel" else "Previous track", tint = cs.onSurface, modifier = Modifier.size(20.dp))
             }
@@ -443,7 +443,7 @@ private fun NowPlayingWidgetContent(
                 modifier = Modifier.size(48.dp),
             ) { Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (isPlaying) (if (german) "Pause" else "Pause") else (if (german) "Abspielen" else "Play"), modifier = Modifier.size(22.dp)) }
         }
-        if (canControl && tile.spanX >= 3) {
+        if (canControl && tile.spanX >= 4) {
             IconButton(onClick = runNext, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Rounded.SkipNext, if (german) "Nächster Titel" else "Next track", tint = cs.onSurface, modifier = Modifier.size(20.dp))
             }

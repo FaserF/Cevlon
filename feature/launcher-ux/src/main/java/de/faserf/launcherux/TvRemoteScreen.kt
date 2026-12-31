@@ -181,10 +181,18 @@ fun TvRemoteScreen(
             updateState { it.copy(currentHomePackage = homePkg, statusMessage = res.message) }
         }
     }
+    var registeredTransportProvider by remember { mutableStateOf<(() -> TvTransport?)?>(null) }
+    var registeredControllerProvider by remember { mutableStateOf<(() -> ScreenAudioCastController?)?>(null) }
+    var captureServiceStarted by remember { mutableStateOf(false) }
     val projectionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK && result.data != null) {
-            PhoneScreenAudioCaptureService.activeTransportProvider = { activeTransport }
-            PhoneScreenAudioCaptureService.activeControllerProvider = { castController }
+            val tp: () -> TvTransport? = { activeTransport }
+            val cp: () -> ScreenAudioCastController? = { castController }
+            registeredTransportProvider = tp
+            registeredControllerProvider = cp
+            PhoneScreenAudioCaptureService.activeTransportProvider = tp
+            PhoneScreenAudioCaptureService.activeControllerProvider = cp
+            captureServiceStarted = true
             castController.startSession(enableVideo = true, enableAudio = true, autoMutePhone = true)
             val svc = Intent(context, PhoneScreenAudioCaptureService::class.java)
                 .putExtra(PhoneScreenAudioCaptureService.EXTRA_RESULT_CODE, result.resultCode)
@@ -220,18 +228,26 @@ fun TvRemoteScreen(
     DisposableEffect(Unit) {
         onDispose {
             val transportToClose = activeTransport
-            PhoneScreenAudioCaptureService.activeTransportProvider = null
-            PhoneScreenAudioCaptureService.activeControllerProvider = null
-            runCatching {
-                context.startService(
-                    Intent(context, PhoneScreenAudioCaptureService::class.java)
-                        .setAction(PhoneScreenAudioCaptureService.ACTION_STOP),
-                )
+            if (PhoneScreenAudioCaptureService.activeTransportProvider === registeredTransportProvider) {
+                PhoneScreenAudioCaptureService.activeTransportProvider = null
+            }
+            if (PhoneScreenAudioCaptureService.activeControllerProvider === registeredControllerProvider) {
+                PhoneScreenAudioCaptureService.activeControllerProvider = null
+            }
+            if (captureServiceStarted) {
+                runCatching {
+                    context.startService(
+                        Intent(context, PhoneScreenAudioCaptureService::class.java)
+                            .setAction(PhoneScreenAudioCaptureService.ACTION_STOP),
+                    )
+                }
             }
             castController.stopSession()
             if (transportToClose != null) {
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                    runCatching { transportToClose.disconnect() }
+                    kotlinx.coroutines.withTimeoutOrNull(3_000L) {
+                        runCatching { transportToClose.disconnect() }
+                    }
                 }
             }
         }

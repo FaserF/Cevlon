@@ -124,7 +124,7 @@ fun UniversalWidgetsGrid(
     }
 
     val ecoCfg by remember(context) { EcosystemConfigStore.get(context).state }.collectAsState()
-    LaunchedEffect(board.actionFeedback) {
+    LaunchedEffect(board.actionFeedbackSeq) {
         if (board.actionFeedback.isNotBlank()) {
             delay(4_000L)
             WidgetDataRepository.clearActionFeedback()

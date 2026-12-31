@@ -199,11 +199,14 @@ class PhoneDrawerMotion(
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
-                if (isDragging || currentFraction() in 0.01f..0.99f) {
-                    settle(available.y)
-                    return available
+                val frac = currentFraction()
+                if (!isDragging && frac !in 0.01f..0.99f) return Velocity.Zero
+                if (isDragging && ((frac <= 0.001f && available.y >= 0f) || (frac >= 0.999f && available.y <= 0f))) {
+                    settle(0f)
+                    return Velocity.Zero
                 }
-                return Velocity.Zero
+                settle(available.y)
+                return available
             }
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
