@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.faserf.notify.HumanDurationFormatter
 import de.faserf.shortshub.R
-import java.util.Locale
 import de.faserf.wellbeing.FrictionChallengeSpec
 import de.faserf.wellbeing.FrictionChallengeType
 import de.faserf.wellbeing.MathChainSession
@@ -127,7 +127,7 @@ private fun BlockedFrictionGate(
     val challenges = blocked.requiredChallenges
 
     if (!showChallenge || challenges.isEmpty()) {
-        val isDe = Locale.getDefault().language.equals("de", ignoreCase = true)
+        val isDe = LocalConfiguration.current.locales.get(0)?.language.equals("de", ignoreCase = true)
         val coolText = blocked.cooldownRemainingSec?.let {
             val formatted = HumanDurationFormatter.formatSeconds(it.toLong(), isGerman = isDe)
             if (isDe) " · noch $formatted" else " · $formatted left"

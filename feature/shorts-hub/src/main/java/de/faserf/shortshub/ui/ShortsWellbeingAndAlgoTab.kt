@@ -25,13 +25,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.faserf.notify.HumanDurationFormatter
 import de.faserf.pwaengine.EmergencyMediaService
-import java.util.Locale
 import de.faserf.shorts.ShortProvider
 import de.faserf.shorts.ShortsProviderMode
 import de.faserf.shortshub.R
@@ -56,7 +56,7 @@ fun ShortsWellbeingAndAlgoTab(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val isDe = Locale.getDefault().language.equals("de", ignoreCase = true)
+        val isDe = LocalConfiguration.current.locales.get(0)?.language.equals("de", ignoreCase = true)
         val todayDur = HumanDurationFormatter.formatSeconds(state.usage.watchedSecToday.toLong(), isGerman = isDe)
         Text(stringResource(R.string.shorts_wellbeing_title), style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.Bold)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
