@@ -326,7 +326,11 @@ async def call_hub_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             return await _hub_req("POST", "/api/internal/hermes/settings", body=args.get("patch") or {})
         return await _hub_req("GET", "/api/internal/hermes/settings")
     if name == "cevlon_chat_history":
-        return await _hub_req("GET", "/api/chat/history", params={k: str(v) for k, v in args.items() if v is not None})
+        return await _hub_req(
+            "GET",
+            "/api/internal/hermes/chat/history",
+            params={k: str(v) for k, v in args.items() if v is not None},
+        )
     if name in {"cevlon_context_gate", "cevlon_decision_screen", "cevlon_ruin_check"}:
         return {"ok": True, "tool": name, "advisory": "evaluated", "input": args}
     if name == "cevlon_host_fs":

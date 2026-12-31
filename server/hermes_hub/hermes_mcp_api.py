@@ -480,3 +480,18 @@ async def internal_settings(request: web.Request) -> web.Response:
     new_fact = str(body.get("new_fact") or "").strip()
     mem_res = await memory_remember(new_fact, category="general") if new_fact else None
     return web.json_response({"ok": True, "message": "Settings updated", "context": updated, "memory": mem_res})
+
+
+@hermes_mcp_routes.get("/api/internal/hermes/chat/history")
+async def internal_chat_history(request: web.Request) -> web.Response:
+    from .telegram_sync import SYNC_DB_PATH
+    from .telegram_sync_db import query_chat_history
+
+    _require_internal_auth(request)
+    q = (request.query.get("query") or request.query.get("q") or "").strip()
+    try:
+        limit = max(1, min(int(request.query.get("limit") or 20), 100))
+    except (TypeError, ValueError):
+        limit = 20
+    msgs = await asyncio.to_thread(query_chat_history, SYNC_DB_PATH, q, limit)
+    return web.json_response({"ok": True, "count": len(msgs), "messages": msgs})

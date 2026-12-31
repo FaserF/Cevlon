@@ -297,3 +297,50 @@ def test_auth_middleware_gates_telegram_sync_webhook(monkeypatch: pytest.MonkeyP
         assert (await auth.auth_middleware(r_ok, _handler)).status == 200
 
     asyncio.run(_run())
+
+
+def test_query_chat_history_and_internal_route(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from server.hermes_hub import hermes_mcp_api, mcp_cevlon_hub_tools
+
+    db = str(tmp_path / "sync.db")
+    with telegram_sync_db.open_sync_db(db) as conn:
+        conn.execute(
+            "INSERT INTO chat_threads (thread_id, user_id, title, specialist_slug, updated_at) VALUES (?, ?, ?, ?, ?)",
+            ("t1", "u1", "Infra", "infra-ops", 10.0),
+        )
+        for i, txt in enumerate(("hello world", "docker status", "hello again", "omniroute fast")):
+            conn.execute(
+                "INSERT INTO chat_messages (msg_id, thread_id, user_id, role, content, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (f"m{i}", "t1", "u1", "user", txt, 100.0 + i),
+            )
+
+    latest = telegram_sync_db.query_chat_history(db, limit=2)
+    assert [m["content"] for m in latest] == ["hello again", "omniroute fast"]
+    assert latest[0]["thread_title"] == "Infra"
+
+    filtered = telegram_sync_db.query_chat_history(db, query="HELLO", limit=10)
+    assert [m["content"] for m in filtered] == ["hello world", "hello again"]
+
+    monkeypatch.setattr(telegram_sync, "SYNC_DB_PATH", db)
+    monkeypatch.setattr(hermes_mcp_api, "_require_internal_auth", lambda _r: "u1")
+
+    called: list[tuple[str, str, dict | None]] = []
+
+    async def _fake_hub_req(method: str, path: str, params=None, body=None):
+        called.append((method, path, params))
+        return {"ok": True, "messages": []}
+
+    monkeypatch.setattr(mcp_cevlon_hub_tools, "_hub_req", _fake_hub_req)
+
+    async def _run():
+        req = make_mocked_request("GET", "/api/internal/hermes/chat/history?query=hello&limit=5")
+        resp = await hermes_mcp_api.internal_chat_history(req)
+        assert resp.status == 200
+        data = json.loads(resp.text)
+        assert data["ok"] is True and data["count"] == 2
+        assert [m["content"] for m in data["messages"]] == ["hello world", "hello again"]
+        await mcp_cevlon_hub_tools.call_hub_tool("cevlon_chat_history", {"query": "hello", "limit": 5})
+
+    asyncio.run(_run())
+    assert called == [("GET", "/api/internal/hermes/chat/history", {"query": "hello", "limit": "5"})]

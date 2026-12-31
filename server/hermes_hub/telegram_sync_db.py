@@ -349,3 +349,24 @@ def filter_threads_by_query(
         or q in str(t.get("specialist_slug") or "").lower()
         or str(t.get("thread_id") or "") in matched_ids
     ]
+
+
+def query_chat_history(db_path: str, query: str = "", limit: int = 20) -> list[dict[str, Any]]:
+    """Return latest chat messages across threads (optionally filtered by substring query)."""
+    capped = max(1, min(int(limit or 20), 100))
+    q = str(query or "").strip()
+    sql = (
+        "SELECT m.msg_id, m.thread_id, m.user_id, m.role, m.content, m.model, m.created_at, "
+        "m.telegram_message_id, COALESCE(t.title, '') AS thread_title, "
+        "COALESCE(t.specialist_slug, '') AS specialist_slug "
+        "FROM chat_messages m LEFT JOIN chat_threads t ON t.thread_id = m.thread_id "
+    )
+    params: list[Any] = []
+    if q:
+        sql += "WHERE LOWER(m.content) LIKE ? "
+        params.append(f"%{q.lower()}%")
+    sql += "ORDER BY m.created_at DESC LIMIT ?"
+    params.append(capped)
+    with open_sync_db(db_path) as conn:
+        rows = conn.execute(sql, tuple(params)).fetchall()
+    return [dict(r) for r in reversed(rows)]
