@@ -4,10 +4,110 @@ import de.faserf.desktop.DesktopLog
 import de.faserf.desktop.ambilight.DesktopCaptureMode
 import de.faserf.desktop.companion.DesktopCompanionServer
 import de.faserf.desktop.omnidesk.OmniDeskLightingMode
+import de.faserf.remotesettings.RemoteSettingsMutationRequest
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
 import org.json.JSONObject
 
 private const val TAG = "DesktopAppController"
+
+internal fun DesktopAppController.buildUpdatesJsonArray(): JSONArray {
+    val hub = unifiedUpdateEngine.buildUiState(
+        upd = updateManager.state.value,
+        prefs = _state.value.preferences,
+        store = pluginHost.state.value,
+    )
+    return JSONArray().apply {
+        for (item in hub.updateCenterState.items) {
+            put(
+                JSONObject()
+                    .put("id", item.id)
+                    .put("title", item.title)
+                    .put("subtitle", item.subtitle)
+                    .put("category", item.categoryId)
+                    .put("installed_version", item.installedVersion)
+                    .put("latest_version", item.latestVersion)
+                    .put("has_update", item.hasUpdate)
+                    .put("is_skipped", item.isSkipped)
+                    .put("source", item.sourceLabel),
+            )
+        }
+    }
+}
+
+internal fun DesktopAppController.installUpdateById(id: String, version: String?): JSONObject {
+    if (id.isBlank()) return JSONObject().put("ok", false).put("error", "Missing update id")
+    val hub = unifiedUpdateEngine.buildUiState(
+        upd = updateManager.state.value,
+        prefs = _state.value.preferences,
+        store = pluginHost.state.value,
+    )
+    val item = hub.updateCenterState.items.firstOrNull { it.id == id }
+        ?: return JSONObject().put("ok", false).put("id", id).put("error", "Update item not found")
+    val res = runBlocking { unifiedUpdateEngine.installItem(item) }
+    return res.fold(
+        onSuccess = { msg ->
+            JSONObject().put("ok", true).put("id", id).put("version", version ?: item.latestVersion).put("message", msg)
+        },
+        onFailure = { err ->
+            JSONObject().put("ok", false).put("id", id).put("error", err.message ?: "Install failed")
+        },
+    )
+}
+
+internal fun DesktopAppController.buildRemoteSettingsProvider(
+    deviceId: String,
+    deviceName: String,
+    isLinux: Boolean = de.faserf.desktop.linux.LinuxPlatform.isLinux(),
+): DesktopRemoteSettingsProvider = DesktopRemoteSettingsProvider(
+    deviceId = deviceId,
+    deviceName = deviceName,
+    launcherVersion = de.faserf.desktop.ui.DesktopAboutMetadata.buildAboutInfo().versionName,
+    preferencesProvider = { _state.value.preferences },
+    onUpdatePreferences = ::updatePreferences,
+    onSystemAction = { action, params ->
+        if (isLinux) {
+            linuxTvRuntime?.systemControl?.executeAction(action, params)
+                ?: de.faserf.desktop.linux.LinuxSystemControl().executeAction(action, params)
+        } else {
+            de.faserf.desktop.windows.WindowsSystemControl.executeAction(action, params)
+        }
+    },
+    onCheckUpdates = { runAsync { unifiedUpdateEngine.checkAll() } },
+)
+
+internal fun DesktopAppController.buildSettingsSnapshotJson(): JSONObject {
+    val p = _state.value.preferences
+    return JSONObject()
+        .put("cast_only_mode", p.castOnlyMode)
+        .put("startup_mode", p.startupMode)
+        .put("language", p.language)
+        .put("clock24", p.clock24)
+        .put("show_weather", p.showWeather)
+        .put("ui_mode", p.uiMode)
+        .put("enable_spotify_connect", p.spotifyConnectEnabled)
+        .put("enable_youtube_lounge", p.youtubeLoungeEnabled)
+        .put("enable_dlna_dmr", p.dlnaDmrEnabled)
+        .put("enable_airplay", p.airplayEnabled)
+        .put("enable_screen_mirror", p.screenMirrorEnabled)
+}
+
+internal fun DesktopAppController.applySettingsPatchJson(patch: JSONObject): JSONObject {
+    updatePreferences { p ->
+        p.copy(
+            castOnlyMode = patch.optBoolean("cast_only_mode", p.castOnlyMode),
+            language = patch.optString("language", p.language).ifBlank { p.language },
+            clock24 = patch.optBoolean("clock24", p.clock24),
+            showWeather = patch.optBoolean("show_weather", p.showWeather),
+            spotifyConnectEnabled = patch.optBoolean("enable_spotify_connect", p.spotifyConnectEnabled),
+            youtubeLoungeEnabled = patch.optBoolean("enable_youtube_lounge", p.youtubeLoungeEnabled),
+            dlnaDmrEnabled = patch.optBoolean("enable_dlna_dmr", p.dlnaDmrEnabled),
+            airplayEnabled = patch.optBoolean("enable_airplay", p.airplayEnabled),
+            screenMirrorEnabled = patch.optBoolean("enable_screen_mirror", p.screenMirrorEnabled),
+        )
+    }
+    return JSONObject().put("ok", true).put("settings", buildSettingsSnapshotJson())
+}
 
 internal fun DesktopAppController.executeOmniDeskCommand(action: String, params: JSONObject): JSONObject {
     val ok = runBlocking {
@@ -71,6 +171,7 @@ internal fun DesktopAppController.createCompanionServer(prefs: DesktopPreference
     val isLinux = de.faserf.desktop.linux.LinuxPlatform.isLinux()
     val idPrefix = if (isLinux) "linux" else "windows"
     val devId = "$idPrefix-${prefs.receiverName.lowercase().replace(Regex("[^a-z0-9]+"), "-")}"
+    val remoteSettingsProvider = buildRemoteSettingsProvider(devId, prefs.receiverName, isLinux)
     return DesktopCompanionServer(
         port = prefs.companionPort,
         deviceId = devId,
@@ -82,6 +183,13 @@ internal fun DesktopAppController.createCompanionServer(prefs: DesktopPreference
         },
         allowLanBind = isTvOsSession || isLinux,
         onRemoteKey = ::dispatchTvRemoteAction,
+        onUpdatesQuery = ::buildUpdatesJsonArray,
+        onUpdateCheck = { updateManager.checkNow(userInitiated = true, replaceInFlight = true) },
+        onUpdateInstall = ::installUpdateById,
+        onSettingsSnapshot = ::buildSettingsSnapshotJson,
+        onSettingsPatch = ::applySettingsPatchJson,
+        onRemoteSettingsSchema = { remoteSettingsProvider.buildSchema().toJson() },
+        onRemoteSettingsMutate = { body -> remoteSettingsProvider.applyMutation(RemoteSettingsMutationRequest.fromJson(body)).toJson() },
         onWakeRequest = { reason ->
             linuxTvRuntime?.wake(reason)
             JSONObject().put("ok", true).put("reason", reason)

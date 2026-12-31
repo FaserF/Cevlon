@@ -218,7 +218,7 @@ class DesktopAppController(
     fun start(initialDeepLink: String? = null) {
         val prefs = _state.value.preferences
         warmKnownSecretsAsync()
-        pluginHost.initialize(prefs, ::updatePreferences)
+        pluginHost.initialize(prefs, ::updatePreferences, ::saveSecret)
         cast.start()
         universalHandoff.start()
         DesktopDeviceMeshFactory.bindHaSync(haSyncClient, deviceMeshBridge)
