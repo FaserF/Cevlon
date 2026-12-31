@@ -77,7 +77,11 @@ class HomeHeaderTest {
         assertEquals(active.mediaCardWidthDp, inactive.mediaCardWidthDp)
         assertEquals(active.verticalPaddingDp, inactive.verticalPaddingDp)
         assertEquals(active.headerSizeSp, inactive.headerSizeSp, 0.001f)
-        assertTrue(active.alpha > inactive.alpha)
+        // Row alpha stays at 1.0f to avoid ModulateAlpha FBO allocations on Skia OpenGL ES;
+        // hierarchy is conveyed via headerAlpha instead.
+        assertEquals(1.0f, active.alpha, 0.001f)
+        assertEquals(1.0f, inactive.alpha, 0.001f)
+        assertTrue(active.headerAlpha > inactive.headerAlpha)
         val idleInactive = resolveRowVisualStyle(isActive = false, isIdle = true, compactTiles = false)
         assertEquals(1.0f, idleInactive.alpha, 0.001f)
     }
