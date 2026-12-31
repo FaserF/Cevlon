@@ -163,7 +163,7 @@
                 <action android:name="de.fabiseitz.launcher.CONFIG_CMD" />
             </intent-filter>
         </receiver>
-        <service android:name=".ambilight.ScreenCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection" />
+        <service android:name=".ambilight.ScreenCaptureService" android:process=":ambilight" android:exported="false" android:foregroundServiceType="mediaProjection" />
         <service android:name=".cast.PhoneCastService" android:exported="false" android:foregroundServiceType="mediaProjection" />
         <activity android:name=".cast.TvCastReceiverActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".cast.HandoffShareActivity" android:label="Cevlon Handoff" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true">
@@ -185,7 +185,7 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
-        <activity android:name=".ambilight.CapturePermissionActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:noHistory="true" android:excludeFromRecents="true" android:launchMode="singleInstance" />
+        <activity android:name=".ambilight.CapturePermissionActivity" android:process=":ambilight" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:noHistory="true" android:excludeFromRecents="true" android:launchMode="singleInstance" />
         <activity android:name=".VirtualAppHostActivity" android:exported="true" android:documentLaunchMode="intoExisting" android:autoRemoveFromRecents="false" android:maxRecents="25" android:taskAffinity="" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

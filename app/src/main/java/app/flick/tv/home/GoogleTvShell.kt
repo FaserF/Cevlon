@@ -187,7 +187,7 @@ fun GoogleTvTopTabs(
     val tvTier = LocalFaserfTvGraphicsTier.current
     // Keep header at full opacity during idle; the full-screen pure-black idle scrim darkens cleanly without ModulateAlpha washout.
     val navAlpha = 1f
-    val downGuard = remember { de.faserf.designsystem.dpad.DpadNavigationGuard(de.faserf.designsystem.dpad.DpadNavigationGuard.HEADER_DOWN_COOLDOWN_MS) }
+    val downGuard = remember { de.faserf.designsystem.dpad.DpadNavigationGuard(220L) }
     val visibleTabs = remember(showMoviesTab, showSeriesTab, showCollectionsTab, showSeerrTab, showLiveTvTab, showMusicTab, showHomeTab, showHermesTab, showAgentsTab, showWidgetsTab) {
         LauncherTab.entries.filter { tab ->
             when (tab) {

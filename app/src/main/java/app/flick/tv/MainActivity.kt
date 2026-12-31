@@ -295,6 +295,7 @@ class MainActivity : FragmentActivity() {
             app.flick.tv.platform.TvIdlePowerController.markActive()
             app.flick.tv.platform.TvLowRamInteractionGuard.markUserInteraction()
             app.flick.tv.ambilight.ScreenCaptureService.pauseForInteraction(1_500L)
+            app.flick.tv.ambilight.AmbilightIpcBridge.sendPauseInteraction(this, 1_500L)
             val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
             if (isPhone) Android18PlatformCompat.requestHighRefreshSpringBurst(window?.decorView, targetFps = 120f)
             val protectedAutoGrant = de.faserf.hamqtt.AutoGrantSessionGuard.isProtected()
@@ -374,6 +375,7 @@ class MainActivity : FragmentActivity() {
         if (::model.isInitialized) {
             app.flick.tv.platform.TvLowRamInteractionGuard.markUserInteraction()
             app.flick.tv.ambilight.ScreenCaptureService.pauseForInteraction(1_500L)
+            app.flick.tv.ambilight.AmbilightIpcBridge.sendPauseInteraction(this, 1_500L)
             model.setContinueAccess(checkSelfPermission(READ_TV_LISTINGS_PERMISSION) == PackageManager.PERMISSION_GRANTED)
             model.setActive(true)
             if (ecosystem.isEyeCareInitialized.value) runCatching { ecosystem.eyeCare.setLauncherForeground(true) }

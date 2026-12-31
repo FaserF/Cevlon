@@ -57,8 +57,8 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
         super.onCreate()
         val procName = if (android.os.Build.VERSION.SDK_INT >= 28) getProcessName() else packageName
         runCatching { rikka.shizuku.ShizukuProvider.enableMultiProcessSupport(procName == packageName) }
-        if (procName.endsWith(":dream")) {
-            if (android.os.Build.VERSION.SDK_INT >= 28) {
+        if (procName.endsWith(":dream") || procName.endsWith(":ambilight")) {
+            if (procName.endsWith(":dream") && android.os.Build.VERSION.SDK_INT >= 28) {
                 runCatching { android.webkit.WebView.setDataDirectorySuffix("dream") }
             }
             CevlonIdentityDefaults.apply()

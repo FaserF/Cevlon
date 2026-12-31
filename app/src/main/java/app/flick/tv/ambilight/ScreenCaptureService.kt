@@ -40,6 +40,12 @@ class ScreenCaptureService : Service() {
     private var nextBufferIdx: Int = 0
     private var lastLumaSum: Long = 0L
     private var staticFrames: Int = 0
+    private var controlReceiver: android.content.BroadcastReceiver? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        controlReceiver = AmbilightIpcBridge.registerControlReceiver(this)
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -175,7 +181,8 @@ class ScreenCaptureService : Service() {
                 val avgDiff = kotlin.math.abs(lumaSum - lastLumaSum) / (CAPTURE_WIDTH * CAPTURE_HEIGHT).toLong()
                 lastLumaSum = lumaSum
                 staticFrames = if (avgDiff <= 1L) (staticFrames + 1).coerceAtMost(20) else 0
-                onFrame?.invoke(CapturedFrame(out, CAPTURE_WIDTH, CAPTURE_HEIGHT, now))
+                val frame = CapturedFrame(out, CAPTURE_WIDTH, CAPTURE_HEIGHT, now)
+                onFrame?.invoke(frame) ?: AmbilightIpcBridge.sendFrameToMain(applicationContext, frame)
             } finally {
                 img.close()
             }
@@ -192,11 +199,13 @@ class ScreenCaptureService : Service() {
             h,
         )
         running = true
+        AmbilightIpcBridge.sendStateToMain(applicationContext, true)
         FaserfLogger.i("Ambilight", "ScreenCaptureService running ${CAPTURE_WIDTH}x${CAPTURE_HEIGHT}")
     }
 
     private fun stopCapture() {
         running = false
+        AmbilightIpcBridge.sendStateToMain(applicationContext, false)
         val vd = virtualDisplay
         virtualDisplay = null
         val reader = imageReader
@@ -216,6 +225,8 @@ class ScreenCaptureService : Service() {
 
     override fun onDestroy() {
         stopCapture()
+        controlReceiver?.let { runCatching { applicationContext.unregisterReceiver(it) } }
+        controlReceiver = null
         super.onDestroy()
     }
 
@@ -261,6 +272,7 @@ class ScreenCaptureService : Service() {
                 context.stopService(Intent(context, ScreenCaptureService::class.java))
             }
             running = false
+            AmbilightIpcBridge.markStopped()
         }
     }
 }

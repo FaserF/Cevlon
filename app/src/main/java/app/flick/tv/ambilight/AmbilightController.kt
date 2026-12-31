@@ -98,10 +98,12 @@ class AmbilightController(
             @Suppress("DEPRECATION")
             appContext.registerReceiver(screenReceiver, filter)
         }
+        AmbilightIpcBridge.installMainReceiver(appContext) { frame -> frameChannel.trySend(frame) }
         ScreenCaptureService.onFrame = { frame -> frameChannel.trySend(frame) }
         scope.launch {
             tuningStore.state.collectLatest { cfg ->
                 ScreenCaptureService.targetFps = cfg.ambilightCaptureFps
+                AmbilightIpcBridge.sendConfig(appContext, targetFps = cfg.ambilightCaptureFps)
                 val sig = AmbilightDirectPaletteHandler.lampConfigSignature(cfg)
                 if (cfg.ambilightEnabled && (power?.isInteractive != false)) {
                     if (!active && !calibrating) {
@@ -124,7 +126,7 @@ class AmbilightController(
     private fun ensureScreenCaptureRunning() {
         val isPhone = de.faserf.common.DeviceModeHelper.isPhoneMode(appContext, ecosystemStore.current.formFactorOverride)
         val now = SystemClock.elapsedRealtime()
-        if (isPhone || !active || calibrating || activeLights.isEmpty() || ScreenCaptureService.running ||
+        if (isPhone || !active || calibrating || activeLights.isEmpty() || AmbilightIpcBridge.remoteRunning || ScreenCaptureService.running ||
             DirectPaletteBus.state.value != null || now - lastCaptureLaunchMs < CAPTURE_LAUNCH_COOLDOWN_MS) return
         lastCaptureLaunchMs = now
         CapturePermissionActivity.launch(appContext)
@@ -205,11 +207,14 @@ class AmbilightController(
             if (!active || calibrating) return@collectLatest
             if (palette == null) {
                 ScreenCaptureService.paused = false
+                AmbilightIpcBridge.sendConfig(appContext, paused = false)
                 ensureScreenCaptureRunning()
                 return@collectLatest
             }
             ScreenCaptureService.paused = true
             ScreenCaptureService.slowPollMode = false
+            AmbilightIpcBridge.sendConfig(appContext, slowPollMode = false)
+            AmbilightIpcBridge.sendConfig(appContext, paused = true, slowPollMode = false)
             mode = "direct_${palette.source}"
             val cfg = tuningStore.current
             if (!cfg.ambilightEnabled || activeLights.isEmpty()) return@collectLatest
@@ -260,6 +265,7 @@ class AmbilightController(
                 if (blackSinceMs == 0L) blackSinceMs = now
                 if (now - blackSinceMs >= 2_000L) {
                     ScreenCaptureService.slowPollMode = true
+                    AmbilightIpcBridge.sendConfig(appContext, slowPollMode = true)
                     val artColor = artworkResolver.resolve()
                     if (artColor != null) {
                         mode = "artwork_fallback"
@@ -273,6 +279,7 @@ class AmbilightController(
             }
             blackSinceMs = 0L
             ScreenCaptureService.slowPollMode = false
+            AmbilightIpcBridge.sendConfig(appContext, slowPollMode = false)
             mode = "capturing"
 
             val targets = SpatialFrameAnalyzer.resolveTargets(
@@ -426,6 +433,7 @@ class AmbilightController(
         statePollJob?.cancel(); statePollJob = null
         ScreenCaptureService.paused = false
         ScreenCaptureService.slowPollMode = false
+        AmbilightIpcBridge.sendConfig(appContext, paused = false, slowPollMode = false)
         ScreenCaptureService.stop(appContext)
         mode = "restoring"
         val cfg = tuningStore.current
@@ -465,23 +473,13 @@ class AmbilightController(
             else -> "Idle / HA Controlled"
         }
         return JSONObject()
-            .put("ok", true)
-            .put("enabled", cfg.ambilightEnabled)
-            .put("room_profile", cfg.ambilightRoomProfile)
-            .put("dynamic_brightness", cfg.ambilightDynamicBrightness)
-            .put("night_max_brightness", cfg.ambilightNightMaxBrightness)
-            .put("night_mode_active", nightModeActive)
-            .put("profile", profile.id)
-            .put("controller", controller)
-            .put("running", ScreenCaptureService.running && active)
-            .put("calibrating", calibrating)
-            .put("mode", mode)
-            .put("budget_used", budget.used())
-            .put("budget_remaining", budget.remaining(cfg.ambilightDailyBudget))
-            .put("budget_daily", cfg.ambilightDailyBudget)
-            .put("active_lights", activeLights.size)
-            .put("last_update_ms", lastUpdateMs)
-            .put("last_error", lastError.ifBlank { haClient.lastError })
+            .put("ok", true).put("enabled", cfg.ambilightEnabled).put("room_profile", cfg.ambilightRoomProfile)
+            .put("dynamic_brightness", cfg.ambilightDynamicBrightness).put("night_max_brightness", cfg.ambilightNightMaxBrightness)
+            .put("night_mode_active", nightModeActive).put("profile", profile.id).put("controller", controller)
+            .put("running", (AmbilightIpcBridge.remoteRunning || ScreenCaptureService.running) && active)
+            .put("calibrating", calibrating).put("mode", mode).put("budget_used", budget.used())
+            .put("budget_remaining", budget.remaining(cfg.ambilightDailyBudget)).put("budget_daily", cfg.ambilightDailyBudget)
+            .put("active_lights", activeLights.size).put("last_update_ms", lastUpdateMs).put("last_error", lastError.ifBlank { haClient.lastError })
     }
 
     companion object {

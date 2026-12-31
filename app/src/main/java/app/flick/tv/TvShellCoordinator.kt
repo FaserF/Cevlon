@@ -93,6 +93,7 @@ internal fun TvShellCoordinator(
         {
             app.flick.tv.platform.TvLowRamInteractionGuard.markUserInteraction()
             app.flick.tv.ambilight.ScreenCaptureService.pauseForInteraction(1_500L)
+            app.flick.tv.ambilight.AmbilightIpcBridge.sendPauseInteraction(context, 1_500L)
             activityChannel.trySend(Unit)
         }
     }
