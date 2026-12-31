@@ -166,6 +166,12 @@ class DesktopPluginHost(
         miniOsKernel.boot()
     }
 
+    private fun buildHookContext(manifest: PluginManifest): JSONObject = JSONObject()
+        .put("slug", manifest.slug)
+        .put("version", manifest.version)
+        .put("enabled", configStore.load(manifest).enabled)
+        .put("options", configStore.optionsReader(manifest).toTypedJson(includeSecrets = true))
+
     private fun registerBuiltinPlugin(manifest: PluginManifest, preferences: DesktopPreferences, sourceJs: String? = null) {
         registry.register(
             DesktopPluginRuntimeSupport.buildPluginAdapter(manifest, configStore, secretVault, persistence, sandbox, sourceJs),

@@ -24,6 +24,7 @@ import de.faserf.plugin.PluginSettingsProvider
 import de.faserf.plugin.PluginShelf
 import de.faserf.plugin.PluginShelfItem
 import de.faserf.plugin.RemotePluginPackage
+import de.faserf.plugin.SandboxedLauncherPlugin
 import de.faserf.plugin.SandboxedPluginRuntime
 import de.faserf.plugin.SmartHomeInterfaceProvider
 import de.faserf.plugin.StoredPluginConfig
@@ -46,7 +47,25 @@ internal object DesktopPluginRuntimeSupport {
         persistence: DesktopPluginPersistence,
         sandbox: SandboxedPluginRuntime,
         bundledSourceOverride: String? = null,
-    ): LauncherPlugin = object : LauncherPlugin {
+    ): LauncherPlugin {
+        val initialSource = persistence.loadSourceJs(manifest.slug)?.takeIf { it.isNotBlank() }
+            ?: bundledSourceOverride?.takeIf { it.isNotBlank() }
+        if (!initialSource.isNullOrBlank()) {
+            return SandboxedLauncherPlugin(
+                manifest = manifest,
+                source = initialSource,
+                runtime = sandbox,
+                contextProvider = {
+                    JSONObject()
+                        .put("slug", manifest.slug)
+                        .put("version", manifest.version)
+                        .put("enabled", configStore.load(manifest).enabled)
+                        .put("options", configStore.optionsReader(manifest).toTypedJson(includeSecrets = true))
+                },
+                isEnabledProvider = { configStore.load(manifest).enabled },
+            )
+        }
+        return object : LauncherPlugin {
         override val manifest: PluginManifest = manifest
 
         private fun resolveSource(): String? =
@@ -138,6 +157,7 @@ internal object DesktopPluginRuntimeSupport {
                 },
                 onFailure = { err -> PluginActionResult(false, err.message ?: "Hook execution failed") },
             )
+        }
         }
     }
 
