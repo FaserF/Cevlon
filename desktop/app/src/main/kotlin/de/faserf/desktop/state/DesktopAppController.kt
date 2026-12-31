@@ -44,7 +44,7 @@ import java.io.Closeable
 
 /** Unified state coordinator for the Cevlon Compose Desktop Super-App. */
 class DesktopAppController(
-    private val settingsStore: DesktopSettingsStore = DesktopSettingsStore(),
+    internal val settingsStore: DesktopSettingsStore = DesktopSettingsStore(),
     private val http: OkHttpClient = OkHttpClient(),
 ) : Closeable {
     internal val controllerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

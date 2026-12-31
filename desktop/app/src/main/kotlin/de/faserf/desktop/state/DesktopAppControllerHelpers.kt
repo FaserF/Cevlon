@@ -219,9 +219,32 @@ internal fun DesktopAppController.publishPresenceAndSmtc(playback: ActivePlaybac
     )
 }
 
+private val ACCEPTED_DEEP_LINK_SCHEMES = setOf("cevlon", "faserf-app", "smarthome-launcher")
+
+private fun parseQueryParams(rawQuery: String?): Map<String, String> {
+    if (rawQuery.isNullOrBlank()) return emptyMap()
+    return rawQuery.split('&').mapNotNull { part ->
+        val idx = part.indexOf('=')
+        if (idx <= 0) null
+        else {
+            val k = runCatching { java.net.URLDecoder.decode(part.substring(0, idx), Charsets.UTF_8) }.getOrDefault(part.substring(0, idx))
+            val v = runCatching { java.net.URLDecoder.decode(part.substring(idx + 1), Charsets.UTF_8) }.getOrDefault(part.substring(idx + 1))
+            k.lowercase() to v
+        }
+    }.toMap()
+}
+
+private fun normalizeToCanonicalScheme(raw: String): String {
+    val idx = raw.indexOf("://")
+    if (idx <= 0) return raw
+    val scheme = raw.substring(0, idx).lowercase()
+    return if (scheme in ACCEPTED_DEEP_LINK_SCHEMES) "faserf-app://${raw.substring(idx + 3)}" else raw
+}
+
 internal fun DesktopAppController.handleDeepLinkImpl(raw: String) {
     val trimmed = raw.trim()
-    when (val storeTarget = de.faserf.plugin.PluginStoreDeepLink.parse(trimmed)) {
+    val canonicalForStore = normalizeToCanonicalScheme(trimmed)
+    when (val storeTarget = de.faserf.plugin.PluginStoreDeepLink.parse(canonicalForStore)) {
         is de.faserf.plugin.PluginStoreTarget.InstallRepo -> {
             pluginHost.queueInstallRepo(storeTarget.repoUrl)
             navigate(DesktopRoute.STORE)
@@ -246,16 +269,74 @@ internal fun DesktopAppController.handleDeepLinkImpl(raw: String) {
     }
     val parsed = de.faserf.cinemaproto.settings.FaserfDeepLinks.parse(trimmed)
     if (parsed != null) {
+        parsed.serverId?.takeIf { sid -> sid.isNotBlank() && _state.value.vault.servers.any { it.id == sid } }
+            ?.let(::selectActiveServer)
         when (parsed) {
-            is de.faserf.cinemaproto.settings.FaserfDeepLink.CinemaOpen,
-            is de.faserf.cinemaproto.settings.FaserfDeepLink.CinemaPlay,
-            is de.faserf.cinemaproto.settings.FaserfDeepLink.CinemaLive,
-            -> navigate(DesktopRoute.CINEMA)
-            is de.faserf.cinemaproto.settings.FaserfDeepLink.MusicOpen,
-            is de.faserf.cinemaproto.settings.FaserfDeepLink.MusicPlay,
-            -> navigate(DesktopRoute.MUSIC)
+            is de.faserf.cinemaproto.settings.FaserfDeepLink.CinemaOpen -> {
+                navigate(DesktopRoute.CINEMA)
+                parsed.itemId?.takeIf { it.isNotBlank() }?.let { id ->
+                    val match = _state.value.cinemaItems.firstOrNull { it.id == id }
+                    showToast(match?.let { "Opened ${it.name}" } ?: "Opened Cinema item $id")
+                }
+            }
+            is de.faserf.cinemaproto.settings.FaserfDeepLink.CinemaPlay -> {
+                navigate(DesktopRoute.CINEMA)
+                val startSec = (parsed.startMs ?: 0L).coerceAtLeast(0L) / 1000.0
+                val targetId = parsed.itemId?.takeIf { it.isNotBlank() }
+                    ?: if (parsed.mode == de.faserf.cinemaproto.settings.DeepLinkPlayMode.SHUFFLE) {
+                        _state.value.cinemaItems.randomOrNull()?.id
+                    } else null
+                val server = _state.value.vault.activeServer
+                if (targetId != null && server != null) {
+                    val item = _state.value.cinemaItems.firstOrNull { it.id == targetId }
+                    playVideo(
+                        title = item?.name ?: "Media $targetId",
+                        streamUrl = buildAuthenticatedStreamUrl(server, targetId),
+                        startSeconds = startSec,
+                        tokenHeader = server.token,
+                        mediaItemId = targetId,
+                    )
+                }
+            }
+            is de.faserf.cinemaproto.settings.FaserfDeepLink.CinemaLive -> {
+                navigate(DesktopRoute.CINEMA)
+                val channelId = parsed.channelId?.takeIf { it.isNotBlank() }
+                val server = _state.value.vault.activeServer
+                if (channelId != null && server != null) {
+                    val base = server.primaryBaseUrl.trim().trimEnd('/')
+                    val tok = server.token?.takeIf { it.isNotBlank() }
+                    val tuneUrl = if (tok != null) "$base/LiveTv/Channels/$channelId/stream?api_key=${URLEncoder.encode(tok, Charsets.UTF_8)}"
+                    else "$base/LiveTv/Channels/$channelId/stream"
+                    playVideo(title = "Live $channelId", streamUrl = tuneUrl, tokenHeader = server.token, mediaItemId = channelId)
+                }
+            }
+            is de.faserf.cinemaproto.settings.FaserfDeepLink.MusicOpen -> {
+                navigate(DesktopRoute.MUSIC)
+                parsed.itemId?.takeIf { it.isNotBlank() }?.let { id ->
+                    _state.update { it.copy(searchQuery = id) }
+                }
+            }
+            is de.faserf.cinemaproto.settings.FaserfDeepLink.MusicPlay -> {
+                navigate(DesktopRoute.MUSIC)
+                val startSec = (parsed.startMs ?: 0L).coerceAtLeast(0L) / 1000.0
+                if (parsed.mode == de.faserf.cinemaproto.settings.DeepLinkPlayMode.SHUFFLE && _state.value.musicQueue.size > 1) {
+                    _state.update { it.copy(musicQueue = it.musicQueue.shuffled()) }
+                }
+                val itemId = parsed.itemId?.takeIf { it.isNotBlank() }
+                val track = itemId?.let { id ->
+                    _state.value.musicTracks.firstOrNull { it.id == id }
+                        ?: _state.value.musicQueue.firstOrNull { it.id == id }
+                }
+                if (track != null) {
+                    playMusicTrack(track, startSeconds = startSec)
+                } else if (itemId != null) {
+                    searchMusic(itemId)
+                }
+            }
             is de.faserf.cinemaproto.settings.FaserfDeepLink.Store -> {
                 parsed.tab?.takeIf { it.isNotBlank() }?.let(pluginHost::selectTab)
+                parsed.pluginSlug?.takeIf { it.isNotBlank() }?.let(pluginHost::selectPlugin)
+                parsed.installRepoUrl?.takeIf { it.isNotBlank() }?.let(pluginHost::queueInstallRepo)
                 navigate(DesktopRoute.STORE)
             }
             is de.faserf.cinemaproto.settings.FaserfDeepLink.VideoPlay -> {
@@ -268,15 +349,55 @@ internal fun DesktopAppController.handleDeepLinkImpl(raw: String) {
         }
         return
     }
-    val lower = trimmed.lowercase()
-    when {
-        lower.startsWith("faserf-app://tv_remote") || lower.startsWith("faserf-app://remote") -> navigate(DesktopRoute.TV_REMOTE)
-        lower.startsWith("faserf-app://nexscore") -> navigate(DesktopRoute.NEXSCORE)
-        lower.startsWith("faserf-app://routines") || lower.startsWith("faserf-app://routine_studio") -> navigate(DesktopRoute.ROUTINES)
-        lower.startsWith("faserf-app://video") -> navigate(DesktopRoute.VIDEO)
-        lower.startsWith("faserf-app://settings") -> navigate(DesktopRoute.SETTINGS)
-        else -> navigate(DesktopRoute.HUB)
+    val uri = runCatching { java.net.URI(trimmed) }.getOrNull()
+    val scheme = uri?.scheme?.lowercase()
+    if (uri == null || scheme !in ACCEPTED_DEEP_LINK_SCHEMES) {
+        navigate(DesktopRoute.HUB)
+        return
     }
+    val host = uri.host?.lowercase().orEmpty()
+    val path = uri.path.orEmpty().trim('/').lowercase()
+    val params = parseQueryParams(uri.rawQuery)
+    if (host == "notif") {
+        val key = params["key"].orEmpty().trim()
+        when (path) {
+            "reply" -> {
+                val replyText = (params["replytext"] ?: params["text"] ?: params["reply"]).orEmpty().trim()
+                if (key.isNotEmpty() && replyText.isNotEmpty()) {
+                    runAsync {
+                        val ok = phoneLink.replyNotification(key, replyText)
+                        showToast(if (ok) "Reply sent" else "Reply failed")
+                    }
+                } else {
+                    navigate(DesktopRoute.MESSAGING)
+                }
+            }
+            "dismiss" -> if (key.isNotEmpty()) {
+                runAsync { phoneLink.dismissNotification(key) }
+            }
+        }
+        return
+    }
+    val route = when (host) {
+        "phone-link", "phone_link" -> DesktopRoute.PHONE_LINK
+        "streaming" -> DesktopRoute.STREAMING
+        "messaging", "messages" -> DesktopRoute.MESSAGING
+        "google-home", "google_home" -> DesktopRoute.GOOGLE_HOME
+        "agents", "antigravity" -> DesktopRoute.AGENTS
+        "hermes", "hermes-chat", "hermes_chat" -> DesktopRoute.HERMES_CHAT
+        "switchcraft" -> DesktopRoute.SWITCHCRAFT
+        "omnidesk" -> DesktopRoute.OMNIDESK
+        "tv_remote", "tv-remote", "remote" -> DesktopRoute.TV_REMOTE
+        "nexscore" -> DesktopRoute.NEXSCORE
+        "routines", "routine_studio", "routine-studio" -> DesktopRoute.ROUTINES
+        "video" -> DesktopRoute.VIDEO
+        "cinema" -> DesktopRoute.CINEMA
+        "music" -> DesktopRoute.MUSIC
+        "store", "plugins" -> DesktopRoute.STORE
+        "settings" -> DesktopRoute.SETTINGS
+        else -> DesktopRoute.HUB
+    }
+    navigate(route)
 }
 
 internal fun DesktopAppController.createVideoController(

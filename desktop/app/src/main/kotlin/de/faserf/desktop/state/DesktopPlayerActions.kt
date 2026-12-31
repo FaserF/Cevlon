@@ -5,13 +5,43 @@ import de.faserf.cast.model.CastItem
 import de.faserf.cinemaproto.api.MediaServerApiClient
 import de.faserf.cinemaproto.api.StreamQualityPreset
 import de.faserf.cinemaproto.settings.ShaderPreset
+import de.faserf.cinemaproto.settings.TrackMemoryEntry
 import de.faserf.desktop.DesktopLog
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 private const val TAG = "DesktopPlayerActions"
+
+private fun DesktopAppController.rememberActiveTrackMemory(
+    audioStreamIndex: Int? = null,
+    subtitleStreamIndex: Int? = null,
+    subtitlesEnabled: Boolean? = null,
+    playbackSpeed: Double? = null,
+    shaderPreset: ShaderPreset? = null,
+) {
+    val pb = _state.value.playback ?: return
+    val itemId = pb.mediaItemId?.takeIf { it.isNotBlank() } ?: return
+    val serverId = _state.value.vault.activeServer?.id?.takeIf { it.isNotBlank() } ?: return
+    val seriesId = _state.value.cinemaItems.firstOrNull { it.id == itemId }?.seriesId
+    val scope = _state.value.preferences.cinema.trackMemoryScope
+    val existing = trackMemory.resolve(scope, serverId, itemId, seriesId) ?: TrackMemoryEntry()
+    val updated = existing.copy(
+        audioStreamIndex = audioStreamIndex ?: existing.audioStreamIndex,
+        subtitleStreamIndex = if (subtitlesEnabled == false) null else (subtitleStreamIndex ?: existing.subtitleStreamIndex),
+        subtitlesEnabled = subtitlesEnabled ?: existing.subtitlesEnabled,
+        playbackSpeed = playbackSpeed ?: existing.playbackSpeed,
+        shaderPreset = shaderPreset ?: existing.shaderPreset,
+        updatedAtEpochMs = System.currentTimeMillis(),
+    )
+    trackMemory.remember(scope, serverId, itemId, seriesId, updated)
+    controllerScope.launch(Dispatchers.IO) {
+        runCatching { settingsStore.saveTrackMemory(trackMemory) }
+            .onFailure { err -> DesktopLog.w(TAG, err) { "Failed saving track memory for $itemId" } }
+    }
+}
 
 /**
  * Attaches an embedded Win32 `HWND` (or Linux X11 window ID) resolved from the Compose
@@ -123,16 +153,19 @@ fun DesktopAppController.selectShaderPreset(preset: ShaderPreset) {
     runCatching { mpvHost.setShaderChain(shaderFiles) }
         .onFailure { DesktopLog.w(TAG, it) { "Failed applying shader chain for ${preset.label}" } }
     _state.update { s -> s.copy(playback = s.playback?.copy(shaderPreset = preset)) }
+    rememberActiveTrackMemory(shaderPreset = preset)
 }
 
 fun DesktopAppController.selectAudioTrack(trackId: Int?) {
     mpvHost.setAudioTrack(trackId)
     _state.update { s -> s.copy(playback = s.playback?.copy(selectedAudioTrackId = trackId)) }
+    rememberActiveTrackMemory(audioStreamIndex = trackId)
 }
 
 fun DesktopAppController.selectSubtitleTrack(trackId: Int?) {
     mpvHost.setSubtitleTrack(trackId)
     _state.update { s -> s.copy(playback = s.playback?.copy(selectedSubTrackId = trackId)) }
+    rememberActiveTrackMemory(subtitleStreamIndex = trackId, subtitlesEnabled = trackId != null && trackId >= 0)
 }
 
 fun DesktopAppController.selectSecondarySubtitleTrack(trackId: Int?) {
@@ -165,6 +198,7 @@ fun DesktopAppController.setPlaybackSpeed(speed: Double) {
     val clamped = speed.coerceIn(0.25, 3.0)
     mpvHost.setSpeed(clamped)
     _state.update { s -> s.copy(playback = s.playback?.copy(speed = clamped)) }
+    rememberActiveTrackMemory(playbackSpeed = clamped)
 }
 
 fun DesktopAppController.frameStep(forward: Boolean) {
@@ -369,18 +403,28 @@ internal fun DesktopAppController.playVideoImpl(
     audioOnly: Boolean,
 ) {
     val cinema = _state.value.preferences.cinema
+    val serverId = _state.value.vault.activeServer?.id
+    val seriesId = mediaItemId?.let { id -> _state.value.cinemaItems.firstOrNull { it.id == id }?.seriesId }
+    val remembered = if (!mediaItemId.isNullOrBlank() && !serverId.isNullOrBlank()) {
+        trackMemory.resolve(cinema.trackMemoryScope, serverId, mediaItemId, seriesId)
+    } else null
+    val effectiveAudio = audioStreamIndex ?: remembered?.audioStreamIndex
+    val effectiveSub = subtitleStreamIndex ?: if (remembered?.subtitlesEnabled == false) -1 else remembered?.subtitleStreamIndex
+    val effectiveSpeed = if (playbackSpeed == 1.0 && remembered?.playbackSpeed != null) remembered.playbackSpeed!! else playbackSpeed
+    val effectiveLang = audioLanguage ?: remembered?.audioLanguage
+    val effectiveShader = if (cinema.shaderPreset == ShaderPreset.NONE && remembered?.shaderPreset != null) remembered.shaderPreset!! else cinema.shaderPreset
     val nextPlayback = ActivePlaybackState(
-        title = title, streamUrl = streamUrl, positionSeconds = startSeconds, speed = playbackSpeed,
-        isAudioOnly = audioOnly, statsVisible = statsForNerds, shaderPreset = cinema.shaderPreset,
+        title = title, streamUrl = streamUrl, positionSeconds = startSeconds, speed = effectiveSpeed,
+        isAudioOnly = audioOnly, statsVisible = statsForNerds, shaderPreset = effectiveShader,
         passthroughActive = cinema.audioPassthroughEnabled, hdrActive = !cinema.hdrToSdrToneMapping && cinema.dolbyVisionEnabled,
-        selectedAudioTrackId = audioStreamIndex, selectedSubTrackId = subtitleStreamIndex, qualityPreset = qualityPreset,
+        selectedAudioTrackId = effectiveAudio, selectedSubTrackId = effectiveSub, qualityPreset = qualityPreset,
         mediaItemId = mediaItemId, videoId = videoId, audioStreamUrl = audioStreamUrl, videoSponsorSegments = sponsorSegments,
     )
     _state.update { it.copy(musicSkipSegments = emptyList(), playback = nextPlayback) }
     startMpvPlayback(
         url = streamUrl, title = title, startSeconds = startSeconds, tokenHeader = tokenHeader,
-        audioStreamIndex = audioStreamIndex, subtitleStreamIndex = subtitleStreamIndex, extraHeaders = extraHeaders,
-        playbackSpeed = playbackSpeed, preservePitch = preservePitch, audioLanguage = audioLanguage,
+        audioStreamIndex = effectiveAudio, subtitleStreamIndex = effectiveSub, extraHeaders = extraHeaders,
+        playbackSpeed = effectiveSpeed, preservePitch = preservePitch, audioLanguage = effectiveLang,
         statsForNerds = statsForNerds, audioStreamUrl = audioStreamUrl, audioOnly = audioOnly,
     )
     publishPresenceAndSmtc(nextPlayback)

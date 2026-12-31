@@ -20,10 +20,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.faserf.desktop.i18n.tr
 import de.faserf.desktop.state.DesktopAppController
+import de.faserf.desktop.state.DesktopPluginStoreState
+import de.faserf.desktop.state.DesktopPreferences
 import de.faserf.googlehome.GeminiLlmConfig
 import de.faserf.messaginghub.core.MessengerApp
 import de.faserf.streaming.StreamingConfig
 import kotlinx.coroutines.launch
+
+/** Resolves [StreamingConfig] from `streaming-hub` options, Desktop preferences, and secret store. */
+internal fun resolveStreamingConfig(
+    controller: DesktopAppController,
+    store: DesktopPluginStoreState,
+    prefs: DesktopPreferences,
+): StreamingConfig {
+    val opts = store.configs["streaming-hub"]?.options.orEmpty()
+    val seerrApiKey = controller.pluginHost.getPluginSecret("seerr", "api_key")
+        .ifBlank { controller.getSecret("seerr_api_key") }
+    return StreamingConfig(
+        enabled = store.configs["streaming-hub"]?.enabled ?: true,
+        enableDisneyPlus = opts["enable_disney_plus"] as? Boolean ?: true,
+        enablePrimeVideo = opts["enable_prime_video"] as? Boolean ?: true,
+        enableNetflix = opts["enable_netflix"] as? Boolean ?: true,
+        regionCode = (opts["region_code"] as? String)?.trim().orEmpty().ifEmpty { "DE" },
+        useSeerrProxy = opts["use_seerr_proxy"] as? Boolean ?: true,
+        enableTvContract = false,
+        seerrUrl = prefs.seerrBaseUrl,
+        seerrApiKey = seerrApiKey,
+        tmdbApiToken = controller.pluginHost.getPluginSecret("streaming-hub", "tmdb_api_token"),
+        mediaHubUrl = prefs.resolvedMediaHubBaseUrl,
+        mediaHubToken = controller.getSecret("launcher_bearer_token"),
+    )
+}
 
 /** Resolves [GeminiLlmConfig] from saved `google-home` plugin options and DPAPI secret vault. */
 fun resolveGeminiLlmConfig(controller: DesktopAppController): GeminiLlmConfig {
@@ -49,6 +76,8 @@ fun DesktopPluginHubsView(
     modifier: Modifier = Modifier,
 ) {
     val store by controller.pluginHost.state.collectAsState()
+    val desktopState by controller.state.collectAsState()
+    val secretsVersion by controller.secretsVersion.collectAsState()
     val threads by controller.relayClient.messagingThreads.collectAsState()
     val homeSnapshot by controller.relayClient.googleHomeSnapshot.collectAsState()
     val transport by controller.relayClient.transportStatus.collectAsState()
@@ -56,18 +85,14 @@ fun DesktopPluginHubsView(
     val scope = rememberCoroutineScope()
     var activeHub by remember { mutableStateOf("streaming") }
 
-    val streamingCfg = remember(store.configs["streaming-hub"]) {
-        val opts = store.configs["streaming-hub"]?.options.orEmpty()
-        StreamingConfig(
-            enabled = store.configs["streaming-hub"]?.enabled ?: true,
-            enableDisneyPlus = opts["enable_disney_plus"] as? Boolean ?: true,
-            enablePrimeVideo = opts["enable_prime_video"] as? Boolean ?: true,
-            enableNetflix = opts["enable_netflix"] as? Boolean ?: true,
-            regionCode = (opts["region_code"] as? String)?.trim().orEmpty().ifEmpty { "DE" },
-            useSeerrProxy = opts["use_seerr_proxy"] as? Boolean ?: true,
-            enableTvContract = false,
-            tmdbApiToken = controller.pluginHost.getPluginSecret("streaming-hub", "tmdb_api_token"),
-        )
+    val streamingCfg = remember(
+        store.configs["streaming-hub"],
+        desktopState.preferences.seerrBaseUrl,
+        desktopState.preferences.mediaHubBaseUrl,
+        desktopState.preferences.launcherAccountBaseUrl,
+        secretsVersion,
+    ) {
+        resolveStreamingConfig(controller, store, desktopState.preferences)
     }
 
     val messagingRelayEnabled = store.configs["messaging-hub"]?.options?.get("enable_cross_device_relay") as? Boolean ?: true

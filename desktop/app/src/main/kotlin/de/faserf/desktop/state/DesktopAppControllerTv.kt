@@ -110,6 +110,8 @@ fun DesktopAppController.openMediaById(itemId: String, startSeconds: Double = 0.
         title = item.name,
         streamUrl = buildAuthenticatedStreamUrl(server, item.id),
         startSeconds = startSeconds.coerceAtLeast(0.0),
+        tokenHeader = server.token,
+        mediaItemId = item.id,
     )
 }
 
