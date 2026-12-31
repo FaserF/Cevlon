@@ -23,7 +23,7 @@ For the full connected experience, pair **Cevlon** with the **10 core direct-int
 
 ### Home Assistant OIDC SSO Configuration
 
-Cevlon Hub delegates OIDC PKCE (`S256`) and `RS256` JWKS verification to `ha_addon_base.addon_auth`, pairing directly with **`hass-oidc-server`** on Home Assistant:
+Cevlon Hub delegates OIDC PKCE (`S256`) and `RS256` JWKS verification to `faserf_addon_sdk.addon_auth`, pairing directly with **`hass-oidc-server`** on Home Assistant:
 
 ```env
 OIDC_ENABLED=true
