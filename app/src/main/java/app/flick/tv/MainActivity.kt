@@ -476,20 +476,12 @@ class MainActivity : FragmentActivity() {
 
     private fun chooseProfilePhoto(profile: Profile) {
         if (!model.canManage()) return
-        photoProfileId = profile.id
-        choosingProfileWallpaper = false
-        launchProfilePhotoPicker()
+        photoProfileId = profile.id; choosingProfileWallpaper = false; launchProfilePhotoPicker()
     }
-
     private fun chooseProfileWallpaper(profile: Profile) {
         if (!model.canManage()) return
-        photoProfileId = profile.id
-        choosingProfileWallpaper = true
-        launchProfilePhotoPicker()
+        photoProfileId = profile.id; choosingProfileWallpaper = true; launchProfilePhotoPicker()
     }
 }
-
 internal const val UPDATES_REFRESH_COOLDOWN_MS = 30 * 60 * 1000L
-
-internal fun shouldResetTvHomeOnNewIntent(isActivityStarted: Boolean, isPhone: Boolean): Boolean =
-    !isPhone && isActivityStarted
+internal fun shouldResetTvHomeOnNewIntent(isActivityStarted: Boolean, isPhone: Boolean): Boolean = !isPhone && isActivityStarted

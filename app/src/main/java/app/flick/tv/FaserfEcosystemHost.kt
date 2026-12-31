@@ -462,11 +462,8 @@ class FaserfEcosystemHost(internal val context: Context) {
             "dbf" -> EcosystemOverlay.DbfDepartures
             "team_agora", "agora" -> EcosystemOverlay.Agents()
             "integrations" -> EcosystemOverlay.IntegrationsHub
-            else -> {
-                val mapped = VirtualAppOverlayCodec.overlayForSurface(id, null, emptyMap())
-                if (mapped is EcosystemOverlay.VirtualApp) {
-                    EcosystemOverlay.VirtualApp(VirtualAppRegistry.findById(id)?.id ?: return false)
-                } else mapped
+            else -> VirtualAppOverlayCodec.overlayForSurface(id, null, emptyMap()).let { mapped ->
+                if (mapped is EcosystemOverlay.VirtualApp) EcosystemOverlay.VirtualApp(VirtualAppRegistry.findById(id)?.id ?: return false) else mapped
             }
         }
         openOverlay(target, standalone)
