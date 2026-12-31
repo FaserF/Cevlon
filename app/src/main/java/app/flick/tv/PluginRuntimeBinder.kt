@@ -351,6 +351,21 @@ internal class PluginRuntimeBinder(
         )
     }
 
+    fun notificationSourceProviders(): List<Pair<String, de.faserf.plugin.NotificationSourceProvider>> =
+        ecosystem.pluginStoreController.let { s ->
+            s.registry.activePlugins(s.configStore, s.currentPlatform).mapNotNull { p -> p.notificationSourceFacet()?.let { p.manifest.slug to it } }
+        }
+
+    fun notificationAssistantProviders(): List<Pair<String, de.faserf.plugin.NotificationAssistantProvider>> =
+        ecosystem.pluginStoreController.let { s ->
+            s.registry.activePlugins(s.configStore, s.currentPlatform).mapNotNull { p -> p.notificationAssistantFacet()?.let { p.manifest.slug to it } }
+        }
+
+    fun updateSourceProviders(): List<Pair<String, de.faserf.plugin.UpdateSourceProvider>> =
+        ecosystem.pluginStoreController.let { s ->
+            s.registry.activePlugins(s.configStore, s.currentPlatform).mapNotNull { p -> p.updateSourceFacet()?.let { p.manifest.slug to it } }
+        }
+
     fun onCatalogBootstrapped() {
         val store = ecosystem.pluginStoreController
         listOf(streamingHubPlugin, messagingHubPlugin, appStorePlugin, googleHomePlugin, nexScoreHomeShelfPlugin).forEach { native ->

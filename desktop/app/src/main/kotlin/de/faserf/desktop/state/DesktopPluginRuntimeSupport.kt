@@ -2,8 +2,15 @@
 package de.faserf.desktop.state
 
 import de.faserf.cinemaproto.settings.SkipSegmentMode
+import de.faserf.plugin.AudioSourceProvider
+import de.faserf.plugin.AutomationProvider
+import de.faserf.plugin.ConnectorInterfaceProvider
 import de.faserf.plugin.GitHubPluginRepositoryClient
+import de.faserf.plugin.InlinePreviewProvider
 import de.faserf.plugin.LauncherPlugin
+import de.faserf.plugin.MediaCatalogProvider
+import de.faserf.plugin.NotificationAssistantProvider
+import de.faserf.plugin.NotificationSourceProvider
 import de.faserf.plugin.PluginActionResult
 import de.faserf.plugin.PluginConfigStore
 import de.faserf.plugin.PluginHealthReport
@@ -12,11 +19,15 @@ import de.faserf.plugin.PluginHook
 import de.faserf.plugin.PluginManifest
 import de.faserf.plugin.PluginSearchHit
 import de.faserf.plugin.PluginSecretVault
+import de.faserf.plugin.PluginSettingsProvider
 import de.faserf.plugin.PluginShelf
 import de.faserf.plugin.PluginShelfItem
 import de.faserf.plugin.RemotePluginPackage
 import de.faserf.plugin.SandboxedPluginRuntime
+import de.faserf.plugin.SmartHomeInterfaceProvider
 import de.faserf.plugin.StoredPluginConfig
+import de.faserf.plugin.UpdateSourceProvider
+import de.faserf.plugin.VirtualAppContribution
 import de.faserf.plugin.sync.PluginSyncRecord
 import org.json.JSONArray
 import org.json.JSONObject
@@ -71,17 +82,49 @@ internal object DesktopPluginRuntimeSupport {
             return parseSearchHits(out, manifest.slug)
         }
 
+        private val facets = DesktopPluginFacetBinder(
+            manifest = manifest,
+            sandbox = sandbox,
+            isEnabled = { configStore.load(manifest).enabled },
+            sourceProvider = { if (isJsBacked()) persistence.loadSourceJs(manifest.slug) else null },
+            contextProvider = ::buildContext,
+            actionExecutor = ::executeAction,
+        )
+
+        override fun virtualAppFacet(): VirtualAppContribution? = facets.virtualAppFacet()
+        override fun mediaCatalogFacet(): MediaCatalogProvider? = facets.mediaCatalogFacet()
+        override fun audioSourceFacet(): AudioSourceProvider? = facets.audioSourceFacet()
+        override fun smartHomeFacet(): SmartHomeInterfaceProvider? = facets.smartHomeFacet()
+        override fun connectorFacet(): ConnectorInterfaceProvider? = facets.connectorFacet(::search)
+        override fun automationFacet(): AutomationProvider? = facets.automationFacet()
+        override fun notificationAssistantFacet(): NotificationAssistantProvider? = facets.notificationAssistantFacet()
+        override fun notificationSourceFacet(): NotificationSourceProvider? = facets.notificationSourceFacet()
+        override fun updateSourceFacet(): UpdateSourceProvider? = facets.updateSourceFacet()
+        override fun settingsFacet(): PluginSettingsProvider? = facets.settingsFacet()
+        override fun inlinePreviewFacet(): InlinePreviewProvider? = facets.inlinePreviewFacet()
+
         override suspend fun executeAction(actionId: String, params: Map<String, Any?>): PluginActionResult {
             if (!isJsBacked()) return super.executeAction(actionId, params)
             val source = persistence.loadSourceJs(manifest.slug)
                 ?: return PluginActionResult(false, "Missing plugin.js for '${manifest.slug}'")
             val ctx = buildContext().put("actionId", actionId).put("params", JSONObject(params))
-            return sandbox.executeHook(manifest, source, PluginHook.ON_ACTION, ctx).fold(
+            val initial = sandbox.executeHook(manifest, source, PluginHook.ON_ACTION, ctx)
+            val result = if (
+                initial.isSuccess &&
+                actionId.contains('.') &&
+                initial.getOrNull()?.optString("error")?.startsWith("Unsupported action") == true
+            ) {
+                val shortId = actionId.substringAfterLast('.')
+                sandbox.executeHook(manifest, source, PluginHook.ON_ACTION, buildContext().put("actionId", shortId).put("params", JSONObject(params)))
+            } else {
+                initial
+            }
+            return result.fold(
                 onSuccess = { obj ->
                     PluginActionResult(
                         success = obj.optBoolean("success", obj.optBoolean("ok", true)),
-                        message = obj.optString("message"),
-                        deepLink = obj.optString("deepLink").ifBlank { null },
+                        message = obj.optString("message").ifBlank { obj.optString("error") },
+                        deepLink = obj.optString("deepLink").ifBlank { obj.optString("deep_link") }.ifBlank { null },
                     )
                 },
                 onFailure = { err -> PluginActionResult(false, err.message ?: "Hook execution failed") },
@@ -240,9 +283,10 @@ internal object DesktopPluginRuntimeSupport {
                 id = o.optString("id").ifBlank { "$slug-hit-$i" },
                 pluginSlug = slug,
                 title = o.optString("title"),
-                subtitle = o.optString("subtitle").ifBlank { null },
-                imageUrl = o.optString("imageUrl").ifBlank { null },
-                deepLink = o.optString("deepLink").ifBlank { null },
+                subtitle = o.optString("subtitle").ifBlank { o.optString("description") }.ifBlank { null },
+                imageUrl = o.optString("imageUrl").ifBlank { o.optString("image_url") }.ifBlank { null },
+                deepLink = o.optString("deepLink").ifBlank { o.optString("deep_link") }.ifBlank { o.optString("path") }.ifBlank { null },
+                kind = o.optString("kind").ifBlank { o.optString("type") }.ifBlank { "item" },
             )
         }
     }
