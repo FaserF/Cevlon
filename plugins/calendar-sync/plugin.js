@@ -101,7 +101,10 @@ function onAction(actionId, payload, ctx) {
   if (typeof http === 'undefined' || !http || typeof http.fetch !== 'function') {
     return { ok: false, service: 'calendar-sync', status: 'unavailable', configured: true, error: 'http.fetch unavailable', events: [] };
   }
-  var lookahead = parseInt(String(_opt(ctx, payload, 'lookahead_days', 7)), 10);
+  var lookahead = parseInt(String(_opt(ctx, payload, 'lookahead_days', 7)).trim(), 10);
+  if (isNaN(lookahead)) lookahead = 7;
+  if (lookahead < 1) lookahead = 1;
+  if (lookahead > 90) lookahead = 90;
   if (isNaN(lookahead) || lookahead < 1) lookahead = 7;
   var token = String(_opt(ctx, payload, 'caldav_token', '') || '').trim();
   var headers = { Accept: 'text/calendar, text/plain;q=0.9, */*;q=0.8' };

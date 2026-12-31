@@ -12,13 +12,25 @@ function _opts(ctx) {
   return (ctx && ctx.options) ? ctx.options : {};
 }
 
+function _optBool(opts, key, fallback) {
+  var v = opts[key];
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  if (typeof v === 'string') {
+    var low = v.trim().toLowerCase();
+    if (low === 'true' || low === '1' || low === 'yes' || low === 'on') return true;
+    if (low === 'false' || low === '0' || low === 'no' || low === 'off') return false;
+  }
+  return fallback;
+}
+
 function _asArray(val) {
   return Array.isArray(val) ? val : [];
 }
 
 function _buildMutedMap(opts) {
   var map = {};
-  if (opts.mute_system_packages !== false) {
+  if (_optBool(opts, 'mute_system_packages', true)) {
     for (var k in DEFAULT_MUTED_PACKAGES) {
       if (Object.prototype.hasOwnProperty.call(DEFAULT_MUTED_PACKAGES, k)) {
         map[k] = true;
@@ -36,14 +48,14 @@ function _buildMutedMap(opts) {
 
 function onNotificationSourcePoll(ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: true, source: 'redroid', isolated: true, items: [], skipped: 0, reason: 'disabled' };
   }
   var deviceId = (ctx && ctx.device_id) ? String(ctx.device_id) : 'redroid-virtual';
   var events = _asArray(ctx && ctx.events);
   var muted = _buildMutedMap(opts);
-  var strictIsolation = opts.strict_isolation !== false;
-  var forwardActions = opts.forward_actions !== false;
+  var strictIsolation = _optBool(opts, 'strict_isolation', true);
+  var forwardActions = _optBool(opts, 'forward_actions', true);
   var nowMs = (ctx && typeof ctx.now_ms === 'number') ? ctx.now_ms : Date.now();
   var items = [];
   var skipped = 0;
@@ -108,7 +120,7 @@ function onNotificationSourcePoll(ctx) {
 
 function onNotificationSourceAct(action, ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: false, source: 'redroid', isolated: true, error: 'disabled' };
   }
   var act = action && typeof action === 'object' ? action : {};
@@ -120,7 +132,7 @@ function onNotificationSourceAct(action, ctx) {
   return {
     ok: true,
     source: 'redroid',
-    isolated: opts.strict_isolation !== false,
+    isolated: _optBool(opts, 'strict_isolation', true),
     item_id: String(act.item_id || ('rd_' + osKey)),
     os_key: osKey,
     action_id: actionId,
@@ -139,7 +151,7 @@ function onNotificationSourceDismiss(item, ctx) {
   return {
     ok: true,
     source: 'redroid',
-    isolated: opts.strict_isolation !== false,
+    isolated: _optBool(opts, 'strict_isolation', true),
     item_id: String(target.id || ('rd_' + osKey)),
     os_key: osKey,
     broadcast_dismiss: false,

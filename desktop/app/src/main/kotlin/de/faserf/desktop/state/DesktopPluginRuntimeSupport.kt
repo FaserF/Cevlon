@@ -40,7 +40,7 @@ internal object DesktopPluginRuntimeSupport {
             manifest.engine.startsWith("js:", ignoreCase = true) || !manifest.builtin
 
         private fun buildContext(): JSONObject {
-            val opts = configStore.load(manifest).options
+            val opts = DesktopTypedPluginOptions.fromStore(manifest, configStore).toTypedMap()
             return JSONObject().put("slug", manifest.slug).put("options", JSONObject(opts))
         }
 
@@ -94,28 +94,27 @@ internal object DesktopPluginRuntimeSupport {
         cfg: StoredPluginConfig,
         secretVault: PluginSecretVault,
     ): PluginHealthReport {
-        val opts = cfg.options
-        fun str(key: String): String = opts[key]?.toString()?.trim().orEmpty()
+        val opts = DesktopTypedPluginOptions.fromMap(manifest, cfg.options)
         fun hasSecret(key: String): Boolean = !secretVault.getSecret(manifest.slug, key).isNullOrBlank()
         val missing = when (manifest.slug) {
             "homeassistant" -> buildList {
-                if (str("ha_url").isBlank()) add("ha_url")
+                if (opts.url("ha_url").isBlank()) add("ha_url")
                 if (!hasSecret("access_token")) add("access_token")
             }
             "seerr" -> buildList {
-                if (str("server_url").isBlank()) add("server_url")
+                if (opts.url("server_url").isBlank()) add("server_url")
                 if (!hasSecret("api_key")) add("api_key")
             }
             "hermes-ai" -> buildList {
-                if (str("hub_url").isBlank()) add("hub_url")
+                if (opts.url("hub_url").isBlank()) add("hub_url")
                 if (!hasSecret("api_token")) add("api_token")
             }
             "omniroute" -> buildList {
-                if (str("base_url").isBlank()) add("base_url")
+                if (opts.url("base_url").isBlank()) add("base_url")
                 if (!hasSecret("api_key")) add("api_key")
             }
             "media-hub" -> buildList {
-                if (str("server_url").isBlank()) add("server_url")
+                if (opts.url("server_url").isBlank()) add("server_url")
             }
             else -> emptyList()
         }
@@ -157,15 +156,22 @@ internal object DesktopPluginRuntimeSupport {
         fun optStr(slug: String, key: String): String? =
             configs[slug]?.options?.get(key)?.toString()?.trim()?.takeIf { it.isNotEmpty() }
 
+        fun typedFor(slug: String): DesktopTypedPluginOptions? {
+            val opts = configs[slug]?.options ?: return null
+            return DesktopTypedPluginOptions.fromMap(
+                PluginManifest(slug = slug, name = slug, version = "1.0.0"),
+                opts,
+            )
+        }
+
         val mediaHubUrl = optStr("media-hub", "server_url")
         val haUrl = optStr("homeassistant", "ha_url")
         val mqttPrefix = optStr("homeassistant", "mqtt_topic_prefix")
-        val companionPort = (configs["homeassistant"]?.options?.get("companion_port") as? Number)?.toInt()
-            ?.takeIf { it in 1024..65535 }
+        val companionPort = typedFor("homeassistant")?.intOrNull("companion_port", 1024..65535)
         val seerrUrl = optStr("seerr", "server_url")
         val hermesUrl = optStr("hermes-ai", "hub_url")
-        val skipIntros = configs["jellyfin"]?.options?.get("auto_skip_intros") as? Boolean
-        val skipCredits = configs["jellyfin"]?.options?.get("auto_skip_credits") as? Boolean
+        val skipIntros = typedFor("jellyfin")?.boolOrNull("auto_skip_intros")
+        val skipCredits = typedFor("jellyfin")?.boolOrNull("auto_skip_credits")
 
         if (listOf(mediaHubUrl, haUrl, mqttPrefix, companionPort, seerrUrl, hermesUrl, skipIntros, skipCredits).any { it != null }) {
             onSync { p ->

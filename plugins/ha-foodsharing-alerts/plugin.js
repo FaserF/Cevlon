@@ -9,6 +9,18 @@ function _opts(ctx) {
   return (ctx && ctx.options) ? ctx.options : {};
 }
 
+function _optBool(opts, key, fallback) {
+  var v = opts[key];
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  if (typeof v === 'string') {
+    var low = v.trim().toLowerCase();
+    if (low === 'true' || low === '1' || low === 'yes' || low === 'on') return true;
+    if (low === 'false' || low === '0' || low === 'no' || low === 'off') return false;
+  }
+  return fallback;
+}
+
 function _asArray(val) {
   return Array.isArray(val) ? val : [];
 }
@@ -26,14 +38,14 @@ function _classifyEvent(ev, combined) {
 
 function onNotificationSourcePoll(ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: true, source: 'ha_foodsharing_alerts', items: [], skipped: 0, reason: 'disabled' };
   }
   var events = _asArray(ctx && ctx.events);
-  var includeBaskets = opts.include_baskets !== false;
-  var includePickups = opts.include_pickups !== false;
-  var includeBells = opts.include_bells !== false;
-  var priorityPickups = opts.priority_pickups !== false;
+  var includeBaskets = _optBool(opts, 'include_baskets', true);
+  var includePickups = _optBool(opts, 'include_pickups', true);
+  var includeBells = _optBool(opts, 'include_bells', true);
+  var priorityPickups = _optBool(opts, 'priority_pickups', true);
   var nowMs = (ctx && typeof ctx.now_ms === 'number') ? ctx.now_ms : Date.now();
   var items = [];
   var skipped = 0;
@@ -96,7 +108,7 @@ function onNotificationSourcePoll(ctx) {
 
 function onNotificationSourceAct(action, ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: false, source: 'ha_foodsharing_alerts', error: 'disabled' };
   }
   var act = action && typeof action === 'object' ? action : {};

@@ -473,7 +473,7 @@ class PluginStoreController(
 
     private fun syncIfBuiltin(manifest: PluginManifest) {
         if (!manifest.builtin) return
-        val resolved = configStore.getResolvedOptions(manifest)
+        val resolved = TypedPluginOptions.fromStore(manifest, configStore).toTypedMap()
         val secrets = manifest.allSecretKeys().associateWith { configStore.getSecret(manifest.slug, it) }
         runtimeConfigUpdater { cur -> BuiltinPluginConfigBridge.applyPluginToRuntimeConfig(manifest.slug, resolved, secrets, cur) }
     }

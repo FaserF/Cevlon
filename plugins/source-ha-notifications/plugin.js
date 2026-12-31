@@ -7,19 +7,31 @@ function _opts(ctx) {
   return (ctx && ctx.options) ? ctx.options : {};
 }
 
+function _optBool(opts, key, fallback) {
+  var v = opts[key];
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  if (typeof v === 'string') {
+    var low = v.trim().toLowerCase();
+    if (low === 'true' || low === '1' || low === 'yes' || low === 'on') return true;
+    if (low === 'false' || low === '0' || low === 'no' || low === 'off') return false;
+  }
+  return fallback;
+}
+
 function _asArray(val) {
   return Array.isArray(val) ? val : [];
 }
 
 function onNotificationSourcePoll(ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: true, source: 'ha_notifications', items: [], skipped: 0, reason: 'disabled' };
   }
   var events = _asArray(ctx && ctx.events);
-  var includePersistent = opts.include_persistent !== false;
-  var includeRepairs = opts.include_repairs !== false;
-  var promoteCritical = opts.promote_critical !== false;
+  var includePersistent = _optBool(opts, 'include_persistent', true);
+  var includeRepairs = _optBool(opts, 'include_repairs', true);
+  var promoteCritical = _optBool(opts, 'promote_critical', true);
   var nowMs = (ctx && typeof ctx.now_ms === 'number') ? ctx.now_ms : Date.now();
   var items = [];
   var skipped = 0;
@@ -72,7 +84,7 @@ function onNotificationSourcePoll(ctx) {
 
 function onNotificationSourceAct(action, ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: false, source: 'ha_notifications', error: 'disabled' };
   }
   var act = action && typeof action === 'object' ? action : {};
@@ -114,7 +126,7 @@ function onNotificationSourceDismiss(item, ctx) {
     source: 'ha_notifications',
     item_id: String(target.id || ('han_' + nid)),
     os_key: nid,
-    broadcast_dismiss: opts.sync_dismiss !== false,
+    broadcast_dismiss: _optBool(opts, 'sync_dismiss', true),
     ha_service: 'persistent_notification.dismiss',
     service_data: { notification_id: nid }
   };

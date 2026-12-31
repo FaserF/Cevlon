@@ -56,16 +56,26 @@ class AppStorePlugin(
 
     fun currentConfig(): AppStoreConfig {
         configOverride?.let { return it() }
-        val opts = configStore?.load(manifest)?.options ?: manifest.options
+        val opts = configStore?.getResolvedOptions(manifest) ?: manifest.options
+        fun boolOpt(key: String, default: Boolean): Boolean = when (val v = opts[key]) {
+            is Boolean -> v
+            is String -> when (v.trim().lowercase()) {
+                "true", "1", "yes", "on" -> true
+                "false", "0", "no", "off" -> false
+                else -> default
+            }
+            is Number -> v.toInt() != 0
+            else -> default
+        }
         return AppStoreConfig(
-            enablePlayIntents = opts["enable_play_intents"] as? Boolean ?: true,
-            enableFdroid = opts["enable_fdroid"] as? Boolean ?: true,
-            enableGithubReleases = opts["enable_github_releases"] as? Boolean ?: true,
-            enableGplayApi = opts["enable_gplayapi"] as? Boolean ?: false,
-            gplayApiTosAccepted = opts["gplayapi_tos_accepted"] as? Boolean ?: false,
-            gplayApiAuthMode = StoreAuthMode.fromWire(opts["gplayapi_auth_mode"] as? String),
-            preferSilentInstaller = opts["prefer_silent_installer"] as? Boolean ?: true,
-            enableWingetDesktop = opts["enable_winget_desktop"] as? Boolean ?: true,
+            enablePlayIntents = boolOpt("enable_play_intents", true),
+            enableFdroid = boolOpt("enable_fdroid", true),
+            enableGithubReleases = boolOpt("enable_github_releases", true),
+            enableGplayApi = boolOpt("enable_gplayapi", false),
+            gplayApiTosAccepted = boolOpt("gplayapi_tos_accepted", false),
+            gplayApiAuthMode = StoreAuthMode.fromWire(opts["gplayapi_auth_mode"]?.toString()),
+            preferSilentInstaller = boolOpt("prefer_silent_installer", true),
+            enableWingetDesktop = boolOpt("enable_winget_desktop", true),
         )
     }
 

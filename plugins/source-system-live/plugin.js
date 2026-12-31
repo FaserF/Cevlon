@@ -5,20 +5,32 @@ function _opts(ctx) {
   return (ctx && ctx.options) ? ctx.options : {};
 }
 
+function _optBool(opts, key, fallback) {
+  var v = opts[key];
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  if (typeof v === 'string') {
+    var low = v.trim().toLowerCase();
+    if (low === 'true' || low === '1' || low === 'yes' || low === 'on') return true;
+    if (low === 'false' || low === '0' || low === 'no' || low === 'off') return false;
+  }
+  return fallback;
+}
+
 function _asArray(val) {
   return Array.isArray(val) ? val : [];
 }
 
 function onNotificationSourcePoll(ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: true, source: 'system_live', items: [], skipped: 0, reason: 'disabled' };
   }
   var events = _asArray(ctx && ctx.events);
-  var includeUpdates = opts.include_updates !== false;
-  var includeConn = opts.include_connectivity !== false;
-  var includeProgress = opts.include_progress_cards !== false;
-  var promoteLive = opts.promote_live_updates !== false;
+  var includeUpdates = _optBool(opts, 'include_updates', true);
+  var includeConn = _optBool(opts, 'include_connectivity', true);
+  var includeProgress = _optBool(opts, 'include_progress_cards', true);
+  var promoteLive = _optBool(opts, 'promote_live_updates', true);
   var nowMs = (ctx && typeof ctx.now_ms === 'number') ? ctx.now_ms : Date.now();
   var items = [];
   var skipped = 0;
@@ -74,7 +86,7 @@ function onNotificationSourcePoll(ctx) {
 
 function onNotificationSourceAct(action, ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: false, source: 'system_live', error: 'disabled' };
   }
   var act = action && typeof action === 'object' ? action : {};

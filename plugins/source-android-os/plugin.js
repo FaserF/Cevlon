@@ -5,6 +5,18 @@ function _opts(ctx) {
   return (ctx && ctx.options) ? ctx.options : {};
 }
 
+function _optBool(opts, key, fallback) {
+  var v = opts[key];
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  if (typeof v === 'string') {
+    var low = v.trim().toLowerCase();
+    if (low === 'true' || low === '1' || low === 'yes' || low === 'on') return true;
+    if (low === 'false' || low === '0' || low === 'no' || low === 'off') return false;
+  }
+  return fallback;
+}
+
 function _asArray(val) {
   return Array.isArray(val) ? val : [];
 }
@@ -22,14 +34,14 @@ function _normalizeAction(act, idx) {
 
 function onNotificationSourcePoll(ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: true, source: 'android_os', items: [], skipped: 0, reason: 'disabled' };
   }
   var deviceId = (ctx && ctx.device_id) ? String(ctx.device_id) : 'android-device';
   var events = _asArray(ctx && ctx.events);
-  var includeSilent = opts.include_silent === true;
-  var forwardReply = opts.forward_reply_actions !== false;
-  var groupByPkg = opts.group_by_package !== false;
+  var includeSilent = _optBool(opts, 'include_silent', false);
+  var forwardReply = _optBool(opts, 'forward_reply_actions', true);
+  var groupByPkg = _optBool(opts, 'group_by_package', true);
   var nowMs = (ctx && typeof ctx.now_ms === 'number') ? ctx.now_ms : Date.now();
   var items = [];
   var skipped = 0;
@@ -89,7 +101,7 @@ function onNotificationSourcePoll(ctx) {
 
 function onNotificationSourceAct(action, ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: false, source: 'android_os', error: 'disabled' };
   }
   var act = action && typeof action === 'object' ? action : {};
@@ -98,7 +110,7 @@ function onNotificationSourceAct(action, ctx) {
   if (!actionId || !osKey) {
     return { ok: false, source: 'android_os', error: 'missing_action_or_target' };
   }
-  if (actionId === 'reply' && opts.forward_reply_actions === false) {
+  if (actionId === 'reply' && !_optBool(opts, 'forward_reply_actions', true)) {
     return { ok: false, source: 'android_os', error: 'reply_disabled' };
   }
   if (actionId === 'reply' && !String(act.reply_text || '').trim()) {
@@ -129,7 +141,7 @@ function onNotificationSourceDismiss(item, ctx) {
     item_id: String(target.id || ('aos_' + osKey)),
     os_key: osKey,
     origin_os_keys: target.origin_os_keys || {},
-    broadcast_dismiss: opts.sync_dismiss !== false,
+    broadcast_dismiss: _optBool(opts, 'sync_dismiss', true),
     dispatch: 'android_cancel_notification'
   };
 }

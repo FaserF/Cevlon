@@ -5,20 +5,32 @@ function _opts(ctx) {
   return (ctx && ctx.options) ? ctx.options : {};
 }
 
+function _optBool(opts, key, fallback) {
+  var v = opts[key];
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  if (typeof v === 'string') {
+    var low = v.trim().toLowerCase();
+    if (low === 'true' || low === '1' || low === 'yes' || low === 'on') return true;
+    if (low === 'false' || low === '0' || low === 'no' || low === 'off') return false;
+  }
+  return fallback;
+}
+
 function _asArray(val) {
   return Array.isArray(val) ? val : [];
 }
 
 function onNotificationSourcePoll(ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: true, source: 'windows_os', items: [], skipped: 0, reason: 'disabled' };
   }
   var deviceId = (ctx && ctx.device_id) ? String(ctx.device_id) : 'windows-desktop';
   var events = _asArray(ctx && ctx.events);
-  var includeHistory = opts.include_toast_history !== false;
-  var forwardActions = opts.forward_actions !== false;
-  var dedupeByTag = opts.dedupe_by_tag !== false;
+  var includeHistory = _optBool(opts, 'include_toast_history', true);
+  var forwardActions = _optBool(opts, 'forward_actions', true);
+  var dedupeByTag = _optBool(opts, 'dedupe_by_tag', true);
   var nowMs = (ctx && typeof ctx.now_ms === 'number') ? ctx.now_ms : Date.now();
   var seenTags = {};
   var items = [];
@@ -88,7 +100,7 @@ function onNotificationSourcePoll(ctx) {
 
 function onNotificationSourceAct(action, ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: false, source: 'windows_os', error: 'disabled' };
   }
   var act = action && typeof action === 'object' ? action : {};
@@ -122,7 +134,7 @@ function onNotificationSourceDismiss(item, ctx) {
     os_key: tag,
     group_key: target.group_key ? String(target.group_key) : null,
     origin_os_keys: target.origin_os_keys || {},
-    broadcast_dismiss: opts.sync_dismiss !== false,
+    broadcast_dismiss: _optBool(opts, 'sync_dismiss', true),
     dispatch: 'windows_toast_remove'
   };
 }

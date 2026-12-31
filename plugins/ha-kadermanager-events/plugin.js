@@ -13,13 +13,34 @@ function _opts(ctx) {
   return (ctx && ctx.options) ? ctx.options : {};
 }
 
+function _optBool(opts, key, fallback) {
+  var v = opts[key];
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  if (typeof v === 'string') {
+    var low = v.trim().toLowerCase();
+    if (low === 'true' || low === '1' || low === 'yes' || low === 'on') return true;
+    if (low === 'false' || low === '0' || low === 'no' || low === 'off') return false;
+  }
+  return fallback;
+}
+
+function _optChoice(opts, key, choices, fallback) {
+  var raw = opts[key];
+  var cand = (raw === undefined || raw === null) ? '' : String(raw).trim().toLowerCase();
+  for (var i = 0; i < choices.length; i++) {
+    if (String(choices[i]).toLowerCase() === cand) return choices[i];
+  }
+  return fallback;
+}
+
 function _asArray(val) {
   return Array.isArray(val) ? val : [];
 }
 
 function _probeCapability(ctx) {
   var opts = _opts(ctx);
-  var requested = String(opts.access_mode || 'read_only').trim().toLowerCase();
+  var requested = _optChoice(opts, 'access_mode', ['read_only', 'full_access'], 'read_only');
   var serverCaps = (ctx && ctx.capabilities && typeof ctx.capabilities === 'object') ? ctx.capabilities : null;
   var writeAllowed = requested === 'full_access';
   if (serverCaps && serverCaps.write_enabled === false) {
@@ -40,13 +61,13 @@ function _probeCapability(ctx) {
 function onNotificationSourcePoll(ctx) {
   var opts = _opts(ctx);
   var probe = _probeCapability(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: true, source: 'ha_kadermanager_events', capability: probe, items: [], skipped: 0, reason: 'disabled' };
   }
   var events = _asArray(ctx && ctx.events);
-  var includeEvents = opts.include_events !== false;
-  var includeComments = opts.include_comments !== false;
-  var remindUnanswered = opts.remind_unanswered !== false;
+  var includeEvents = _optBool(opts, 'include_events', true);
+  var includeComments = _optBool(opts, 'include_comments', true);
+  var remindUnanswered = _optBool(opts, 'remind_unanswered', true);
   var nowMs = (ctx && typeof ctx.now_ms === 'number') ? ctx.now_ms : Date.now();
   var items = [];
   var skipped = 0;
@@ -106,7 +127,7 @@ function onNotificationSourcePoll(ctx) {
 function onNotificationSourceAct(action, ctx) {
   var probe = _probeCapability(ctx);
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: false, source: 'ha_kadermanager_events', capability: probe, error: 'disabled' };
   }
   var act = action && typeof action === 'object' ? action : {};
