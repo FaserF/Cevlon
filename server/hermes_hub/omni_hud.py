@@ -15,6 +15,7 @@ from .calls import broadcast_event
 from .conductor import TASKS
 from .mobile_link import get_all_devices
 from .omni_hud_mesh import build_omni_hud_nodes_and_edges
+from .pg_state import get_pg_pool
 from .telemetry import _boot_ts, _metrics, get_recent_logs
 from .topology import collect_raw_topology
 from .upstream import upstream
@@ -179,6 +180,21 @@ def _seed_initial_stream() -> None:
         push_omni_event(src, tgt, msg, lvl, tok, lat, proto)
 
 
+async def _fetch_rag_stats() -> tuple[int, float | None]:
+    """Query real PostgreSQL `rag_chunks` row count and latency, or (0, None) when unavailable."""
+    pool = get_pg_pool()
+    if pool is None:
+        return 0, None
+    t0 = time.perf_counter()
+    try:
+        async with pool.acquire() as conn:
+            count = int(await conn.fetchval("SELECT COUNT(*) FROM rag_chunks") or 0)
+        return count, round((time.perf_counter() - t0) * 1000.0, 2)
+    except Exception as exc:
+        log.debug("rag_chunks stats query unavailable: %s", exc)
+        return 0, None
+
+
 async def build_omni_hud_snapshot() -> dict[str, Any]:
     """Assemble full Multi-Agent Orchestration, LLMOps & Service Mesh Topology state."""
     _seed_initial_stream()
@@ -215,16 +231,17 @@ async def build_omni_hud_snapshot() -> dict[str, Any]:
     high_load = bool(_SIMULATION_STATE.get("high_load"))
     failed_node = _SIMULATION_STATE.get("failed_node")
 
-    req_per_sec = round((total_calls / max(60.0, min(uptime_sec, 3600.0))) + (18.6 if high_load else 2.8), 2)
-    token_burn_rate = round((req_per_sec * 195.0) + (1840.0 if high_load else 245.0), 1)
+    req_per_sec = round(total_calls / max(1.0, min(uptime_sec, 3600.0)), 2) if total_calls > 0 else 0.0
+    token_burn_rate = round(req_per_sec * 195.0, 1) if req_per_sec > 0 else 0.0
 
     paseo_running = [
         a for a in paseo_agents if str(a.get("status", "")).lower() in ("running", "working", "initializing")
     ]
     conductor_running = [t for t in TASKS.values() if t.get("status") == "working"]
     mcp_connected = [m for m in mcphub_servers if m.get("status") == "connected"]
-    total_mcp_tools = sum(int(m.get("tools_count", 0)) for m in mcphub_servers if isinstance(m, dict)) or 942
+    total_mcp_tools = sum(int(m.get("tools_count", 0)) for m in mcphub_servers if isinstance(m, dict))
     running_containers = [c for c in containers if str(c.get("state", "running")).lower() == "running"]
+    rag_chunks, rag_latency_ms = await _fetch_rag_stats()
 
     nodes, connections = build_omni_hud_nodes_and_edges(
         now=now,
@@ -273,49 +290,52 @@ async def build_omni_hud_snapshot() -> dict[str, Any]:
                 "target": tgt,
                 "message": str(r.get("msg", ""))[:200],
                 "level": str(r.get("level", "INFO")),
-                "tokens": 64,
-                "latency_ms": float(r.get("duration_ms") or 12.0),
+                "tokens": int(r["tokens"]) if r.get("tokens") is not None else None,
+                "latency_ms": float(r["duration_ms"]) if r.get("duration_ms") is not None else None,
             }
         )
     combined_stream.sort(key=lambda x: float(x.get("ts", 0)))
 
+    omni_calls = int(omni_m.get("calls", 0) or 0)
+    omni_avg_ms = round(float(omni_m.get("total_ms", 0.0)) / omni_calls, 2) if omni_calls > 0 else None
+    cascade_status = "active" if omni_calls > 0 else "unknown"
     llmops = {
         "cascades": [
             {
                 "id": "fast-cascade",
                 "model": "Gemini 4 Hydrogen / Cerebras / Llama 3.3",
-                "latency_ms": 11.4,
-                "tok_s": 118.5,
-                "status": "optimal",
+                "latency_ms": omni_avg_ms,
+                "tok_s": None,
+                "status": cascade_status,
             },
             {
                 "id": "coding-cascade",
                 "model": "Claude 5.5 / Gemini 4 Hydrogen / Codestral",
-                "latency_ms": 24.8,
-                "tok_s": 68.2,
-                "status": "optimal",
+                "latency_ms": None,
+                "tok_s": None,
+                "status": "unknown",
             },
             {
                 "id": "chat-cascade",
                 "model": "Gemini 4 Hydrogen / AI Studio / Gemma 4",
-                "latency_ms": 18.2,
-                "tok_s": 74.0,
-                "status": "optimal",
+                "latency_ms": None,
+                "tok_s": None,
+                "status": "unknown",
             },
             {
                 "id": "reasoning-cascade",
                 "model": "Claude Opus 5.5 / Vertex Pro / Phi-4",
-                "latency_ms": 39.5,
-                "tok_s": 52.4,
-                "status": "optimal",
+                "latency_ms": None,
+                "tok_s": None,
+                "status": "unknown",
             },
         ],
-        "mcp_total_servers": len(mcphub_servers) or 42,
-        "mcp_connected_servers": len(mcp_connected) or 42,
+        "mcp_total_servers": len(mcphub_servers),
+        "mcp_connected_servers": len(mcp_connected),
         "mcp_total_tools": total_mcp_tools,
-        "rag_chunks": 18042,
-        "rag_latency_ms": 1.7,
-        "containers_running": len(running_containers) or 26,
+        "rag_chunks": rag_chunks,
+        "rag_latency_ms": rag_latency_ms,
+        "containers_running": len(running_containers),
     }
 
     kpis = {
