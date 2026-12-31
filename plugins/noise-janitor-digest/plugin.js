@@ -8,6 +8,26 @@ function _opts(ctx) {
   return (ctx && ctx.options) ? ctx.options : {};
 }
 
+function _optBool(opts, key, fallback) {
+  var v = opts[key];
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  if (typeof v === 'string') {
+    var low = v.trim().toLowerCase();
+    if (low === 'true' || low === '1' || low === 'yes' || low === 'on') return true;
+    if (low === 'false' || low === '0' || low === 'no' || low === 'off') return false;
+  }
+  return fallback;
+}
+
+function _optInt(opts, key, fallback, minVal) {
+  var v = opts[key];
+  var n = (typeof v === 'number' && !isNaN(v)) ? Math.floor(v) : parseInt(String(v === undefined || v === null ? '' : v).trim(), 10);
+  if (isNaN(n)) n = fallback;
+  if (typeof minVal === 'number' && n < minVal) n = minVal;
+  return n;
+}
+
 function _isProtected(ctx) {
   if (!ctx) return false;
   if (ctx.is_urgent === true || ctx.is_otp === true || ctx.is_priority_contact === true) return true;
@@ -17,7 +37,7 @@ function _isProtected(ctx) {
 
 function onNotificationTriage(ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { action: 'pass', handled: false, reason: 'disabled' };
   }
   if (_isProtected(ctx)) {
@@ -29,12 +49,8 @@ function onNotificationTriage(ctx) {
     return { action: 'pass', handled: false, reason: 'allow_listed' };
   }
 
-  var softDays = (typeof opts.soft_dismiss_days === 'number' && opts.soft_dismiss_days >= 1)
-    ? opts.soft_dismiss_days
-    : 7;
-  var minDismiss = (typeof opts.min_dismiss_count === 'number' && opts.min_dismiss_count >= 1)
-    ? opts.min_dismiss_count
-    : 3;
+  var softDays = _optInt(opts, 'soft_dismiss_days', 7, 1);
+  var minDismiss = _optInt(opts, 'min_dismiss_count', 3, 1);
   var nowMs = (ctx && typeof ctx.now_ms === 'number') ? ctx.now_ms : Date.now();
   var dismissCount = (typeof rule.dismiss_count === 'number') ? rule.dismiss_count : 0;
   var content = ((ctx && ctx.title) ? String(ctx.title) : '') + ' ' + ((ctx && ctx.body) ? String(ctx.body) : '');
@@ -51,8 +67,8 @@ function onNotificationTriage(ctx) {
       status_label: 'Dismissed ' + softDays + 'd',
       ttl_days: softDays,
       expires_at_ms: expiresAtMs,
-      route_to_digest: opts.digest_enabled !== false,
-      allow_next_time_prompt: opts.reflex_prompt_enabled !== false,
+      route_to_digest: _optBool(opts, 'digest_enabled', true),
+      allow_next_time_prompt: _optBool(opts, 'reflex_prompt_enabled', true),
       reflex_prompt_label: 'Allow next time?',
       confidence: activeRule ? 0.94 : 0.82
     };
@@ -65,12 +81,10 @@ function onAssistantJob(job, ctx) {
   var kind = (job && job.kind) ? String(job.kind) : '';
   var opts = _opts(ctx);
   var nowMs = (ctx && typeof ctx.now_ms === 'number') ? ctx.now_ms : Date.now();
-  var softDays = (typeof opts.soft_dismiss_days === 'number' && opts.soft_dismiss_days >= 1)
-    ? opts.soft_dismiss_days
-    : 7;
+  var softDays = _optInt(opts, 'soft_dismiss_days', 7, 1);
 
   if (kind === 'build_digest') {
-    if (opts.digest_enabled === false) {
+    if (!_optBool(opts, 'digest_enabled', true)) {
       return { ok: true, job: kind, digest_enabled: false, groups: [], total_items: 0 };
     }
     var items = (job && Array.isArray(job.items)) ? job.items : [];
@@ -132,9 +146,7 @@ function onReflexFeedback(feedback, ctx) {
   var pkg = (feedback && feedback.package_name) ? String(feedback.package_name) : '';
   var channel = (feedback && feedback.channel_id) ? String(feedback.channel_id) : null;
   var opts = _opts(ctx);
-  var softDays = (typeof opts.soft_dismiss_days === 'number' && opts.soft_dismiss_days >= 1)
-    ? opts.soft_dismiss_days
-    : 7;
+  var softDays = _optInt(opts, 'soft_dismiss_days', 7, 1);
   var nowMs = (ctx && typeof ctx.now_ms === 'number') ? ctx.now_ms : Date.now();
 
   if (decision === 'allow_next_time' || decision === 'allow_source') {

@@ -7,11 +7,7 @@ import de.faserf.plugin.GeneratedPluginBundle
 import de.faserf.plugin.GitHubPluginRepositoryClient
 import de.faserf.plugin.LauncherPlugin
 import de.faserf.plugin.NormalizedGitHubRepo
-import de.faserf.plugin.PluginActionResult
 import de.faserf.plugin.PluginConfigStore
-import de.faserf.plugin.PluginHealthReport
-import de.faserf.plugin.PluginHealthStatus
-import de.faserf.plugin.PluginHook
 import de.faserf.plugin.PluginManifest
 import de.faserf.plugin.PluginPersonalizationOverride
 import de.faserf.plugin.PluginRepositoryEntry
@@ -119,104 +115,20 @@ internal object PluginStoreRemoteAndAi {
         PluginBundlePersistence.loadAll(storageDir).associate { it.manifest.slug to it.meta }
 
     /**
-     * Wraps a third-party/AI JS plugin bundle so lifecycle hooks execute inside [sandboxRuntime]
-     * (Mozilla Rhino ES6 interpreted mode with allowlisted `http.fetch` and scoped storage).
+     * Wraps a JS plugin bundle (bundled official or third-party/AI) in [SandboxedFacetPluginAdapter],
+     * exposing all 9 [de.faserf.plugin.SandboxedLauncherPlugin] facets plus notification facets.
      */
     fun createSandboxedPlugin(
         manifest: PluginManifest,
         configStore: PluginConfigStore,
         source: String,
         sandboxRuntime: SandboxedPluginRuntime = SandboxedPluginRuntime(),
-    ): LauncherPlugin = object : LauncherPlugin {
-        override val manifest: PluginManifest = manifest
-
-        private fun buildHookContext(): JSONObject = JSONObject().apply {
-            val cfg = configStore.load(manifest)
-            put("slug", manifest.slug)
-            put("version", manifest.version)
-            put("enabled", cfg.enabled)
-            put("options", JSONObject().apply {
-                configStore.getResolvedOptions(manifest).forEach { (k, v) -> put(k, v ?: JSONObject.NULL) }
-            })
-        }
-
-        override suspend fun checkHealth(): PluginHealthReport {
-            if (!configStore.load(manifest).enabled) {
-                return PluginHealthReport(manifest.slug, PluginHealthStatus.DISABLED, "Disabled by user")
-            }
-            if (source.isBlank()) {
-                return PluginHealthReport(manifest.slug, PluginHealthStatus.HEALTHY, "Declarative plugin ready")
-            }
-            val result = sandboxRuntime.executeHook(manifest, source, PluginHook.ON_SETTINGS_CHANGED, buildHookContext())
-            return result.fold(
-                onSuccess = { json ->
-                    val statusWire = json.optString("status").lowercase()
-                    val status = when (statusWire) {
-                        "degraded" -> PluginHealthStatus.DEGRADED
-                        "unavailable", "error" -> PluginHealthStatus.UNAVAILABLE
-                        "disabled" -> PluginHealthStatus.DISABLED
-                        else -> PluginHealthStatus.HEALTHY
-                    }
-                    PluginHealthReport(
-                        slug = manifest.slug,
-                        status = status,
-                        message = json.optString("message").ifBlank { "Sandboxed plugin healthy" },
-                    )
-                },
-                onFailure = { err ->
-                    FaserfLogger.w(TAG, "healthCheck hook failed for '${manifest.slug}'", err)
-                    PluginHealthReport(manifest.slug, PluginHealthStatus.DEGRADED, err.message ?: "Hook error")
-                },
-            )
-        }
-
-        override suspend fun homeShelves(): List<PluginShelf> {
-            if (!configStore.load(manifest).enabled || source.isBlank()) return emptyList()
-            return sandboxRuntime.executeHook(manifest, source, PluginHook.ON_HOME_SHELVES, buildHookContext())
-                .onFailure { err -> FaserfLogger.w(TAG, "homeShelves hook failed for '${manifest.slug}'", err) }
-                .map { parseShelves(manifest.slug, it) }
-                .getOrDefault(emptyList())
-        }
-
-        override suspend fun search(query: String): List<PluginSearchHit> {
-            if (!configStore.load(manifest).enabled || source.isBlank() || query.isBlank()) return emptyList()
-            val ctx = buildHookContext().put("query", query)
-            return sandboxRuntime.executeHook(manifest, source, PluginHook.ON_SEARCH, ctx)
-                .onFailure { err -> FaserfLogger.w(TAG, "search hook failed for '${manifest.slug}'", err) }
-                .map { parseSearchHits(manifest.slug, it) }
-                .getOrDefault(emptyList())
-        }
-
-        override suspend fun executeAction(actionId: String, params: Map<String, Any?>): PluginActionResult {
-            if (!configStore.load(manifest).enabled) {
-                return PluginActionResult(success = false, message = "Plugin '${manifest.name}' is disabled.")
-            }
-            if (source.isBlank()) {
-                return PluginActionResult(success = false, message = "Plugin '${manifest.name}' defines no script.")
-            }
-            val paramsJson = JSONObject().apply { params.forEach { (k, v) -> put(k, v ?: JSONObject.NULL) } }
-            val ctx = buildHookContext().put("actionId", actionId).put("params", paramsJson)
-            return sandboxRuntime.executeHook(manifest, source, PluginHook.ON_ACTION, ctx).fold(
-                onSuccess = { json ->
-                    val data = buildMap<String, Any?> {
-                        json.optJSONObject("data")?.let { d ->
-                            for (k in d.keys()) put(k, d.opt(k))
-                        }
-                    }
-                    PluginActionResult(
-                        success = json.optBoolean("success", true),
-                        message = json.optString("message").ifBlank { "Executed '$actionId'" },
-                        data = data,
-                        deepLink = json.optString("deepLink").ifBlank { json.optString("deep_link") }.ifBlank { null },
-                    )
-                },
-                onFailure = { err ->
-                    FaserfLogger.w(TAG, "executeAction '$actionId' failed for '${manifest.slug}'", err)
-                    PluginActionResult(success = false, message = err.message ?: "Sandbox action failed")
-                },
-            )
-        }
-    }
+    ): LauncherPlugin = SandboxedFacetPluginAdapter(
+        manifest = manifest,
+        configStore = configStore,
+        source = source,
+        runtime = sandboxRuntime,
+    )
 
     internal fun parseShelves(slug: String, payload: JSONObject): List<PluginShelf> {
         val arr = payload.optJSONArray("shelves") ?: payload.optJSONArray("value") ?: payload.optJSONArray("items") ?: return emptyList()
@@ -279,10 +191,10 @@ internal object PluginStoreRemoteAndAi {
                         id = obj.optString("id").ifBlank { "${slug}_hit_$i" },
                         pluginSlug = slug,
                         title = title,
-                        subtitle = obj.optString("subtitle").ifBlank { null },
+                        subtitle = obj.optString("subtitle").ifBlank { obj.optString("description") }.ifBlank { null },
                         imageUrl = obj.optString("imageUrl").ifBlank { obj.optString("image_url") }.ifBlank { null },
-                        deepLink = obj.optString("deepLink").ifBlank { obj.optString("deep_link") }.ifBlank { null },
-                        kind = obj.optString("kind").ifBlank { "item" },
+                        deepLink = obj.optString("deepLink").ifBlank { obj.optString("deep_link") }.ifBlank { obj.optString("path") }.ifBlank { null },
+                        kind = obj.optString("kind").ifBlank { obj.optString("type") }.ifBlank { "item" },
                         score = obj.optDouble("score", 0.5),
                     ),
                 )

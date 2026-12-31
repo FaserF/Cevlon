@@ -23,7 +23,13 @@ def _default_data_dir() -> Path:
     return Path(os.getenv("DATA_DIR", "/data"))
 
 
-def _attach_system_handlers(hub: PluginHubService) -> None:
+def _attach_system_handlers(hub: PluginHubService, plugins_dir: Path | None = None) -> None:
+    try:
+        from .sandboxed_plugin_runtime import register_sandboxed_js_handlers
+
+        register_sandboxed_js_handlers(hub, plugins_dir=plugins_dir)
+    except Exception as exc:  # noqa: BLE001
+        _LOGGER.debug("Sandboxed JS plugin handlers unavailable: %s", exc)
     try:
         from server.hermes_hub.system_plugins_api import register_system_plugin_handlers
 
@@ -67,7 +73,7 @@ def create_plugin_hub(
         storage_backend=storage,
         secret_vault=secret_vault,
     )
-    _attach_system_handlers(hub)
+    _attach_system_handlers(hub, plugins_dir=resolved_plugins)
     return hub
 
 

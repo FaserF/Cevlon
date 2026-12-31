@@ -21,6 +21,18 @@ function _opts(ctx) {
   return (ctx && ctx.options) ? ctx.options : {};
 }
 
+function _optBool(opts, key, fallback) {
+  var v = opts[key];
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  if (typeof v === 'string') {
+    var low = v.trim().toLowerCase();
+    if (low === 'true' || low === '1' || low === 'yes' || low === 'on') return true;
+    if (low === 'false' || low === '0' || low === 'no' || low === 'off') return false;
+  }
+  return fallback;
+}
+
 function _text(ctx) {
   var title = (ctx && ctx.title) ? String(ctx.title) : '';
   var body = (ctx && ctx.body) ? String(ctx.body) : '';
@@ -67,7 +79,7 @@ function _suggestRoutine(loops, content) {
 
 function onNotificationTriage(ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { action: 'pass', handled: false, reason: 'disabled' };
   }
   var content = _text(ctx);
@@ -79,13 +91,13 @@ function onNotificationTriage(ctx) {
   var dateHint = _extractHint(DATE_HINT_RE, content);
   var loops = [];
 
-  if (opts.extract_deadlines !== false && DEADLINE_RE.test(content)) {
+  if (_optBool(opts, 'extract_deadlines', true) && DEADLINE_RE.test(content)) {
     loops.push({ kind: 'deadline', date_hint: dateHint, time_hint: timeHint, summary: content.slice(0, 140) });
   }
-  if (opts.extract_appointments !== false && APPOINTMENT_RE.test(content)) {
+  if (_optBool(opts, 'extract_appointments', true) && APPOINTMENT_RE.test(content)) {
     loops.push({ kind: 'appointment', date_hint: dateHint, time_hint: timeHint, summary: content.slice(0, 140) });
   }
-  if (opts.extract_followups !== false && FOLLOWUP_RE.test(content)) {
+  if (_optBool(opts, 'extract_followups', true) && FOLLOWUP_RE.test(content)) {
     loops.push({ kind: 'follow_up', date_hint: dateHint, time_hint: timeHint, summary: content.slice(0, 140) });
   }
 
@@ -93,7 +105,7 @@ function onNotificationTriage(ctx) {
     return { action: 'pass', handled: false, reason: 'no_action_loop' };
   }
 
-  var routine = (opts.allow_safe_routines !== false) ? _suggestRoutine(loops, content) : null;
+  var routine = _optBool(opts, 'allow_safe_routines', true) ? _suggestRoutine(loops, content) : null;
   if (routine && ctx && ctx.learned_preferences && ctx.learned_preferences.denied_routines) {
     if (ctx.learned_preferences.denied_routines[routine.routine_id]) {
       routine.requires_approval = true;
@@ -114,7 +126,7 @@ function onAssistantJob(job, ctx) {
   var opts = _opts(ctx);
 
   if (kind === 'run_safe_routine') {
-    if (opts.allow_safe_routines === false) {
+    if (!_optBool(opts, 'allow_safe_routines', true)) {
       return { ok: false, error: 'safe_routines_disabled' };
     }
     var routineId = (job && job.routine_id) ? String(job.routine_id) : '';

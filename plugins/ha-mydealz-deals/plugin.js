@@ -8,6 +8,27 @@ function _opts(ctx) {
   return (ctx && ctx.options) ? ctx.options : {};
 }
 
+function _optBool(opts, key, fallback) {
+  var v = opts[key];
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  if (typeof v === 'string') {
+    var low = v.trim().toLowerCase();
+    if (low === 'true' || low === '1' || low === 'yes' || low === 'on') return true;
+    if (low === 'false' || low === '0' || low === 'no' || low === 'off') return false;
+  }
+  return fallback;
+}
+
+function _optInt(opts, key, fallback, minVal, maxVal) {
+  var v = opts[key];
+  var n = (typeof v === 'number' && !isNaN(v)) ? Math.floor(v) : parseInt(String(v === undefined || v === null ? '' : v).trim(), 10);
+  if (isNaN(n)) n = fallback;
+  if (typeof minVal === 'number' && n < minVal) n = minVal;
+  if (typeof maxVal === 'number' && n > maxVal) n = maxVal;
+  return n;
+}
+
 function _asArray(val) {
   return Array.isArray(val) ? val : [];
 }
@@ -41,13 +62,13 @@ function _isMuted(text, keywords) {
 
 function onNotificationSourcePoll(ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: true, source: 'ha_mydealz_deals', items: [], skipped: 0, reason: 'disabled' };
   }
   var events = _asArray(ctx && ctx.events);
-  var minTemp = (typeof opts.min_temperature === 'number') ? opts.min_temperature : 100;
-  var includeFreebies = opts.include_freebies !== false;
-  var maxItems = (typeof opts.max_items_per_poll === 'number' && opts.max_items_per_poll > 0) ? opts.max_items_per_poll : 25;
+  var minTemp = _optInt(opts, 'min_temperature', 100);
+  var includeFreebies = _optBool(opts, 'include_freebies', true);
+  var maxItems = _optInt(opts, 'max_items_per_poll', 25, 1);
   var muted = _mutedKeywords(opts);
   var nowMs = (ctx && typeof ctx.now_ms === 'number') ? ctx.now_ms : Date.now();
   var items = [];
@@ -113,7 +134,7 @@ function onNotificationSourcePoll(ctx) {
 
 function onNotificationSourceAct(action, ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: false, source: 'ha_mydealz_deals', error: 'disabled' };
   }
   var act = action && typeof action === 'object' ? action : {};

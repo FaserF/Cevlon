@@ -18,6 +18,26 @@ function _opts(ctx) {
   return (ctx && ctx.options) ? ctx.options : {};
 }
 
+function _optBool(opts, key, fallback) {
+  var v = opts[key];
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  if (typeof v === 'string') {
+    var low = v.trim().toLowerCase();
+    if (low === 'true' || low === '1' || low === 'yes' || low === 'on') return true;
+    if (low === 'false' || low === '0' || low === 'no' || low === 'off') return false;
+  }
+  return fallback;
+}
+
+function _optInt(opts, key, fallback, minVal) {
+  var v = opts[key];
+  var n = (typeof v === 'number' && !isNaN(v)) ? Math.floor(v) : parseInt(String(v === undefined || v === null ? '' : v).trim(), 10);
+  if (isNaN(n)) n = fallback;
+  if (typeof minVal === 'number' && n < minVal) n = minVal;
+  return n;
+}
+
 function _isSuppressed(ctx, kind) {
   var prefs = (ctx && ctx.learned_preferences) ? ctx.learned_preferences : {};
   var pkg = (ctx && ctx.package_name) ? String(ctx.package_name) : '';
@@ -46,7 +66,7 @@ function _flightProgress(text) {
 
 function onNotificationTriage(ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { action: 'pass', handled: false, reason: 'disabled' };
   }
   var content = _text(ctx);
@@ -54,10 +74,8 @@ function onNotificationTriage(ctx) {
     return { action: 'pass', handled: false, reason: 'empty_text' };
   }
 
-  var ttl = (typeof opts.otp_clipboard_ttl_seconds === 'number' && opts.otp_clipboard_ttl_seconds > 0)
-    ? opts.otp_clipboard_ttl_seconds
-    : 120;
-  var activeOnly = opts.otp_active_device_only !== false;
+  var ttl = _optInt(opts, 'otp_clipboard_ttl_seconds', 120, 1);
+  var activeOnly = _optBool(opts, 'otp_active_device_only', true);
 
   if (!_isSuppressed(ctx, 'otp') && OTP_KEYWORD_RE.test(content)) {
     var codeMatch = OTP_CODE_RE.exec(content);
@@ -75,7 +93,7 @@ function onNotificationTriage(ctx) {
     }
   }
 
-  if (opts.parcel_live_updates !== false && !_isSuppressed(ctx, 'parcel') && PARCEL_CARRIER_RE.test(content)) {
+  if (_optBool(opts, 'parcel_live_updates', true) && !_isSuppressed(ctx, 'parcel') && PARCEL_CARRIER_RE.test(content)) {
     var carrierMatch = PARCEL_CARRIER_RE.exec(content);
     var trackingMatch = TRACKING_ID_RE.exec(content);
     var pState = _parcelProgress(content);
@@ -95,7 +113,7 @@ function onNotificationTriage(ctx) {
     };
   }
 
-  if (opts.flight_live_updates !== false && !_isSuppressed(ctx, 'flight') && FLIGHT_KEYWORD_RE.test(content)) {
+  if (_optBool(opts, 'flight_live_updates', true) && !_isSuppressed(ctx, 'flight') && FLIGHT_KEYWORD_RE.test(content)) {
     var flightMatch = FLIGHT_NUMBER_RE.exec(content.toUpperCase());
     if (flightMatch && flightMatch[1]) {
       var fState = _flightProgress(content);
@@ -148,9 +166,9 @@ function onAssistantJob(job, ctx) {
     return {
       ok: true,
       job: kind,
-      enabled: opts.enabled !== false,
-      parcel_live_updates: opts.parcel_live_updates !== false,
-      flight_live_updates: opts.flight_live_updates !== false
+      enabled: _optBool(opts, 'enabled', true),
+      parcel_live_updates: _optBool(opts, 'parcel_live_updates', true),
+      flight_live_updates: _optBool(opts, 'flight_live_updates', true)
     };
   }
   return { ok: false, error: 'Unsupported assistant job: ' + kind };
@@ -167,7 +185,7 @@ function onReflexFeedback(feedback, ctx) {
       action: 'persist_suppression',
       package_name: pkg,
       target_kind: targetKind || 'all',
-      enabled: opts.enabled !== false
+      enabled: _optBool(opts, 'enabled', true)
     };
   }
   if (decision === 'allow_source' || decision === 'allow_next_time') {

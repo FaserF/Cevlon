@@ -268,6 +268,44 @@ def build_unified_plugins_router(state: Any, get_user: Any, get_admin: Any, data
             return {"ok": True, "state": {"slug": clean, **persisted}}
         raise HTTPException(status_code=404, detail=f"Unknown plugin state: {clean}")
 
+    @router.get("/api/v1/plugins/{slug}/facets", dependencies=user_auth)
+    async def get_plugin_facets(slug: str) -> dict[str, Any]:
+        from .sandboxed_plugin_runtime import get_sandboxed_plugin_host
+
+        info = get_sandboxed_plugin_host().get_facets(slug)
+        if info is None:
+            raise HTTPException(status_code=404, detail=f"Unknown JS plugin: {slug}")
+        return {"ok": True, **info}
+
+    @router.post("/api/v1/plugins/{slug}/hooks/{hook}", dependencies=admin_auth)
+    async def invoke_plugin_hook(
+        slug: str,
+        hook: str,
+        body: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        from .sandboxed_plugin_runtime import get_sandboxed_plugin_host
+
+        clean = slug.strip().lower()
+        ctx = dict(body or {})
+        try:
+            hub = _hub()
+            persisted_opts: dict[str, Any] = {}
+            settings_data = hub.get_settings(clean)
+            if isinstance(settings_data, dict) and isinstance(settings_data.get("options"), dict):
+                persisted_opts.update(settings_data["options"])
+            if "enabled" not in ctx and isinstance(settings_data, dict) and isinstance(settings_data.get("enabled"), bool):
+                ctx["enabled"] = settings_data["enabled"]
+            req_opts = ctx.get("options") if isinstance(ctx.get("options"), dict) else {}
+            ctx["options"] = {**persisted_opts, **req_opts}
+        except Exception as exc:  # noqa: BLE001
+            _LOGGER.debug("Skipping persisted settings merge for %s.%s: %s", clean, hook, exc)
+        res = await asyncio.to_thread(get_sandboxed_plugin_host().execute_hook, clean, hook, ctx)
+        if not res.get("ok"):
+            err = str(res.get("error") or "hook_failed")
+            code = 404 if err in {"plugin_not_found", "hook_not_found"} else 400
+            raise HTTPException(status_code=code, detail=err)
+        return res
+
     @router.post("/api/v1/plugins/{slug}/actions/{action}", dependencies=admin_auth)
     async def invoke_plugin_action(
         slug: str,

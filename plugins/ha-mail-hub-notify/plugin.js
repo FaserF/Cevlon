@@ -9,6 +9,18 @@ function _opts(ctx) {
   return (ctx && ctx.options) ? ctx.options : {};
 }
 
+function _optBool(opts, key, fallback) {
+  var v = opts[key];
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  if (typeof v === 'string') {
+    var low = v.trim().toLowerCase();
+    if (low === 'true' || low === '1' || low === 'yes' || low === 'on') return true;
+    if (low === 'false' || low === '0' || low === 'no' || low === 'off') return false;
+  }
+  return fallback;
+}
+
 function _asArray(val) {
   return Array.isArray(val) ? val : [];
 }
@@ -28,14 +40,14 @@ function _isNewsletter(ev, subject, body, sender) {
 
 function onNotificationSourcePoll(ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: true, source: 'ha_mail_hub_notify', items: [], skipped: 0, coalesced: 0, reason: 'disabled' };
   }
   var events = _asArray(ctx && ctx.events);
-  var coalesce = opts.coalesce_threads !== false;
-  var classifyNl = opts.classify_newsletters !== false;
-  var muteNl = opts.mute_newsletters === true;
-  var promoteKeepalive = opts.promote_keepalive_alerts !== false;
+  var coalesce = _optBool(opts, 'coalesce_threads', true);
+  var classifyNl = _optBool(opts, 'classify_newsletters', true);
+  var muteNl = _optBool(opts, 'mute_newsletters', false);
+  var promoteKeepalive = _optBool(opts, 'promote_keepalive_alerts', true);
   var nowMs = (ctx && typeof ctx.now_ms === 'number') ? ctx.now_ms : Date.now();
   var threadMap = {};
   var items = [];
@@ -120,7 +132,7 @@ function onNotificationSourcePoll(ctx) {
 
 function onNotificationSourceAct(action, ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: false, source: 'ha_mail_hub_notify', error: 'disabled' };
   }
   var act = action && typeof action === 'object' ? action : {};

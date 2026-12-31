@@ -11,6 +11,27 @@ function _opts(ctx) {
   return (ctx && ctx.options) ? ctx.options : {};
 }
 
+function _optBool(opts, key, fallback) {
+  var v = opts[key];
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  if (typeof v === 'string') {
+    var low = v.trim().toLowerCase();
+    if (low === 'true' || low === '1' || low === 'yes' || low === 'on') return true;
+    if (low === 'false' || low === '0' || low === 'no' || low === 'off') return false;
+  }
+  return fallback;
+}
+
+function _optInt(opts, key, fallback, minVal, maxVal) {
+  var v = opts[key];
+  var n = (typeof v === 'number' && !isNaN(v)) ? Math.floor(v) : parseInt(String(v === undefined || v === null ? '' : v).trim(), 10);
+  if (isNaN(n)) n = fallback;
+  if (typeof minVal === 'number' && n < minVal) n = minVal;
+  if (typeof maxVal === 'number' && n > maxVal) n = maxVal;
+  return n;
+}
+
 function _words(text) {
   var cleaned = text.replace(/\s+/g, ' ').trim();
   if (!cleaned) return [];
@@ -86,7 +107,7 @@ function _buildDrafts(body, tone, maxDrafts) {
 
 function _evaluate(ctx, forceTone) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { action: 'pass', handled: false, auto_send: false, reason: 'disabled' };
   }
   var category = (ctx && ctx.category) ? String(ctx.category).toLowerCase() : '';
@@ -105,18 +126,18 @@ function _evaluate(ctx, forceTone) {
   if (!body) {
     return { action: 'pass', handled: false, auto_send: false, reason: 'empty_text' };
   }
-  if (opts.skip_filler_messages !== false && FILLER_RE.test(body)) {
+  if (_optBool(opts, 'skip_filler_messages', true) && FILLER_RE.test(body)) {
     return { action: 'pass', handled: false, auto_send: false, reason: 'filler_only' };
   }
 
-  var configuredMin = (typeof opts.min_word_count === 'number') ? opts.min_word_count : 4;
+  var configuredMin = _optInt(opts, 'min_word_count', 4, 1);
   var minWords = configuredMin > 3 ? configuredMin : 4;
   var wordCount = _words(body).length;
   if (wordCount <= 3 || wordCount < minWords) {
     return { action: 'pass', handled: false, auto_send: false, reason: 'too_short', word_count: wordCount };
   }
 
-  var maxDrafts = (typeof opts.max_drafts === 'number' && opts.max_drafts >= 1) ? Math.min(opts.max_drafts, 4) : 2;
+  var maxDrafts = _optInt(opts, 'max_drafts', 2, 1, 4);
   var tone = forceTone || (prefs.preferred_tone ? String(prefs.preferred_tone) : 'concise');
   var drafts = _buildDrafts(body, tone, maxDrafts);
 
@@ -176,7 +197,7 @@ function onReflexFeedback(feedback, ctx) {
       action: 'update_tone_preference',
       sender: sender || null,
       preferred_tone: (feedback && feedback.tone) ? String(feedback.tone) : 'concise',
-      enabled: opts.enabled !== false,
+      enabled: _optBool(opts, 'enabled', true),
       auto_send: false
     };
   }

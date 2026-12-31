@@ -5,6 +5,26 @@ function _opts(ctx) {
   return (ctx && ctx.options) ? ctx.options : {};
 }
 
+function _optBool(opts, key, fallback) {
+  var v = opts[key];
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  if (typeof v === 'string') {
+    var low = v.trim().toLowerCase();
+    if (low === 'true' || low === '1' || low === 'yes' || low === 'on') return true;
+    if (low === 'false' || low === '0' || low === 'no' || low === 'off') return false;
+  }
+  return fallback;
+}
+
+function _optInt(opts, key, fallback, minVal) {
+  var v = opts[key];
+  var n = (typeof v === 'number' && !isNaN(v)) ? Math.floor(v) : parseInt(String(v === undefined || v === null ? '' : v).trim(), 10);
+  if (isNaN(n)) n = fallback;
+  if (typeof minVal === 'number' && n < minVal) n = minVal;
+  return n;
+}
+
 function _asArray(val) {
   return Array.isArray(val) ? val : [];
 }
@@ -20,14 +40,14 @@ function _formatDurationMinutes(minutes) {
 
 function onNotificationSourcePoll(ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: true, source: 'wellbeing', items: [], skipped: 0, reason: 'disabled' };
   }
   var events = _asArray(ctx && ctx.events);
-  var includeScreen = opts.include_screen_time !== false;
-  var includeBreaks = opts.include_break_reminders !== false;
-  var includeBedtime = opts.include_bedtime_cues !== false;
-  var snoozeMins = (typeof opts.quiet_snooze_minutes === 'number') ? opts.quiet_snooze_minutes : 15;
+  var includeScreen = _optBool(opts, 'include_screen_time', true);
+  var includeBreaks = _optBool(opts, 'include_break_reminders', true);
+  var includeBedtime = _optBool(opts, 'include_bedtime_cues', true);
+  var snoozeMins = _optInt(opts, 'quiet_snooze_minutes', 15, 1);
   var nowMs = (ctx && typeof ctx.now_ms === 'number') ? ctx.now_ms : Date.now();
   var items = [];
   var skipped = 0;
@@ -76,7 +96,7 @@ function onNotificationSourcePoll(ctx) {
 
 function onNotificationSourceAct(action, ctx) {
   var opts = _opts(ctx);
-  if (opts.enabled === false) {
+  if (!_optBool(opts, 'enabled', false)) {
     return { ok: false, source: 'wellbeing', error: 'disabled' };
   }
   var act = action && typeof action === 'object' ? action : {};
@@ -85,7 +105,7 @@ function onNotificationSourceAct(action, ctx) {
   if (!actionId || !osKey) {
     return { ok: false, source: 'wellbeing', error: 'missing_action_or_target' };
   }
-  var snoozeMins = (typeof opts.quiet_snooze_minutes === 'number') ? opts.quiet_snooze_minutes : 15;
+  var snoozeMins = _optInt(opts, 'quiet_snooze_minutes', 15, 1);
   return {
     ok: true,
     source: 'wellbeing',
