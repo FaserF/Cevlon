@@ -103,15 +103,13 @@ object StandbyDeckPreloader {
         context: Context? = null,
         bitrateKbps: Int = 0,
     ) {
-        val targets = planPrefetchQueue(queue, currentIndex, bitrateKbps = bitrateKbps)
-        val immediate = targets.firstOrNull { it.tier == PrefetchTier.NEXT_QUEUE }
-        standbyUrl = immediate?.url
-        val appCtx = context?.applicationContext ?: return
-        if (!PlaybackCachePreferences.isPreloadingEnabled(appCtx)) return
-        val desiredCount = PlaybackCachePreferences.getPreloadCount(appCtx)
+        val appCtx = context?.applicationContext
+        val desiredCount = if (appCtx != null) PlaybackCachePreferences.getPreloadCount(appCtx) else 1
         val targets = planPrefetchQueue(queue, currentIndex, maxUpcoming = desiredCount, bitrateKbps = bitrateKbps)
         val immediate = targets.firstOrNull { it.tier == PrefetchTier.NEXT_QUEUE }
         standbyUrl = immediate?.url
+        if (appCtx == null) return
+        if (!PlaybackCachePreferences.isPreloadingEnabled(appCtx)) return
 
         debounceJob?.cancel()
         debounceJob = scope.launch {

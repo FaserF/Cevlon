@@ -42,7 +42,7 @@ fun LiveMiniLyricLine(
     if (lines.isEmpty()) return
     val ctx = LocalContext.current
     val fontSizeSp = PlaybackCachePreferences.getMiniLyricFontSp(ctx)
-    val activeText = lines.lastOrNull { it.timeMs <= positionMs }?.text?.trim().orEmpty()
+    val activeText = lines.lastOrNull { it.startMs <= positionMs }?.text?.trim().orEmpty()
     if (activeText.isEmpty()) return
 
     AnimatedContent(
