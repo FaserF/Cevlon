@@ -273,7 +273,7 @@ async def hermes_chat(request: web.Request):
     image_b64 = str(body.get("image_b64") or body.get("imageB64") or "").strip()
     sys_context = str(body.get("system_context") or "").strip()
     raw_model = str(body.get("model", "")).strip()
-    model = None if raw_model in ("", "auto", "default", "personal-gemini-fast-cascade", "fast-cascade") else raw_model
+    model = None if raw_model in ("", "auto", "default", "auto/fast", "fast-cascade") else raw_model
     origin_dev = str(body.get("origin_device_id") or request.headers.get("X-Device-Id") or "web").strip()
     origin_plat = str(body.get("origin_platform") or ("android" if "pixel" in origin_dev else "web")).strip()
     reply_to = body.get("reply_to")

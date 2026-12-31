@@ -16,6 +16,7 @@ from .telegram_notify_state import (
     lookup_tag,
     maybe_publish_tv_hud_mqtt,
     normalize_du_and_html,
+    record_semantic_sent,
     record_sent_notification,
     strip_html_tags,
     upsert_tag,
@@ -23,6 +24,7 @@ from .telegram_notify_state import (
 
 log = logging.getLogger(__name__)
 _DEDUP_CACHE: dict[str, float] = {}
+_BG_TASKS: set[asyncio.Task[Any]] = set()
 DEDUP_TTL_SECONDS = 300.0
 
 
@@ -109,12 +111,18 @@ def _owner_chat_id() -> str:
     return raw.split(",")[0].strip()
 
 
-def _run_coro_sync(coro: Any) -> Any:
+def _run_coro_sync(coro: Any, *, fire_and_forget: bool = False) -> Any:
     try:
-        asyncio.get_running_loop()
-        return None
+        loop = asyncio.get_running_loop()
     except RuntimeError:
         return asyncio.run(coro)
+    if fire_and_forget:
+        task = loop.create_task(coro)
+        _BG_TASKS.add(task)
+        task.add_done_callback(_BG_TASKS.discard)
+    elif hasattr(coro, "close"):
+        coro.close()
+    return None
 
 
 def send_telegram(
@@ -189,7 +197,8 @@ def send_telegram(
             triage_tier=effective_tier,
             occurrence_count=occ_count,
             expandable_details=expandable_details or "",
-        )
+        ),
+        fire_and_forget=True,
     )
 
     chat_id = _owner_chat_id()
@@ -207,6 +216,16 @@ def send_telegram(
         message_id=edit_target_id,
     )
     mid = int(((data or {}).get("result") or {}).get("message_id") or data.get("message_id") or edit_target_id or 0)
+    if mid > 0:
+        _run_coro_sync(
+            record_semantic_sent(
+                scope_key=f"tg:{thread_id or 0}",
+                message_id=mid,
+                text=html_text,
+                tag=effective_tag or None,
+            ),
+            fire_and_forget=True,
+        )
     if effective_tag and mid > 0:
         upsert_tag(
             effective_tag,

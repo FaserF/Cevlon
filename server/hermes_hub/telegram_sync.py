@@ -34,7 +34,7 @@ from .telegram_sync_ops import (
     insert_thread_record,
     update_thread_record,
 )
-from .telegram_sync_sse import broadcast_thread_event
+from .telegram_sync_sse import broadcast_thread_event, mirror_and_persist_telegram, spawn_bg_task
 from .upstream import UpstreamError, upstream
 from .users import can_access_session
 from .users_context import detect_topic_slug, get_canonical_topics
@@ -139,23 +139,8 @@ def _get_thread_messages_sync(thread_id: str, user_id: str, limit: int = 50) -> 
     return list_thread_messages_record(SYNC_DB_PATH, thread_id, user_id, limit=limit)
 
 
-async def _mirror_to_telegram(chat_id: str, topic_id: int, text: str) -> str:
-    if not chat_id or chat_id.startswith("local_"):
-        return ""
-    from .aegisbot_client import send_via_aegisbot
-
-    try:
-        res = await send_via_aegisbot(
-            text[:4000],
-            chat_id=chat_id,
-            thread_id=topic_id if topic_id > 0 else None,
-            disable_notification=True,
-            parse_mode="HTML",
-        )
-        return str((res.get("result") or {}).get("message_id") or res.get("message_id") or "")
-    except Exception as exc:
-        log.debug("Telegram mirror skipped: %s", exc)
-        return ""
+async def _mirror_to_telegram(chat_id: str, topic_id: int, text: str, *, msg_id: str = "") -> str:
+    return await mirror_and_persist_telegram(SYNC_DB_PATH, msg_id, chat_id, topic_id, text)
 
 
 async def _stream_upstream_events(
@@ -164,19 +149,20 @@ async def _stream_upstream_events(
     model: str | None = None,
     image_b64: str | None = None,
 ) -> AsyncIterator[tuple[str, dict[str, Any]]]:
-    resolved_sid = resolve_session_alias(session_id)
-    profile = get_session_profile(resolved_sid)
-    try:
-        produced = False
-        async for ev in consume_sse_chat_events(
-            upstream.hermes_stream(resolved_sid, prompt, model=model, profile=profile)
-        ):
-            produced = True
-            yield ev
-        if produced:
-            return
-    except UpstreamError as exc:
-        log.info("Hermes stream fallback to OmniRoute (%s)", exc)
+    if not image_b64:
+        resolved_sid = resolve_session_alias(session_id)
+        profile = get_session_profile(resolved_sid)
+        try:
+            produced = False
+            async for ev in consume_sse_chat_events(
+                upstream.hermes_stream(resolved_sid, prompt, model=model, profile=profile)
+            ):
+                produced = True
+                yield ev
+            if produced:
+                return
+        except UpstreamError as exc:
+            log.info("Hermes stream fallback to OmniRoute (%s)", exc)
     try:
         async for ev in consume_sse_chat_events(
             upstream.omniroute_stream(
@@ -189,16 +175,22 @@ async def _stream_upstream_events(
             yield ev
     except Exception as exc:
         log.warning("OmniRoute chat fallback failed: %s", exc)
-        yield ("delta", {"delta": f"Erhalten: {prompt}"})
+        yield ("error", {"error": "Upstream LLM unavailable", "detail": str(exc)[:200]})
 
 
 async def _generate_assistant_reply(session_id: str, prompt: str, user_id: str) -> str:
     _ = user_id
     chunks: list[str] = []
+    err_detail = ""
     async for ev_type, payload in _stream_upstream_events(session_id, prompt):
         if ev_type == "delta" and payload.get("delta"):
             chunks.append(str(payload["delta"]))
-    return "".join(chunks).strip() or f"Erhalten: {prompt}"
+        elif ev_type == "error":
+            err_detail = str(payload.get("error") or payload.get("detail") or "Upstream LLM unavailable")
+    text = "".join(chunks).strip()
+    if not text:
+        raise UpstreamError(err_detail or "Empty response from upstream LLM")
+    return text
 
 
 async def _handle_list_threads(request: web.Request) -> web.Response:
@@ -330,20 +322,12 @@ async def _handle_thread_messages(request: web.Request) -> web.Response:
 
 
 @telegram_sync_routes.get("/api/v1/chats/threads/{tid}/messages")
+@telegram_sync_routes.get("/api/v1/threads/{tid}/messages")
 async def api_thread_messages(request: web.Request) -> web.Response:
     return await _handle_thread_messages(request)
 
 
-@telegram_sync_routes.get("/api/v1/threads/{tid}/messages")
-async def api_thread_messages_alias(request: web.Request) -> web.Response:
-    return await _handle_thread_messages(request)
-
-
-async def _post_message_to_thread(
-    request: web.Request,
-    tid: str,
-    body: dict[str, Any],
-) -> web.StreamResponse:
+async def _post_message_to_thread(request: web.Request, tid: str, body: dict[str, Any]) -> web.StreamResponse:
     from .telegram_sync_stream import stream_thread_response
 
     uid = request_user(request)
@@ -381,27 +365,21 @@ async def _post_message_to_thread(
     await broadcast_thread_event(uid, "message", user_msg)
     await publish_sync_event(uid, "chat.message", user_msg, origin_device_id=origin_dev)
     if thread.get("mirror_to_telegram") and not thread.get("private_app_only"):
-        await _mirror_to_telegram(
-            str(thread.get("telegram_chat_id") or uid),
-            int(thread.get("telegram_topic_id") or 0),
-            f"[{origin_dev}] {text}",
+        spawn_bg_task(
+            _mirror_to_telegram(str(thread.get("telegram_chat_id") or uid), int(thread.get("telegram_topic_id") or 0), f"[{origin_dev}] {text}", msg_id=user_msg["msg_id"]),
+            name=f"tg-mirror-user-{user_msg['msg_id']}",
         )
-    reply_text = await _generate_assistant_reply(str(thread.get("hermes_session_id") or tid), text, uid)
-    bot_msg = await asyncio.to_thread(
-        append_thread_message_sync,
-        tid,
-        uid,
-        "assistant",
-        reply_text,
-        "hermes",
-        parent_msg_id=user_msg["msg_id"],
-        model=model,
-    )
+    try:
+        reply_text = await _generate_assistant_reply(str(thread.get("hermes_session_id") or tid), text, uid)
+    except UpstreamError as exc:
+        return web.json_response({"ok": False, "error": "upstream_unavailable", "detail": str(exc)}, status=502)
+    bot_msg = await asyncio.to_thread(append_thread_message_sync, tid, uid, "assistant", reply_text, "hermes", parent_msg_id=user_msg["msg_id"], model=model)
     await broadcast_thread_event(uid, "message", bot_msg)
     await publish_sync_event(uid, "chat.message", bot_msg, origin_device_id="hermes")
     if thread.get("mirror_to_telegram") and not thread.get("private_app_only"):
-        await _mirror_to_telegram(
-            str(thread.get("telegram_chat_id") or uid), int(thread.get("telegram_topic_id") or 0), reply_text
+        spawn_bg_task(
+            _mirror_to_telegram(str(thread.get("telegram_chat_id") or uid), int(thread.get("telegram_topic_id") or 0), reply_text, msg_id=bot_msg["msg_id"]),
+            name=f"tg-mirror-bot-{bot_msg['msg_id']}",
         )
     return web.json_response({"ok": True, **bot_msg, "user_message": user_msg, "assistant_message": bot_msg})
 
@@ -467,7 +445,15 @@ async def api_telegram_ingest(request: web.Request) -> web.Response:
 async def api_telegram_webhook_sync(request: web.Request) -> web.Response:
     uid = request_user(request)
     if not uid:
-        return web.json_response({"error": "unauthorized"}, status=401)
+        from .webhooks_processors import verify_webhook_secret
+
+        auth_err = verify_webhook_secret(
+            request.headers.get("X-Telegram-Bot-Api-Secret-Token", ""),
+            os.getenv("TELEGRAM_WEBHOOK_SECRET", ""),
+            label="telegram-sync",
+        )
+        if auth_err:
+            return auth_err
     try:
         update = await request.json()
     except (ValueError, TypeError):
@@ -478,20 +464,19 @@ async def api_telegram_webhook_sync(request: web.Request) -> web.Response:
     text = str(message.get("text") or message.get("caption") or "").strip()
     if not text:
         return web.json_response({"ok": True, "ignored": True})
-    from_user = str((message.get("from") or {}).get("id") or uid)
+    from_obj = message.get("from") or {}
+    is_bot = bool(from_obj.get("is_bot"))
+    role = "assistant" if is_bot else "user"
+    owner_uid = (os.getenv("HUB_OWNER_USER_ID") or os.getenv("TELEGRAM_ALLOWED_USER_ID") or "").split(",")[0].strip()
+    target_uid = (uid or owner_uid or str((message.get("chat") or {}).get("id") or "")) if is_bot else str(from_obj.get("id") or uid or owner_uid)
+    if not target_uid:
+        return web.json_response({"error": "missing_target_user"}, status=400)
     topic_id = int(message.get("message_thread_id") or 0)
-    role = "assistant" if bool((message.get("from") or {}).get("is_bot")) else "user"
-    threads = await asyncio.to_thread(_ensure_canonical_threads_sync, from_user)
+    threads = await asyncio.to_thread(_ensure_canonical_threads_sync, target_uid)
     matched = next((t for t in threads if int(t.get("telegram_topic_id") or 0) == topic_id), threads[0])
     msg = await asyncio.to_thread(
-        append_thread_message_sync,
-        matched["thread_id"],
-        from_user,
-        role,
-        text,
-        "telegram",
-        str(message.get("message_id") or ""),
+        append_thread_message_sync, matched["thread_id"], target_uid, role, text, "telegram", str(message.get("message_id") or "")
     )
-    await broadcast_thread_event(from_user, "message", msg)
-    await publish_sync_event(from_user, "chat.message", msg, origin_device_id="telegram")
+    await broadcast_thread_event(target_uid, "message", msg)
+    await publish_sync_event(target_uid, "chat.message", msg, origin_device_id="telegram")
     return web.json_response({"ok": True, "thread_id": matched["thread_id"], "message": msg})

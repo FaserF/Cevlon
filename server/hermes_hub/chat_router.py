@@ -17,6 +17,7 @@ from .intent_router import (
     INTENT_SMART_HOME,
     INTENT_TIMER,
     INTENT_WEB_SEARCH,
+    _fallback_semantic_intent,
     classify_intent_with_ai,
     delegate_coding_task,
     execute_web_search,
@@ -185,11 +186,17 @@ async def dispatch_smart_chat_route(
             "continuation_window_ms": cont_ms,
         }
 
-    # 2. AI-first classification
+    # 2. AI-first classification (outer budget allows Tier 1 1.2s + Tier 2 system1-router)
     try:
-        classified = await asyncio.wait_for(classify_intent_with_ai(text), timeout=2.5)
-    except Exception:
-        classified = {"intent": INTENT_CONVERSATIONAL_RAG, "auto_navigate": False, "target_app_id": "", "room_hint": ""}
+        classified = await asyncio.wait_for(classify_intent_with_ai(text), timeout=3.0)
+    except Exception as exc:
+        log.warning("Intent classification failed (%s); falling back to Tier 3 semantic heuristic", exc)
+        classified = {
+            "intent": _fallback_semantic_intent(text),
+            "auto_navigate": False,
+            "target_app_id": "",
+            "room_hint": "",
+        }
 
     intent = str(classified.get("intent") or INTENT_CONVERSATIONAL_RAG)
     room = get_device_room(user_id, origin_device_id)
@@ -215,11 +222,12 @@ async def dispatch_smart_chat_route(
                 "continuation_window_ms": cont_ms,
             }
 
-    # 4. Room-aware Smart Home execution
-    if intent == INTENT_SMART_HOME or room_hint:
+    # 4. Room-aware Smart Home execution (only when intent is SMART_HOME)
+    if intent == INTENT_SMART_HOME:
         try:
             sh_res = await asyncio.wait_for(try_execute_instant_smarthome(text, room_hint=room_hint), timeout=6.0)
-        except Exception:
+        except Exception as exc:
+            log.warning("Instant smart-home lookup failed: %s", exc)
             sh_res = None
         if sh_res:
             return {
@@ -266,7 +274,8 @@ async def dispatch_smart_chat_route(
     if intent == INTENT_WEB_SEARCH:
         try:
             search_res = await asyncio.wait_for(execute_web_search(text), timeout=4.0)
-        except Exception:
+        except Exception as exc:
+            log.warning("Web search routing failed: %s", exc)
             search_res = None
         if search_res:
             return {

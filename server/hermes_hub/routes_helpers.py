@@ -71,7 +71,7 @@ async def build_models_payload() -> dict[str, Any]:
                 "id": cid,
                 "name": cid,
                 "is_cascade": True,
-                "is_default": cid in ("personal-gemini-fast-cascade", "fast-cascade"),
+                "is_default": cid in ("auto/fast", "fast-cascade"),
             }
         )
 
@@ -87,14 +87,14 @@ async def build_models_payload() -> dict[str, Any]:
                     "id": mid,
                     "name": m.get("name") or mid,
                     "is_cascade": True,
-                    "is_default": mid in ("personal-gemini-fast-cascade", "fast-cascade"),
+                    "is_default": mid in ("auto/fast", "fast-cascade"),
                 }
             )
         elif not is_casc and not ("/" in mid or "@" in mid):
             direct_models.append({"id": mid, "name": m.get("name") or mid, "is_cascade": False, "is_default": False})
 
     priority_order = (
-        "personal-gemini-fast-cascade",
+        "auto/fast",
         "gemini-fast-llm",
         "gemini-assistant-cascade",
         "domain-rag-cascade",
@@ -109,7 +109,7 @@ async def build_models_payload() -> dict[str, Any]:
             cascades.append({"id": d, "name": d, "is_cascade": True, "is_default": d == "fast-cascade"})
 
     return {
-        "default": cascades[0]["id"] if cascades else "personal-gemini-fast-cascade",
+        "default": cascades[0]["id"] if cascades else "fast-cascade",
         "cascades": cascades,
         "models": direct_models,
         "all": cascades + direct_models,
@@ -223,7 +223,7 @@ async def stream_hermes_with_omniroute_fallback(
                 else (
                     raw_model
                     if raw_model
-                    and raw_model not in ("auto", "default", "fast-cascade", "personal-gemini-fast-cascade")
+                    and raw_model not in ("auto", "default", "fast-cascade", "auto/fast")
                     else "chat-cascade"
                 )
             )

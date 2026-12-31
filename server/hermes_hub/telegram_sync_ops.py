@@ -99,15 +99,24 @@ async def consume_sse_chat_events(byte_stream: AsyncIterator[bytes]) -> AsyncIte
             delta = obj.get("delta") or ""
             if delta:
                 text = str(delta)
-                if "<think>" in text:
-                    in_think = True
-                    text = text.replace("<think>", "")
-                if "</think>" in text:
-                    before, after = text.split("</think>", 1)
-                    if before:
-                        yield ("thought", {"delta": before})
-                    in_think = False
-                    if after:
-                        yield ("delta", {"delta": after})
-                    continue
-                yield ("thought" if in_think else "delta", {"delta": text})
+                while text:
+                    if in_think:
+                        end_idx = text.find("</think>")
+                        if end_idx == -1:
+                            yield ("thought", {"delta": text})
+                            text = ""
+                        else:
+                            if end_idx > 0:
+                                yield ("thought", {"delta": text[:end_idx]})
+                            in_think = False
+                            text = text[end_idx + 8 :]
+                    else:
+                        start_idx = text.find("<think>")
+                        if start_idx == -1:
+                            yield ("delta", {"delta": text})
+                            text = ""
+                        else:
+                            if start_idx > 0:
+                                yield ("delta", {"delta": text[:start_idx]})
+                            in_think = True
+                            text = text[start_idx + 7 :]

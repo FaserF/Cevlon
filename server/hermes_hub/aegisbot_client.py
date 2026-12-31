@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -195,7 +196,8 @@ async def send_via_aegisbot(
             log.warning("AegisBot notify unreachable: %s", exc)
 
     if is_emergency_message(text, is_emergency=is_emergency, triage_tier=triage_tier):
-        return _emergency_telegram_post_sync(
+        return await asyncio.to_thread(
+            _emergency_telegram_post_sync,
             text=text,
             chat_id=target_chat,
             thread_id=thread_id,

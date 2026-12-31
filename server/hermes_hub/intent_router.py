@@ -124,7 +124,7 @@ async def classify_intent_with_ai(query: str) -> dict[str, Any]:
                 "instructions": "Did the user explicitly ask to open, show, or switch to a Mini App?",
             },
         },
-        timeout_s=2.0,
+        timeout_s=1.2,
     )
     if dec_res:
         ans = dec_res.get("answers") or {}

@@ -239,13 +239,16 @@ def list_thread_messages_record(
     user_id: str,
     limit: int = 120,
 ) -> list[dict[str, Any]]:
-    """Return ordered messages for a thread with computed branch counts."""
+    """Return latest ordered messages for a thread with computed branch counts."""
     with open_sync_db(db_path) as conn:
         rows = conn.execute(
             """
-            SELECT * FROM chat_messages
-            WHERE thread_id = ? AND user_id = ?
-            ORDER BY created_at ASC LIMIT ?
+            SELECT * FROM (
+                SELECT * FROM chat_messages
+                WHERE thread_id = ? AND user_id = ?
+                ORDER BY created_at DESC LIMIT ?
+            )
+            ORDER BY created_at ASC
             """,
             (thread_id, str(user_id), limit),
         ).fetchall()
@@ -255,6 +258,17 @@ def list_thread_messages_record(
         ).fetchall()
     branch_counts = {str(r["branch_group"]): int(r["cnt"]) for r in cnt_rows if r["branch_group"]}
     return [_hydrate_message_row(r, branch_counts) for r in rows]
+
+
+def update_message_telegram_id_record(db_path: str, msg_id: str, telegram_message_id: str) -> None:
+    """Persist Telegram message_id onto an existing synced chat message."""
+    if not msg_id or not telegram_message_id:
+        return
+    with open_sync_db(db_path) as conn:
+        conn.execute(
+            "UPDATE chat_messages SET telegram_message_id = ? WHERE msg_id = ?",
+            (str(telegram_message_id), str(msg_id)),
+        )
 
 
 def get_message_record(db_path: str, thread_id: str, user_id: str, msg_id: str) -> dict[str, Any] | None:

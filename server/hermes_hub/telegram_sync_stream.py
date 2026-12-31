@@ -13,7 +13,8 @@ from aiohttp import web
 from .auth import request_user
 from .live_sync import publish_sync_event
 from .telegram_sync_db import get_message_record, update_message_feedback_record
-from .telegram_sync_sse import broadcast_thread_event, relay_telegram_draft
+from .telegram_sync_sse import broadcast_thread_event, relay_telegram_draft, spawn_bg_task
+from .upstream import UpstreamError
 
 log = logging.getLogger("hub.telegram_sync.stream")
 telegram_sync_stream_routes = web.RouteTableDef()
@@ -53,10 +54,14 @@ async def stream_thread_response(
         await broadcast_thread_event(uid, "message", user_msg)
         await publish_sync_event(uid, "chat.message", user_msg, origin_device_id=origin_dev)
         if thread.get("mirror_to_telegram") and not thread.get("private_app_only"):
-            await sync_mod._mirror_to_telegram(
-                str(thread.get("telegram_chat_id") or uid),
-                int(thread.get("telegram_topic_id") or 0),
-                f"[{origin_dev}] {text}",
+            spawn_bg_task(
+                sync_mod._mirror_to_telegram(
+                    str(thread.get("telegram_chat_id") or uid),
+                    int(thread.get("telegram_topic_id") or 0),
+                    f"[{origin_dev}] {text}",
+                    msg_id=user_msg["msg_id"],
+                ),
+                name=f"tg-mirror-user-{user_msg['msg_id']}",
             )
 
     from server.common.aiohttp_bridge import create_stream_response
@@ -85,6 +90,7 @@ async def stream_thread_response(
     sources: list[dict[str, Any]] = []
     last_draft_ts = 0.0
     last_draft_len = 0
+    stream_error: str | None = None
     draft_id = int(time.time() * 1000) % 2_000_000_000
     mirror_tg = bool(thread.get("mirror_to_telegram") and not thread.get("private_app_only"))
 
@@ -127,21 +133,33 @@ async def stream_thread_response(
                         await _send_sse("draft", draft_ev)
                         await broadcast_thread_event(uid, "draft", draft_ev)
                         if mirror_tg:
-                            await relay_telegram_draft(
-                                chat_id=str(thread.get("telegram_chat_id") or uid),
-                                topic_id=int(thread.get("telegram_topic_id") or 0),
-                                text=partial,
-                                draft_id=draft_id,
+                            spawn_bg_task(
+                                relay_telegram_draft(
+                                    chat_id=str(thread.get("telegram_chat_id") or uid),
+                                    topic_id=int(thread.get("telegram_topic_id") or 0),
+                                    text=partial,
+                                    draft_id=draft_id,
+                                ),
+                                name=f"tg-draft-{draft_id}",
                             )
                 elif ev_type == "tool":
                     tools.append(payload)
                 elif ev_type == "sources" and isinstance(payload.get("sources"), list):
                     sources.extend(payload["sources"])
+                elif ev_type == "error":
+                    stream_error = str(payload.get("error") or payload.get("detail") or "Upstream LLM unavailable")
                 await _send_sse(ev_type, payload)
     except (ConnectionResetError, asyncio.CancelledError):
         log.info("Client disconnected mid-stream on thread %s; saving partial output", tid)
 
-    full_text = "".join(deltas).strip() or f"Erhalten: {text}"
+    full_text = "".join(deltas).strip()
+    if not full_text:
+        try:
+            await _send_sse("error", {"error": stream_error or "Upstream LLM unavailable"})
+            await resp.write_eof()
+        except ConnectionResetError:
+            log.debug("Client closed stream before error frame on thread %s", tid)
+        return resp
     full_thought = "".join(thoughts).strip()
     bot_msg = await asyncio.to_thread(
         sync_mod.append_thread_message_sync,
@@ -160,10 +178,14 @@ async def stream_thread_response(
     await broadcast_thread_event(uid, "message", bot_msg)
     await publish_sync_event(uid, "chat.message", bot_msg, origin_device_id="hermes")
     if mirror_tg:
-        await sync_mod._mirror_to_telegram(
-            str(thread.get("telegram_chat_id") or uid),
-            int(thread.get("telegram_topic_id") or 0),
-            full_text,
+        spawn_bg_task(
+            sync_mod._mirror_to_telegram(
+                str(thread.get("telegram_chat_id") or uid),
+                int(thread.get("telegram_topic_id") or 0),
+                full_text,
+                msg_id=bot_msg["msg_id"],
+            ),
+            name=f"tg-mirror-bot-{bot_msg['msg_id']}",
         )
     try:
         await _send_sse("message", bot_msg)
@@ -229,7 +251,10 @@ async def api_branch_message(request: web.Request) -> web.Response:
             parent_msg_id=str(target.get("parent_msg_id") or ""),
             model=model,
         )
-        reply_text = await sync_mod._generate_assistant_reply(str(thread.get("hermes_session_id") or tid), prompt_text, uid)
+        try:
+            reply_text = await sync_mod._generate_assistant_reply(str(thread.get("hermes_session_id") or tid), prompt_text, uid)
+        except UpstreamError as exc:
+            return web.json_response({"ok": False, "error": "upstream_unavailable", "detail": str(exc)}, status=502)
         bot_msg = await asyncio.to_thread(
             sync_mod.append_thread_message_sync,
             tid,
@@ -247,7 +272,10 @@ async def api_branch_message(request: web.Request) -> web.Response:
     parent_id = str(target.get("parent_msg_id") or "")
     parent = await asyncio.to_thread(get_message_record, sync_mod.SYNC_DB_PATH, tid, uid, parent_id) if parent_id else None
     prompt_text = edited_prompt or (parent["content"] if parent else "Formuliere deine vorherige Antwort kompakter.")
-    reply_text = await sync_mod._generate_assistant_reply(str(thread.get("hermes_session_id") or tid), prompt_text, uid)
+    try:
+        reply_text = await sync_mod._generate_assistant_reply(str(thread.get("hermes_session_id") or tid), prompt_text, uid)
+    except UpstreamError as exc:
+        return web.json_response({"ok": False, "error": "upstream_unavailable", "detail": str(exc)}, status=502)
     bot_msg = await asyncio.to_thread(
         sync_mod.append_thread_message_sync,
         tid,

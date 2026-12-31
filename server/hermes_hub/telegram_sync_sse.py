@@ -14,6 +14,7 @@ from aiohttp import web
 
 from .auth import request_user
 from .config import BOT_TOKEN
+from .telegram_notify_state import render_safe_telegram_html
 from .upstream import upstream
 
 log = logging.getLogger("hub.telegram_sync.sse")
@@ -21,6 +22,31 @@ telegram_sync_sse_routes = web.RouteTableDef()
 
 # user_id -> set of asyncio.Queue[(event_name, payload)]
 _SSE_SUBSCRIBERS: dict[str, set[asyncio.Queue[tuple[str, dict[str, Any]]]]] = defaultdict(set)
+_BG_TASKS: set[asyncio.Task[Any]] = set()
+_BG_TASK_TIMEOUT_S = 4.0
+
+
+def spawn_bg_task(
+    coro: Any,
+    *,
+    name: str = "tg-sync",
+    timeout_s: float = _BG_TASK_TIMEOUT_S,
+) -> asyncio.Task[Any]:
+    """Run a best-effort coroutine in a tracked background task with timeout & exception logging."""
+
+    async def _runner() -> Any:
+        try:
+            return await asyncio.wait_for(coro, timeout=timeout_s)
+        except TimeoutError:
+            log.warning("Background task %s timed out after %.1fs", name, timeout_s)
+        except Exception as exc:
+            log.warning("Background task %s failed: %s", name, exc)
+        return None
+
+    task = asyncio.create_task(_runner(), name=name)
+    _BG_TASKS.add(task)
+    task.add_done_callback(_BG_TASKS.discard)
+    return task
 
 
 async def broadcast_thread_event(user_id: str, event_name: str, payload: dict[str, Any]) -> int:
@@ -50,7 +76,7 @@ async def relay_telegram_draft(
     payload: dict[str, Any] = {
         "chat_id": int(chat_id) if chat_id.lstrip("-").isdigit() else chat_id,
         "draft_id": draft_id or (int(time.time() * 1000) % 2_000_000_000),
-        "text": text[:4000],
+        "text": render_safe_telegram_html(text[:4000])[:4096],
         "parse_mode": "HTML",
     }
     if topic_id > 0:
@@ -64,6 +90,36 @@ async def relay_telegram_draft(
     except Exception as exc:
         log.debug("sendMessageDraft relay skipped: %s", exc)
         return False
+
+
+async def mirror_and_persist_telegram(
+    db_path: str,
+    msg_id: str,
+    chat_id: str,
+    topic_id: int,
+    text: str,
+) -> str:
+    """Mirror message text as safe Telegram HTML and persist returned telegram_message_id."""
+    if not chat_id or chat_id.startswith("local_"):
+        return ""
+    from .aegisbot_client import send_via_aegisbot
+    from .telegram_sync_db import update_message_telegram_id_record
+
+    try:
+        res = await send_via_aegisbot(
+            render_safe_telegram_html(text[:4000])[:4096],
+            chat_id=chat_id,
+            thread_id=topic_id if topic_id > 0 else None,
+            disable_notification=True,
+            parse_mode="HTML",
+        )
+        tg_mid = str((res.get("result") or {}).get("message_id") or res.get("message_id") or "")
+        if tg_mid and msg_id:
+            await asyncio.to_thread(update_message_telegram_id_record, db_path, msg_id, tg_mid)
+        return tg_mid
+    except Exception as exc:
+        log.warning("Telegram mirror skipped: %s", exc)
+        return ""
 
 
 def format_sse_frame(event_name: str, payload: dict[str, Any]) -> bytes:

@@ -220,6 +220,10 @@ async def auth_middleware(request: web.Request, handler):
     path = request.path
     is_bootstrap_endpoints = request.method == "GET" and path == "/api/v1/endpoints"
     is_internal_conductor_sse = path == "/conductor/v1/events" and _is_internal_docker_request(request)
+    tg_wh_secret = os.getenv("TELEGRAM_WEBHOOK_SECRET", "").strip()
+    is_valid_tg_sync_webhook = path == "/api/v1/webhook/telegram-sync" and bool(tg_wh_secret) and hmac.compare_digest(
+        request.headers.get("X-Telegram-Bot-Api-Secret-Token", "").strip(), tg_wh_secret
+    )
     needs_auth = (
         (path.startswith("/conductor/") and not is_internal_conductor_sse)
         or path == "/v1/events"
@@ -227,6 +231,7 @@ async def auth_middleware(request: web.Request, handler):
         or (
             path.startswith("/api/")
             and not is_bootstrap_endpoints
+            and not is_valid_tg_sync_webhook
             and not path.startswith(
                 (
                     "/api/auth/",
@@ -467,14 +472,10 @@ async def exchange_token(request: web.Request) -> web.Response:
     """Exchange a valid cross-subdomain session token for a local session cookie."""
     try:
         body = await request.json() if request.can_read_body else {}
-        if not isinstance(body, dict):
-            body = {}
+        body = body if isinstance(body, dict) else {}
     except Exception:
         body = {}
-    token = (
-        str(request.query.get("token") or body.get("token") or "")
-        or str(request.headers.get("Authorization", "")).removeprefix("Bearer ").strip()
-    )
+    token = str(request.query.get("token") or body.get("token") or "") or str(request.headers.get("Authorization", "")).removeprefix("Bearer ").strip()
     if not token:
         return web.json_response({"error": "missing_token"}, status=400)
     uid = read_session(token)

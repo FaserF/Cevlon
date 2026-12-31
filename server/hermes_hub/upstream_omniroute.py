@@ -124,7 +124,7 @@ class OmniRouteMixin:
         from .upstream import UpstreamError
 
         assert self.http is not None
-        use_model = model or ("chat-cascade" if image_b64 else "chat-cascade")
+        use_model = model or "chat-cascade"
         sys_msg = system_prompt or (
             "You are Hermes, an executive AI assistant. Answer directly with hard facts in the first sentence. "
             "No filler or polite greetings. Use concise fragment-style bullet points and ground time-sensitive facts via tools."
@@ -151,30 +151,45 @@ class OmniRouteMixin:
         payload = {"model": use_model, "stream": True, "messages": msgs}
         base_url = await self.get_url("omniroute", cfg.OMNIROUTE_URL)
         headers = {**self._omni_headers(), "Content-Type": "application/json"}
-        async with self.http.post(
-            chat_completions_url(base_url), headers=headers, json=payload, timeout=OMNIROUTE_STREAM_TIMEOUT
-        ) as resp:
-            if resp.status >= 400:
-                err_text = await resp.text()
-                raise UpstreamError(f"OmniRoute stream -> {resp.status}: {err_text[:160]}")
-            async for line in resp.content:
-                if not line:
-                    continue
-                decoded = line.decode("utf-8", errors="ignore").strip()
-                if not decoded or decoded.startswith(":"):
-                    continue
-                if decoded.startswith("data: "):
-                    raw_json = decoded[6:].strip()
-                    if raw_json == "[DONE]":
-                        yield b"data: [DONE]\n\n"
-                        break
-                    try:
-                        parsed = json.loads(raw_json)
-                        delta = parsed.get("choices", [{}])[0].get("delta", {}).get("content", "")
-                        if delta:
-                            yield f"event: message\ndata: {json.dumps({'delta': delta})}\n\n".encode()
-                    except Exception:
+        t0 = time.perf_counter()
+        try:
+            async with self.http.post(
+                chat_completions_url(base_url), headers=headers, json=payload, timeout=OMNIROUTE_STREAM_TIMEOUT
+            ) as resp:
+                if resp.status >= 400:
+                    err_text = await resp.text()
+                    dur = (time.perf_counter() - t0) * 1000
+                    record_upstream_call("omniroute", f"stream:{use_model}", resp.status, dur, err_text[:160])
+                    report_endpoint_failure("omniroute", base_url)
+                    raise UpstreamError(f"OmniRoute stream -> {resp.status}: {err_text[:160]}")
+                report_endpoint_success("omniroute", base_url)
+                async for line in resp.content:
+                    if not line:
                         continue
+                    decoded = line.decode("utf-8", errors="ignore").strip()
+                    if not decoded or decoded.startswith(":"):
+                        continue
+                    if decoded.startswith("data:"):
+                        raw_json = decoded[5:].strip()
+                        if not raw_json:
+                            continue
+                        if raw_json == "[DONE]":
+                            yield b"data: [DONE]\n\n"
+                            break
+                        try:
+                            parsed = json.loads(raw_json)
+                            delta = parsed.get("choices", [{}])[0].get("delta", {}).get("content", "")
+                            if delta:
+                                yield f"event: message\ndata: {json.dumps({'delta': delta})}\n\n".encode()
+                        except ValueError as exc:
+                            log.debug("OmniRoute SSE JSON parse skipped: %s (line=%r)", exc, raw_json[:120])
+                            continue
+                record_upstream_call("omniroute", f"stream:{use_model}", 200, (time.perf_counter() - t0) * 1000)
+        except aiohttp.ClientError as exc:
+            dur = (time.perf_counter() - t0) * 1000
+            report_endpoint_failure("omniroute", base_url)
+            record_upstream_call("omniroute", f"stream:{use_model}", 502, dur, str(exc)[:160])
+            raise UpstreamError(f"OmniRoute stream failed: {exc}") from exc
 
     async def stt(self, audio_bytes: bytes, filename: str = "speech.webm", content_type: str = "audio/webm") -> str:
         """Transcribe spoken audio via OmniRoute /v1/audio/transcriptions (stt-latest)."""
@@ -184,26 +199,42 @@ class OmniRouteMixin:
         assert self.http is not None
         if len(audio_bytes) < 1200:
             return ""
-        form = aiohttp.FormData()
-        for k, v in [("model", cfg.STT_MODEL), ("language", "de"), ("temperature", "0")]:
-            form.add_field(k, v)
-        form.add_field("file", audio_bytes, filename=filename, content_type=content_type)
+        base_url = await self.get_url("omniroute", cfg.OMNIROUTE_URL)
         t0 = time.perf_counter()
-        async with self.http.post(
-            f"{cfg.OMNIROUTE_URL}/audio/transcriptions",
-            headers=self._omni_headers(),
-            data=form,
-            timeout=OMNIROUTE_AUDIO_TIMEOUT,
-        ) as resp:
-            data = await resp.json(content_type=None)
-            dur = (time.perf_counter() - t0) * 1000
-            if resp.status >= 400:
-                record_upstream_call("omniroute", f"stt:{cfg.STT_MODEL}", resp.status, dur, str(data)[:160])
-                raise UpstreamError(f"OmniRoute STT -> {resp.status}: {data}")
-            raw_text = str(data.get("text") or "").strip()
-            filtered = filter_stt_hallucination(raw_text)
-            record_upstream_call("omniroute", f"stt:{cfg.STT_MODEL}", resp.status, dur)
-            return filtered
+        urls = [base_url]
+        last_exc: Exception | None = None
+        for idx, cur_base in enumerate(urls):
+            form = aiohttp.FormData()
+            for k, v in [("model", cfg.STT_MODEL), ("language", "de"), ("temperature", "0")]:
+                form.add_field(k, v)
+            form.add_field("file", audio_bytes, filename=filename, content_type=content_type)
+            try:
+                async with self.http.post(
+                    f"{cur_base}/audio/transcriptions",
+                    headers=self._omni_headers(),
+                    data=form,
+                    timeout=OMNIROUTE_AUDIO_TIMEOUT,
+                ) as resp:
+                    data = await resp.json(content_type=None)
+                    dur = (time.perf_counter() - t0) * 1000
+                    if resp.status >= 400:
+                        record_upstream_call("omniroute", f"stt:{cfg.STT_MODEL}", resp.status, dur, str(data)[:160])
+                        raise UpstreamError(f"OmniRoute STT -> {resp.status}: {data}")
+                    raw_text = str(data.get("text") or "").strip()
+                    filtered = filter_stt_hallucination(raw_text)
+                    record_upstream_call("omniroute", f"stt:{cfg.STT_MODEL}", resp.status, dur)
+                    report_endpoint_success("omniroute", cur_base, dur)
+                    return filtered
+            except aiohttp.ClientError as exc:
+                last_exc = exc
+                report_endpoint_failure("omniroute", cur_base)
+                if idx == 0:
+                    fallback = await self.get_url("omniroute")
+                    if fallback and fallback != cur_base:
+                        urls.append(fallback)
+                        continue
+        record_upstream_call("omniroute", f"stt:{cfg.STT_MODEL}", 502, (time.perf_counter() - t0) * 1000, str(last_exc)[:160])
+        raise UpstreamError(f"OmniRoute STT unreachable: {last_exc}") from last_exc
 
     async def tts(self, text: str, voice: str = "") -> tuple[bytes, str]:
         """Synthesize natural speech via OmniRoute /v1/audio/speech (tts-latest)."""
@@ -211,21 +242,37 @@ class OmniRouteMixin:
 
         assert self.http is not None
         payload = {"model": cfg.TTS_MODEL, "input": text[:1600], "voice": voice or cfg.TTS_VOICE}
+        base_url = await self.get_url("omniroute", cfg.OMNIROUTE_URL)
         t0 = time.perf_counter()
-        async with self.http.post(
-            f"{cfg.OMNIROUTE_URL}/audio/speech",
-            headers={**self._omni_headers(), "Content-Type": "application/json"},
-            json=payload,
-            timeout=OMNIROUTE_AUDIO_TIMEOUT,
-        ) as resp:
-            dur = (time.perf_counter() - t0) * 1000
-            if resp.status >= 400:
-                err_txt = await resp.text()
-                record_upstream_call("omniroute", f"tts:{cfg.TTS_MODEL}", resp.status, dur, err_txt[:160])
-                raise UpstreamError(f"OmniRoute TTS -> {resp.status}: {err_txt}")
-            body = await resp.read()
-            record_upstream_call("omniroute", f"tts:{cfg.TTS_MODEL}", resp.status, dur)
-            return body, resp.headers.get("Content-Type", "audio/mpeg")
+        urls = [base_url]
+        last_exc: Exception | None = None
+        for idx, cur_base in enumerate(urls):
+            try:
+                async with self.http.post(
+                    f"{cur_base}/audio/speech",
+                    headers={**self._omni_headers(), "Content-Type": "application/json"},
+                    json=payload,
+                    timeout=OMNIROUTE_AUDIO_TIMEOUT,
+                ) as resp:
+                    dur = (time.perf_counter() - t0) * 1000
+                    if resp.status >= 400:
+                        err_txt = await resp.text()
+                        record_upstream_call("omniroute", f"tts:{cfg.TTS_MODEL}", resp.status, dur, err_txt[:160])
+                        raise UpstreamError(f"OmniRoute TTS -> {resp.status}: {err_txt}")
+                    body = await resp.read()
+                    record_upstream_call("omniroute", f"tts:{cfg.TTS_MODEL}", resp.status, dur)
+                    report_endpoint_success("omniroute", cur_base, dur)
+                    return body, resp.headers.get("Content-Type", "audio/mpeg")
+            except aiohttp.ClientError as exc:
+                last_exc = exc
+                report_endpoint_failure("omniroute", cur_base)
+                if idx == 0:
+                    fallback = await self.get_url("omniroute")
+                    if fallback and fallback != cur_base:
+                        urls.append(fallback)
+                        continue
+        record_upstream_call("omniroute", f"tts:{cfg.TTS_MODEL}", 502, (time.perf_counter() - t0) * 1000, str(last_exc)[:160])
+        raise UpstreamError(f"OmniRoute TTS unreachable: {last_exc}") from last_exc
 
     async def omniroute_quotas(self) -> dict:
         """Fetch live AGY, Gemini pool, and upstream quotas from OmniRoute."""

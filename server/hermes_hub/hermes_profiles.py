@@ -61,6 +61,12 @@ def resolve_session_alias(session_id: str) -> str:
     return session_id
 
 
+def _open_ro_db(db_path: str) -> sqlite3.Connection:
+    conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=2.0)
+    conn.execute("PRAGMA busy_timeout=2000;")
+    return conn
+
+
 def get_session_profile(session_id: str) -> str | None:
     """Find which Hermes profile owns the given session ID."""
     if not session_id:
@@ -85,7 +91,7 @@ def get_session_profile(session_id: str) -> str | None:
         if pname not in profile_map:
             continue
         try:
-            with sqlite3.connect(f"file:{db_path}?mode=ro&immutable=1", uri=True) as conn:
+            with _open_ro_db(db_path) as conn:
                 row = conn.execute("SELECT 1 FROM sessions WHERE id = ? LIMIT 1", (resolved,)).fetchone()
                 if row:
                     SESSION_TO_PROFILE[resolved] = pname
@@ -182,7 +188,7 @@ def get_specialist_sessions() -> list[dict[str, Any]]:
             continue
         topic_id, topic_name = meta
         try:
-            with sqlite3.connect(f"file:{db_path}?mode=ro&immutable=1", uri=True) as conn:
+            with _open_ro_db(db_path) as conn:
                 rows = conn.execute(
                     "SELECT id, source, session_key, title, started_at, last_activity_at, message_count FROM sessions "
                     "WHERE (source = 'telegram' OR id NOT LIKE 'subagent%') "
@@ -219,7 +225,7 @@ def get_specialist_messages(session_id: str, limit: int = 80) -> list[dict[str, 
     resolved = resolve_session_alias(session_id)
     for db_path in _candidate_dbs():
         try:
-            with sqlite3.connect(f"file:{db_path}?mode=ro&immutable=1", uri=True) as conn:
+            with _open_ro_db(db_path) as conn:
                 rows = conn.execute(
                     "SELECT id, session_id, role, content, timestamp FROM messages "
                     "WHERE session_id = ? AND role IN ('user', 'assistant') "

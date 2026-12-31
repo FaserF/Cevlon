@@ -33,6 +33,7 @@ def _state_db_path() -> str:
 def _ensure_tag_db(db_path: str | None = None) -> str:
     path = db_path or _state_db_path()
     with sqlite3.connect(path, timeout=10.0) as conn:
+        conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS telegram_notify_tags (
@@ -112,6 +113,19 @@ _HTML_DETAIL_DETECT_RE = re.compile(r"</?(?:b|i|code|pre|a)(?:>|\s[^<>]*>)", re.
 def strip_html_tags(text: str) -> str:
     """Strip HTML tags in linear time without polynomial regex backtracking."""
     return _HTML_TAG_STRIP_RE.sub("", text or "")
+
+
+def render_safe_telegram_html(text: str) -> str:
+    """Convert raw text/Markdown to safe escaped Telegram HTML for parse_mode='HTML'."""
+    raw = text or ""
+    try:
+        from faserf_ai_core.telegram.html_renderer import markdown_to_telegram_html
+
+        return markdown_to_telegram_html(raw)
+    except ImportError:
+        out = html.escape(raw)
+        out = re.sub(r"\*\*([^\n*]+?)\*\*", r"<b>\1</b>", out)
+        return re.sub(r"`([^`\n]+)`", r"<code>\1</code>", out)
 
 
 def normalize_du_and_html(text: str, expandable_details: str | None = None) -> str:
