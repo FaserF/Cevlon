@@ -16,7 +16,7 @@ _LOGGER = logging.getLogger("media_hub.provider_auth_verifier")
 
 _BROWSER_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"
 )
 _SPOTIFY_TOKEN_URL = "https://open.spotify.com/get_access_token?reason=transport&productType=web_player"
 _SPOTIFY_ME_URL = "https://api.spotify.com/v1/me"
@@ -77,11 +77,7 @@ async def verify_spotify_session(
 
     owns_client = client is None
     http = client or httpx.AsyncClient(timeout=8.0, follow_redirects=True)
-    headers = {
-        "User-Agent": _BROWSER_UA,
-        "Cookie": f"sp_dc={sp_dc}",
-        "Accept": "application/json",
-    }
+    headers = {"User-Agent": _BROWSER_UA, "Cookie": f"sp_dc={sp_dc}", "Accept": "application/json", "Accept-Language": "en-US,en;q=0.9", "app-platform": "WebPlayer", "Referer": "https://open.spotify.com/"}
     try:
         tok_resp = await http.get(_SPOTIFY_TOKEN_URL, headers=headers)
         if tok_resp.status_code in (401, 403):
