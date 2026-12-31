@@ -42,8 +42,10 @@ class LauncherPrewarmer(
         },
     )
     @Volatile private var lastWarmupAtMs: Long = 0L
+    private val diskHydrated = java.util.concurrent.atomic.AtomicBoolean(false)
 
     fun scheduleDiskHydration() {
+        if (!diskHydrated.compareAndSet(false, true)) return
         scheduler.scheduleStage(scope, StartupStage.DISK_SNAPSHOT, "disk_hydration") {
             val appCtx = context?.applicationContext
             if (appCtx != null) {
@@ -122,7 +124,7 @@ class LauncherPrewarmer(
         ecosystem.haLiveRepo.configure(cfg.haUrl, cfg.haToken)
         ecosystem.haLiveRepo.setForeground(isForeground)
         if (isForeground) {
-            scheduleWarmup(delayMs = if (isTvDevice) 150L else POST_FRAME_DELAY_MS)
+            scheduleWarmup(delayMs = if (isTvDevice) 650L else POST_FRAME_DELAY_MS)
         } else {
             scheduler.cancel(StartupStage.LIVE_REFRESH, "live_sync")
             scheduler.cancel(StartupStage.BACKGROUND_HEAVY, "phone_extras")

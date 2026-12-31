@@ -330,18 +330,17 @@ class FaserfEcosystemHost(internal val context: Context) {
     fun ensureBridgeRunning() { if (!HaMqttBridgeService.isRunning() && HaMqttBridgeService.shouldRunOnDevice(context)) runCatching { HaMqttBridgeService.start(context) }.onFailure { FaserfLogger.w("EcosystemHost", "Bridge retry skipped: ${it.message}", it) } }
     fun pauseLanDiscovery() { if (castHost.isRunning) runCatching { castDiscovery.stop() }; runCatching { universalHandoff.stopDiscovery() } }
     fun resumeLanDiscovery() { if (castHost.isRunning) runCatching { castDiscovery.start() }; runCatching { universalHandoff.startDiscovery() } }
-    fun startCastReceiver() {
-        if (!castHost.isRunning && isPluginActive("cast-handoff")) castHost.start()
-        if (castHost.isRunning) runCatching { castDiscovery.start() }
-        runCatching { universalHandoff.startDiscovery() }
-    }
+    fun startCastReceiver() { if (!castHost.isRunning && isPluginActive("cast-handoff")) castHost.start(); if (castHost.isRunning) runCatching { castDiscovery.start() }; runCatching { universalHandoff.startDiscovery() } }
 
-    /** Always refreshes Continue Watching immediately on Home return (debounced 5s). */
+    /** Always refreshes Continue Watching on Home return (debounced 20s and deferred past Frame 1). */
     fun refreshContinueWatchingOnReturn() {
         val nowMs = System.currentTimeMillis()
-        if (lastContinueReturnRefreshMs > 0L && (nowMs - lastContinueReturnRefreshMs) in 0L until 5_000L) return
+        if (lastContinueReturnRefreshMs > 0L && (nowMs - lastContinueReturnRefreshMs) in 0L until 20_000L) return
         lastContinueReturnRefreshMs = nowMs
-        ioScope.launch { runCatching { unifiedContinueRepo.refresh() }.onFailure { FaserfLogger.d("EcosystemHost", "Continue refresh skipped: ${it.message}") } }
+        ioScope.launch(app.flick.tv.platform.TvBackgroundDispatcher.dispatcher) {
+            kotlinx.coroutines.delay(700L); app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(context, 1_200L)
+            runCatching { unifiedContinueRepo.refresh() }.onFailure { FaserfLogger.d("EcosystemHost", "Continue refresh skipped: ${it.message}") }
+        }
     }
 
     /** Converts live HA entities into [HaControl] items for phone Universal Search. */
@@ -361,9 +360,7 @@ class FaserfEcosystemHost(internal val context: Context) {
     }
 
     fun answerCastPairing(accepted: Boolean) = castHost.answerPairing(accepted)
-
     fun unpairCastPeer(peerId: String) = castHost.unpairPeer(peerId)
-
     private val overlayBackStack = ArrayDeque<EcosystemOverlay>()
 
     fun openOverlay(target: EcosystemOverlay, standalone: Boolean = launchedStandalone, pushToBackStack: Boolean = false) {

@@ -292,24 +292,19 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
             setIntent(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
+            app.flick.tv.platform.TvIdlePowerController.markActive()
+            app.flick.tv.platform.TvLowRamInteractionGuard.markUserInteraction()
+            app.flick.tv.ambilight.ScreenCaptureService.pauseForInteraction(1_500L)
             val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
             if (isPhone) Android18PlatformCompat.requestHighRefreshSpringBurst(window?.decorView, targetFps = 120f)
+            val protectedAutoGrant = de.faserf.hamqtt.AutoGrantSessionGuard.isProtected()
             if (ecosystem.overlay.value != EcosystemOverlay.None) {
-                val keepForAutoGrant = de.faserf.hamqtt.AutoGrantSessionGuard.isProtected() &&
-                    ecosystem.overlay.value.let {
-                        it is EcosystemOverlay.AppUpdated || it is EcosystemOverlay.SetupWizard
-                    }
+                val keepForAutoGrant = protectedAutoGrant && ecosystem.overlay.value.let { it is EcosystemOverlay.AppUpdated || it is EcosystemOverlay.SetupWizard }
                 if (!keepForAutoGrant) ecosystem.closeOverlay()
             }
-            TvRemoteSessionCoordinator.closeFloatingRemote()
-            ecosystem.universalHandoff.dismissPicker()
-            runtime.notifications.closeLauncherCamera()
-            if (isPhone) {
-                homeShortcutVersion.value += 1
-            } else if (!de.faserf.hamqtt.AutoGrantSessionGuard.isProtected()) {
-                homeShortcutVersion.value += 1
-                model.requestHome()
-            }
+            TvRemoteSessionCoordinator.closeFloatingRemote(); ecosystem.universalHandoff.dismissPicker(); runtime.notifications.closeLauncherCamera()
+            if (isPhone) { homeShortcutVersion.value += 1 }
+            else if (shouldResetTvHomeOnNewIntent(isActivityStarted, isPhone = false) && !protectedAutoGrant) { homeShortcutVersion.value += 1; model.requestHome() }
             return
         }
         setIntent(intent)
@@ -377,23 +372,25 @@ class MainActivity : FragmentActivity() {
             profileReceiverRegistered = true
         }
         if (::model.isInitialized) {
+            app.flick.tv.platform.TvLowRamInteractionGuard.markUserInteraction()
+            app.flick.tv.ambilight.ScreenCaptureService.pauseForInteraction(1_500L)
             model.setContinueAccess(checkSelfPermission(READ_TV_LISTINGS_PERMISSION) == PackageManager.PERMISSION_GRANTED)
             model.setActive(true)
-            ecosystem.refreshContinueWatchingOnReturn()
             if (ecosystem.isEyeCareInitialized.value) runCatching { ecosystem.eyeCare.setLauncherForeground(true) }
             app.flick.tv.platform.TvIdlePowerController.markActive()
             resumeRefreshJob?.cancel()
-            ecosystem.prewarmer.scheduleDiskHydration()
             resumeRefreshJob = lifecycleScope.launch {
                 val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this@MainActivity, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
-                // Stage 1: Keep Frame 1 and the Phone Home/Recents shell transition free of binder/IPC stalls.
-                delay(if (isPhone) 320L else 150L)
-                runCatching { ecosystem.configStore.awaitSecureLoaded() }
-                runtime.resume()
-                runtime.homeAssistant.resume()
-                runtime.bridge.resume()
-                ecosystem.onForegroundChanged(true)
+                // Stage 1: Keep Frame 1 and the Home/Recents shell transition free of binder/IPC stalls.
+                delay(if (isPhone) 320L else 450L)
                 kotlinx.coroutines.withContext(app.flick.tv.platform.TvBackgroundDispatcher.dispatcher) {
+                    runCatching { ecosystem.configStore.awaitSecureLoaded() }
+                    runCatching { ecosystem.prewarmer.scheduleDiskHydration() }
+                    runCatching { runtime.resume() }
+                    runCatching { runtime.homeAssistant.resume() }
+                    runCatching { runtime.bridge.resume() }
+                    runCatching { ecosystem.onForegroundChanged(true) }
+                    runCatching { ecosystem.refreshContinueWatchingOnReturn() }
                     delay(if (isPhone) 1_200L else 2_000L)
                     app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(this@MainActivity, 1_500L)
                     app.flick.tv.platform.TvIdlePowerController.awaitActive()

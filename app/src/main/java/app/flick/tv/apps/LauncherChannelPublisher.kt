@@ -179,6 +179,23 @@ object LauncherChannelPublisher {
             }
         }
 
+    private fun syncChannelFingerprint(internalId: String, entries: List<Pair<String, ContentValues>>): Int {
+        var hash = internalId.hashCode()
+        entries.forEach { (id, cv) ->
+            hash = 31 * hash + id.hashCode()
+            hash = 31 * hash + (cv.getAsString("title")?.hashCode() ?: 0)
+            hash = 31 * hash + (cv.getAsString("short_description")?.hashCode() ?: 0)
+            hash = 31 * hash + (cv.getAsString("intent_uri")?.hashCode() ?: 0)
+            hash = 31 * hash + (cv.getAsInteger("weight") ?: 0)
+            hash = 31 * hash + (cv.getAsString("poster_art_uri")?.hashCode() ?: 0)
+            hash = 31 * hash + (cv.getAsInteger("last_playback_position_millis") ?: 0)
+        }
+        return hash
+    }
+
+    private val lastSyncedHashByChannel = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val browsableRequestedIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
+
     private suspend fun syncChannel(
         context: Context,
         internalId: String,
@@ -187,10 +204,13 @@ object LauncherChannelPublisher {
     ) = withContext(Dispatchers.IO) {
         runCatching {
             val channelId = ensureChannel(context, internalId, displayName) ?: return@withContext
-            requestBrowsable(context, channelId)
+            if (browsableRequestedIds.add(channelId)) requestBrowsable(context, channelId)
             val entries = buildEntries(channelId)
             if (entries.isEmpty()) return@withContext
+            val nextHash = syncChannelFingerprint(internalId, entries)
+            if (lastSyncedHashByChannel[internalId] == nextHash) return@withContext
             upsertChannelPrograms(context, channelId, entries)
+            lastSyncedHashByChannel[internalId] = nextHash
             FaserfLogger.i("TvChannel", "Synced ${entries.size} items to native channel '$displayName' (id=$channelId)")
         }.onFailure { err ->
             FaserfLogger.d("TvChannel", "Channel '$displayName' sync skipped: ${err.message}")
@@ -225,15 +245,17 @@ object LauncherChannelPublisher {
     }
 
     private fun ensureChannel(context: Context, internalId: String, displayName: String): Long? {
-        val existing = findChannelIdByInternal(context, internalId)
-        if (existing != null && existing > 0L) {
-            runCatching {
-                val cv = ContentValues().apply { put("display_name", displayName) }
-                context.contentResolver.update(ContentUris.withAppendedId(CHANNEL_URI, existing), cv, null, null)
-            }.onFailure { err ->
-                FaserfLogger.d("TvChannel", "Channel rename skipped for id=$existing: ${err.message}")
+        val existing = findChannelByInternal(context, internalId)
+        if (existing != null && existing.first > 0L) {
+            if (existing.second != displayName) {
+                runCatching {
+                    val cv = ContentValues().apply { put("display_name", displayName) }
+                    context.contentResolver.update(ContentUris.withAppendedId(CHANNEL_URI, existing.first), cv, null, null)
+                }.onFailure { err ->
+                    FaserfLogger.d("TvChannel", "Channel rename skipped for id=${existing.first}: ${err.message}")
+                }
             }
-            return existing
+            return existing.first
         }
         val cv = ContentValues().apply {
             put("package_name", context.packageName)
@@ -286,13 +308,15 @@ object LauncherChannelPublisher {
             result
         }.getOrDefault(emptyMap())
 
-    private fun findChannelIdByInternal(context: Context, internalId: String): Long? =
+    private fun findChannelByInternal(context: Context, internalId: String): Pair<Long, String>? =
         runCatching {
             context.contentResolver.query(
-                CHANNEL_URI, arrayOf("_id", "internal_provider_id", "package_name"), null, null, null,
+                CHANNEL_URI, arrayOf("_id", "internal_provider_id", "package_name", "display_name"), null, null, null,
             )?.use { c ->
                 while (c.moveToNext()) {
-                    if (c.getString(2) == context.packageName && c.getString(1) == internalId) return@use c.getLong(0)
+                    if (c.getString(2) == context.packageName && c.getString(1) == internalId) {
+                        return@use c.getLong(0) to c.getString(3).orEmpty()
+                    }
                 }
                 null
             }

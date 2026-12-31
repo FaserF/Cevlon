@@ -76,6 +76,7 @@ class LauncherViewModel(
     private var loadedCatalogueRevision = -1L
     private var continueRead: Job? = null
     private var continueInitialLoadDone = false
+    private var lastContinueRefreshAtMs = 0L
     private var active = true
 
     init {
@@ -188,7 +189,7 @@ class LauncherViewModel(
         wallpapers.setActive(active)
         weatherLoop?.cancel()
         if (active) {
-            refreshContinue()
+            refreshContinue(fromResume = true)
             weatherLoop = viewModelScope.launch {
                 store.state.map { it.weatherLocation.takeIf { _ -> it.showWeather } }.distinctUntilChanged().collectLatest { loc ->
                     if (displayedWeatherLocation != loc) {
@@ -226,7 +227,7 @@ class LauncherViewModel(
         } else continueRead?.cancel()
     }
 
-    private fun refreshContinue() {
+    private fun refreshContinue(fromResume: Boolean = false) {
         continueRead?.cancel()
         val settings = store.state.value
         if (!state.value.continueAccess || !settings.showContinue || !delegates.adult()) {
@@ -237,12 +238,22 @@ class LauncherViewModel(
             return
         }
         if (!active) return
+        val nowMs = System.currentTimeMillis()
+        val hasExisting = allContinue.isNotEmpty() || allChannels.isNotEmpty()
+        if (fromResume && !shouldRefreshContinueOnResume(lastContinueRefreshAtMs, nowMs, hasExisting)) {
+            return
+        }
         val profileId = settings.activeProfileId
         if (!continueInitialLoadDone && allContinue.isEmpty()) mutable.update { it.copy(continueLoading = true) }
         continueRead = delegates.task {
+            if (fromResume && hasExisting) {
+                kotlinx.coroutines.delay(CONTINUE_RESUME_SETTLE_MS)
+                app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(getApplication<Application>(), 1_200L)
+            }
             try {
                 val items = catalogue.continueItems()
                 val channels = catalogue.previewChannels()
+                lastContinueRefreshAtMs = System.currentTimeMillis()
                 if (store.state.value.activeProfileId == profileId && delegates.adult()) {
                     if (allContinue != items || allChannels != channels) {
                         allContinue = items; allChannels = channels; updateCatalogue()
@@ -424,4 +435,18 @@ class LauncherViewModel(
     }
 
     override fun onCleared() { weather.close(); super.onCleared() }
+}
+
+internal const val CONTINUE_RETURN_COOLDOWN_MS = 30_000L
+internal const val CONTINUE_RESUME_SETTLE_MS = 600L
+
+internal fun shouldRefreshContinueOnResume(
+    lastRefreshAtMs: Long,
+    nowMs: Long,
+    hasExistingItems: Boolean,
+    cooldownMs: Long = CONTINUE_RETURN_COOLDOWN_MS,
+): Boolean {
+    if (!hasExistingItems || lastRefreshAtMs <= 0L) return true
+    val age = nowMs - lastRefreshAtMs
+    return age < 0L || age >= cooldownMs
 }

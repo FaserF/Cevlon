@@ -112,6 +112,7 @@ internal fun TvShellCoordinator(
     val markUserActivity: () -> Unit = remember(activityChannel) {
         {
             app.flick.tv.platform.TvLowRamInteractionGuard.markUserInteraction()
+            app.flick.tv.ambilight.ScreenCaptureService.pauseForInteraction(1_500L)
             activityChannel.trySend(Unit)
         }
     }

@@ -36,7 +36,8 @@ class ScreenCaptureService : Service() {
     private var handlerThread: HandlerThread? = null
     private var handler: Handler? = null
     private var lastFrameMs: Long = 0L
-    private var reusableBuffer: IntArray = IntArray(CAPTURE_WIDTH * CAPTURE_HEIGHT)
+    private val frameBuffers = Array(2) { IntArray(CAPTURE_WIDTH * CAPTURE_HEIGHT) }
+    private var nextBufferIdx: Int = 0
     private var lastLumaSum: Long = 0L
     private var staticFrames: Int = 0
 
@@ -138,6 +139,7 @@ class ScreenCaptureService : Service() {
             try {
                 if (paused) return@setOnImageAvailableListener
                 val now = SystemClock.elapsedRealtime()
+                if (isInteractionPaused(now, pauseUntilElapsedMs)) return@setOnImageAvailableListener
                 val baseFps = targetFps.coerceIn(1, 15)
                 // Adaptive pacing: 0.5 fps in DRM black-frame mode, 1 fps on static screens to save CPU/battery.
                 val minGapMs = if (slowPollMode) {
@@ -154,7 +156,8 @@ class ScreenCaptureService : Service() {
                 val pixelStride = plane.pixelStride
                 val rowStride = plane.rowStride
                 var lumaSum = 0L
-                val out = reusableBuffer
+                val out = frameBuffers[nextBufferIdx]
+                nextBufferIdx = (nextBufferIdx + 1) and 1
                 for (y in 0 until CAPTURE_HEIGHT) {
                     val rowBase = y * rowStride
                     val dstBase = y * CAPTURE_WIDTH
@@ -172,7 +175,7 @@ class ScreenCaptureService : Service() {
                 val avgDiff = kotlin.math.abs(lumaSum - lastLumaSum) / (CAPTURE_WIDTH * CAPTURE_HEIGHT).toLong()
                 lastLumaSum = lumaSum
                 staticFrames = if (avgDiff <= 1L) (staticFrames + 1).coerceAtMost(20) else 0
-                onFrame?.invoke(CapturedFrame(out.copyOf(), CAPTURE_WIDTH, CAPTURE_HEIGHT, now))
+                onFrame?.invoke(CapturedFrame(out, CAPTURE_WIDTH, CAPTURE_HEIGHT, now))
             } finally {
                 img.close()
             }
@@ -236,10 +239,22 @@ class ScreenCaptureService : Service() {
         var slowPollMode: Boolean = false
 
         @Volatile
+        var pauseUntilElapsedMs: Long = 0L
+
+        @Volatile
         var targetFps: Int = 3
 
         @Volatile
         var onFrame: ((CapturedFrame) -> Unit)? = null
+
+        fun isInteractionPaused(nowMs: Long, untilMs: Long): Boolean =
+            untilMs > 0L && nowMs < untilMs
+
+        fun pauseForInteraction(durationMs: Long = 1_500L, nowMs: Long = SystemClock.elapsedRealtime()) {
+            if (durationMs <= 0L) return
+            val target = nowMs + durationMs
+            if (target > pauseUntilElapsedMs) pauseUntilElapsedMs = target
+        }
 
         fun stop(context: Context) {
             runCatching {

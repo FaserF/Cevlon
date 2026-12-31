@@ -101,6 +101,7 @@ class EyeCareEcosystemCoordinator(
     val inWindowOverlayArgb: StateFlow<Int> = _inWindowOverlayArgb.asStateFlow()
     @Volatile
     private var launcherForeground: Boolean = false
+    private var foregroundRoutingJob: Job? = null
     private val _enrichment = MutableStateFlow(LauncherEnrichmentProfile())
     val enrichment: StateFlow<LauncherEnrichmentProfile> = _enrichment.asStateFlow()
 
@@ -155,8 +156,7 @@ class EyeCareEcosystemCoordinator(
 
     fun start() {
         if (started) return
-        started = true
-        snoozeLedger.loadFromJson(prefs.getString(KEY_SNOOZES, "").orEmpty())
+        started = true; snoozeLedger.loadFromJson(prefs.getString(KEY_SNOOZES, "").orEmpty())
         prefs.getString(KEY_ENRICHMENT, null)?.let { raw ->
             runCatching { applyEnrichment(LauncherEnrichmentProfile.fromJson(JSONObject(raw))) }
         }
@@ -195,7 +195,10 @@ class EyeCareEcosystemCoordinator(
     fun setLauncherForeground(foreground: Boolean) {
         if (launcherForeground == foreground) return
         launcherForeground = foreground
-        applyDriverRouting(_targetState.value)
+        foregroundRoutingJob?.cancel()
+        val delayMs = resolveEyeCareForegroundDelayMs(isTv = isTv, foreground = foreground)
+        if (delayMs <= 0L) { applyDriverRouting(_targetState.value); return }
+        foregroundRoutingJob = scope.launch { delay(delayMs); if (launcherForeground == foreground) applyDriverRouting(_targetState.value) }
     }
 
     private fun applyDriverRouting(evaluated: CircadianTargetState) {
@@ -484,15 +487,13 @@ class EyeCareEcosystemCoordinator(
     }
 
     companion object {
-        private const val PREFS_NAME = "faserf_eye_care_state"
-        private const val KEY_SNOOZES = "topic_snoozes_json"
-        private const val KEY_WELLBEING_STATE = "wellbeing_state_json"
-        private const val KEY_ENRICHMENT = "enrichment_profile_json"
-        private const val TICK_INTERVAL_MS = 30_000L
-        private const val TV_POST_WAKE_GRACE_MS = 20L * 60_000L
-        private const val PHONE_POST_WAKE_GRACE_MS = 10L * 60_000L
-        private const val MIN_GLOBAL_PROMPT_GAP_MS = 15L * 60_000L
-        private const val FLUSH_INTERVAL_MS = 15L * 60_000L
-        private const val ENRICHMENT_SYNC_INTERVAL_MS = 4L * 3_600_000L
+        private const val PREFS_NAME = "faserf_eye_care_state"; private const val KEY_SNOOZES = "topic_snoozes_json"
+        private const val KEY_WELLBEING_STATE = "wellbeing_state_json"; private const val KEY_ENRICHMENT = "enrichment_profile_json"
+        private const val TICK_INTERVAL_MS = 30_000L; private const val TV_POST_WAKE_GRACE_MS = 20L * 60_000L
+        private const val PHONE_POST_WAKE_GRACE_MS = 10L * 60_000L; private const val MIN_GLOBAL_PROMPT_GAP_MS = 15L * 60_000L
+        private const val FLUSH_INTERVAL_MS = 15L * 60_000L; private const val ENRICHMENT_SYNC_INTERVAL_MS = 4L * 3_600_000L
     }
 }
+internal const val EYECARE_TV_FOREGROUND_DELAY_MS = 400L
+internal fun resolveEyeCareForegroundDelayMs(isTv: Boolean, foreground: Boolean): Long =
+    if (isTv && foreground) EYECARE_TV_FOREGROUND_DELAY_MS else 0L
