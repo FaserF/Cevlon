@@ -47,9 +47,20 @@ def _build_config(options: dict[str, Any]) -> AddonAuthConfig:
     data_dir = Path(os.environ.get("DATA_DIR", "/data"))
     cached = load_addon_options(str(data_dir / "oidc_client.json"))
     issuer = str(_resolve_opt(options, cached, "oidc_issuer_url", "")).strip().rstrip("/")
-    if not issuer:
-        ha_url = str(options.get("ha_url") or os.environ.get("HA_URL") or "").strip().rstrip("/")
-        if ha_url and _resolve_opt(options, cached, "oidc_client_id", ""):
+    if not issuer and _resolve_opt(options, cached, "oidc_client_id", ""):
+        ha_url = str(
+            options.get("ha_url") or os.environ.get("HA_URL") or os.environ.get("HASS_URL") or ""
+        ).strip().rstrip("/")
+        if not ha_url:
+            try:
+                from server.bootstrap_config import load_server_config_state
+
+                ha_url = str(
+                    (load_server_config_state(data_dir).get("integrations") or {}).get("home_assistant_url") or ""
+                ).strip().rstrip("/")
+            except (OSError, ValueError, ImportError):
+                ha_url = ""
+        if ha_url:
             issuer = f"{ha_url}/oidc"
     return AddonAuthConfig(
         oidc_enabled=bool(_resolve_opt(options, cached, "oidc_enabled", False)),

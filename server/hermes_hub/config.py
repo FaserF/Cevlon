@@ -28,13 +28,37 @@ DATA_DIR = os.getenv("HUB_DATA_DIR") or os.getenv("DATA_DIR") or "/data"
 OIDC_ENABLED = os.getenv("OIDC_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
 OIDC_FORCE_SSO = os.getenv("OIDC_FORCE_SSO", "false").strip().lower() in ("1", "true", "yes", "on")
 OIDC_SEAMLESS_SSO = os.getenv("OIDC_SEAMLESS_SSO", "false").strip().lower() in ("1", "true", "yes", "on")
-OIDC_ISSUER_URL = os.getenv("OIDC_ISSUER_URL", "").strip().rstrip("/")
 OIDC_CLIENT_ID = os.getenv("OIDC_CLIENT_ID", "").strip()
 OIDC_CLIENT_SECRET = os.getenv("OIDC_CLIENT_SECRET", "").strip()
 OIDC_PROVIDER_NAME = os.getenv("OIDC_PROVIDER_NAME", "Home Assistant SSO").strip() or "Home Assistant SSO"
 OIDC_SCOPES = os.getenv("OIDC_SCOPES", "openid profile email").strip() or "openid profile email"
 OIDC_ALLOWED_EMAILS = {e.strip().lower() for e in os.getenv("OIDC_ALLOWED_EMAILS", "").split(",") if e.strip()}
 OIDC_ALLOWED_SUBS = {s.strip() for s in os.getenv("OIDC_ALLOWED_SUBS", "").split(",") if s.strip()}
+OIDC_ALLOWED_GROUPS = {g.strip().lower() for g in os.getenv("OIDC_ALLOWED_GROUPS", "").split(",") if g.strip()}
+
+
+def resolve_oidc_issuer_url() -> str:
+    """Resolve OIDC issuer from explicit env or auto-derive ``<HA_URL>/oidc``."""
+    explicit = os.getenv("OIDC_ISSUER_URL", "").strip().rstrip("/")
+    if explicit:
+        return explicit
+    if not (os.getenv("OIDC_CLIENT_ID", "").strip() or OIDC_CLIENT_ID):
+        return ""
+    ha_url = (os.getenv("HA_URL") or os.getenv("HASS_URL") or "").strip().rstrip("/")
+    if not ha_url:
+        try:
+            from server.bootstrap_config import load_server_config_state
+
+            dd = os.getenv("HUB_DATA_DIR") or os.getenv("DATA_DIR") or DATA_DIR
+            ha_url = str(
+                (load_server_config_state(dd).get("integrations") or {}).get("home_assistant_url") or ""
+            ).strip().rstrip("/")
+        except (OSError, ValueError, ImportError):
+            ha_url = ""
+    return f"{ha_url}/oidc" if ha_url else ""
+
+
+OIDC_ISSUER_URL = resolve_oidc_issuer_url()
 
 # Native Telegram OIDC (https://oauth.telegram.org) & auth feature flags
 AUTH_TELEGRAM_LEGACY_WIDGET_ENABLED = os.getenv("AUTH_TELEGRAM_LEGACY_WIDGET_ENABLED", "false").strip().lower() in (

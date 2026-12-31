@@ -105,7 +105,7 @@ def _validate_config(raw: dict[str, Any]) -> None:
     preset = raw.get("preset")
     if preset is not None and str(preset).strip().lower() not in PRESET_IDS:
         raise ValueError(f"Unknown preset={preset!r}; expected one of {PRESET_IDS}.")
-    for dict_key in ("instance", "features", "plugin_defaults", "integrations", "smarthome", "client_defaults"):
+    for dict_key in ("instance", "features", "plugin_defaults", "integrations", "smarthome", "client_defaults", "subapps"):
         if dict_key in raw and not isinstance(raw[dict_key], dict):
             raise ValueError(f"'{dict_key}' must be an object/mapping.")
     if "fleet" in raw and not isinstance(raw["fleet"], (dict, list)):
@@ -176,6 +176,7 @@ def load_server_config_state(data_dir: str | Path | None = None) -> dict[str, An
         },
         "fleet": [],
         "client_defaults": preset["client_defaults"],
+        "subapps": {},
         "automations": preset["automations"],
         "updated_at": 0,
     }
@@ -284,6 +285,7 @@ def run_startup_bootstrap_import(
             },
             "fleet": fleet_nodes if isinstance(fleet_nodes, list) else [],
             "client_defaults": _deep_merge(preset_data["client_defaults"], expanded.get("client_defaults") or {}),
+            "subapps": _deep_merge(prev.get("subapps") or {}, expanded.get("subapps") or {}),
             "automations": automations,
             "updated_at": int(time.time()),
             "last_import_file": src.name,

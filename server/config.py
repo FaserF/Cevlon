@@ -166,10 +166,16 @@ def get_upstream_hub_url() -> str:
 
 
 def get_subapp_yaml_config() -> dict[str, Any]:
-    """Read optional ``subapps:`` mapping from ``SERVER_CONFIG_PATH`` if PyYAML is available."""
+    """Read optional ``subapps:`` mapping from ``SERVER_CONFIG_PATH`` or bootstrap state."""
     cfg_path_raw = os.environ.get("SERVER_CONFIG_PATH", "").strip()
     if not cfg_path_raw:
-        return {}
+        try:
+            from server.bootstrap_config import load_server_config_state
+
+            subapps = load_server_config_state().get("subapps")
+            return dict(subapps) if isinstance(subapps, dict) else {}
+        except (OSError, ValueError, ImportError):
+            return {}
     cfg_path = Path(cfg_path_raw)
     if not cfg_path.is_file():
         return {}

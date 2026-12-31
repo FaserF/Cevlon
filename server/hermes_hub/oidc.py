@@ -53,7 +53,7 @@ def _build_spec(provider: str) -> OidcProviderSpec:
         return OidcProviderSpec(
             provider_id="ha",
             display_name=config.OIDC_PROVIDER_NAME,
-            issuer_url=config.OIDC_ISSUER_URL,
+            issuer_url=config.OIDC_ISSUER_URL or config.resolve_oidc_issuer_url(),
             client_id=config.OIDC_CLIENT_ID,
             client_secret=config.OIDC_CLIENT_SECRET,
             scopes=config.OIDC_SCOPES,
@@ -209,6 +209,14 @@ async def _finish_callback(request: web.Request, provider: str) -> web.Response:
             raw_emails.extend(str(e).strip().lower() for e in claims["emails"] if e)
         if config.OIDC_ALLOWED_EMAILS and not any(e in config.OIDC_ALLOWED_EMAILS for e in raw_emails):
             raise web.HTTPFound("/?choose=1&oidc_error=unauthorized_email")
+        raw_groups: list[str] = []
+        g_claim = claims.get("groups")
+        if isinstance(g_claim, list):
+            raw_groups.extend(str(g).strip().lower() for g in g_claim if g)
+        elif isinstance(g_claim, str):
+            raw_groups.extend(g.strip().lower() for g in g_claim.split(",") if g.strip())
+        if config.OIDC_ALLOWED_GROUPS and not any(g in config.OIDC_ALLOWED_GROUPS for g in raw_groups):
+            raise web.HTTPFound("/?choose=1&oidc_error=unauthorized_group")
         if not allowed_ids:
             raise web.HTTPServiceUnavailable(text="TELEGRAM_ALLOWED_USER_ID not configured")
         user_id = allowed_ids[0]
