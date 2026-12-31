@@ -5,6 +5,12 @@ import { clearMediaServerCache, updateMediaSettings } from "../../media/mediaHub
 import { offlineSyncCoordinator } from "../../media/offlineSyncVault";
 import { useOptionalMediaPlayer } from "../../media/MediaPlayerContext";
 import { DEFAULT_APPEARANCE_PREFS, type MediaAppearancePrefs } from "../../media/mediaTypes";
+import {
+  CACHE_CAP_PRESETS_MB,
+  loadPreloadSettings,
+  maskDiagnosticDigest,
+  savePreloadSettings,
+} from "../../media/musicParityKit";
 
 const ACCENTS = [
   { label: "Crimson", value: "oklch(63.19% 0.2406 23.41)" },
@@ -259,6 +265,56 @@ export function MediaHubSettingsSection() {
           </label>
         </div>
       </section>
+      <PreloadAndDiagnosticsSection />
     </div>
+  );
+}
+
+function PreloadAndDiagnosticsSection() {
+  const [prefs, setPrefs] = useState(() => loadPreloadSettings());
+  const update = (patch: Partial<typeof prefs>) => {
+    const next = { ...prefs, ...patch };
+    setPrefs(next);
+    savePreloadSettings(next);
+  };
+  const downloadDigest = () => {
+    const report = maskDiagnosticDigest(
+      JSON.stringify({ ua: navigator.userAgent, online: navigator.onLine, preload: prefs, time: new Date().toISOString() }, null, 2),
+    );
+    const blob = new Blob([report], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "cevlon-music-diagnostics.txt";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <section className="space-y-3 rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-1)] p-5 text-xs backdrop-blur-xl">
+      <h2 className="text-sm font-semibold text-[var(--faserf-text)]">Preloading, Cache &amp; Diagnostics</h2>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="flex items-center gap-2 text-[var(--faserf-text)]">
+          <input type="checkbox" checked={prefs.enabled} onChange={(e) => update({ enabled: e.target.checked })} />
+          Preload upcoming tracks
+        </label>
+        <label className="space-y-1">
+          <span className="text-[var(--faserf-text-muted)]">Upcoming count ({prefs.count})</span>
+          <input type="range" min={1} max={10} value={prefs.count} onChange={(e) => update({ count: Number(e.target.value) })} className="w-full accent-[var(--faserf-accent)]" />
+        </label>
+        <label className="space-y-1">
+          <span className="text-[var(--faserf-text-muted)]">Client Cache Cap</span>
+          <select value={String(prefs.capMb)} onChange={(e) => update({ capMb: Number(e.target.value) as typeof prefs.capMb })} className="w-full rounded-xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-bg)] px-2.5 py-2 text-[var(--faserf-text)]">
+            {CACHE_CAP_PRESETS_MB.map((mb) => <option key={mb} value={String(mb)}>{mb === 0 ? "Unlimited" : mb >= 1024 ? `${mb / 1024} GB` : `${mb} MB`}</option>)}
+          </select>
+        </label>
+        <label className="space-y-1">
+          <span className="text-[var(--faserf-text-muted)]">Mini Lyric Size ({prefs.miniLyricSizePx}px)</span>
+          <input type="range" min={12} max={22} value={prefs.miniLyricSizePx} onChange={(e) => update({ miniLyricSizePx: Number(e.target.value) })} className="w-full accent-[var(--faserf-accent)]" />
+        </label>
+      </div>
+      <button type="button" onClick={downloadDigest} className="min-h-[36px] rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-4 text-[var(--faserf-text)] hover:bg-[var(--faserf-glass-surface-3)]">
+        Download Masked Diagnostic Report
+      </button>
+    </section>
   );
 }

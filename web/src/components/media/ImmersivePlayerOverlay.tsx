@@ -24,6 +24,7 @@ import { askMusicAssistant, requestAiDjCommentary } from "../../media/mediaProAp
 import type { MediaTrack } from "../../media/mediaTypes";
 import { apiJson } from "../../lib/api";
 import { MeshBackdrop } from "./MeshBackdrop";
+import { CanvasVideoBackdrop, MiniSyncedLyricLine } from "./CanvasVideoBackdrop";
 import { KaraokeLyricsView } from "./KaraokeLyricsView";
 import { RelatedCreditsTab } from "./RelatedCreditsTab";
 import { TogetherRoomModal } from "./TogetherRoomModal";
@@ -147,6 +148,7 @@ export function ImmersivePlayerOverlay() {
               mutedHex={mp.artworkPalette.muted}
               intensity={visualMode === "canvas" ? "full" : mp.appearance.animationIntensity}
             />
+            <CanvasVideoBackdrop enabled={visualMode === "canvas"} trackId={mp.currentTrack.id} title={mp.currentTrack.title} artist={mp.currentTrack.artist} provider={mp.currentTrack.provider} />
           </motion.div>
         </AnimatePresence>
       }
@@ -218,6 +220,7 @@ export function ImmersivePlayerOverlay() {
       }
       transportExtras={
         <>
+          <div className="w-full basis-full pb-1"><MiniSyncedLyricLine lines={mp.lyrics.synced} positionMs={positionSec * 1000} /></div>
           <button
             type="button"
             onClick={mp.toggleShuffle}

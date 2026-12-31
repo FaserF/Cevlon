@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { X, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { useMediaPlaybackTime, useMediaPlayer } from "../../media/MediaPlayerContext";
 import type { DrawerTab } from "../../media/mediaTypes";
@@ -7,6 +8,8 @@ import { CodecBadge } from "./CodecBadge";
 import { KaraokeLyricsView } from "./KaraokeLyricsView";
 import { transformUpcomingQueue } from "./mediaParityHelpers";
 import { QueueHistoryDrawerSection } from "./QueueHistoryDrawerSection";
+import { PlaylistPortabilityModal } from "./PlaylistPortabilityModal";
+import { planPlaylistMerge } from "../../media/musicParityKit";
 
 const TABS: ReadonlyArray<{ id: DrawerTab; label: string }> = [
   { id: "queue", label: "Queue" },
@@ -19,6 +22,7 @@ export function MediaRightDrawer() {
   const mp = useMediaPlayer();
   const { positionSec } = useMediaPlaybackTime();
   const dialogRef = useDialogA11y({ open: mp.drawerOpen, onClose: () => mp.setDrawerOpen(false) });
+  const [portabilityOpen, setPortabilityOpen] = useState(false);
   if (!mp.drawerOpen) return null;
 
   return (
@@ -68,6 +72,7 @@ export function MediaRightDrawer() {
                     className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80"
                   >{op === "shuffle" ? "Shuffle Next" : op[0].toUpperCase() + op.slice(1)}</button>
                 ))}
+                <button type="button" onClick={() => setPortabilityOpen(true)} className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80">CSV/M3U</button>
                 <button type="button" onClick={mp.clearQueue} className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80">Clear</button>
               </div>
             </div>
@@ -149,6 +154,22 @@ export function MediaRightDrawer() {
           );
         })()}
       </div>
+      <PlaylistPortabilityModal
+        open={portabilityOpen}
+        tracks={mp.queue}
+        playlistName="Cevlon Queue"
+        onClose={() => setPortabilityOpen(false)}
+        onImportTracks={(incoming) => {
+          const plan = planPlaylistMerge(
+            mp.queue.map((t) => t.stream_url || t.id),
+            incoming.map((t) => t.stream_url || t.id),
+          );
+          const freshIds = new Set(plan.fresh);
+          const merged = [...mp.queue, ...incoming.filter((t) => freshIds.has(t.stream_url || t.id))];
+          const anchor = mp.currentTrack ?? merged[0];
+          if (anchor) void mp.playTrack(anchor, merged);
+        }}
+      />
     </aside>
   );
 }
