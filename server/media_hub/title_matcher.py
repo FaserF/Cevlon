@@ -21,10 +21,22 @@ VERSION_TAGS: tuple[str, ...] = (
     "nightcore",
     "demo",
     "edit",
+    "cover",
+    "tribute",
+    "acapella",
+    "a capella",
+    "8d",
+    "reverb",
+    "extended",
+    "mashup",
 )
 
 _NOISE_PAREN_RE = re.compile(
-    r"\((?:official\s+)?(?:music\s+)?(?:video|audio|lyric(?:s)?|visualizer|hd|4k|remaster(?:ed)?(?:\s+\d{4})?|explicit|clean)\)",
+    r"[\(\[](?:official\s+)?(?:music\s+)?(?:video|audio|lyric(?:s)?|visualizer|hd|4k|remaster(?:ed)?(?:\s+\d{4})?|explicit|clean|feat\.?\s+[^\)\]]+|ft\.?\s+[^\)\]]+|radio\s+edit|single\s+version)[\)\]]",
+    re.IGNORECASE,
+)
+_TRAILING_VERSION_SUFFIX_RE = re.compile(
+    r"\s+-\s+(?:(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?|radio\s+edit|single\s+version|explicit|clean)$",
     re.IGNORECASE,
 )
 _NON_ALNUM_RE = re.compile(r"[^\w\s]+", re.UNICODE)
@@ -45,7 +57,8 @@ class TitleMatchVerdict:
 
 
 def normalize(raw: str) -> str:
-    stripped = _NOISE_PAREN_RE.sub(" ", raw or "").lower()
+    stripped = _NOISE_PAREN_RE.sub(" ", raw or "")
+    stripped = _TRAILING_VERSION_SUFFIX_RE.sub("", stripped).lower()
     cleaned = _NON_ALNUM_RE.sub(" ", stripped)
     return _WHITESPACE_RE.sub(" ", cleaned).strip()
 
@@ -77,6 +90,13 @@ def detect_version_tags(raw: str) -> set[str]:
         if re.search(rf"\b{re.escape(tag)}\b", low):
             found.add(tag)
     return found
+
+
+def uploader_has_version_mismatch(target_artist: str, candidate_uploader: str) -> bool:
+    """Return True if candidate uploader injects a version tag absent from the target artist name."""
+    target_tags = detect_version_tags(target_artist)
+    uploader_tags = detect_version_tags(candidate_uploader)
+    return bool(uploader_tags - target_tags)
 
 
 def jaro_winkler(s1: str, s2: str) -> float:

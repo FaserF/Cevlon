@@ -27,6 +27,7 @@ from server.switchcraft import build_switchcraft_router
 from .auth import AuthPrincipal, require_principal
 from .lyrics_meaning import build_lyrics_meaning_router
 from .playback_ws import build_playback_ws_router
+from .podcast_download_policy import build_podcast_download_policy_router
 from .routes_accounts import build_accounts_router
 from .routes_backups import build_backups_router
 from .routes_cast import build_cast_router
@@ -37,7 +38,9 @@ from .routes_ecosystem import build_ecosystem_router
 from .routes_handoff import build_handoff_router
 from .routes_library import build_library_router
 from .routes_lyrics import build_lyrics_router
+from .routes_music_canvas import build_music_canvas_router
 from .routes_music_parity import build_music_parity_router
+from .routes_music_portability import build_music_portability_router
 from .routes_music_pro import build_music_pro_router
 from .routes_playback import build_playback_router
 from .routes_plugins_unified import build_unified_plugins_router
@@ -89,9 +92,12 @@ def build_router(state: Any) -> APIRouter:
     router.include_router(build_shorts_router(state, _get_user))
     router.include_router(build_radio_router(_get_user))
     router.include_router(build_podcasts_router(_get_user))
+    router.include_router(build_podcast_download_policy_router(_get_user))
     router.include_router(build_lyrics_meaning_router(_get_user))
     router.include_router(build_lyrics_router(state, _get_user))
     router.include_router(build_music_pro_router(state, _get_user))
+    router.include_router(build_music_portability_router(state, _get_user))
+    router.include_router(build_music_canvas_router(state, _get_user))
     router.include_router(build_music_parity_router(state, _get_user))
     router.include_router(build_accounts_router(state, _get_user))
     router.include_router(build_switchcraft_router(state, _get_user))
