@@ -371,7 +371,13 @@ internal fun FaserfOverlayHost(
                     if (showQrState.value) {
                         app.flick.tv.home.QrSsoLoginDialog(
                             configStore = ecosystem.configStore,
-                            onAuthenticated = { user -> onMessage("Signed in as $user"); showQrState.value = false },
+                            onAuthenticated = { user ->
+                                onMessage("Signed in as $user")
+                                ecosystem.setSetupWizardStep(
+                                    app.flick.tv.home.resolveNextSetupStep(wizardStep, includeTvModeChoice = isTv),
+                                )
+                                showQrState.value = false
+                            },
                             onDismiss = { showQrState.value = false },
                         )
                     } else {
@@ -382,6 +388,10 @@ internal fun FaserfOverlayHost(
                                 scope.launch {
                                     val res = EcosystemGlueHelpers.downloadAndRestorePhoneBackup(context, ecosystem)
                                     onMessage(res.fold({ it }, { "Restore failed: ${it.message}" }))
+                                    if (res.isSuccess) {
+                                        ecosystem.configStore.update { it.copy(setupCompleted = true) }
+                                        dismissOverlay()
+                                    }
                                 }
                             },
                             onFinish = dismissOverlay,

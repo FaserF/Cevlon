@@ -22,6 +22,11 @@ class SetupWizardModelsTest {
         assertEquals(SetupStep.MODE_CHOICE, resolveBackSetupStep(SetupStep.READY))
     }
 
+    @Test fun phoneStepNavigationSkipsTvModeChoiceForwardAndBack() {
+        assertEquals(SetupStep.READY, resolveNextSetupStep(SetupStep.PAIR_HUB, includeTvModeChoice = false))
+        assertEquals(SetupStep.PAIR_HUB, resolveBackSetupStep(SetupStep.READY, includeTvModeChoice = false))
+    }
+
     @Test fun computeSetupProgressSeparatesEssentialAndOptional() {
         val items = listOf(
             SetupPermissionItem(SetupPermissionId.DEFAULT_HOME, "Home", "Home", "r", "r", isEssential = true, granted = true),
