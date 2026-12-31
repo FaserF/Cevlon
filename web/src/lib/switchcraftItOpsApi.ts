@@ -28,6 +28,7 @@ export interface ExchangeMailboxItem {
   mail?: string;
   userPrincipalName?: string;
   accountEnabled?: boolean;
+  oof_enabled?: boolean;
 }
 
 export const fetchEntraUsers = (search = ""): Promise<{ ok: boolean; users?: EntraUserItem[] }> =>
@@ -47,6 +48,9 @@ export const runEntraUserAction = (userId: string, action: string, extra: Record
 
 export const fetchDirectoryUsers = (search = ""): Promise<{ ok: boolean; mode?: string; users?: Array<{ dn?: string; attrs?: Record<string, unknown> }> }> =>
   apiJson(`/api/v1/switchcraft/directory/users?search=${encodeURIComponent(search.trim())}`);
+
+export const testDirectoryConnection = (): Promise<{ ok: boolean; mode?: string; url?: string; agent_id?: string }> =>
+  apiJson("/api/v1/switchcraft/directory/test", { method: "POST", body: JSON.stringify({}) });
 
 export const fetchExchangeMailboxes = (): Promise<{ ok: boolean; mailboxes?: ExchangeMailboxItem[] }> =>
   apiJson("/api/v1/switchcraft/exchange/mailboxes");

@@ -38,6 +38,19 @@ function buildFallbackThreads(tr: (key: string) => string): ChatThreadDTO[] {
   }));
 }
 
+interface TopologyNodeSummary {
+  id: string;
+  label: string;
+  sublabel?: string;
+  category?: string;
+  status?: string;
+  tier?: number;
+}
+
+interface TopologyPayload {
+  nodes?: TopologyNodeSummary[];
+}
+
 export function HermesView({
   onHandoff,
   initialPrompt,
@@ -58,7 +71,7 @@ export function HermesView({
   const [pendingConfirm, setPendingConfirm] = useState<{ msgId: string; actionId: string; token: string } | null>(null);
   const [showFleet, setShowFleet] = useState(false);
   const [agents, setAgents] = useState<string | null>(null);
-  const [topology, setTopology] = useState<string | null>(null);
+  const [topology, setTopology] = useState<TopologyPayload | null>(null);
 
   useEffect(() => {
     if (initialPrompt && initialPrompt.trim()) {
@@ -80,7 +93,15 @@ export function HermesView({
       // Keep canonical 10 fallback topics when offline
     }
     fetchAgents().then((d) => setAgents(JSON.stringify(d, null, 2))).catch(() => setAgents(null));
-    fetchTopology().then((d) => setTopology(JSON.stringify(d, null, 2))).catch(() => setTopology(null));
+    fetchTopology()
+      .then((d) => {
+        if (d && typeof d === "object" && Array.isArray((d as TopologyPayload).nodes)) {
+          setTopology(d as TopologyPayload);
+        } else {
+          setTopology(null);
+        }
+      })
+      .catch(() => setTopology(null));
   }, []);
 
   useEffect(() => {
@@ -397,7 +418,46 @@ export function HermesView({
       </div>
 
       {showFleet && (
-        <div className="rounded-2xl border border-border bg-surface/50 p-4">
+        <div className="space-y-4 rounded-2xl border border-border bg-surface/50 p-4">
+          {topology?.nodes && topology.nodes.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-text">Fleet Topology</h2>
+                <span className="text-[11px] text-text-muted tabular-nums">
+                  {topology.nodes.length} nodes
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {topology.nodes.map((node) => {
+                  const online = String(node.status ?? "").toLowerCase() === "online";
+                  return (
+                    <div
+                      key={node.id}
+                      className="rounded-xl border border-border bg-surface px-3 py-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate font-semibold text-text">{node.label}</span>
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                            online
+                              ? "border border-emerald-500/35 bg-emerald-500/15 text-[var(--faserf-ok,var(--faserf-text))]"
+                              : "border border-border bg-surface-2 text-text-muted"
+                          }`}
+                        >
+                          {node.status || "unknown"}
+                        </span>
+                      </div>
+                      {(node.sublabel || node.category) && (
+                        <div className="mt-1 truncate text-[11px] text-text-muted">
+                          {node.sublabel || node.category}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <ExternalPanelEmbed kind="monitor" />
         </div>
       )}

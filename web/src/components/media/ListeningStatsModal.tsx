@@ -20,55 +20,68 @@ export function buildReplayPosterLines(stats: ListeningStatsSummary, periodLabel
   ];
 }
 
+function resolveDesignToken(name: string, fallback: string): string {
+  if (typeof window === "undefined" || typeof document === "undefined") return fallback;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+}
+
 function downloadReplayPoster(stats: ListeningStatsSummary, periodLabel: string) {
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
   canvas.height = 1920;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+
+  const bgStart = resolveDesignToken("--faserf-bg", "oklch(0.141 0.005 286)");
+  const bgMid = resolveDesignToken("--faserf-surface-2", "oklch(0.21 0.006 286)");
+  const accent = resolveDesignToken("--faserf-accent", "oklch(0.75 0.14 230)");
+  const textPrimary = resolveDesignToken("--faserf-text", "oklch(0.985 0 0)");
+  const textMuted = resolveDesignToken("--faserf-text-muted", "oklch(0.712 0.012 286)");
+
   const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
-  grad.addColorStop(0, "#0b1220");
-  grad.addColorStop(0.5, "#1d2a4a");
-  grad.addColorStop(1, "#090e1a");
+  grad.addColorStop(0, bgStart);
+  grad.addColorStop(0.5, bgMid);
+  grad.addColorStop(1, bgStart);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 1080, 1920);
 
   let y = 180;
-  ctx.fillStyle = "#7dd3fc";
+  ctx.fillStyle = accent;
   ctx.font = "bold 44px system-ui, sans-serif";
   ctx.fillText(periodLabel.toUpperCase(), 84, y);
   y += 110;
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = textPrimary;
   ctx.font = "bold 96px system-ui, sans-serif";
   ctx.fillText("Your Replay", 84, y);
   y += 96;
-  ctx.fillStyle = "#e2e8f0";
+  ctx.fillStyle = textPrimary;
   ctx.font = "40px system-ui, sans-serif";
   ctx.fillText(`${Math.round((stats.total_seconds ?? 0) / 60)} min · ${stats.play_count} plays`, 84, y);
   y += 120;
 
-  ctx.fillStyle = "#7dd3fc";
+  ctx.fillStyle = accent;
   ctx.font = "bold 42px system-ui, sans-serif";
   ctx.fillText("TOP TRACKS", 84, y);
   y += 64;
-  ctx.fillStyle = "#e2e8f0";
+  ctx.fillStyle = textPrimary;
   ctx.font = "36px system-ui, sans-serif";
   (stats.top_tracks ?? []).slice(0, 5).forEach((t, i) => {
     ctx.fillText(`${i + 1}. ${t.title}`.slice(0, 38), 84, y);
     y += 60;
   });
   y += 70;
-  ctx.fillStyle = "#7dd3fc";
+  ctx.fillStyle = accent;
   ctx.font = "bold 42px system-ui, sans-serif";
   ctx.fillText("TOP ARTISTS", 84, y);
   y += 64;
-  ctx.fillStyle = "#e2e8f0";
+  ctx.fillStyle = textPrimary;
   ctx.font = "36px system-ui, sans-serif";
   (stats.top_artists ?? []).slice(0, 5).forEach((a, i) => {
     ctx.fillText(`${i + 1}. ${a.artist}`.slice(0, 38), 84, y);
     y += 60;
   });
-  ctx.fillStyle = "#94a3b8";
+  ctx.fillStyle = textMuted;
   ctx.font = "32px system-ui, sans-serif";
   ctx.fillText("Cevlon Music Hub", 84, 1824);
 
