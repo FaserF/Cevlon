@@ -35,23 +35,18 @@ from .webhooks_extra_helpers import (  # noqa: F401
     persist_and_format_openwrt_event,
     register_paperless_open_loop,
 )
+from .webhooks_whatsapp_bot import (
+    append_whatsapp_jsonl,
+    build_hermes_whatsapp_prompt,
+    forward_whatsapp_to_hermes,
+    log_bg_task_result,
+    resolve_fast_path_command,
+    send_whatsapp_reply,
+)
 
 log = logging.getLogger("hub.webhooks.extra")
 
 extra_webhook_routes = web.RouteTableDef()
-
-
-async def _forward_whatsapp_to_hermes(prompt: str, sender_name: str) -> dict:
-    from .upstream import UpstreamError, upstream
-
-    try:
-        return await upstream.hermes("POST", "/api/sessions/default/chat", {"message": prompt, "source": "whatsapp"})
-    except UpstreamError:
-        sess = await upstream.hermes(
-            "POST", "/api/sessions", {"title": f"WhatsApp: {sender_name}", "source": "whatsapp"}
-        )
-        sid = sess.get("id") or sess.get("session_id") or "default"
-        return await upstream.hermes("POST", f"/api/sessions/{sid}/chat", {"message": prompt, "source": "whatsapp"})
 
 
 @extra_webhook_routes.post("/api/webhook/cloudplow")
@@ -146,31 +141,7 @@ async def whatsapp_webhook(request: web.Request) -> web.Response:
         "media_url": payload.get("media_url"),
         "content": text,
     }
-    logged = False
-    if text or msg_type not in ("text", "empty"):
-        for path in (
-            os.getenv("WHATSAPP_KNOWLEDGE_JSONL", ""),
-            os.path.join(os.getenv("HERMES_DATA_DIR", "/hermes-data"), "knowledge/whatsapp_messages.jsonl"),
-            "/opt/data/knowledge/whatsapp_messages.jsonl",
-            os.path.join(os.getenv("HUB_DATA_DIR", "/data"), "knowledge/whatsapp_messages.jsonl"),
-            os.path.join(os.getenv("HUB_DATA_DIR", "/data"), "whatsapp_messages.jsonl"),
-        ):
-            if not path:
-                continue
-
-            def _append_wa(target: str = path) -> bool:
-                if not os.path.isdir(os.path.dirname(target)):
-                    return False
-                with open(target, "a", encoding="utf-8") as fh:
-                    fh.write(json.dumps(record, ensure_ascii=False) + "\n")
-                return True
-
-            try:
-                if await asyncio.to_thread(_append_wa):
-                    logged = True
-                    break
-            except Exception as exc:
-                log.debug("Could not write WhatsApp event to %s: %s", path, exc)
+    logged = await append_whatsapp_jsonl(record) if (text or msg_type not in ("text", "empty")) else False
 
     if WHATSAPP_ALLOWED_NUMBERS and (
         clean_sender not in WHATSAPP_ALLOWED_NUMBERS and sender_number not in WHATSAPP_ALLOWED_NUMBERS
@@ -201,16 +172,32 @@ async def whatsapp_webhook(request: web.Request) -> web.Response:
         )
     except Exception as sg_exc:
         log.debug("SecurityGuard evaluation skipped on whatsapp webhook: %s", sg_exc)
-    prompt = f"[WhatsApp direct message from {sender_name} ({target_number})]\n{sanitized_text}\n\n(System Notice: To reply via WhatsApp, invoke Home Assistant service `notify.whatsapp_4915902242000` with target='{target_number}' and your response as message)."
+    fast_path = await resolve_fast_path_command(text)
+    if fast_path is not None:
+        cmd_name, reply_text = fast_path
+        if payload.get("sync"):
+            reply_res = await send_whatsapp_reply(target_number, reply_text)
+            return web.json_response({"ok": True, "logged": logged, "fast_path": cmd_name, "reply": reply_res})
+        task = asyncio.create_task(send_whatsapp_reply(target_number, reply_text))
+        task.add_done_callback(lambda t: log_bg_task_result(t, f"fast_path:{cmd_name}"))
+        return web.json_response({"ok": True, "logged": logged, "fast_path": cmd_name, "queued": True})
+
+    prompt = build_hermes_whatsapp_prompt(sender_name, target_number, sanitized_text)
     if payload.get("sync"):
         try:
             return web.json_response(
-                {"ok": True, "logged": logged, "result": await _forward_whatsapp_to_hermes(prompt, sender_name)}
+                {
+                    "ok": True,
+                    "logged": logged,
+                    "result": await forward_whatsapp_to_hermes(prompt, sender_name, target_number),
+                }
             )
         except Exception as exc:
-            return web.json_response({"ok": False, "logged": logged, "error": str(exc)}, status=502)
+            log.error("Sync WhatsApp Hermes forward failed: %s", exc)
+            return web.json_response({"ok": False, "logged": logged, "error": "hermes_forward_failed"}, status=502)
 
-    asyncio.create_task(_forward_whatsapp_to_hermes(prompt, sender_name))
+    task = asyncio.create_task(forward_whatsapp_to_hermes(prompt, sender_name, target_number))
+    task.add_done_callback(lambda t: log_bg_task_result(t, f"hermes:{target_number}"))
     return web.json_response({"ok": True, "logged": logged, "queued": True})
 
 
