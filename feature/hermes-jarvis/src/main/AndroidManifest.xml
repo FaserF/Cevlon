@@ -46,14 +46,12 @@
         </receiver>
         <activity
             android:name="android.service.dreams.DreamActivity"
-            android:process=":dream"
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             tools:node="merge" />
 
         <service
             android:name="de.faserf.hermesjarvis.HermesTvDreamService"
-            android:process=":dream"
             android:exported="true"
             android:label="Hermes Agent Ambient Screensaver"
             android:permission="android.permission.BIND_DREAM_SERVICE">
@@ -98,7 +96,6 @@
 
         <service
             android:name="de.faserf.hermesjarvis.HermesChargingAmbientDreamService"
-            android:process=":dream"
             android:exported="true"
             android:label="@string/dream_charging_ambient_label"
             android:permission="android.permission.BIND_DREAM_SERVICE">

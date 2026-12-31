@@ -121,13 +121,22 @@ object DreamIpcBridge {
         schedulePost = { delayMs, task -> mainHandler.postDelayed(task, delayMs) },
         cancelPost = { task -> mainHandler.removeCallbacks(task) },
         isDreamActive = { HermesTvDreamService.isDreaming.value },
-        terminateProcess = { Process.killProcess(Process.myPid()) },
+        // Only terminate if running in a dedicated :dream process; never kill the main launcher process.
+        terminateProcess = {
+            if (shouldTerminateDreamProcess(isMainProcess, currentProcessName())) {
+                Process.killProcess(Process.myPid())
+            }
+        },
     )
+
+    internal fun currentProcessName(): String =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) android.app.Application.getProcessName() else ""
 
     fun installMainProcess(context: Context, scope: CoroutineScope) {
         if (!mainInstalled.compareAndSet(false, true)) return
         val app = context.applicationContext
         isMainProcess = true
+        exitScheduler.cancelPending()
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
                 when (intent.action) {
@@ -229,6 +238,9 @@ object DreamIpcBridge {
             dreamReceiver = null
         }
     }
+
+    internal fun shouldTerminateDreamProcess(isMainProc: Boolean, processName: String): Boolean =
+        !isMainProc && processName.endsWith(":dream")
 
     fun sendDreamState(context: Context, active: Boolean) {
         if (isMainProcess) return

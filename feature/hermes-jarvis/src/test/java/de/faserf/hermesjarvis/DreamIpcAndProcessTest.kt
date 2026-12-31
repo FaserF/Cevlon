@@ -14,24 +14,24 @@ import java.io.File
 
 class DreamIpcAndProcessTest {
     @Test
-    fun `manifest isolates HermesTvDreamService to dream process`() {
+    fun `manifest keeps DreamService and DreamActivity in main process for API 30 compatibility`() {
         val manifest = File("src/main/AndroidManifest.xml")
         if (!manifest.exists()) return
         val xml = manifest.readText(Charsets.UTF_8)
         val idx = xml.indexOf("de.faserf.hermesjarvis.HermesTvDreamService")
         assertTrue("HermesTvDreamService declaration missing", idx >= 0)
         val block = xml.substring(idx, (idx + 350).coerceAtMost(xml.length))
-        assertTrue("HermesTvDreamService must declare android:process=\":dream\"", block.contains("""android:process=":dream""""))
+        assertFalse("HermesTvDreamService must not split into :dream (breaks API 30 DreamActivity)", block.contains("""android:process=":dream""""))
 
         val actIdx = xml.indexOf("android.service.dreams.DreamActivity")
         assertTrue("DreamActivity declaration missing", actIdx >= 0)
         val actBlock = xml.substring(actIdx, (actIdx + 250).coerceAtMost(xml.length))
-        assertTrue("DreamActivity must declare android:process=\":dream\"", actBlock.contains("""android:process=":dream""""))
+        assertFalse("DreamActivity must not declare android:process=\":dream\"", actBlock.contains("""android:process=":dream""""))
 
         val chgIdx = xml.indexOf("de.faserf.hermesjarvis.HermesChargingAmbientDreamService")
         assertTrue("HermesChargingAmbientDreamService declaration missing", chgIdx >= 0)
         val chgBlock = xml.substring(chgIdx, (chgIdx + 300).coerceAtMost(xml.length))
-        assertTrue("HermesChargingAmbientDreamService must declare android:process=\":dream\"", chgBlock.contains("""android:process=":dream""""))
+        assertFalse("HermesChargingAmbientDreamService must not declare android:process=\":dream\"", chgBlock.contains("""android:process=":dream""""))
     }
 
     @Test
@@ -117,5 +117,14 @@ class DreamIpcAndProcessTest {
         assertEquals(1, scheduled.size)
         scheduled.first().second.run()
         assertTrue(killed)
+    }
+
+    @Test
+    fun `exit guard never terminates main process`() {
+        assertFalse(DreamIpcBridge.shouldTerminateDreamProcess(isMainProc = true, processName = "de.fabiseitz.launcher"))
+        assertFalse(DreamIpcBridge.shouldTerminateDreamProcess(isMainProc = true, processName = "de.fabiseitz.launcher:dream"))
+        assertFalse(DreamIpcBridge.shouldTerminateDreamProcess(isMainProc = false, processName = "de.fabiseitz.launcher"))
+        assertFalse(DreamIpcBridge.shouldTerminateDreamProcess(isMainProc = false, processName = ""))
+        assertTrue(DreamIpcBridge.shouldTerminateDreamProcess(isMainProc = false, processName = "de.fabiseitz.launcher:dream"))
     }
 }
