@@ -5,7 +5,9 @@ import app.flick.tv.ui.components.blockUnderlyingTouches
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.focusable
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,13 +41,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -73,6 +78,7 @@ private enum class NoticeFilter(val en: String, val de: String) {
  * Google TV 16 / Android 18 Beta inspired floating frosted-glass Notification Center sheet,
  * backed directly by [LauncherNotificationHub.inbox] and Smart Feed HA/Calendar items.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun NotificationCenterDrawer(
     smartFeed: List<SmartFeedCard>,
@@ -143,8 +149,7 @@ fun NotificationCenterDrawer(
                 translationX = p * 24.dp.toPx()
             }
             .background(M3Theme.colorScheme.scrim.copy(alpha = 0.47f))
-            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onDismiss)
-            .focusable(false),
+            .pointerInput(Unit) { detectTapGestures { onDismiss() } },
     ) {
         Column(
             modifier = Modifier
@@ -160,6 +165,8 @@ fun NotificationCenterDrawer(
                 )
                 .border(1.dp, Color.White.copy(alpha = 0.14f), sheetShape)
                 .blockUnderlyingTouches()
+                .focusProperties { onExit = { cancelFocusChange() } }
+                .focusGroup()
                 .padding(horizontal = 22.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -342,7 +349,7 @@ fun NotificationCenterDrawer(
                                 accent = M3ExpressiveTokens.AccentDanger,
                             )
                         }
-                        items(alerts, key = { "ha_${it.id}_${it.target}" }) { card ->
+                        itemsIndexed(alerts, key = { idx, card -> "ha_${idx}_${card.id}_${card.target}" }) { _, card ->
                             SmartFeedNoticeCard(
                                 card = card,
                                 isCalendar = false,
@@ -380,7 +387,7 @@ fun NotificationCenterDrawer(
                                 accent = M3Theme.colorScheme.tertiary,
                             )
                         }
-                        items(calendars, key = { "cal_${it.id}_${it.title}" }) { card ->
+                        itemsIndexed(calendars, key = { idx, card -> "cal_${idx}_${card.id}_${card.title}" }) { _, card ->
                             SmartFeedNoticeCard(
                                 card = card,
                                 isCalendar = true,

@@ -21,13 +21,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.*
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -37,12 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Border
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Icon
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
-import androidx.tv.material3.Text
+import androidx.tv.material3.*
 import app.flick.tv.R
 import app.flick.tv.apps.AppEntry
 import app.flick.tv.apps.VirtualAppCatalogueBuilder
@@ -139,13 +129,14 @@ internal fun AllAppsDrawer(
     val sections = remember(state.apps, pinnedPackages) {
         categorizeTvAllApps(state.apps, pinnedPackages)
     }
+    val sectionsListState = androidx.compose.foundation.lazy.rememberLazyListState()
     val packages = remember(filteredApps) { filteredApps.map { it.packageName } }
     var lastFocusedIndex by remember { mutableIntStateOf(scroll.firstVisibleItemIndex) }
     val focusTarget = remember(packages, focusedApp, lastFocusedIndex) {
         drawerFocusTarget(packages, focusedApp, lastFocusedIndex)
     }
-    val firstSectionTarget = remember(sections, focusedApp) {
-        categorizedDrawerInitialFocusTarget(sections, focusedApp)
+    val sectionFocusTarget = remember(sections, focusedApp) {
+        categorizedDrawerFocusTarget(sections, focusedApp)
     }
     val fallbackChipRequester = remember { FocusRequester() }
     var focusPending by remember { mutableStateOf(true) }
@@ -154,10 +145,10 @@ internal fun AllAppsDrawer(
     val drawerBackScrub = de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = interactive, onBack = onClose)
     LaunchedEffect(interactive) {
         if (interactive && !chipFocused) {
+            if (filter == AllAppsFilter.All && sectionFocusTarget != null) {
+                runCatching { sectionsListState.scrollToItem(sectionFocusTarget.first) }
+            }
             focusPending = true
-        } else if (!interactive) {
-            filter = AllAppsFilter.All
-            scroll.scrollToItem(0)
         }
     }
     LaunchedEffect(interactive, filteredApps.isEmpty(), windowFocused) {
@@ -288,6 +279,7 @@ internal fun AllAppsDrawer(
                 }
             } else if (filter == AllAppsFilter.All) {
                 LazyColumn(
+                    state = sectionsListState,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                     contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
@@ -325,7 +317,7 @@ internal fun AllAppsDrawer(
                                         app = app,
                                         tileWidth = tileWidth,
                                         isPinned = app.packageName in pinnedPackages,
-                                        shouldRequestInitialFocus = focusPending && sIdx == 0 && firstSectionTarget == app.packageName,
+                                        shouldRequestInitialFocus = focusPending && sectionFocusTarget?.first == sIdx && sectionFocusTarget.second == app.packageName,
                                         interactive = interactive,
                                         windowFocused = windowFocused,
                                         canManage = HomePolicy.canManage(state.settings),
@@ -471,14 +463,24 @@ private fun TvAllAppsTile(
     }
 }
 
+internal fun categorizedDrawerFocusTarget(
+    sections: List<TvAppCategorySection>,
+    focusedPackage: String?,
+): Pair<Int, String>? {
+    if (sections.isEmpty()) return null
+    if (focusedPackage != null) {
+        sections.forEachIndexed { idx, sec ->
+            if (sec.apps.any { it.packageName == focusedPackage }) return idx to focusedPackage
+        }
+    }
+    val firstPkg = sections.firstOrNull()?.apps?.firstOrNull()?.packageName ?: return null
+    return 0 to firstPkg
+}
+
 internal fun categorizedDrawerInitialFocusTarget(
     sections: List<TvAppCategorySection>,
     focusedPackage: String?,
-): String? {
-    val firstSectionPackages = sections.firstOrNull()?.apps?.map { it.packageName }.orEmpty()
-    if (firstSectionPackages.isEmpty()) return null
-    return focusedPackage?.takeIf { it in firstSectionPackages } ?: firstSectionPackages.first()
-}
+): String? = categorizedDrawerFocusTarget(sections, focusedPackage)?.second
 
 /** Package identity survives reorder; removal selects the nearest remaining position. */
 internal fun drawerFocusTarget(packages: List<String>, focusedPackage: String?, lastIndex: Int): String? {

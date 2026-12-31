@@ -11,52 +11,23 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.ecosystem.platform.PixelHapticsEngine
 import de.faserf.common.FaserfLogger
 import de.faserf.common.handoff.UniversalHandoffBridgeHost
-import de.faserf.tvremote.apps.ApkBundleInstaller
-import de.faserf.tvremote.apps.HomeLauncherSwitcher
-import de.faserf.tvremote.apps.TvAppsManager
-import de.faserf.tvremote.cast.PhoneAudioMuter
-import de.faserf.tvremote.cast.ScreenAudioCastController
-import de.faserf.tvremote.debloat.DebloatEngine
-import de.faserf.tvremote.debloat.ProtectedPackagesGuard
-import de.faserf.tvremote.debloat.TvDebloatDevicesCatalog
-import de.faserf.tvremote.debloat.TvHistoryAndRestore
-import de.faserf.tvremote.devices.SavedTvDevice
-import de.faserf.tvremote.devices.TvAccessManager
-import de.faserf.tvremote.devices.TvDeviceBook
-import de.faserf.tvremote.devices.TvKeyValueStore
+import de.faserf.tvremote.apps.*
+import de.faserf.tvremote.cast.*
+import de.faserf.tvremote.debloat.*
+import de.faserf.tvremote.devices.*
 import de.faserf.tvremote.files.TvFileManager
 import de.faserf.tvremote.input.StreamingQuickDockStore
 import de.faserf.tvremote.monitor.TvAdvancedMonitor
-import de.faserf.tvremote.transport.AdbDirectTransport
-import de.faserf.tvremote.transport.AdbWirelessPairing
-import de.faserf.tvremote.transport.CompanionWsTransport
-import de.faserf.tvremote.transport.ConnectionState
-import de.faserf.tvremote.transport.DiscoveredTvEndpoint
-import de.faserf.tvremote.transport.DualTransportCoordinator
-import de.faserf.tvremote.transport.MqttFallbackBridge
-import de.faserf.tvremote.transport.TvLanScanner
-import de.faserf.tvremote.transport.TvTransport
-import de.faserf.tvremote.transport.TvWolHelper
-import de.faserf.tvremote.tweaks.PrivateDnsPreset
-import de.faserf.tvremote.tweaks.TvTweaksAndShell
-import de.faserf.tvremote.ui.TvRemoteCallbacks
-import de.faserf.tvremote.ui.TvRemoteUiState
-import de.faserf.tvremote.ui.TvRemoteVirtualAppScreen
+import de.faserf.tvremote.transport.*
+import de.faserf.tvremote.tweaks.*
+import de.faserf.tvremote.ui.*
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.io.File
@@ -248,8 +219,21 @@ fun TvRemoteScreen(
 
     DisposableEffect(Unit) {
         onDispose {
+            val transportToClose = activeTransport
+            PhoneScreenAudioCaptureService.activeTransportProvider = null
+            PhoneScreenAudioCaptureService.activeControllerProvider = null
+            runCatching {
+                context.startService(
+                    Intent(context, PhoneScreenAudioCaptureService::class.java)
+                        .setAction(PhoneScreenAudioCaptureService.ACTION_STOP),
+                )
+            }
             castController.stopSession()
-            scope.launch { activeTransport?.disconnect() }
+            if (transportToClose != null) {
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    runCatching { transportToClose.disconnect() }
+                }
+            }
         }
     }
 

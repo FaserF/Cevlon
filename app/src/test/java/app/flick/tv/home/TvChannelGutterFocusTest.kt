@@ -153,6 +153,28 @@ class TvChannelGutterFocusTest {
     }
 
     @Test
+    fun categorizedDrawerFocusTargetFindsFocusedAppInLowerSection() {
+        val sections = listOf(
+            TvAppCategorySection(
+                id = "favorites",
+                title = "Favorites",
+                apps = listOf(app.flick.tv.apps.AppEntry("com.fav.one", "Fav One", null)),
+            ),
+            TvAppCategorySection(
+                id = "games",
+                title = "Games",
+                apps = listOf(
+                    app.flick.tv.apps.AppEntry("com.game.a", "Game A", null),
+                    app.flick.tv.apps.AppEntry("com.game.b", "Game B", null),
+                ),
+            ),
+        )
+        assertEquals(1 to "com.game.b", categorizedDrawerFocusTarget(sections, "com.game.b"))
+        assertEquals(0 to "com.fav.one", categorizedDrawerFocusTarget(sections, "com.missing.app"))
+        assertEquals("com.game.b", categorizedDrawerInitialFocusTarget(sections, "com.game.b"))
+    }
+
+    @Test
     fun optimizeCompactWidgetSpansShrinksAmbientWidgetsOnly() {
         val state = PhoneWorkspaceState(
             pageCount = 1,
