@@ -44,6 +44,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -108,11 +110,16 @@ fun PhoneWorkspaceGrid(
     var hoverCell by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var hoverIntent by remember { mutableStateOf(DropIntent.MOVE_TO_EMPTY) }
     var edgeHoverDelta by remember { mutableStateOf(0) }
+    var gridRootOrigin by remember { mutableStateOf(Offset.Zero) }
     val edgeZonePx = with(density) { 30.dp.toPx() }
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
+            .onGloballyPositioned { coords ->
+                val b = coords.boundsInRoot()
+                gridRootOrigin = Offset(b.left, b.top)
+            }
             .pointerInput(pageIndex, resizingWidgetId) {
                 detectTapGestures(
                     onTap = { if (resizingWidgetId != null) onSetResizingWidget(null) },
@@ -246,8 +253,8 @@ fun PhoneWorkspaceGrid(
                 val droppedToDock = onDropToDock?.invoke(
                     item.id,
                     Offset(
-                        x = (item.cellX + 0.5f) * cellWPx + releaseOffset.x,
-                        y = (item.cellY + 0.5f) * cellHPx + releaseOffset.y,
+                        x = gridRootOrigin.x + (item.cellX + 0.5f) * cellWPx + releaseOffset.x,
+                        y = gridRootOrigin.y + (item.cellY + 0.5f) * cellHPx + releaseOffset.y,
                     ),
                 ) == true
                 val moved = !droppedToDock && target != null && (target.first != item.cellX || target.second != item.cellY)

@@ -12,16 +12,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.displayCutoutPadding
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -195,16 +186,26 @@ fun PhoneUniversalSearchDrawer(
             requestDrawerSearchKeyboard()
         }
     }
+    val currentSearchQuery by rememberUpdatedState(searchQuery)
+    val currentOnSearchChange by rememberUpdatedState(onSearchChange)
     LaunchedEffect(motion) {
-        var wasOpen = motion.isSettledOpen; var pendingAutoKeyboard = false
-        snapshotFlow { Triple(motion.isSettledOpen, motion.isDragging, autoKeyboardEnabled) }.distinctUntilChanged().collect { (nowOpen, dragging, kbEnabled) ->
+        var wasOpen = motion.isSettledOpen
+        var wasClosed = motion.isClosedForHomeGestures()
+        var pendingAutoKeyboard = false
+        snapshotFlow { listOf(motion.isSettledOpen, motion.isDragging, autoKeyboardEnabled, motion.isClosedForHomeGestures()) }.distinctUntilChanged().collect { stateList ->
+            val nowOpen = stateList[0]
+            val dragging = stateList[1]
+            val kbEnabled = stateList[2]
+            val nowClosed = stateList[3]
             if (shouldStartAutoKeyboardOnDrawerTransition(wasOpen, nowOpen, kbEnabled)) pendingAutoKeyboard = true
             if (pendingAutoKeyboard && shouldAutoOpenDrawerKeyboard(kbEnabled, nowOpen, dragging)) { pendingAutoKeyboard = false; requestDrawerSearchKeyboard() }
-            if (shouldResetDrawerFilterOnTransition(wasOpen, nowOpen)) {
+            if (dragging) pendingAutoKeyboard = false
+            if (!wasClosed && nowClosed) {
                 pendingAutoKeyboard = false; selectedCategory = PhoneAppCategory.ALL; activeChipScope = de.faserf.search.SearchScope.ALL
-                if (searchQuery.isNotBlank()) onSearchChange(""); personalGridState.scrollToItem(0); workGridState.scrollToItem(0); searchGridState.scrollToItem(0)
+                if (currentSearchQuery.isNotBlank()) currentOnSearchChange(""); personalGridState.scrollToItem(0); workGridState.scrollToItem(0); searchGridState.scrollToItem(0)
             }
             wasOpen = nowOpen
+            wasClosed = nowClosed
         }
     }
     LaunchedEffect(motion) {
@@ -281,14 +282,15 @@ fun PhoneUniversalSearchDrawer(
         onWorkPage -> workGridState
         else -> personalGridState
     }
-    val nestedScroll = remember(motion, activeGridState) {
+    val nestedScroll = remember(motion, activeGridState, config.drawerBottomUpGrid, isSearchMode) {
         motion.createDrawerNestedScroll {
-            activeGridState.firstVisibleItemIndex == 0 && activeGridState.firstVisibleItemScrollOffset == 0
+            if (config.drawerBottomUpGrid && !isSearchMode) !activeGridState.canScrollForward
+            else !activeGridState.canScrollBackward
         }
     }
 
-    val baseAlpha = config.drawerOpacity.coerceIn(0.84f, 1.0f)
-    val backdropTop = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = (baseAlpha * 0.94f).coerceIn(0.80f, 0.98f))
+    val baseAlpha = config.drawerOpacity.coerceIn(0.45f, 1.0f)
+    val backdropTop = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = (baseAlpha * 0.94f).coerceIn(0.42f, 0.98f))
     val backdropBottom = MaterialTheme.colorScheme.surface.copy(alpha = baseAlpha)
     val togglePrivateVault: () -> Unit = {
         handleTogglePrivateVault(context, privateProfile, privateUnlocked, { unlockLauncher.launch(it) }) { privateUnlocked = it }

@@ -98,6 +98,33 @@ class PhoneGestureMotionTest {
     }
 
     @Test
+    fun preFlingAndPostFlingClearIsDraggingAtExactBounds() = runTest {
+        withContext(FakeFrameClock()) {
+            val motion = PhoneDrawerMotion(kotlinx.coroutines.CoroutineScope(coroutineContext)) { 1000f }
+            motion.progress.snapTo(1.0f)
+            val conn = motion.createDrawerNestedScroll { true }
+
+            // Drag all the way to exact 0f
+            motion.snapDrag(2000f)
+            assertEquals(0f, motion.currentFraction(), 0.001f)
+            assertTrue(motion.isDragging)
+            conn.onPreFling(androidx.compose.ui.unit.Velocity.Zero)
+            advanceUntilIdle()
+            assertTrue(!motion.isDragging)
+            assertTrue(motion.isClosedForHomeGestures())
+
+            // Drag all the way to exact 1f and release via onPostFling fallback
+            motion.snapDrag(-2000f)
+            assertEquals(1f, motion.currentFraction(), 0.001f)
+            assertTrue(motion.isDragging)
+            conn.onPostFling(androidx.compose.ui.unit.Velocity.Zero, androidx.compose.ui.unit.Velocity.Zero)
+            advanceUntilIdle()
+            assertTrue(!motion.isDragging)
+            assertTrue(motion.isSettledOpen)
+        }
+    }
+
+    @Test
     fun codecRoundTripsAllTileAndDockVariants() {
         val state = PhoneWorkspaceState(
             pageCount = 2,
@@ -179,6 +206,26 @@ class PhoneGestureMotionTest {
             assertTrue("Expected fraction >= 0.49f immediately after open(), got ${motion.currentFraction()}", motion.currentFraction() >= 0.49f)
             advanceUntilIdle()
             assertEquals(1.0f, motion.currentFraction(), 0.01f)
+        }
+    }
+
+    @Test
+    fun nestedScrollPreFlingClearsDraggingEvenAtBoundaryFractions() = runTest {
+        withContext(FakeFrameClock()) {
+            val motion = PhoneDrawerMotion(kotlinx.coroutines.CoroutineScope(coroutineContext)) { 1000f }
+            motion.progress.snapTo(1.0f)
+            val conn = motion.createDrawerNestedScroll { true }
+
+            // Drag all the way down to 0.0f so currentFraction() hits boundary 0f while isDragging == true
+            conn.onPostScroll(Offset.Zero, Offset(0f, 1500f), NestedScrollSource.UserInput)
+            assertEquals(0.0f, motion.currentFraction(), 0.001f)
+            assertTrue(motion.isDragging)
+
+            // Releasing finger calls onPreFling — must settle and clear isDragging so Home gestures stay alive
+            conn.onPreFling(androidx.compose.ui.unit.Velocity(0f, 0f))
+            advanceUntilIdle()
+            assertEquals(false, motion.isDragging)
+            assertTrue("Drawer must be closed for Home gestures after boundary drag", motion.isClosedForHomeGestures())
         }
     }
 }
