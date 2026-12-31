@@ -1,16 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.desktop.state
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
+import org.json.JSONArray
+import org.json.JSONObject
 import java.nio.charset.StandardCharsets
 import java.text.Collator
 import java.text.Normalizer
@@ -188,30 +180,44 @@ object DesktopMusicParityEnhancements {
         }
     }
 
-    fun exportJson(name: String, tracks: List<DesktopMiniBarTrack>): String = buildJsonObject {
+    fun exportJson(name: String, tracks: List<DesktopMiniBarTrack>): String = JSONObject().apply {
         put("schema_version", 1)
         put("name", name.ifBlank { "playlist" })
         put("count", tracks.size)
-        put("tracks", buildJsonArray {
+        put("tracks", JSONArray().apply {
             tracks.forEach { t ->
-                add(buildJsonObject {
-                    put("id", t.id); put("uri", t.streamUrl.ifBlank { t.id }); put("title", t.title)
-                    put("artist", t.artist); put("album", t.album); put("duration_ms", (t.durationSec * 1000.0).toLong().coerceAtLeast(0L))
+                put(JSONObject().apply {
+                    put("id", t.id)
+                    put("uri", t.streamUrl.ifBlank { t.id })
+                    put("title", t.title)
+                    put("artist", t.artist)
+                    put("album", t.album)
+                    put("duration_ms", (t.durationSec * 1000.0).toLong().coerceAtLeast(0L))
                 })
             }
         })
     }.toString()
 
     fun parseJson(raw: String): Pair<String, List<DesktopPortableTrack>> {
-        val obj: JsonObject = Json.parseToJsonElement(raw).jsonObject
-        val name = (obj["name"] as? JsonPrimitive)?.content?.ifBlank { "Imported" } ?: "Imported"
-        val arr: JsonArray = obj["tracks"]?.jsonArray ?: return name to emptyList()
-        val tracks = arr.mapNotNull { el ->
-            val o = el.jsonObject
-            val title = (o["title"] as? JsonPrimitive)?.content.orEmpty().trim()
-            val uri = ((o["uri"] as? JsonPrimitive)?.content ?: (o["id"] as? JsonPrimitive)?.content).orEmpty().trim()
-            if (title.isEmpty() && uri.isEmpty()) null
-            else DesktopPortableTrack(uri, title.ifEmpty { uri }, (o["artist"] as? JsonPrimitive)?.content.orEmpty(), album = (o["album"] as? JsonPrimitive)?.content.orEmpty(), durationMs = (o["duration_ms"] as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L)
+        val obj = JSONObject(raw)
+        val name = obj.optString("name").ifBlank { "Imported" }
+        val arr = obj.optJSONArray("tracks") ?: return name to emptyList()
+        val tracks = buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val title = o.optString("title").trim()
+                val uri = o.optString("uri").ifBlank { o.optString("id") }.trim()
+                if (title.isEmpty() && uri.isEmpty()) continue
+                add(
+                    DesktopPortableTrack(
+                        uri = uri,
+                        title = title.ifEmpty { uri },
+                        artist = o.optString("artist"),
+                        album = o.optString("album"),
+                        durationMs = o.optLong("duration_ms", 0L).coerceAtLeast(0L),
+                    ),
+                )
+            }
         }
         return name to tracks
     }
