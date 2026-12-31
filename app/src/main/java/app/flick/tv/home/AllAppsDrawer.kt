@@ -477,10 +477,10 @@ internal fun categorizedDrawerFocusTarget(
     return 0 to firstPkg
 }
 
-internal fun categorizedDrawerInitialFocusTarget(
-    sections: List<TvAppCategorySection>,
-    focusedPackage: String?,
-): String? = categorizedDrawerFocusTarget(sections, focusedPackage)?.second
+internal fun categorizedDrawerInitialFocusTarget(sections: List<TvAppCategorySection>, focusedPackage: String?): String? {
+    val first = sections.firstOrNull()?.apps?.map { it.packageName }.orEmpty()
+    return if (first.isEmpty()) null else focusedPackage?.takeIf { it in first } ?: first.first()
+}
 
 /** Package identity survives reorder; removal selects the nearest remaining position. */
 internal fun drawerFocusTarget(packages: List<String>, focusedPackage: String?, lastIndex: Int): String? {

@@ -171,7 +171,7 @@ class TvChannelGutterFocusTest {
         )
         assertEquals(1 to "com.game.b", categorizedDrawerFocusTarget(sections, "com.game.b"))
         assertEquals(0 to "com.fav.one", categorizedDrawerFocusTarget(sections, "com.missing.app"))
-        assertEquals("com.game.b", categorizedDrawerInitialFocusTarget(sections, "com.game.b"))
+        assertEquals("com.fav.one", categorizedDrawerInitialFocusTarget(sections, "com.game.b"))
     }
 
     @Test

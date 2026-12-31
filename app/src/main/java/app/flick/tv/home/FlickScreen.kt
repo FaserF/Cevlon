@@ -245,10 +245,8 @@ fun FlickScreen(
     val orderedRows = remember(effectiveChannels) { effectiveChannels.filter { it.visible }.map { it.id } }
     val showContinueLeadMedia = !hasHeroCarousel && nowPlayingEnvelope.isActive && unifiedMediaActions != null
     val musicRowVisible = remember(effectiveChannels, nowPlayingEnvelope) { effectiveChannels.any { it.id == "music_continue" && it.visible } }
+    var musicTrackKeys by remember { mutableStateOf<List<String>>(emptyList()) }
     val hasContinueRow = state.continueItems.isNotEmpty() || showContinueLeadMedia
-    val musicTrackKeys = remember(requesters.size, musicRowVisible, nowPlayingEnvelope) {
-        requesters.keys.filter { it.startsWith("music:") }
-    }
     val hasMusicContinue = musicRowVisible && musicTrackKeys.isNotEmpty()
     val visibleRowKeys = remember(orderedRows, child, state.settings.showContinue, smartFeed.isNotEmpty(), hasContinueRow, jellyfinRecs.isNotEmpty(), seerrTrending.isNotEmpty(), videoSubscriptions.isNotEmpty(), videoRecommended.isNotEmpty(), state.previewChannels.isNotEmpty(), tvInputIds.isNotEmpty(), hasHeroCarousel, previewChannelIds, customCategoryIds, pluginShelfChannelIds, hasMusicContinue) {
         computeVisibleHomeRowKeys(
@@ -438,10 +436,16 @@ fun FlickScreen(
             onHideChannel = { hiddenId ->
                 gutterFocused = false
                 if (reorderingChannelId == hiddenId) reorderingChannelId = null
-                val nextRow = resolveDownwardRowFocusTarget(hiddenId, visibleRowKeys, safeLastFocusedByRow(), ::rowStartKey)
-                    ?: resolveUpwardRowFocusTarget(hiddenId, visibleRowKeys, safeLastFocusedByRow(), ::rowStartKey)
+                val remaining = visibleRowKeys.filterNot { it == hiddenId }
+                val nextRowKey = remaining.getOrNull(visibleRowKeys.indexOf(hiddenId).coerceIn(0, (remaining.lastIndex).coerceAtLeast(0)))
                 onHideChannel(hiddenId)
-                if (nextRow != null) focusRowTarget(nextRow)
+                if (nextRowKey != null) {
+                    shortcutScope.launch {
+                        withFrameNanos { }
+                        val fk = safeLastFocusedByRow()[nextRowKey] ?: rowStartKey(nextRowKey)
+                        if (fk != null) focusRowTarget(UpwardRowFocusTarget(nextRowKey, fk))
+                    }
+                }
             },
             onGutterFocusChanged = { gutterFocused = it },
             pluginShelves = pluginShelves, onOpenPluginLink = onOpenPluginLink, pluginQuickBar = pluginQuickBar,
@@ -449,6 +453,7 @@ fun FlickScreen(
             nowPlayingEnvelope = nowPlayingEnvelope, unifiedMediaActions = unifiedMediaActions,
             jellyfinColdLoading = jellyfinColdLoading, seerrColdLoading = seerrColdLoading, onFirstFilteredJellyfinId = { firstFilteredJfId = it },
             onMediaVerticalZoneChanged = { up, down -> mediaVerticalZone = up to down },
+            onMusicTrackKeysChanged = { keys -> if (musicTrackKeys != keys) musicTrackKeys = keys },
         )
         LazyColumn(
             state = homeListState,

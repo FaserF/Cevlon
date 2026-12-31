@@ -105,7 +105,7 @@ internal data class FlickHomeRowContext(
     val jellyfinColdLoading: Boolean = false,
     val seerrColdLoading: Boolean = false,
     val onFirstFilteredJellyfinId: (String?) -> Unit = {},
-    val onMediaVerticalZoneChanged: (Boolean, Boolean) -> Unit = { _, _ -> },
+    val onMediaVerticalZoneChanged: (Boolean, Boolean) -> Unit = { _, _ -> }, val onMusicTrackKeysChanged: (List<String>) -> Unit = {},
 )
 /**
  * Renders every visible TV Home channel in the exact Projectivy-style personalized order,
@@ -468,11 +468,10 @@ internal fun LazyListScope.renderFlickHomeRows(
                     val ecoStore = remember(localCtx) { de.faserf.common.EcosystemConfigStore.get(localCtx) }
                     val ecoCfg by ecoStore.state.collectAsState()
                     if (ecoCfg.modularNav.homeMusicRowEnabled && playbackReady) {
-                        val player = app.ecosystem.playbackController
-                        val ui by player.uiState.collectAsState()
-                        val shelfTracks = remember(ui.libraryTracks, ui.queue, ch.maxItems) {
-                            (ui.queue + ui.libraryTracks).distinctBy { "${it.source}:${it.id}" }.take(ch.maxItems)
-                        }
+                        val player = app.ecosystem.playbackController; val ui by player.uiState.collectAsState()
+                        val shelfTracks = remember(ui.libraryTracks, ui.queue, ch.maxItems) { (ui.queue + ui.libraryTracks).distinctBy { "${it.source}:${it.id}" }.take(ch.maxItems) }
+                        val keys = remember(shelfTracks) { shelfTracks.map { "music:${it.source}:${it.id}" } }
+                        androidx.compose.runtime.LaunchedEffect(keys) { ctx.onMusicTrackKeysChanged(keys) }
                         if (shelfTracks.isNotEmpty()) {
                             WrapChannel(itemKey) { startPad ->
                                 val isRowActive = rememberRowActive()
@@ -492,7 +491,7 @@ internal fun LazyListScope.renderFlickHomeRows(
                                 }
                             }
                         }
-                    }
+                    } else { androidx.compose.runtime.LaunchedEffect(Unit) { ctx.onMusicTrackKeysChanged(emptyList()) } }
                 }
             }
         }

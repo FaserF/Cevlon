@@ -73,26 +73,28 @@ internal fun PhoneDrawerFastScroller(
         Box(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .width(48.dp)
+                .width(32.dp)
                 .fillMaxHeight()
                 .systemGestureExclusion()
                 .onSizeChanged { trackHeightPx = it.height.coerceAtLeast(1) }
                 .pointerInput(letters) {
                     awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        down.consume()
-                        selectAtY(down.position.y, forceHaptic = true)
-                        var currentId = down.id
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == currentId } ?: event.changes.firstOrNull() ?: break
-                            if (!change.pressed) {
-                                activeLetter = null
-                                PhoneHaptics.gestureEnd(view)
-                                break
+                        try {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            down.consume()
+                            selectAtY(down.position.y, forceHaptic = true)
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) {
+                                    PhoneHaptics.gestureEnd(view)
+                                    break
+                                }
+                                change.consume()
+                                selectAtY(change.position.y)
                             }
-                            change.consume()
-                            selectAtY(change.position.y)
+                        } finally {
+                            activeLetter = null
                         }
                     }
                 },

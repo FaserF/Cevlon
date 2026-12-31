@@ -200,29 +200,36 @@ fun PhoneAdaptiveIconTile(
                     mod.pointerInput(entry.packageName, config.gestureSensitivity, "swipeUp") {
                         val thresholdPx = spec.iconSwipeUpDp * density
                         awaitEachGesture {
-                            val down = awaitFirstDown(
-                                requireUnconsumed = false,
-                                pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
-                            )
-                            var totalDx = 0f
-                            var totalDy = 0f
-                            var fired = false
-                            while (true) {
-                                val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                                val ch = event.changes.firstOrNull { it.id == down.id } ?: break
-                                if (!ch.pressed) break
-                                totalDx += ch.position.x - ch.previousPosition.x
-                                totalDy += ch.position.y - ch.previousPosition.y
-                                if (!fired && totalDy < -thresholdPx && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * spec.verticalDomRatio) {
-                                    fired = true
-                                    swipeCoordinator?.claimTileSwipe()
-                                    PhoneHaptics.tick(view)
-                                    onSwipeUp(boundsHolder.rect)
-                                    ch.consume()
-                                    break
+                            try {
+                                val down = awaitFirstDown(
+                                    requireUnconsumed = false,
+                                    pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
+                                )
+                                var totalDx = 0f
+                                var totalDy = 0f
+                                var fired = false
+                                while (true) {
+                                    val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                    val ch = event.changes.firstOrNull { it.id == down.id } ?: break
+                                    if (!ch.pressed) break
+                                    if (fired) {
+                                        ch.consume()
+                                        continue
+                                    }
+                                    if (ch.isConsumed) break
+                                    totalDx += ch.position.x - ch.previousPosition.x
+                                    totalDy += ch.position.y - ch.previousPosition.y
+                                    if (totalDy < -thresholdPx && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * spec.verticalDomRatio) {
+                                        fired = true
+                                        swipeCoordinator?.claimTileSwipe()
+                                        PhoneHaptics.tick(view)
+                                        onSwipeUp(boundsHolder.rect)
+                                        ch.consume()
+                                    }
                                 }
+                            } finally {
+                                swipeCoordinator?.releaseTileSwipe()
                             }
-                            swipeCoordinator?.releaseTileSwipe()
                         }
                     }
                 } else mod
@@ -408,31 +415,38 @@ fun PhoneFolderPreviewTile(
         Modifier.pointerInput(title, config.gestureSensitivity, "folderSwipe") {
             val thresholdPx = (spec.iconSwipeUpDp * 0.85f) * density
             awaitEachGesture {
-                val down = awaitFirstDown(
-                    requireUnconsumed = false,
-                    pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
-                )
-                var totalDx = 0f
-                var totalDy = 0f
-                var fired = false
-                while (true) {
-                    val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                    val ch = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if (!ch.pressed) break
-                    val dx = ch.position.x - ch.previousPosition.x
-                    val dy = ch.position.y - ch.previousPosition.y
-                    totalDx += dx
-                    totalDy += dy
-                    if (!fired && totalDy < -thresholdPx && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * spec.verticalDomRatio) {
-                        fired = true
-                        swipeCoordinator?.claimTileSwipe()
-                        PhoneHaptics.tick(view)
-                        onSwipeUp(boundsHolder.rect)
-                        ch.consume()
-                        break
+                try {
+                    val down = awaitFirstDown(
+                        requireUnconsumed = false,
+                        pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
+                    )
+                    var totalDx = 0f
+                    var totalDy = 0f
+                    var fired = false
+                    while (true) {
+                        val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        val ch = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!ch.pressed) break
+                        if (fired) {
+                            ch.consume()
+                            continue
+                        }
+                        if (ch.isConsumed) break
+                        val dx = ch.position.x - ch.previousPosition.x
+                        val dy = ch.position.y - ch.previousPosition.y
+                        totalDx += dx
+                        totalDy += dy
+                        if (totalDy < -thresholdPx && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * spec.verticalDomRatio) {
+                            fired = true
+                            swipeCoordinator?.claimTileSwipe()
+                            PhoneHaptics.tick(view)
+                            onSwipeUp(boundsHolder.rect)
+                            ch.consume()
+                        }
                     }
+                } finally {
+                    swipeCoordinator?.releaseTileSwipe()
                 }
-                swipeCoordinator?.releaseTileSwipe()
             }
         }
     } else Modifier
