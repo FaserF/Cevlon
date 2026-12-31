@@ -22,8 +22,8 @@ from server.subapps import (
 )
 
 
-def test_catalog_contains_24_virtual_apps_plus_2_plugins() -> None:
-    assert len(SUBAPP_CATALOG) == 26
+def test_catalog_contains_25_virtual_apps_plus_2_plugins() -> None:
+    assert len(SUBAPP_CATALOG) == 27
     core = [s for s in SUBAPP_CATALOG if s.has_system_alias and s.category != "PLUGIN"]
     assert len(core) == 12
     for embedded_id in ("plugins", "updates"):
@@ -32,6 +32,8 @@ def test_catalog_contains_24_virtual_apps_plus_2_plugins() -> None:
         assert embedded.web_route == "settings" and embedded.web_tab == "plugins_updates"
     sc = find_subapp("switchcraft")
     assert sc is not None and sc.has_system_alias is True and sc.accent_color_hex == "#D64938"
+    assert find_subapp("transit") is not None
+    assert find_subapp("morphe") is not None
     assert find_subapp("music") is not None
     assert find_subapp("webapps") is not None
     assert find_subapp("webapps").id == "pwa_host"
@@ -43,6 +45,9 @@ def test_resolve_subapp_wildcard_and_override(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setenv("SUBAPP_DOMAINS_JSON", json.dumps({"hermes": "ai.example.com"}))
     cfg = load_subapp_config()
     assert resolve_subapp_from_host("music.example.com", cfg).id == "music"
+    assert resolve_subapp_from_host("transit.example.com", cfg).id == "transit"
+    assert resolve_subapp_from_host("switchcraft.example.com", cfg).id == "switchcraft"
+    assert resolve_subapp_from_host("morphe.example.com", cfg).id == "morphe"
     assert resolve_subapp_from_host("ai.example.com", cfg).id == "hermes"
     assert resolve_subapp_from_host("music.localhost:8198", cfg).id == "music"
     assert resolve_subapp_from_host("example.com", cfg) is None
