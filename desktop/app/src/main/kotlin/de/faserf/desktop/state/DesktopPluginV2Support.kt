@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.desktop.state
 
+import de.faserf.minios.OfficialPluginCatalog
 import de.faserf.plugin.PluginAvailability
 import de.faserf.plugin.PluginKind
 import de.faserf.plugin.PluginManifest
@@ -20,22 +21,7 @@ enum class DesktopPluginFilter(val id: String, val labelKey: String) {
 }
 
 internal object DesktopPluginV2Support {
-    val OFFICIAL_SLUGS = listOf(
-        "media-hub",
-        "jellyfin",
-        "seerr",
-        "homeassistant",
-        "antigravity",
-        "streaming-hub",
-        "messaging-hub",
-        "app-store",
-        "google-home",
-        "pwa-apps",
-        "omnidesk-peripherals",
-        "switchcraft",
-        "morphe",
-        "nexscore",
-    )
+    val OFFICIAL_SLUGS: List<String> = OfficialPluginCatalog.ALL.map { it.slug }
 
     val HA_NOTIFICATION_SOURCE_SLUGS = listOf(
         "ha-mydealz-deals",
@@ -127,7 +113,7 @@ internal object DesktopPluginV2Support {
             name = "NexScore",
             version = "11.1.0",
             description = "Scoreboards (incl. Volleyball), Sudoku campaign, party decks, and digital AI card games.",
-            schemaVersion = "2.0",
+            schemaVersion = "2.1",
             builtin = true,
             removable = false,
             defaultEnabled = true,

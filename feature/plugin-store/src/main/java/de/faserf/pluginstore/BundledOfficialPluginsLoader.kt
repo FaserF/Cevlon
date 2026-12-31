@@ -94,12 +94,12 @@ object BundledOfficialPluginsLoader {
                 FaserfLogger.w(TAG, "Failed parsing config.yaml for '${entry.slug}'", e)
                 return@mapNotNull null
             }
-            // Preserve v2 soft-uninstall flags; only core-protected plugins (e.g. app-store) are locked.
+            // Preserve v2 soft-uninstall flags; lock core-protected plugins and explicitly non-removable manifests (e.g. nexscore).
             val coreProtected = parsed.coreProtected || entry.slug == BuiltinPluginConfigBridge.SLUG_APP_STORE
             val normalizedManifest = parsed.copy(
                 builtin = true,
                 coreProtected = coreProtected,
-                removable = !coreProtected,
+                removable = if (coreProtected) false else parsed.removable,
             )
             val docs = readText("${slugDir}DOCS.md").orEmpty()
             val en = readText("${slugDir}translations/en.yaml")?.let {
