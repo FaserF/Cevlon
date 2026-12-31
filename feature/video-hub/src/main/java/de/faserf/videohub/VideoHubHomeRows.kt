@@ -15,7 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.OndemandVideo
@@ -53,6 +58,7 @@ import de.faserf.designsystem.tokens.FaserfTvTokens
  * Compact Launcher Home shelf composable for embedding `video_subscriptions` and
  * `video_recommended` rows directly on the Android TV / Desktop Home surface.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun VideoHomeFeedRow(
     title: String,
@@ -64,6 +70,9 @@ fun VideoHomeFeedRow(
     cardWidth: Dp = VideoHubDesign.HomeCardWidth,
     cardHeight: Dp = VideoHubDesign.HomeCardHeight,
     horizontalPadding: Dp = FaserfTvTokens.ShelfStartDp.dp,
+    scrollState: LazyListState = rememberLazyListState(),
+    rowFocusRestorer: (() -> FocusRequester)? = null,
+    itemModifier: (Int, VideoHubItem) -> Modifier = { _, _ -> Modifier },
 ) {
     if (items.isEmpty()) return
 
@@ -134,15 +143,18 @@ fun VideoHomeFeedRow(
         }
 
         LazyRow(
+            state = scrollState,
+            modifier = if (rowFocusRestorer != null) Modifier.focusRestorer { rowFocusRestorer() } else Modifier,
             contentPadding = PaddingValues(horizontal = horizontalPadding),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            items(items, key = { it.id }) { item ->
+            itemsIndexed(items, key = { _, it -> it.id }) { index, item ->
                 VideoHomeCard(
                     item = item,
                     width = cardWidth,
                     height = cardHeight,
                     onClick = { onItemClick(item) },
+                    modifier = itemModifier(index, item),
                 )
             }
         }

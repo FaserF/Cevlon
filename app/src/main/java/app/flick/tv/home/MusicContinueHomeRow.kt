@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.runtime.Composable
@@ -48,17 +50,22 @@ import de.faserf.designsystem.tokens.FaserfDarkColors
  * Startseite shelf displaying recent / queued Music tracks and quick mixes so
  * users can resume audio with 1 click directly from the Launcher Start screen.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun MusicContinueHomeRow(
     tracks: List<PlaybackTrack>,
     startPad: Dp,
     cardWidth: Dp = 152.dp,
+    scrollState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
+    rowFocusRestorer: (() -> androidx.compose.ui.focus.FocusRequester)? = null,
     itemModifier: (Int, PlaybackTrack) -> Modifier = { _, _ -> Modifier },
     onPlayTrack: (PlaybackTrack) -> Unit,
 ) {
     if (tracks.isEmpty()) return
     val ctx = LocalContext.current
     LazyRow(
+        state = scrollState,
+        modifier = if (rowFocusRestorer != null) Modifier.focusRestorer { rowFocusRestorer() } else Modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(start = startPad, end = startPad, top = 6.dp, bottom = 10.dp),
     ) {

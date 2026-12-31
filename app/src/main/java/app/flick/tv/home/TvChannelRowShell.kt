@@ -187,6 +187,7 @@ internal fun TvChannelRowShell(
                                 .background(Color.White.copy(alpha = whisperAlpha)),
                         )
                     }
+                    val gutterFocusable = enabled && (isRowActive || gutterFocused || isReordering)
                     Column(
                         modifier = Modifier
                             .onFocusChanged {
@@ -208,23 +209,28 @@ internal fun TvChannelRowShell(
                             icon = if (isReordering) Icons.Rounded.Check else Icons.Rounded.SwapVert,
                             contentDescription = if (isReordering) "Done moving" else "Reorder row",
                             active = isReordering,
-                            enabled = enabled,
+                            enabled = gutterFocusable,
                             idleAlpha = 1f,
                             modifier = Modifier
                                 .focusRequester(reorderFr)
-                                .focusProperties { down = editFr },
+                                .focusProperties {
+                                    up = FocusRequester.Cancel
+                                    start = FocusRequester.Cancel
+                                    down = editFr
+                                },
                             onClick = { if (isReordering) onFinishReorder() else onStartReorder() },
                         )
                         GutterIconButton(
                             icon = Icons.Rounded.Tune,
                             contentDescription = "Customize channel",
-                            enabled = enabled && !isReordering,
+                            enabled = gutterFocusable && !isReordering,
                             idleAlpha = 1f,
                             modifier = Modifier
                                 .focusRequester(editFr)
                                 .focusProperties {
                                     up = reorderFr
-                                    if (canHide) down = hideFr
+                                    start = FocusRequester.Cancel
+                                    down = if (canHide) hideFr else FocusRequester.Cancel
                                 },
                             onClick = onEditChannel,
                         )
@@ -232,11 +238,15 @@ internal fun TvChannelRowShell(
                             GutterIconButton(
                                 icon = Icons.Rounded.VisibilityOff,
                                 contentDescription = "Hide channel",
-                                enabled = enabled && !isReordering,
+                                enabled = gutterFocusable && !isReordering,
                                 idleAlpha = 1f,
                                 modifier = Modifier
                                     .focusRequester(hideFr)
-                                    .focusProperties { up = editFr },
+                                    .focusProperties {
+                                        up = editFr
+                                        start = FocusRequester.Cancel
+                                        down = FocusRequester.Cancel
+                                    },
                                 onClick = onHideChannel,
                             )
                         }

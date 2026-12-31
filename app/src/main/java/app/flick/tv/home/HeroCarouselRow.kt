@@ -225,6 +225,7 @@ fun HeroCarouselRow(
                 when (ev.nativeKeyEvent.keyCode) {
                     android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {
                         if (safeIndex == 0 && onEscapeLeft != null && onEscapeLeft()) true
+                        else if (safeIndex == 0 && onEscapeLeft == null) false
                         else if (items.size > 1) { onStep(-1); true }
                         else false
                     }

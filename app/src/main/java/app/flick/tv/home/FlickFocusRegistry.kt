@@ -28,6 +28,7 @@ internal fun computeValidHomeFocusKeys(
     hasHeroCarousel: Boolean = false,
     customCategoryApps: Map<String, List<AppEntry>> = emptyMap(),
     pluginShelves: List<de.faserf.plugin.PluginShelf> = emptyList(),
+    musicTrackKeys: List<String> = emptyList(),
 ): Set<String> = buildSet {
     if (hasHeroCarousel) {
         add("hero:carousel")
@@ -52,6 +53,7 @@ internal fun computeValidHomeFocusKeys(
     videoSubscriptions.forEach { add("video:sub:${it.id}") }
     videoRecommended.forEach { add("video:rec:${it.id}") }
     tvInputIds.forEach { add("tv_input:$it") }
+    musicTrackKeys.forEach { add(it) }
     add("video:sub:row")
     add("video:rec:row")
     add("home-assistant")
@@ -102,6 +104,7 @@ internal fun computeVisibleHomeRowKeys(
     customCategoryIds: Set<String> = emptySet(),
     pluginShelfChannelIds: Set<String> = emptySet(),
     includeCustomizeFooter: Boolean = false,
+    hasMusicContinue: Boolean = false,
 ): List<String> {
     val withInputs = resolveEffectiveOrderedRows(orderedRows, hiddenRows, hasTvInputs)
     val rows = withInputs.filter { key ->
@@ -115,6 +118,7 @@ internal fun computeVisibleHomeRowKeys(
             key == "seerr_trending" -> !child && hasSeerrTrending
             key == "video_subscriptions" -> !child && hasVideoSubs
             key == "video_recommended" -> !child && hasVideoRecs
+            key == "music_continue" -> !child && hasMusicContinue
             key == "channels" -> !child && showContinue && hasChannels
             key in previewChannelIds -> !child && showContinue
             key in customCategoryIds -> !child
@@ -149,6 +153,7 @@ internal fun resolveRowStartKey(
     hasHeroCarousel: Boolean = false,
     customCategoryApps: Map<String, List<AppEntry>> = emptyMap(),
     pluginShelves: List<de.faserf.plugin.PluginShelf> = emptyList(),
+    musicTrackKeys: List<String> = emptyList(),
 ): String? = when {
     rowKey == "hero_carousel" -> "hero:carousel".takeIf { hasHeroCarousel }
     rowKey == "smart_feed" -> smartFeed.firstOrNull()?.let { "feed:${it.id}" } ?: "feed:hero"
@@ -157,8 +162,9 @@ internal fun resolveRowStartKey(
     rowKey == "continue_watching" -> continueItems.firstOrNull()?.let { "show:${it.id}" }
     rowKey == "jellyfin_recs" -> jellyfinRecs.firstOrNull()?.let { "jfrec:${it.id}" }
     rowKey == "seerr_trending" -> seerrTrending.firstOrNull()?.let { "seerr:${it.mediaType}:${it.id}" }
-    rowKey == "video_subscriptions" -> videoSubscriptions.firstOrNull()?.let { "video:sub:${it.id}" } ?: "video:sub:row"
-    rowKey == "video_recommended" -> videoRecommended.firstOrNull()?.let { "video:rec:${it.id}" } ?: "video:rec:row"
+    rowKey == "video_subscriptions" -> videoSubscriptions.firstOrNull()?.let { "video:sub:${it.id}" }
+    rowKey == "video_recommended" -> videoRecommended.firstOrNull()?.let { "video:rec:${it.id}" }
+    rowKey == "music_continue" -> musicTrackKeys.firstOrNull()
     rowKey == "channels" -> previewChannels.firstOrNull()?.let { ch -> ch.items.firstOrNull()?.let { "channel:${ch.id}:${it.id}" } }
     rowKey.startsWith("preview:") -> {
         val chId = rowKey.removePrefix("preview:").toLongOrNull()
@@ -241,12 +247,53 @@ internal fun resolveTopRowFocusTarget(
     return UpwardRowFocusTarget(rowKey = topRow, focusKey = focusKey)
 }
 
+/**
+ * Computes an exact map of rowKey -> LazyColumn item index accounting for banner/moving headers,
+ * `music_continue`, and any cold-start skeleton rows emitted before or between focusable rows.
+ */
+internal fun computeRenderedLazyIndexMap(
+    channels: List<de.faserf.common.TvHomeChannelConfig>,
+    visibleRowKeys: List<String>,
+    headerItemsCount: Int,
+    child: Boolean,
+    showContinue: Boolean,
+    continueSkeleton: Boolean = false,
+    heroSkeleton: Boolean = false,
+    jellyfinSkeleton: Boolean = false,
+    seerrSkeleton: Boolean = false,
+    previewSkeletonIds: Set<String> = emptySet(),
+): Map<String, Int> {
+    val visibleSet = visibleRowKeys.toSet()
+    val result = HashMap<String, Int>()
+    var idx = headerItemsCount.coerceAtLeast(0)
+    channels.filter { it.visible && !de.faserf.common.TvHomeChannelsCodec.isShadowedByVisibleBuiltin(it, channels) }.forEach { ch ->
+        val id = ch.id
+        when {
+            id in visibleSet -> {
+                result[id] = idx
+                idx++
+            }
+            !child && id == "hero_carousel" && heroSkeleton -> idx++
+            !child && showContinue && id == "continue_watching" && continueSkeleton -> idx++
+            !child && id == "jellyfin_recs" && jellyfinSkeleton -> idx++
+            !child && id == "seerr_trending" && seerrSkeleton -> idx++
+            !child && showContinue && ch.kind == de.faserf.common.TvChannelKind.PREVIEW_CHANNEL && id in previewSkeletonIds -> idx++
+        }
+    }
+    if (!child && "customize_channels" in visibleSet) {
+        result["customize_channels"] = idx
+    }
+    return result
+}
+
 internal fun rowLazyColumnIndex(
     targetRowKey: String,
     visibleRowKeys: List<String>,
     headerItemsCount: Int,
+    lazyIndexByRowKey: Map<String, Int> = emptyMap(),
 ): Int {
     val effectiveKey = if (targetRowKey == JELLYFIN_CHIPS_ROW_KEY) "jellyfin_recs" else targetRowKey
+    lazyIndexByRowKey[effectiveKey]?.let { return it }
     val idx = visibleRowKeys.indexOf(effectiveKey).coerceAtLeast(0)
     return headerItemsCount.coerceAtLeast(0) + idx
 }
@@ -258,11 +305,20 @@ internal suspend fun scrollAndFocusRowTarget(
     homeListState: LazyListState,
     requesters: Map<String, FocusRequester>,
     rowStartKey: (String) -> String?,
+    lazyIndexByRowKey: Map<String, Int> = emptyMap(),
 ) {
-    runCatching { homeListState.animateScrollToItem(rowLazyColumnIndex(target.rowKey, visibleRowKeys, headerItemsCount)) }
-    androidx.compose.runtime.withFrameNanos { }
-    val ok = requesters[target.focusKey]?.let { runCatching { it.requestFocus() }.getOrDefault(false) } == true
-    if (!ok) rowStartKey(target.rowKey)?.let { fb -> runCatching { requesters[fb]?.requestFocus() } }
+    val lazyIdx = rowLazyColumnIndex(target.rowKey, visibleRowKeys, headerItemsCount, lazyIndexByRowKey)
+    runCatching { homeListState.animateScrollToItem(lazyIdx) }
+    val fallbackKey = rowStartKey(target.rowKey)
+    repeat(2) {
+        androidx.compose.runtime.withFrameNanos { }
+        val ok = requesters[target.focusKey]?.let { runCatching { it.requestFocus() }.getOrDefault(false) } == true
+        if (ok) return
+        if (fallbackKey != null && fallbackKey != target.focusKey) {
+            val fbOk = requesters[fallbackKey]?.let { runCatching { it.requestFocus() }.getOrDefault(false) } == true
+            if (fbOk) return
+        }
+    }
 }
 
 /**
@@ -289,10 +345,13 @@ internal fun resolveHomeRowStartTarget(
     channelScroll: LazyListState,
     tvInputIds: List<String> = emptyList(),
     tvInputsScroll: LazyListState = appsScroll,
+    musicTrackKeys: List<String> = emptyList(),
+    musicContinueScroll: LazyListState = appsScroll,
 ): HomeRowJumpTarget {
     val key = resolveRowStartKey(
         activeRowKey, displayedApps, continueItems, smartFeed, previewChannels,
         jellyfinRecs, seerrTrending, videoSubscriptions, videoRecommended, tvInputIds,
+        musicTrackKeys = musicTrackKeys,
     )
     val scroll = when (activeRowKey) {
         "smart_feed" -> feedScroll
@@ -303,6 +362,7 @@ internal fun resolveHomeRowStartTarget(
         "seerr_trending" -> seerrHomeScroll
         "video_subscriptions" -> videoSubsScroll
         "video_recommended" -> videoRecsScroll
+        "music_continue" -> musicContinueScroll
         "channels" -> channelScroll
         else -> appsScroll
     }

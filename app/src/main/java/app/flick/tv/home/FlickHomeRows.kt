@@ -67,6 +67,9 @@ internal data class FlickHomeRowContext(
     val continueScroll: LazyListState,
     val jellyfinRecsScroll: LazyListState,
     val seerrHomeScroll: LazyListState,
+    val videoSubsScroll: LazyListState = jellyfinRecsScroll,
+    val videoRecsScroll: LazyListState = seerrHomeScroll,
+    val musicContinueScroll: LazyListState = channelScroll,
     val channelScroll: LazyListState,
     val homeListState: LazyListState,
     val headerBottomPx: Int,
@@ -279,6 +282,7 @@ internal fun LazyListScope.renderFlickHomeRows(
                                 onQuickAction = ctx.onSmartFeedQuickAction,
                                 isIdle = ctx.isIdle,
                                 isRowProminent = smartFeedProminent,
+                                rowFocusRestorer = { ctx.rowFocusRestorer("smart_feed") },
                             )
                         }
                     }
@@ -380,6 +384,7 @@ internal fun LazyListScope.renderFlickHomeRows(
                                     items = filteredRecs, scrollState = ctx.jellyfinRecsScroll, startPad = startPad,
                                     enabled = ctx.backgroundEnabled, cardWidth = mediaWidth, focusedScale = rowStyle.cardFocusedScale,
                                     itemModifier = { idx, rec -> ctx.homeFocus("jfrec:${rec.id}", idx == 0 && !showGutter, idx == filteredRecs.lastIndex, "jellyfin_recs", idx) },
+                                    rowFocusRestorer = { ctx.rowFocusRestorer("jellyfin_recs") },
                                     onFocused = ctx.onContinueFocus, onClick = ctx.onJellyfinRecClick,
                                 )
                             } else Text(stringResource(R.string.evening_empty_filter), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(horizontal = startPad))
@@ -409,6 +414,7 @@ internal fun LazyListScope.renderFlickHomeRows(
                                 items = visibleSeerr, scrollState = ctx.seerrHomeScroll, startPad = startPad,
                                 enabled = ctx.backgroundEnabled, cardWidth = mediaWidth, focusedScale = rowStyle.cardFocusedScale,
                                 itemModifier = { idx, s -> ctx.homeFocus("seerr:${s.mediaType}:${s.id}", idx == 0 && !showGutter, idx == visibleSeerr.lastIndex, "seerr_trending", idx) },
+                                rowFocusRestorer = { ctx.rowFocusRestorer("seerr_trending") },
                                 onFocused = ctx.onContinueFocus, onClick = ctx.onSeerrItemClick,
                                 onDismiss = { item -> dismissedIds = dismissedIds + "${item.mediaType}:${item.id}"; seerrScope.launch { EveningQuickPresets.dismissItem(seerrStore, "seerr:${item.mediaType}:${item.id}") } },
                             )
@@ -423,34 +429,32 @@ internal fun LazyListScope.renderFlickHomeRows(
             }
             rowKey == "video_subscriptions" -> if (!ctx.child && ctx.videoSubscriptions.isNotEmpty()) {
                 val itemKey = "video-subscriptions"
+                val shownSubs = ctx.videoSubscriptions.take(ch.maxItems)
                 item(key = itemKey, contentType = "video_row") {
                     WrapChannel(itemKey) { startPad ->
                         VideoHomeFeedRow(
-                            title = ch.customTitle.ifBlank { "Subscriptions · Video" },
-                            items = ctx.videoSubscriptions.take(ch.maxItems),
-                            onItemClick = ctx.onVideoItemClick,
-                            onSeeAllClick = ctx.onOpenVideoHub,
-                            badgeText = "SUBS",
-                            cardWidth = mediaWidth,
-                            horizontalPadding = startPad,
-                            modifier = Modifier.padding(vertical = rowVPad).then(ctx.homeFocus("video:sub:row", !showGutter, false, "video_subscriptions", 0)),
+                            title = ch.customTitle.ifBlank { "Subscriptions · Video" }, items = shownSubs,
+                            onItemClick = ctx.onVideoItemClick, onSeeAllClick = ctx.onOpenVideoHub,
+                            badgeText = "SUBS", cardWidth = mediaWidth, horizontalPadding = startPad,
+                            scrollState = ctx.videoSubsScroll, rowFocusRestorer = { ctx.rowFocusRestorer("video_subscriptions") },
+                            itemModifier = { idx, vid -> ctx.homeFocus("video:sub:${vid.id}", idx == 0 && !showGutter, idx == shownSubs.lastIndex, "video_subscriptions", idx) },
+                            modifier = Modifier.padding(vertical = rowVPad),
                         )
                     }
                 }
             }
             rowKey == "video_recommended" -> if (!ctx.child && ctx.videoRecommended.isNotEmpty()) {
                 val itemKey = "video-recommended"
+                val shownRecs = ctx.videoRecommended.take(ch.maxItems)
                 item(key = itemKey, contentType = "video_row") {
                     WrapChannel(itemKey) { startPad ->
                         VideoHomeFeedRow(
-                            title = ch.customTitle.ifBlank { "Recommended · Video" },
-                            items = ctx.videoRecommended.take(ch.maxItems),
-                            onItemClick = ctx.onVideoItemClick,
-                            onSeeAllClick = ctx.onOpenVideoHub,
-                            badgeText = "FOR YOU",
-                            cardWidth = mediaWidth,
-                            horizontalPadding = startPad,
-                            modifier = Modifier.padding(vertical = rowVPad).then(ctx.homeFocus("video:rec:row", !showGutter, false, "video_recommended", 0)),
+                            title = ch.customTitle.ifBlank { "Recommended · Video" }, items = shownRecs,
+                            onItemClick = ctx.onVideoItemClick, onSeeAllClick = ctx.onOpenVideoHub,
+                            badgeText = "FOR YOU", cardWidth = mediaWidth, horizontalPadding = startPad,
+                            scrollState = ctx.videoRecsScroll, rowFocusRestorer = { ctx.rowFocusRestorer("video_recommended") },
+                            itemModifier = { idx, vid -> ctx.homeFocus("video:rec:${vid.id}", idx == 0 && !showGutter, idx == shownRecs.lastIndex, "video_recommended", idx) },
+                            modifier = Modifier.padding(vertical = rowVPad),
                         )
                     }
                 }
@@ -480,9 +484,8 @@ internal fun LazyListScope.renderFlickHomeRows(
                                         ChannelRowHeader(ch.customTitle.ifBlank { stringResource(R.string.tv_row_music) }, headerSizeSp, headerWeight, headerAlpha, startPad, virtualAppId = de.faserf.virtualapps.VirtualAppRegistry.CORE_MUSIC)
                                     }
                                     MusicContinueHomeRow(
-                                        tracks = shelfTracks,
-                                        startPad = startPad,
-                                        cardWidth = mediaWidth * 0.85f,
+                                        tracks = shelfTracks, startPad = startPad, cardWidth = mediaWidth * 0.85f,
+                                        scrollState = ctx.musicContinueScroll, rowFocusRestorer = { ctx.rowFocusRestorer("music_continue") },
                                         itemModifier = { idx, track -> ctx.homeFocus("music:${track.source}:${track.id}", idx == 0 && !showGutter, idx == shelfTracks.lastIndex, "music_continue", idx) },
                                         onPlayTrack = { track -> player.playTrack(track, shelfTracks) },
                                     )

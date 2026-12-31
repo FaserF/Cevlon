@@ -18,6 +18,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -49,6 +51,7 @@ import de.faserf.designsystem.tokens.FaserfDarkColors
  * Personalized Jellyfin Recommendation Rail (40% Latest + 60% Taste-Matched Back-Catalog).
  * Placed directly beneath Continue Watching; opens native Cinema playback or configured client.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun JellyfinRecsRow(
     items: List<JellyfinRecItem>,
@@ -58,12 +61,13 @@ internal fun JellyfinRecsRow(
     cardWidth: androidx.compose.ui.unit.Dp = 184.dp,
     focusedScale: Float = 1.06f,
     itemModifier: (Int, JellyfinRecItem) -> Modifier,
+    rowFocusRestorer: (() -> androidx.compose.ui.focus.FocusRequester)? = null,
     onFocused: (SeerrWallpaperItem) -> Unit,
     onClick: (JellyfinRecItem) -> Unit,
 ) {
     LazyRow(
         state = scrollState,
-        modifier = Modifier.fillMaxWidth().horizontalFadingEdges(scrollState, startFade = 56.dp, endFade = 40.dp),
+        modifier = Modifier.fillMaxWidth().then(if (rowFocusRestorer != null) Modifier.focusRestorer { rowFocusRestorer() } else Modifier).horizontalFadingEdges(scrollState, startFade = 56.dp, endFade = 40.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(start = startPad, end = TvLayout.SafeHorizontal, top = 6.dp, bottom = 10.dp),
     ) {

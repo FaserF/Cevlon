@@ -169,23 +169,23 @@ internal fun computeReconnectBackoffMs(
 }
 
 internal enum class HomeButtonTarget {
-    HERO_CAROUSEL,
+    TOP_ROW,
     FIRST_APP,
 }
 
 /**
- * Default TV Home button behavior:
- * - 1× Home (or > [doublePressWindowMs] after last press) -> focus Hero Carousel (falls back to first app).
- * - 2× Home within [doublePressWindowMs] -> jump straight to the first app in "Your Apps".
+ * Default TV Home button behavior when already on Start (For You):
+ * - Always snaps to the topmost content row (item 0), NEVER auto-jumping into the top Header.
+ * - Header is reachable only via D-Pad Up from Row 0.
  */
 internal fun resolveHomeButtonTarget(
     nowMs: Long,
     lastHomePressMs: Long,
-    canFocusHero: Boolean,
+    canFocusTopRow: Boolean,
     doublePressWindowMs: Long = 650L,
 ): HomeButtonTarget {
     val isDoublePress = lastHomePressMs > 0L && (nowMs - lastHomePressMs) in 0L..doublePressWindowMs
-    return if (!isDoublePress && canFocusHero) HomeButtonTarget.HERO_CAROUSEL else HomeButtonTarget.FIRST_APP
+    return if (!isDoublePress && canFocusTopRow) HomeButtonTarget.TOP_ROW else HomeButtonTarget.FIRST_APP
 }
 
 /** Maps a TV [LauncherTab] to its canonical [de.faserf.common.FeatureAvailabilityResolver] ID. */

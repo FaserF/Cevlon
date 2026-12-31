@@ -147,6 +147,37 @@ internal fun BoxScope.FlickPanelAndOverlayLayer(
     }
 }
 
+/**
+ * Controlled vertical D-Pad pacer:
+ * - Taps (`repeatCount == 0`) enforce [tapCooldownMs] anti-bounce.
+ * - Held repeats (`repeatCount > 0`) allow exactly 1 row step every [repeatIntervalMs]
+ *   and consume all intermediate repeats so Compose 2D search never skips rows.
+ */
+internal class TvVerticalDpadPacer(
+    private val tapCooldownMs: Long = 115L,
+    private val repeatIntervalMs: Long = 160L,
+    private val nowMs: () -> Long = { android.os.SystemClock.uptimeMillis() },
+) {
+    private var lastAcceptedMs: Long = Long.MIN_VALUE
+
+    fun evaluate(key: Key, isKeyDown: Boolean, repeatCount: Int): de.faserf.designsystem.dpad.DpadKeyDecision {
+        if (!isKeyDown || (key != Key.DirectionUp && key != Key.DirectionDown)) {
+            return de.faserf.designsystem.dpad.DpadKeyDecision.IGNORE
+        }
+        val now = nowMs()
+        val requiredGap = if (repeatCount > 0) repeatIntervalMs else tapCooldownMs
+        if (lastAcceptedMs != Long.MIN_VALUE && (now - lastAcceptedMs) in 0 until requiredGap) {
+            return de.faserf.designsystem.dpad.DpadKeyDecision.CONSUME_SUPPRESSED
+        }
+        lastAcceptedMs = now
+        return de.faserf.designsystem.dpad.DpadKeyDecision.ALLOW
+    }
+
+    fun markTransition() {
+        lastAcceptedMs = nowMs()
+    }
+}
+
 internal fun handleFlickHomeKeyEvent(
     event: KeyEvent,
     panel: HomePanel?,
@@ -168,6 +199,7 @@ internal fun handleFlickHomeKeyEvent(
     onCommitMove: () -> Unit,
     suppressVerticalRowJump: Boolean = false,
     verticalNavGuard: de.faserf.designsystem.dpad.DpadNavigationGuard? = null,
+    verticalDpadPacer: TvVerticalDpadPacer? = null,
     suppressVerticalUp: Boolean = false,
     suppressVerticalDown: Boolean = false,
 ): Boolean {
@@ -180,16 +212,21 @@ internal fun handleFlickHomeKeyEvent(
     if (!suppressVerticalRowJump && event.type == KeyEventType.KeyDown && panel == null && moving == null && backgroundEnabled &&
         (event.key == Key.DirectionUp || event.key == Key.DirectionDown)
     ) {
-        // Consume repeats and rapid bounces so Compose 2D focus search never triggers extra row jumps.
-        if (event.nativeKeyEvent.repeatCount > 0) return true
-        if (verticalNavGuard != null) {
-            val decision = verticalNavGuard.evaluate(
-                key = event.key,
-                isKeyDown = true,
-                repeatCount = event.nativeKeyEvent.repeatCount,
-                handledKeys = setOf(Key.DirectionUp, Key.DirectionDown),
-            )
+        if (verticalDpadPacer != null) {
+            val decision = verticalDpadPacer.evaluate(event.key, true, event.nativeKeyEvent.repeatCount)
             if (decision == de.faserf.designsystem.dpad.DpadKeyDecision.CONSUME_SUPPRESSED) return true
+        } else {
+            // Fallback for callers using DpadNavigationGuard directly.
+            if (event.nativeKeyEvent.repeatCount > 0) return true
+            if (verticalNavGuard != null) {
+                val decision = verticalNavGuard.evaluate(
+                    key = event.key,
+                    isKeyDown = true,
+                    repeatCount = event.nativeKeyEvent.repeatCount,
+                    handledKeys = setOf(Key.DirectionUp, Key.DirectionDown),
+                )
+                if (decision == de.faserf.designsystem.dpad.DpadKeyDecision.CONSUME_SUPPRESSED) return true
+            }
         }
         if (event.key == Key.DirectionUp) {
             if (suppressVerticalUp) return false
@@ -198,13 +235,14 @@ internal fun handleFlickHomeKeyEvent(
                 (activeRowKey == JELLYFIN_CHIPS_ROW_KEY && visibleRowKeys.firstOrNull() == "jellyfin_recs")
             if (onMoveToHeader != null && atTopRow) {
                 onMoveToHeader()
-                return true
             }
-            return false
+            // Always consume at vertical boundary so Compose 2D search never jumps unexpectedly.
+            return true
         }
         if (suppressVerticalDown) return false
-        if (onFocusDown()) return true
-        return false
+        onFocusDown()
+        // Always consume at bottom boundary so Compose 2D search never escapes.
+        return true
     }
     val pkg = moving ?: return false
     if (panel != null || !backgroundEnabled) return false
@@ -272,6 +310,7 @@ internal fun FlickHomeEffects(
     hasActiveHomeFocus: Boolean = false,
     userHasNavigated: Boolean = false,
     onInitialHomeFocusConsumed: () -> Unit = {},
+    onSnapToTopRow: (() -> Unit)? = null,
 ) {
     LaunchedEffect(resumeToken, state.homeRequestVersion) {
         if ((resumeToken > 0 || state.homeRequestVersion > 0) && homePlaced && windowFocused && panel == null && backgroundEnabled && !hadPanel) {
@@ -336,18 +375,18 @@ internal fun FlickHomeEffects(
     LaunchedEffect(homeShortcutVersion) {
         if (homeShortcutVersion > 0) {
             val now = System.currentTimeMillis()
-            val target = resolveHomeButtonTarget(now, lastHomeShortcutAtMs, onMoveToHeader != null)
+            val target = resolveHomeButtonTarget(now, lastHomeShortcutAtMs, canFocusTopRow = true)
             onLastHomeShortcutAtMs(now)
             if (panel is HomePanel.Pin) actions.cancelProfileSelection()
             onClosePanel(); onClearMoving(); onUserActivity()
             runCatching { homeListState.scrollToItem(0) }
             runCatching { appsScroll.scrollToItem(0) }
             val firstAppKey = displayedApps.firstOrNull()?.let { "app:${it.packageName}" } ?: "all-apps"
-            onFirstAppFocused(firstAppKey)
             withFrameNanos { }
-            if (target == HomeButtonTarget.HERO_CAROUSEL && onMoveToHeader != null) {
-                onMoveToHeader()
+            if (target == HomeButtonTarget.TOP_ROW && onSnapToTopRow != null) {
+                onSnapToTopRow()
             } else {
+                onFirstAppFocused(firstAppKey)
                 runCatching { requesters[firstAppKey]?.requestFocus() }
             }
         }

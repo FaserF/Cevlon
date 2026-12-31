@@ -113,9 +113,7 @@ internal fun HeroChevronIndicator(
             .size(34.dp)
             .clip(CircleShape)
             .background(Color(0x880F172A))
-            .border(0.6.dp, Color(0x33FFFFFF), CircleShape)
-            .focusable()
-            .clickable(enabled = enabled, onClick = onClick),
+            .border(0.6.dp, Color(0x33FFFFFF), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

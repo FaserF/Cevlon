@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 @Stable
 internal class TvHomeFocusState(initialRow: String = "your_apps") {
     var activeRowKey: String by mutableStateOf(initialRow)
+    var canJumpToRowStart: Boolean by mutableStateOf(false)
     var returnFocus: String = ""
     var focusedIndexInRow: Int = 0
     var userHasNavigated: Boolean = false
@@ -33,6 +34,8 @@ internal class TvHomeFocusState(initialRow: String = "your_apps") {
             // inside `your_apps`, so returning from Header/Hero restores the last focused app or index 0.
             if (id != "home-assistant") {
                 focusedIndexInRow = itemIndex
+                val canJump = itemIndex > 0
+                if (canJumpToRowStart != canJump) canJumpToRowStart = canJump
                 lastFocusedKeyByRow[rowKey] = id
             }
             if (initialFocusDone) userHasNavigated = true

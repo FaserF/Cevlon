@@ -46,6 +46,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
@@ -83,6 +85,7 @@ import de.faserf.common.M3ExpressiveTokens
  *  - Auto-rotates every [rotateSeconds] with 400ms crossfade while the row is NOT focused
  *  - Alert cards dwell 2× longer; focusing a mini card immediately previews it in the Hero
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun SmartFeedHeroRow(
     cards: List<SmartFeedCard>,
@@ -98,6 +101,7 @@ fun SmartFeedHeroRow(
     isIdle: Boolean = false,
     isRowProminent: Boolean = true,
     startPad: Dp = TvLayout.SafeHorizontal + TvLayout.HomeRowPadding,
+    rowFocusRestorer: (() -> androidx.compose.ui.focus.FocusRequester)? = null,
     modifier: Modifier = Modifier,
 ) {
     if (cards.isEmpty()) return
@@ -185,7 +189,9 @@ fun SmartFeedHeroRow(
         startPad = startPad,
         endPad = TvLayout.SafeHorizontal,
         listState = rowState,
-        modifier = modifier.horizontalFadingEdges(rowState, startFade = 48.dp, endFade = 36.dp),
+        modifier = modifier
+            .then(if (rowFocusRestorer != null) Modifier.focusRestorer { rowFocusRestorer() } else Modifier)
+            .horizontalFadingEdges(rowState, startFade = 48.dp, endFade = 36.dp),
         itemModifier = { index, item ->
             val card = cardsById[item.id]
             if (card != null) {

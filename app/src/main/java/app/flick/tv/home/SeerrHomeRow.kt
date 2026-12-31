@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -50,6 +52,7 @@ import de.faserf.designsystem.tokens.FaserfDarkColors
  * Compact Seerr Trending rail for Home ("For you") matching Projectivy active-row focus styling.
  * Clicking any card opens the shared Google TV-style MediaDetailOverlay.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun SeerrHomeRow(
     items: List<SeerrDiscoverItem>,
@@ -59,13 +62,14 @@ internal fun SeerrHomeRow(
     cardWidth: Dp = 184.dp,
     focusedScale: Float = 1.06f,
     itemModifier: (Int, SeerrDiscoverItem) -> Modifier,
+    rowFocusRestorer: (() -> androidx.compose.ui.focus.FocusRequester)? = null,
     onFocused: (SeerrWallpaperItem) -> Unit,
     onClick: (SeerrDiscoverItem) -> Unit,
     onDismiss: ((SeerrDiscoverItem) -> Unit)? = null,
 ) {
     LazyRow(
         state = scrollState,
-        modifier = Modifier.fillMaxWidth().horizontalFadingEdges(scrollState, startFade = 56.dp, endFade = 40.dp),
+        modifier = Modifier.fillMaxWidth().then(if (rowFocusRestorer != null) Modifier.focusRestorer { rowFocusRestorer() } else Modifier).horizontalFadingEdges(scrollState, startFade = 56.dp, endFade = 40.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(start = startPad, end = TvLayout.SafeHorizontal, top = 6.dp, bottom = 10.dp),
     ) {
