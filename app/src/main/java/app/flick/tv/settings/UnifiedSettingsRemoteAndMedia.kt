@@ -206,42 +206,42 @@ internal fun buildRemoteAndMediaSections(
                         onCheckedChange = { v -> configStore.update { it.copy(gaplessPreload = v, normalizeVolume = v) } },
                     ),
                     SettingsEntry.Toggle(
-                        id = "dynamic_media_wallpaper",
+                        id = "media_dynamic_wallpaper",
                         title = "Dynamic Media Wallpaper (Screensaver & Lockscreen)",
                         summary = "Adapt backdrop to active Music, Jellyfin, YouTube, MediaSessions & HA media players",
                         checked = cfg.dynamicWallpaper.dynamicMediaWallpaperEnabled,
                         onCheckedChange = { v -> configStore.update { it.copy(dynamicWallpaper = it.dynamicWallpaper.copy(dynamicMediaWallpaperEnabled = v)) } },
                     ),
                     SettingsEntry.Toggle(
-                        id = "dynamic_media_ha_players",
+                        id = "media_dynamic_ha_players",
                         title = "Include Home Assistant Media Players",
                         summary = "Use room/remote media_player.* playback when no local media is active",
                         checked = cfg.dynamicWallpaper.dynamicMediaIncludeHaPlayers,
                         onCheckedChange = { v -> configStore.update { it.copy(dynamicWallpaper = it.dynamicWallpaper.copy(dynamicMediaIncludeHaPlayers = v)) } },
                     ),
                     SettingsEntry.Toggle(
-                        id = "screensaver_auto_dim",
+                        id = "media_screensaver_auto_dim",
                         title = "Progressive Screensaver Auto-Dimming",
                         summary = "Gradually dim screensaver down to minimum brightness to save power (opt-out)",
                         checked = cfg.dynamicWallpaper.screensaverAutoDimEnabled,
                         onCheckedChange = { v -> configStore.update { it.copy(dynamicWallpaper = it.dynamicWallpaper.copy(screensaverAutoDimEnabled = v)) } },
                     ),
                     SettingsEntry.SingleChoice(
-                        id = "screensaver_auto_dim_start",
+                        id = "media_screensaver_auto_dim_start",
                         title = "Auto-Dimming Start Delay",
                         selectedId = cfg.dynamicWallpaper.screensaverAutoDimStartMinutes.toString(),
                         options = listOf("5", "10", "15", "30").map { SettingsChoiceOption(it, "$it min") },
                         onSelect = { v -> v.toIntOrNull()?.let { min -> configStore.update { it.copy(dynamicWallpaper = it.dynamicWallpaper.copy(screensaverAutoDimStartMinutes = min)) } } },
                     ),
                     SettingsEntry.SingleChoice(
-                        id = "screensaver_auto_dim_ramp",
+                        id = "media_screensaver_auto_dim_ramp",
                         title = "Auto-Dimming Fade Duration",
                         selectedId = cfg.dynamicWallpaper.screensaverAutoDimRampMinutes.toString(),
                         options = listOf("10", "20", "30", "45").map { SettingsChoiceOption(it, "$it min") },
                         onSelect = { v -> v.toIntOrNull()?.let { min -> configStore.update { it.copy(dynamicWallpaper = it.dynamicWallpaper.copy(screensaverAutoDimRampMinutes = min)) } } },
                     ),
                     SettingsEntry.SingleChoice(
-                        id = "screensaver_auto_dim_floor",
+                        id = "media_screensaver_auto_dim_floor",
                         title = "Minimum Screensaver Brightness",
                         selectedId = cfg.dynamicWallpaper.screensaverAutoDimMinPercent.toString(),
                         options = listOf("20", "30", "40", "50", "60").map { SettingsChoiceOption(it, "$it%") },
@@ -295,7 +295,7 @@ internal fun buildRemoteAndMediaSections(
                         onCheckedChange = { v -> context.getSharedPreferences("faserf_tv_dream_prefs", android.content.Context.MODE_PRIVATE).edit().putBoolean("screensaver_show_news", v).apply() },
                     ),
                     SettingsEntry.SingleChoice(
-                        id = "time_format_mode",
+                        id = "media_time_format_mode",
                         title = "Clock Time Format (Screensaver & App)",
                         selectedId = cfg.dynamicWallpaper.timeFormatMode,
                         options = listOf(
@@ -306,7 +306,7 @@ internal fun buildRemoteAndMediaSections(
                         onSelect = { v -> configStore.update { it.copy(dynamicWallpaper = it.dynamicWallpaper.copy(timeFormatMode = v)) } },
                     ),
                     SettingsEntry.SingleChoice(
-                        id = "date_format_mode",
+                        id = "media_date_format_mode",
                         title = "Date Format (Screensaver & App)",
                         selectedId = cfg.dynamicWallpaper.dateFormatMode,
                         options = listOf(

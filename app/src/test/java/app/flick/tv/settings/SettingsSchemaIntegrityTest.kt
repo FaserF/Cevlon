@@ -95,4 +95,33 @@ class SettingsSchemaIntegrityTest {
             resolveDeepLinkedSettingsSection(de.faserf.common.FeatureAvailabilityResolver.SECTION_CINEMA, phoneSections, isTv = false)?.id,
         )
     }
+
+    @Test
+    fun phoneAndMediaSettingsSourcesHaveNoCollidingEntryIds() {
+        val repoRoot = generateSequence(java.io.File(System.getProperty("user.dir") ?: ".")) { it.parentFile }
+            .firstOrNull { java.io.File(it, "settings.gradle.kts").exists() }
+            ?: java.io.File(".")
+        val idRegex = Regex("""\bid\s*=\s*"([^"]+)"""")
+        val files = listOf(
+            "app/src/main/java/app/flick/tv/settings/UnifiedSettingsLauncherGroups.kt",
+            "app/src/main/java/app/flick/tv/settings/UnifiedSettingsPhoneHome.kt",
+            "app/src/main/java/app/flick/tv/settings/UnifiedSettingsRemoteAndMedia.kt",
+        )
+        val seen = mutableMapOf<String, String>()
+        val duplicates = mutableListOf<String>()
+        for (rel in files) {
+            val file = java.io.File(repoRoot, rel)
+            assertTrue("Missing settings file: $rel", file.exists())
+            file.readLines(Charsets.UTF_8).forEachIndexed { idx, line ->
+                val match = idRegex.find(line) ?: return@forEachIndexed
+                val id = match.groupValues[1]
+                val prev = seen.putIfAbsent(id, "$rel:${idx + 1}")
+                if (prev != null) duplicates.add("$id ($prev vs $rel:${idx + 1})")
+            }
+        }
+        assertTrue(
+            "Duplicate SettingsEntry IDs found:\n" + duplicates.joinToString("\n"),
+            duplicates.isEmpty(),
+        )
+    }
 }

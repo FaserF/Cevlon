@@ -110,6 +110,24 @@ fun UnifiedFaserfSettingsHost(
         activeSoundscape.updateConfig(LauncherSoundscapeHost.toSoundConfig(cfg))
     }
     val phoneCfg by remember(context) { app.flick.tv.phone.PhoneLauncherPrefsStore.get(context) }.state.collectAsState()
+    val dsStore = remember(context) { app.flick.tv.phone.DiscoverAndSmartSpaceStore.get(context) }
+    val discoverCfg by dsStore.discover.collectAsState()
+    val smartSpaceCfg by dsStore.smartSpace.collectAsState()
+    var localPrefRev by remember { mutableIntStateOf(0) }
+    DisposableEffect(context) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            localPrefRev++
+        }
+        val names = listOf(
+            "faserf_tv_dream_prefs",
+            "faserf_default_home_prefs",
+            "faserf_automation_sensor_prefs",
+            "cevlon_performance_prefs",
+        )
+        val prefsList = names.map { context.applicationContext.getSharedPreferences(it, Context.MODE_PRIVATE) }
+        prefsList.forEach { it.registerOnSharedPreferenceChangeListener(listener) }
+        onDispose { prefsList.forEach { it.unregisterOnSharedPreferenceChangeListener(listener) } }
+    }
     val isTv = BuildConfig.TV_ONLY || !DeviceModeHelper.isPhoneMode(context, cfg.formFactorOverride)
     val scope = rememberCoroutineScope()
     val clipboard = remember(context) { context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager }
@@ -206,7 +224,7 @@ fun UnifiedFaserfSettingsHost(
     val buttonMapperDiagTick by de.faserf.hamqtt.LauncherAccessibilityService.buttonMapperEngine.diagnosticsTick.collectAsState()
 
     val schema = remember(
-        context, cfg, phoneCfg, tuning, ambilightStatusText, isTv, cinemaSettings, castBoundPort,
+        context, cfg, phoneCfg, discoverCfg, smartSpaceCfg, localPrefRev, tuning, ambilightStatusText, isTv, cinemaSettings, castBoundPort,
         pairedCastPeers, updateState, liveOsStatus, newsletterPrefs, newsletterStatus, activeSoundscape,
         deviceSwitcher, pendingUpdateCount, buttonMapperRev, buttonMapperDiagTick,
     ) {
@@ -232,12 +250,14 @@ fun UnifiedFaserfSettingsHost(
             onOpenIssueReporter = { openSettingsChildOverlay(EcosystemOverlay.IssueReporter) },
             onRefreshOsStatus = { osStatusTick++ },
             onMessage = onMessage,
+            onLocalPrefMutated = { localPrefRev++ },
         )
         val osSection = osAndLauncher.first().copy(id = SettingsTopPillarId.OS_SETTINGS.wireId, order = 0)
         val launcherGroups = if (isTv) osAndLauncher.getOrNull(1)?.groups.orEmpty() else {
             buildPhoneHomeSection(
                 context, onMessage, onOpenWallpaperAndStyle, configStore,
-                onOpenScreensaverSettings, onOpenPwaManager, osAndLauncher.getOrNull(1)?.groups.orEmpty(), phoneCfg = phoneCfg,
+                onOpenScreensaverSettings, onOpenPwaManager, osAndLauncher.getOrNull(1)?.groups.orEmpty(),
+                phoneCfg = phoneCfg, onLocalPrefMutated = { localPrefRev++ },
             ).groups
         }
         val presetsSection = buildPresetsAndProfilesSection(

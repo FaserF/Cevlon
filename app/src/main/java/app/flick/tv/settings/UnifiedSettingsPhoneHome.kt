@@ -35,6 +35,7 @@ internal fun buildPhoneHomeSection(
     onOpenPwaManager: () -> Unit = {},
     generalBackupGroups: List<SettingsCardGroup> = emptyList(),
     phoneCfg: PhoneLauncherConfig? = null,
+    onLocalPrefMutated: () -> Unit = {},
 ): SettingsSection {
     val store = PhoneLauncherPrefsStore.get(context)
     val cfg = phoneCfg ?: store.current
@@ -60,7 +61,7 @@ internal fun buildPhoneHomeSection(
             "web apps", "notification blocker", "private dns", "language", "backup",
         ),
         groups = listOf(
-            buildDefaultLauncherGuardGroup(context, phoneOnly),
+            buildDefaultLauncherGuardGroup(context, phoneOnly, onLocalPrefMutated),
             SettingsCardGroup(
                 id = "launcher_personalize",
                 title = "Home & Appearance",
@@ -130,7 +131,7 @@ internal fun buildPhoneHomeSection(
                                         keywords = listOf("ai", "notification", "snapchat", "digest", "summarize", "grouping"),
                                         onClick = {
                                             (context.applicationContext as? app.flick.tv.FlickApplication)
-                                                ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.AiNotificationHub())
+                                                ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.AiNotificationHub(), pushToBackStack = true)
                                         },
                                     ),
                                     buildNotificationBlockerEntry(context, phoneOnly),
@@ -229,12 +230,6 @@ private fun buildLauncherGlanceAndLiveGroups(
                     summary = "Show clean 2-line header on Home; extra telemetry lives in tap sheet & Cevlon Hub",
                     checked = cfg.homeAtAGlanceCompact, visibleOn = phoneOnly,
                     onCheckedChange = { v -> store.update { it.copy(homeAtAGlanceCompact = v) } },
-                ),
-                SettingsEntry.Toggle(
-                    id = "phone_themed_drawer_icons", title = "Themed Icons in App Drawer",
-                    summary = "Uniform monochrome style matching Home, Dock & Folders",
-                    checked = cfg.themedDrawerIcons, visibleOn = phoneOnly,
-                    onCheckedChange = { v -> store.update { it.copy(themedDrawerIcons = v) } },
                 ),
                 SettingsEntry.Toggle(
                     id = "phone_dock_ai_ring", title = "AI Dock Suggestion Ring",
