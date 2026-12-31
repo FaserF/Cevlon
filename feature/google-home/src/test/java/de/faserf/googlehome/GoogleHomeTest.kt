@@ -268,4 +268,48 @@ class GoogleHomeTest {
         assertTrue(offlineRes.isFailure)
         assertTrue(offlineRes.exceptionOrNull() is IllegalStateException)
     }
+
+    @Test
+    fun sourceModeWireParsingAndGeminiVoiceToggleWork() = runTest {
+        assertEquals(GoogleHomeSourceMode.MERGED, GoogleHomeSourceMode.fromWire("merged"))
+        assertEquals(GoogleHomeSourceMode.MERGED, GoogleHomeSourceMode.fromWire(null))
+        assertEquals(GoogleHomeSourceMode.GOOGLE_HOME_ONLY, GoogleHomeSourceMode.fromWire("google_home"))
+        assertEquals(GoogleHomeSourceMode.GOOGLE_HOME_ONLY, GoogleHomeSourceMode.fromWire("google_home_only"))
+        assertEquals(GoogleHomeSourceMode.HOME_ASSISTANT_ONLY, GoogleHomeSourceMode.fromWire("home_assistant"))
+        assertEquals(GoogleHomeSourceMode.HOME_ASSISTANT_ONLY, GoogleHomeSourceMode.fromWire("ha"))
+        GoogleHomeSourceMode.entries.forEach { mode ->
+            assertEquals(mode, GoogleHomeSourceMode.fromWire(mode.wireValue))
+        }
+
+        val relay = GoogleHomeRelayDriver(
+            isRelayHost = false,
+            initialSourceMode = GoogleHomeSourceMode.HOME_ASSISTANT_ONLY,
+            initialGeminiVoiceEnabled = false,
+            scope = this,
+        )
+        assertEquals(GoogleHomeSourceMode.HOME_ASSISTANT_ONLY, relay.sourceModeFlow.value)
+        assertFalse(relay.capabilities.value.geminiVoiceEnabled)
+
+        val controller = GeminiForHomeController(driver = relay)
+        assertFalse(controller.isVoiceEnabled)
+
+        relay.setGeminiVoiceEnabled(true)
+        assertTrue(relay.capabilities.value.geminiVoiceEnabled)
+        assertTrue(controller.isVoiceEnabled)
+    }
+
+    @Test
+    fun geminiControllerBlocksVoiceWhenDisabledButAllowsTextPrompts() = runTest {
+        val driver = AndroidGoogleHomeSdkDriver(context = null)
+        driver.applySnapshot(GoogleHomeSnapshot(structures = listOf(sampleStructure), cameraEvents = sampleEvents))
+        var voiceEnabled = false
+        val controller = GeminiForHomeController(driver = driver, voiceEnabledProvider = { voiceEnabled })
+
+        assertFalse(controller.isVoiceEnabled)
+        val textRes = controller.submitPrompt("Which lights are on?")
+        assertTrue(textRes is GeminiHomeResponse.Answer)
+
+        voiceEnabled = true
+        assertTrue(controller.isVoiceEnabled)
+    }
 }

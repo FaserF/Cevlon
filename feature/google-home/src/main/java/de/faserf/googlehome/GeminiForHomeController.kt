@@ -34,9 +34,12 @@ class GeminiForHomeController(
         GeminiLlmClient(onWarn = { msg -> FaserfLogger.w("GeminiForHome", msg) }),
     ),
     private val llmConfigProvider: () -> GeminiLlmConfig = { GeminiLlmConfig() },
+    private val voiceEnabledProvider: () -> Boolean = { driver.capabilities.value.geminiVoiceEnabled },
 ) {
     private val _state = MutableStateFlow(GeminiControllerState())
     val state: StateFlow<GeminiControllerState> = _state.asStateFlow()
+
+    val isVoiceEnabled: Boolean get() = voiceEnabledProvider()
 
     private var speechRecognizer: SpeechRecognizer? = null
 
@@ -102,11 +105,20 @@ class GeminiForHomeController(
         return brief
     }
 
-    fun launchGeminiVoice(context: Context): Boolean = GeminiAppBridge.launch(context, GeminiLaunchAction.VOICE)
+    fun launchGeminiVoice(context: Context): Boolean {
+        if (!isVoiceEnabled) return rejectVoiceDisabled()
+        return GeminiAppBridge.launch(context, GeminiLaunchAction.VOICE)
+    }
 
-    fun launchGeminiLive(context: Context): Boolean = GeminiAppBridge.launch(context, GeminiLaunchAction.LIVE)
+    fun launchGeminiLive(context: Context): Boolean {
+        if (!isVoiceEnabled) return rejectVoiceDisabled()
+        return GeminiAppBridge.launch(context, GeminiLaunchAction.LIVE)
+    }
 
-    fun launchGeminiCameraLens(context: Context): Boolean = GeminiAppBridge.launch(context, GeminiLaunchAction.CAMERA_LENS)
+    fun launchGeminiCameraLens(context: Context): Boolean {
+        if (!isVoiceEnabled) return rejectVoiceDisabled()
+        return GeminiAppBridge.launch(context, GeminiLaunchAction.CAMERA_LENS)
+    }
 
     fun sharePromptToGemini(context: Context, prompt: String): Boolean =
         GeminiAppBridge.launch(context, GeminiLaunchAction.TEXT_PROMPT, prompt)
@@ -116,6 +128,7 @@ class GeminiForHomeController(
         languageTag: String = "de-DE",
         onTranscript: (String) -> Unit = {},
     ): Boolean {
+        if (!isVoiceEnabled) return rejectVoiceDisabled()
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
             FaserfLogger.w("GeminiForHome", "SpeechRecognizer unavailable; handing off to Gemini VOICE")
             return launchGeminiVoice(context)
@@ -169,5 +182,14 @@ class GeminiForHomeController(
         }
         speechRecognizer = null
         _state.value = _state.value.copy(isListening = false)
+    }
+
+    private fun rejectVoiceDisabled(): Boolean {
+        FaserfLogger.d("GeminiForHome", "Gemini voice interaction blocked because voice is disabled in settings")
+        _state.value = _state.value.copy(
+            isListening = false,
+            errorMessage = "Gemini voice disabled in settings",
+        )
+        return false
     }
 }

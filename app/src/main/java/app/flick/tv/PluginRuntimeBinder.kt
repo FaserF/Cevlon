@@ -11,6 +11,7 @@ import de.faserf.googlehome.GeminiLlmConfig
 import de.faserf.googlehome.GoogleHomePlugin
 import de.faserf.googlehome.GoogleHomeRelayDriver
 import de.faserf.googlehome.GoogleHomeSdkDriverFactory
+import de.faserf.googlehome.GoogleHomeSourceMode
 import de.faserf.messaginghub.MessagingHubOptions
 import de.faserf.messaginghub.MessagingHubPlugin
 import de.faserf.messaginghub.MessagingRelayDriver
@@ -200,37 +201,36 @@ internal class PluginRuntimeBinder(
     }
 
     val googleHomeRelayDriver: GoogleHomeRelayDriver by lazy {
+        val cfg = ecosystem.configStore.current
         GoogleHomeRelayDriver(
             isRelayHost = !isTv,
-            deviceId = ecosystem.configStore.current.deviceId.ifBlank { if (isTv) "tv" else "phone" },
+            deviceId = cfg.deviceId.ifBlank { if (isTv) "tv" else "phone" },
             localDriver = googleHomeSdkDriver,
             haFallback = haFallbackAdapter,
+            initialSourceMode = GoogleHomeSourceMode.fromWire(cfg.googleHomeSourceMode),
+            initialGeminiVoiceEnabled = cfg.googleHomeGeminiVoiceEnabled,
         )
     }
 
+    private fun resolveGeminiLlmConfig(): GeminiLlmConfig {
+        val cfg = ecosystem.configStore.current
+        val key = ecosystem.pluginStoreController.configStore.getSecret(BuiltinPluginConfigBridge.SLUG_GOOGLE_HOME, "gemini_llm_api_key").orEmpty()
+        val model = cfg.omniRouteModel.ifBlank { "auto/fast" }
+        return when {
+            key.isNotBlank() && cfg.omniRouteUrl.isNotBlank() -> GeminiLlmConfig(cfg.omniRouteUrl, key, model)
+            cfg.omniRouteFallbackEnabled && cfg.omniRouteUrl.isNotBlank() && cfg.omniRouteApiKey.isNotBlank() ->
+                GeminiLlmConfig(cfg.omniRouteUrl, cfg.omniRouteApiKey, model)
+            else -> GeminiLlmConfig()
+        }
+    }
+
     val geminiForHomeController: GeminiForHomeController by lazy {
-        GeminiForHomeController(
-            driver = googleHomeRelayDriver,
-            llmConfigProvider = {
-                val cfg = ecosystem.configStore.current
-                val pluginKey = ecosystem.pluginStoreController.configStore
-                    .getSecret(BuiltinPluginConfigBridge.SLUG_GOOGLE_HOME, "gemini_llm_api_key").orEmpty()
-                when {
-                    pluginKey.isNotBlank() && cfg.omniRouteUrl.isNotBlank() -> GeminiLlmConfig(
-                        endpointUrl = cfg.omniRouteUrl,
-                        apiKey = pluginKey,
-                        model = cfg.omniRouteModel.ifBlank { "auto/fast" },
-                    )
-                    cfg.omniRouteFallbackEnabled && cfg.omniRouteUrl.isNotBlank() && cfg.omniRouteApiKey.isNotBlank() ->
-                        GeminiLlmConfig(
-                            endpointUrl = cfg.omniRouteUrl,
-                            apiKey = cfg.omniRouteApiKey,
-                            model = cfg.omniRouteModel.ifBlank { "auto/fast" },
-                        )
-                    else -> GeminiLlmConfig()
-                }
-            },
-        )
+        GeminiForHomeController(googleHomeRelayDriver, llmConfigProvider = ::resolveGeminiLlmConfig) { ecosystem.configStore.current.googleHomeGeminiVoiceEnabled }
+    }
+
+    fun updateGoogleHomeSourceMode(mode: GoogleHomeSourceMode) {
+        googleHomeRelayDriver.setSourceMode(mode)
+        ecosystem.configStore.update { it.copy(googleHomeSourceMode = mode.wireValue) }
     }
 
     val googleHomePlugin: GoogleHomePlugin by lazy {
@@ -385,45 +385,28 @@ internal class PluginRuntimeBinder(
             BuiltinPluginConfigMappings.ALL_OFFICIAL_PLUGINS.forEach { entry ->
                 if (store.registry.get(entry.slug) == null) {
                     val m = BuiltinPluginConfigMappings.fallbackManifest(entry)
-                    val plugin = if (entry.slug == BuiltinPluginConfigBridge.SLUG_PWA_APPS) {
-                        BuiltinPluginConfigBridge.createPwaLauncherPlugin(m)
-                    } else {
-                        BuiltinPluginConfigBridge.createBuiltinPlugin(m, store.configStore) { ecosystem.configStore.current }
-                    }
+                    val plugin = if (entry.slug == BuiltinPluginConfigBridge.SLUG_PWA_APPS) BuiltinPluginConfigBridge.createPwaLauncherPlugin(m)
+                    else BuiltinPluginConfigBridge.createBuiltinPlugin(m, store.configStore) { ecosystem.configStore.current }
                     BuiltinPluginConfigBridge.migrateFromRuntimeConfig(m, store.configStore, ecosystem.configStore.current)
                     store.registry.register(plugin)
                 }
             }
             listOf(streamingHubPlugin, messagingHubPlugin, appStorePlugin, googleHomePlugin, nexScoreHomeShelfPlugin).forEach { native ->
-                BuiltinPluginConfigBridge.migrateFromRuntimeConfig(
-                    BuiltinPluginConfigBridge.normalizeOfficialManifest(native.manifest),
-                    store.configStore,
-                    ecosystem.configStore.current,
-                )
+                BuiltinPluginConfigBridge.migrateFromRuntimeConfig(BuiltinPluginConfigBridge.normalizeOfficialManifest(native.manifest), store.configStore, ecosystem.configStore.current)
                 store.registry.register(native)
             }
-            runCatching { store.loadInstalledThirdPartyPlugins() }
-                .onFailure { FaserfLogger.w(TAG, "Failed loading persisted third-party plugins", it) }
-            store.kernel.boot()
-            bindProviderBridge()
-            store.refreshPluginCards()
-            messagingRelayDriver.start()
-            googleHomeRelayDriver.start()
-            appStorePlugin.registerRelayHandler()
-            if (!isTv) {
-                scope.launch {
-                    messagingOsDriver.threadsFlow.collectLatest { threads ->
-                        if (threads.isNotEmpty() && currentMessagingOptions().enabled) {
-                            runCatching { messagingRelayDriver.publishInboxSync(threads) }
-                                .onFailure { FaserfLogger.w(TAG, "Inbox sync publish failed", it) }
-                        }
+            runCatching { store.loadInstalledThirdPartyPlugins() }.onFailure { FaserfLogger.w(TAG, "Failed loading persisted third-party plugins", it) }
+            store.kernel.boot(); bindProviderBridge(); store.refreshPluginCards()
+            messagingRelayDriver.start(); googleHomeRelayDriver.start(); appStorePlugin.registerRelayHandler()
+            if (!isTv) scope.launch {
+                messagingOsDriver.threadsFlow.collectLatest { threads ->
+                    if (threads.isNotEmpty() && currentMessagingOptions().enabled) {
+                        runCatching { messagingRelayDriver.publishInboxSync(threads) }.onFailure { FaserfLogger.w(TAG, "Inbox sync publish failed", it) }
                     }
                 }
             }
-            scope.launch {
-                runCatching { googleHomeRelayDriver.refreshStructures() }
-                    .onFailure { FaserfLogger.w(TAG, "Initial Google Home refresh failed", it) }
-            }
+            scope.launch { observeGoogleHomeConfig() }
+            scope.launch { runCatching { googleHomeRelayDriver.refreshStructures() }.onFailure { FaserfLogger.w(TAG, "Initial Google Home refresh failed", it) } }
             FaserfLogger.i(TAG, "Bound ${store.registry.list().size} plugins to MiniOsKernel")
         } catch (e: RuntimeException) {
             FaserfLogger.w(TAG, "Failed binding native built-in plugins", e)
@@ -491,6 +474,12 @@ internal class PluginRuntimeBinder(
             }.onFailure { FaserfLogger.w(TAG, "PrivateDns auto-switch monitor init failed", it) }
         }
         triggerPluginSync()
+    }
+
+    private suspend fun observeGoogleHomeConfig() = ecosystem.configStore.state.collectLatest { cfg ->
+        googleHomeRelayDriver.setSourceMode(GoogleHomeSourceMode.fromWire(cfg.googleHomeSourceMode))
+        googleHomeRelayDriver.setGeminiVoiceEnabled(cfg.googleHomeGeminiVoiceEnabled)
+        if (!cfg.googleHomeGeminiVoiceEnabled) geminiForHomeController.stopVoiceRecognition()
     }
 
     private companion object {

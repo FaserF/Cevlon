@@ -19,10 +19,19 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * Selects which smart-home inventory sources populate [GoogleHomeRelayDriver.structuresFlow].
  */
-enum class GoogleHomeSourceMode {
-    MERGED,
-    GOOGLE_HOME_ONLY,
-    HOME_ASSISTANT_ONLY,
+enum class GoogleHomeSourceMode(val wireValue: String) {
+    MERGED("merged"),
+    GOOGLE_HOME_ONLY("google_home"),
+    HOME_ASSISTANT_ONLY("home_assistant"),
+    ;
+
+    companion object {
+        fun fromWire(raw: String?): GoogleHomeSourceMode = when (raw?.trim()?.lowercase()) {
+            "google_home", "google_home_only", "googlehome", "sdk" -> GOOGLE_HOME_ONLY
+            "home_assistant", "home_assistant_only", "ha" -> HOME_ASSISTANT_ONLY
+            else -> MERGED
+        }
+    }
 }
 
 /**
@@ -50,6 +59,7 @@ class GoogleHomeRelayDriver(
     private val haFallback: HaGoogleHomeFallbackAdapter? = null,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     initialSourceMode: GoogleHomeSourceMode = GoogleHomeSourceMode.MERGED,
+    initialGeminiVoiceEnabled: Boolean = true,
 ) : GoogleHomeDriver {
     private val _sourceMode = MutableStateFlow(initialSourceMode)
     val sourceModeFlow: StateFlow<GoogleHomeSourceMode> = _sourceMode.asStateFlow()
@@ -66,6 +76,7 @@ class GoogleHomeRelayDriver(
             relayConnected = false,
             haFallbackAvailable = haFallback?.isAvailable == true,
             matterCommissioningSupported = localDriver?.capabilities?.value?.matterCommissioningSupported == true,
+            geminiVoiceEnabled = initialGeminiVoiceEnabled,
             driverKind = if (isRelayHost) "relay_host" else "relay_client",
         ),
     )
@@ -84,6 +95,11 @@ class GoogleHomeRelayDriver(
         if (_sourceMode.value == mode) return
         _sourceMode.value = mode
         recomputeStructures()
+    }
+
+    fun setGeminiVoiceEnabled(enabled: Boolean) {
+        if (_capabilities.value.geminiVoiceEnabled == enabled) return
+        _capabilities.value = _capabilities.value.copy(geminiVoiceEnabled = enabled)
     }
 
     fun start() {

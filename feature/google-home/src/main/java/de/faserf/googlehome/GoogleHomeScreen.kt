@@ -18,13 +18,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.VoiceChat
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -60,7 +56,6 @@ import de.faserf.common.M3ExpressiveTokens
 import de.faserf.common.handoff.UniversalHandoffBridgeHost
 import de.faserf.designsystem.components.FaserfEmptyStateCard
 import de.faserf.designsystem.components.FaserfGlassChip
-import de.faserf.designsystem.components.FaserfPromptCard
 import de.faserf.designsystem.components.FaserfStatusActionHeader
 import de.faserf.designsystem.shell.FaserfVirtualAppShell
 import de.faserf.designsystem.stage.FaserfGlassAmbientStage
@@ -84,6 +79,8 @@ fun GoogleHomeScreen(
     locale: String = "en",
     initialFocusId: String? = null,
     initialKind: String? = null,
+    geminiVoiceEnabled: Boolean? = null,
+    onSourceModeChange: ((GoogleHomeSourceMode) -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -94,6 +91,7 @@ fun GoogleHomeScreen(
     val events by driver.cameraEventsFlow.collectAsStateWithLifecycle()
     val caps by driver.capabilities.collectAsStateWithLifecycle()
     val geminiState by controller.state.collectAsStateWithLifecycle()
+    val voiceEnabled = (geminiVoiceEnabled ?: caps.geminiVoiceEnabled) && controller.isVoiceEnabled
     val relayDriver = driver as? GoogleHomeRelayDriver
     val sourceMode by (relayDriver?.sourceModeFlow ?: remember { kotlinx.coroutines.flow.MutableStateFlow(GoogleHomeSourceMode.MERGED) }).collectAsStateWithLifecycle()
     val entryFocus = remember { FocusRequester() }
@@ -206,7 +204,10 @@ fun GoogleHomeScreen(
                         FaserfGlassChip(
                             label = stringResource(R.string.google_home_source_merged),
                             selected = sourceMode == GoogleHomeSourceMode.MERGED,
-                            onClick = { relayDriver.setSourceMode(GoogleHomeSourceMode.MERGED) },
+                            onClick = {
+                                relayDriver.setSourceMode(GoogleHomeSourceMode.MERGED)
+                                onSourceModeChange?.invoke(GoogleHomeSourceMode.MERGED)
+                            },
                             accentColor = M3ExpressiveTokens.AccentPrimary,
                         )
                     }
@@ -214,7 +215,10 @@ fun GoogleHomeScreen(
                         FaserfGlassChip(
                             label = stringResource(R.string.google_home_source_google_home),
                             selected = sourceMode == GoogleHomeSourceMode.GOOGLE_HOME_ONLY,
-                            onClick = { relayDriver.setSourceMode(GoogleHomeSourceMode.GOOGLE_HOME_ONLY) },
+                            onClick = {
+                                relayDriver.setSourceMode(GoogleHomeSourceMode.GOOGLE_HOME_ONLY)
+                                onSourceModeChange?.invoke(GoogleHomeSourceMode.GOOGLE_HOME_ONLY)
+                            },
                             accentColor = M3ExpressiveTokens.AccentPrimary,
                         )
                     }
@@ -222,7 +226,10 @@ fun GoogleHomeScreen(
                         FaserfGlassChip(
                             label = stringResource(R.string.google_home_source_home_assistant),
                             selected = sourceMode == GoogleHomeSourceMode.HOME_ASSISTANT_ONLY,
-                            onClick = { relayDriver.setSourceMode(GoogleHomeSourceMode.HOME_ASSISTANT_ONLY) },
+                            onClick = {
+                                relayDriver.setSourceMode(GoogleHomeSourceMode.HOME_ASSISTANT_ONLY)
+                                onSourceModeChange?.invoke(GoogleHomeSourceMode.HOME_ASSISTANT_ONLY)
+                            },
                             accentColor = M3ExpressiveTokens.AccentPrimary,
                         )
                     }
@@ -234,6 +241,7 @@ fun GoogleHomeScreen(
             AskHomeBar(
                 prompt = promptText,
                 onPromptChange = { promptText = it },
+                voiceEnabled = voiceEnabled,
                 isListening = geminiState.isListening,
                 responseText = geminiState.lastResponseText.ifBlank { statusMessage },
                 onSubmit = {
@@ -241,6 +249,7 @@ fun GoogleHomeScreen(
                     if (clean.isNotEmpty()) scope.launch { controller.submitPrompt(clean) }
                 },
                 onVoice = {
+                    if (!voiceEnabled) return@AskHomeBar
                     val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
                     if (granted) launchVoice() else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                 },
@@ -363,126 +372,5 @@ fun GoogleHomeScreen(
                 }) { Text(stringResource(R.string.google_home_cancel)) }
             },
         )
-    }
-}
-
-@Composable
-private fun AskHomeBar(
-    prompt: String,
-    onPromptChange: (String) -> Unit,
-    isListening: Boolean,
-    responseText: String,
-    onSubmit: () -> Unit,
-    onVoice: () -> Unit,
-    onLive: () -> Unit,
-    onLens: () -> Unit,
-) {
-    FaserfPromptCard(
-        title = stringResource(R.string.google_home_gemini_title),
-        titleIcon = Icons.Rounded.AutoAwesome,
-        prompt = prompt,
-        onPromptChange = onPromptChange,
-        placeholder = stringResource(R.string.google_home_ask_placeholder),
-        onSubmit = onSubmit,
-        accentColor = M3ExpressiveTokens.AccentPrimary,
-        isListening = isListening,
-        onVoice = onVoice,
-        voiceContentDescription = stringResource(if (isListening) R.string.google_home_listening else R.string.google_home_mic),
-        submitContentDescription = stringResource(R.string.google_home_ask),
-        responseText = responseText,
-        responseColor = M3ExpressiveTokens.AccentSecondary,
-        quickActions = {
-            AssistChip(
-                onClick = onLive,
-                label = { Text(stringResource(R.string.google_home_live), maxLines = 1) },
-                leadingIcon = { Icon(Icons.Rounded.VoiceChat, contentDescription = null) },
-            )
-            AssistChip(
-                onClick = onLens,
-                label = { Text(stringResource(R.string.google_home_camera_lens), maxLines = 1) },
-                leadingIcon = { Icon(Icons.Rounded.PhotoCamera, contentDescription = null) },
-            )
-        },
-    )
-}
-
-@Composable
-private fun HomeBriefCard(brief: HomeBriefSummary, events: List<CameraEventEntry>, highlightEventId: String? = null) {
-    Surface(
-        shape = RoundedCornerShape(M3ExpressiveTokens.RadiusLg),
-        color = M3ExpressiveTokens.SurfaceContainerLow,
-        border = BorderStroke(1.dp, M3ExpressiveTokens.GlassHairline),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(brief.headline, color = M3ExpressiveTokens.OnSurface, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            if (events.isNotEmpty()) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(events.take(8), key = { it.id }) { ev ->
-                        val isHl = highlightEventId == ev.id
-                        Surface(
-                            shape = RoundedCornerShape(M3ExpressiveTokens.RadiusSm),
-                            color = M3ExpressiveTokens.SurfaceContainerHigh,
-                            border = if (isHl) BorderStroke(2.dp, M3ExpressiveTokens.AccentPrimary) else null,
-                        ) {
-                            Column(modifier = Modifier.width(200.dp).padding(10.dp)) {
-                                Text(ev.deviceName, color = M3ExpressiveTokens.AccentPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                Text(ev.summary, color = M3ExpressiveTokens.OnSurfaceMuted, fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DeviceTraitRow(device: GoogleHomeDevice, highlighted: Boolean = false, onCommand: (GoogleHomeCommand) -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(M3ExpressiveTokens.RadiusMd),
-        color = M3ExpressiveTokens.SurfaceContainer,
-        border = BorderStroke(if (highlighted) 2.dp else 1.dp, if (highlighted) M3ExpressiveTokens.AccentPrimary else M3ExpressiveTokens.GlassHairline),
-    ) {
-        Row(modifier = Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(device.name, color = M3ExpressiveTokens.OnSurface, fontWeight = FontWeight.SemiBold)
-                Text(device.type.wireName.uppercase(), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                device.trait<GoogleHomeTrait.Camera>()?.let { cam ->
-                    OutlinedButton(onClick = {
-                        UniversalHandoffBridgeHost.instance?.requestHandoff(
-                            UniversalHandoffPayload(
-                                kind = HandoffContentKind.CAMERA_STREAM,
-                                title = device.name,
-                                subtitle = device.type.wireName.uppercase(),
-                                streamUrl = cam.streamUrl.orEmpty(),
-                                contentType = "application/x-mpegURL",
-                                itemId = device.id,
-                                isPlaying = true,
-                                virtualAppId = "google_home",
-                            ),
-                            device.name,
-                        )
-                    }) { Text(stringResource(R.string.gh_cast_cam)) }
-                }
-                device.trait<GoogleHomeTrait.OnOff>()?.let { onOff ->
-                    Button(onClick = { onCommand(GoogleHomeCommand(device.id, "on_off", if (onOff.isOn) "turn_off" else "turn_on")) }) {
-                        Text(stringResource(if (onOff.isOn) R.string.google_home_on else R.string.google_home_off))
-                    }
-                }
-                device.trait<GoogleHomeTrait.Lock>()?.let { lock ->
-                    OutlinedButton(onClick = { onCommand(GoogleHomeCommand(device.id, "lock", if (lock.isLocked) "unlock" else "lock")) }) {
-                        Text(stringResource(if (lock.isLocked) R.string.google_home_locked else R.string.google_home_unlocked))
-                    }
-                }
-                device.trait<GoogleHomeTrait.Thermostat>()?.let { t ->
-                    OutlinedButton(onClick = {
-                        val next = (t.targetCelsius + 0.5).coerceAtMost(30.0)
-                        onCommand(GoogleHomeCommand(device.id, "thermostat", "set_temperature", mapOf("celsius" to next.toString())))
-                    }) { Text("${t.targetCelsius}°C +") }
-                }
-            }
-        }
     }
 }
