@@ -403,10 +403,10 @@ internal class PluginRuntimeBinder(
             googleHomeRelayDriver.start()
             scope.launch {
                 ecosystem.configStore.state.collectLatest { cfg ->
-                    val targetMode = GoogleHomeSourceMode.fromConfigValue(cfg.googleHomeSourceMode)
-                    googleHomeRelayDriver.setSourceMode(targetMode)
+                    googleHomeRelayDriver.setSourceMode(GoogleHomeSourceMode.fromConfigValue(cfg.googleHomeSourceMode))
                     googleHomeRelayDriver.setGeminiVoiceEnabled(cfg.googleHomeGeminiVoiceEnabled)
                     googleHomeSdkDriver.setGeminiVoiceEnabled(cfg.googleHomeGeminiVoiceEnabled)
+                    if (!cfg.googleHomeGeminiVoiceEnabled) geminiForHomeController.stopVoiceRecognition()
                 }
             }
             appStorePlugin.registerRelayHandler()
