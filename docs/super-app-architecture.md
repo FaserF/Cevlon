@@ -16,7 +16,7 @@ Cevlon consolidates its launcher, media, smart home, connector, and assistant hu
 | **Android TV & Phone Launcher** | `app/`, `core/`, `feature/` | Kotlin + Jetpack Compose, per-ABI APKs (`build.yml`) |
 | **Windows Desktop App** | `desktop/app/` | Compose Desktop + `libmpv-2.dll` + JNA (`windows-desktop` job in `build.yml`) |
 | **Unified Web App & Telegram Mini App** | `web/` | React 19 + TypeScript + Vite + Tailwind v4 PWA (`base: "./"` for HA Ingress) |
-| **Unified Hub Backend** | `server/` | Supervised `gateway.py` (`:8198`) routing `media_hub` (FastAPI `:8199`) & `hermes_hub` (aiohttp `:8091`) |
+| **Unified Hub Backend** | `server/` | Unified single-process FastAPI ASGI server (`server/app.py`, `:8198`) mounting `media_hub` & `hermes_hub` routers in-process |
 | **Multi-Arch Docker Image** | `Dockerfile` | `ghcr.io/faserf/cevlon-hub:latest` (`linux/amd64`, `linux/arm64`) |
 | **Home Assistant Add-on** | `FaserF/hassio-addons/media-hub` | Thin wrapper pulling the GHCR image, keeping slug `media-hub` |
 

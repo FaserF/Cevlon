@@ -45,4 +45,4 @@ The format does not load scripts, fonts, images or external stylesheets.
 An unsupported or damaged saved appearance falls back to Midnight without changing profiles
 or their protection. Home Assistant notification overlays retain their neutral colours.
 
-> **Design Tokens:** Cross-platform Liquid-Glass UI surfaces consume `@faserf/tokens@11` (Web) and `de.faserf:design-tokens` (Android/Desktop). The JSON palette format keeps `format: "flick-theme"` for backwards compatibility.
+> **Design Tokens:** Cross-platform Liquid-Glass UI surfaces consume `@faserf/tokens@12` (Web) and `de.faserf:design-tokens` (Android/Desktop). The JSON palette format keeps `format: "flick-theme"` for backwards compatibility.

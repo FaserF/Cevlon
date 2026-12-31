@@ -12,25 +12,25 @@ order: 26
   <figure><img src="assets/screenshots/web-hermes-dark.webp" alt="Web Hub Hermes View" loading="lazy" /><figcaption>Hermes AI Hub &amp; Threads</figcaption></figure>
 </div>
 
-The **Cevlon Hub** combines a **React 19 + TypeScript + Vite PWA** (`web/`) with a supervised multi-process Python backend (`server/`) packaged as a multi-arch Docker image (`ghcr.io/faserf/cevlon-hub:latest`) and a Home Assistant Add-on (`ha-cevlon`).
+The **Cevlon Hub** combines a **React 19 + TypeScript + Vite PWA** (`web/`) with a unified single-process FastAPI ASGI backend (`server/app.py`) packaged as a multi-arch Docker image (`ghcr.io/faserf/cevlon-hub:latest`) and a Home Assistant Add-on (`ha-cevlon`).
 
 ---
 
-## Process Architecture (`server/entrypoint.py`)
+## Process Architecture (`server/app.py`)
 
-`python3 -m server.entrypoint` supervises three processes with exponential-backoff restart (or runs in thin-proxy mode when `HUB_UPSTREAM_URL` is set):
+`server/app.py` runs as a single unified FastAPI ASGI server on `:8198`, mounting both `media_hub` and `hermes_hub` routers in-process (zero internal proxy hops):
 
-| Process | Module | Default Bind | Responsibility |
+| Surface | Module | Default Bind | Responsibility |
 | :--- | :--- | :--- | :--- |
-| **Unified Gateway** | `server.gateway` (`aiohttp`) | `0.0.0.0:8198` | Serves `web/dist` (HA Ingress compatible), `/api/health`, HTTP streaming & WebSocket reverse proxy |
-| **Media Hub Engine** | `server.media_hub.main:app` (`FastAPI`/`uvicorn`) | `127.0.0.1:8199` | Music, Cinema, Video, Shorts, Live TV EPG, Lyrics, SponsorBlock, Cast, Together Rooms, Handoff, Backups, Plugin Sync, MCP tools |
-| **Hermes Hub Engine** | `server.hermes_hub.main` (`aiohttp`) | `127.0.0.1:8091` | Hermes Chat, Agents, Conductor, A2A, Smart Home, Routines, Comms/Webhooks, WebPush/WebRTC Calls, News, Telemetry, Optional Finance/OCR/Shop |
+| **Unified ASGI Server** | `server.app:app` (`FastAPI`/`uvicorn`) | `0.0.0.0:8198` | Serves `web/dist` (HA Ingress compatible), `/api/health`, HTTP streaming & WebSockets |
+| **Media Hub Routers** | `server.media_hub.*` | in-process | Music, Cinema, Video, Shorts, Live TV EPG, Lyrics, SponsorBlock, Cast, Together Rooms, Handoff, Backups, Plugin Sync, MCP tools |
+| **Hermes Hub Routers** | `server.hermes_hub.*` | in-process | Hermes Chat, Agents, Conductor, A2A, Smart Home, Routines, Comms/Webhooks, WebPush/WebRTC Calls, News, Telemetry, Optional Finance/OCR/Shop |
 
-### Gateway Route Prefixes (`server/gateway.py`)
+### Key Route Prefixes
 
-- **Routed to `media_hub` (`:8199`):** `/api/mcp`, `/api/media/*`, `/api/playback/*`, `/api/extensions/*`, `/api/v1/{status,extensions,auth,playback,audio,library,home,history,search,collection,stream,resolve,lyrics,stats,mixes,queue,playlists,scrobble,sleep-timer,content-filter,radio,user,cache,pass,vault,ecosystem,sync,video,shorts,cinema,guides,settings}/*`, `/api/v1/launcher/backups`, `/api/v1/launcher/plugins/sync`, `/api/cast/*`, `/api/together/*`, `/api/backups/*`, `/api/tv/*`, `/api/handoff/*`.
-- **Routed to `hermes_hub` (`:8091`):** All other `/api/*`, `/a2a/*`, and `/ws/*` routes.
-- **Health endpoint:** `GET /api/health` returns gateway status and active feature flags.
+- **Media Hub routes:** `/api/mcp`, `/api/media/*`, `/api/playback/*`, `/api/extensions/*`, `/api/v1/{status,extensions,auth,playback,audio,library,home,history,search,collection,stream,resolve,lyrics,stats,mixes,queue,playlists,scrobble,sleep-timer,content-filter,radio,user,cache,pass,vault,ecosystem,sync,video,shorts,cinema,guides,settings}/*`, `/api/v1/launcher/backups`, `/api/v1/plugins/sync`, `/api/cast/*`, `/api/together/*`, `/api/backups/*`, `/api/tv/*`, `/api/handoff/*`.
+- **Hermes Hub routes:** All other `/api/*`, `/a2a/*`, and `/ws/*` routes.
+- **Health endpoint:** `GET /api/health` returns server status and active feature flags.
 - **Upstream errors:** Disabled modules return `503`; unreachable upstreams return `502` (never fake `200 OK`).
 
 ---
@@ -63,11 +63,11 @@ Built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, and `@fa
 
 ---
 
-## Node.js 24 Audio Extension Sandbox
+## Server Extension Sandbox & JS Plugin Runtime
 
-The runtime container bundles **Node.js 24 LTS** so third-party and AI-generated audio extensions execute inside an isolated `node:vm` sandbox (`server/plugins/music/runtime/sandbox_host.mjs`), matching the Android/Desktop pure-JVM **Mozilla Rhino `1.7.15`** sandbox.
+Third-party and AI-generated extensions run inside the Python extension sandbox (`server/media_hub/extensions/sandbox.py`) and unified JS plugin runtime (`server/hermes_hub/js_plugin_runtime.py`), matching the Android/Desktop pure-JVM **Mozilla Rhino `1.7.15`** sandbox.
 
-Bidirectional sync between Launcher clients and Media Hub runs through `GET/POST /api/v1/launcher/plugins/sync` with AES-256-GCM encrypted plugin secrets (HKDF-SHA256 key derived from the Launcher Login token).
+Bidirectional sync between Launcher clients and Media Hub runs through `GET/POST /api/v1/plugins/sync` with AES-256-GCM encrypted plugin secrets (HKDF-SHA256 key derived from the Launcher Login token).
 
 ---
 
@@ -75,10 +75,8 @@ Bidirectional sync between Launcher clients and Media Hub runs through `GET/POST
 
 | Env Var | Default | Purpose |
 | :--- | :--- | :--- |
-| `HUB_HOST` | `0.0.0.0` | Gateway listen host |
-| `HUB_PORT` | `8198` | External HTTP/WebSocket port |
-| `MEDIA_HUB_INTERNAL_PORT` | `8199` | Internal FastAPI `media_hub` port |
-| `HERMES_HUB_INTERNAL_PORT` | `8091` | Internal `aiohttp` `hermes_hub` port |
+| `HUB_HOST` | `0.0.0.0` | Server listen host |
+| `HUB_PORT` | `8198` | External HTTP/WebSocket port (`PORT` alias supported) |
 | `HUB_STATIC_DIR` | `/srv/web/dist` | Built React SPA directory |
 | `DATA_DIR` | `/data` | Persistent runtime state directory |
 | `HUB_UPSTREAM_URL` | `""` | Enable thin-proxy mode pointing to a central hub |
