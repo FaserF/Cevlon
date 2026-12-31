@@ -26,6 +26,7 @@ data class PersistedPluginBundle(
  */
 class DesktopPluginPersistence(
     private val dataDir: Path,
+    private val pluginsRootProvider: () -> Path? = { null },
 ) {
     private val pluginsDir: Path = dataDir.resolve("installed-plugins")
 
@@ -77,8 +78,11 @@ class DesktopPluginPersistence(
     }
 
     fun loadSourceJs(slug: String): String? {
-        val file = pluginsDir.resolve(sanitizeSlug(slug)).resolve("plugin.js")
-        return if (Files.isRegularFile(file)) Files.readString(file) else null
+        val safe = sanitizeSlug(slug)
+        val file = pluginsDir.resolve(safe).resolve("plugin.js")
+        if (Files.isRegularFile(file)) return Files.readString(file)
+        val bundled = pluginsRootProvider()?.resolve(safe)?.resolve("plugin.js")
+        return if (bundled != null && Files.isRegularFile(bundled)) Files.readString(bundled) else null
     }
 
     fun loadUiDocument(slug: String): PluginUiDocument? {

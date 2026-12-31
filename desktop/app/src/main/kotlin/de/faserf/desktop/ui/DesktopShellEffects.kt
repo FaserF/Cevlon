@@ -14,6 +14,17 @@ import de.faserf.tvshell.AdaptiveUiMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.awt.Robot
+import java.awt.event.KeyEvent
+
+/** Dispatches a synthetic Enter key press for Gamepad A confirm actions. */
+internal fun dispatchGamepadConfirmKey() {
+    runCatching {
+        val robot = Robot()
+        robot.keyPress(KeyEvent.VK_ENTER)
+        robot.keyRelease(KeyEvent.VK_ENTER)
+    }
+}
 
 /**
  * Pure policy helper for deciding whether Desktop mode should auto-switch into Cast-Only Ambient mode.
@@ -51,6 +62,7 @@ internal fun DesktopGamepadHandler(
     focusManager: FocusManager,
     onBack: () -> Unit,
     onPlayPause: () -> Unit,
+    onConfirm: () -> Unit = ::dispatchGamepadConfirmKey,
 ) {
     DisposableEffect(Unit) {
         val isWin = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
@@ -64,6 +76,7 @@ internal fun DesktopGamepadHandler(
                             GamepadButton.DPAD_DOWN -> focusManager.moveFocus(FocusDirection.Down)
                             GamepadButton.DPAD_LEFT -> focusManager.moveFocus(FocusDirection.Left)
                             GamepadButton.DPAD_RIGHT -> focusManager.moveFocus(FocusDirection.Right)
+                            GamepadButton.A -> onConfirm()
                             GamepadButton.B, GamepadButton.BACK -> onBack()
                             GamepadButton.Y, GamepadButton.START -> onPlayPause()
                             else -> Unit
