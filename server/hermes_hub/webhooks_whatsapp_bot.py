@@ -15,7 +15,15 @@ from .ha_notification_client import ha_get_json, ha_post_json
 
 log = logging.getLogger("hub.webhooks.whatsapp_bot")
 
-DEFAULT_WHATSAPP_ACCOUNT = os.getenv("WHATSAPP_ACCOUNT_ID", "4915902242000").strip() or "4915902242000"
+DEFAULT_WHATSAPP_ACCOUNT = os.getenv("WHATSAPP_ACCOUNT_ID", "").strip()
+WEATHER_LABEL = os.getenv("WHATSAPP_WEATHER_LABEL", "Lokal").strip() or "Lokal"
+WEATHER_ENTITY = os.getenv("WHATSAPP_WEATHER_ENTITY", "weather.home").strip()
+TEMP_ENTITY = os.getenv("WHATSAPP_TEMP_ENTITY", "").strip()
+RAIN_ENTITY = os.getenv("WHATSAPP_RAIN_ENTITY", "").strip()
+BOULDERWELT_OST_ENTITY = os.getenv("WHATSAPP_BOULDERWELT_OST_ENTITY", "").strip()
+BOULDERWELT_SUED_ENTITY = os.getenv("WHATSAPP_BOULDERWELT_SUED_ENTITY", "").strip()
+POOL_KEYWORD = os.getenv("WHATSAPP_POOL_KEYWORD", "pool").strip().lower()
+POOL_LABEL = os.getenv("WHATSAPP_POOL_LABEL", "Pool / Bad").strip() or "Pool / Bad"
 _PREFIX_RE = re.compile(r"^[!/#]+")
 _WHATSAPP_SESSION_CACHE: dict[str, str] = {}
 
@@ -32,9 +40,9 @@ WHATSAPP_HELP_TEXT = (
     "*Direkte Befehle (sofortige Antwort):*\n"
     "• `help` / `hilfe` / `befehle` — Diese Übersicht\n"
     "• `status` / `ping` — Erreichbarkeit & Hub-Status\n"
-    "• `wetter` / `weather` — Aktuelles Wetter (Ebersberg/Zorneding)\n"
-    "• `phoenix` / `phönix` — Auslastung Phönix-Bad Ottobrunn\n"
-    "• `boulderwelt` / `bw` — Auslastung Boulderwelt Ost & Süd\n"
+    f"• `wetter` / `weather` — Aktuelles Wetter ({WEATHER_LABEL})\n"
+    f"• `phoenix` / `phönix` — Auslastung {POOL_LABEL}\n"
+    "• `boulderwelt` / `bw` — Auslastung Boulderwelt\n"
     "• `witz` / `joke` — Kurzer Witz (OmniRoute + Fallback)\n\n"
     "*Freitext:*\n"
     "Alle anderen Nachrichten gehen direkt an deine eigene Hermes-WhatsApp-Session.\n\n"
@@ -98,11 +106,11 @@ def _fmt_state(entity: dict[str, Any] | None, suffix: str = "") -> str:
 
 
 async def _format_weather() -> str:
-    weather = await _fetch_ha_state("weather.ebersberg_ebersberg")
-    temp = await _fetch_ha_state("sensor.ebersberg_temperature_2")
-    rain = await _fetch_ha_state("sensor.ebersberg_precipitation_probability_2")
+    weather = await _fetch_ha_state(WEATHER_ENTITY) if WEATHER_ENTITY else None
+    temp = await _fetch_ha_state(TEMP_ENTITY) if TEMP_ENTITY else None
+    rain = await _fetch_ha_state(RAIN_ENTITY) if RAIN_ENTITY else None
     return (
-        "🌦️ *Wetter Ebersberg/Zorneding*\n"
+        f"🌦️ *Wetter {WEATHER_LABEL}*\n"
         f"• Zustand: {_fmt_state(weather)}\n"
         f"• Temperatur: {_fmt_state(temp, ' °C')}\n"
         f"• Regenwahrscheinlichkeit: {_fmt_state(rain, ' %')}"
@@ -110,10 +118,12 @@ async def _format_weather() -> str:
 
 
 async def _format_boulderwelt() -> str:
-    ost = await _fetch_ha_state("sensor.boulderwelt_munchen_ost_occupancy")
-    sued = await _fetch_ha_state("sensor.boulderwelt_munchen_sud_occupancy")
+    if not BOULDERWELT_OST_ENTITY and not BOULDERWELT_SUED_ENTITY:
+        return "🧗 *Boulderwelt Auslastung*\nKeine Sensoren konfiguriert (`WHATSAPP_BOULDERWELT_*_ENTITY`)."
+    ost = await _fetch_ha_state(BOULDERWELT_OST_ENTITY) if BOULDERWELT_OST_ENTITY else None
+    sued = await _fetch_ha_state(BOULDERWELT_SUED_ENTITY) if BOULDERWELT_SUED_ENTITY else None
     return (
-        "🧗 *Boulderwelt München Auslastung*\n"
+        "🧗 *Boulderwelt Auslastung*\n"
         f"• Ost: {_fmt_state(ost, ' %')}\n"
         f"• Süd: {_fmt_state(sued, ' %')}"
     )
@@ -122,18 +132,19 @@ async def _format_boulderwelt() -> str:
 async def _format_phoenix() -> str:
     states = await ha_get_json("/api/states", timeout_s=6.0)
     if not isinstance(states, list):
-        return "🏊 *Phönix-Bad Ottobrunn*\nAktuell nicht erreichbar."
+        return f"🏊 *{POOL_LABEL}*\nAktuell nicht erreichbar."
+    kw = POOL_KEYWORD
     matches = [
         item
         for item in states
         if isinstance(item, dict)
         and str(item.get("entity_id", "")).startswith("sensor.")
-        and "phoenix" in str(item.get("entity_id", "")).lower()
+        and (not kw or kw in str(item.get("entity_id", "")).lower())
         and any(k in str(item.get("entity_id", "")).lower() for k in ("occupancy", "pool", "sauna", "auslastung", "bad"))
     ]
     if not matches:
-        return "🏊 *Phönix-Bad Ottobrunn*\nKeine Live-Sensoren gefunden."
-    lines = ["🏊 *Phönix-Bad Ottobrunn*"]
+        return f"🏊 *{POOL_LABEL}*\nKeine Live-Sensoren gefunden."
+    lines = [f"🏊 *{POOL_LABEL}*"]
     for item in matches[:6]:
         name = (item.get("attributes") or {}).get("friendly_name") or item.get("entity_id")
         unit = (item.get("attributes") or {}).get("unit_of_measurement") or ""

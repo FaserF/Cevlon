@@ -18,11 +18,11 @@ def test_normalize_whatsapp_command() -> None:
 
 
 def test_build_hermes_whatsapp_prompt_uses_valid_service() -> None:
-    prompt = wa_bot.build_hermes_whatsapp_prompt("Fabian", "491761234567", "Hallo")
-    assert "notify.whatsapp_4915902242000" not in prompt
+    prompt = wa_bot.build_hermes_whatsapp_prompt("User", "490000000000", "Hallo")
+    assert "notify.whatsapp_" not in prompt
     assert "whatsapp.send_message" in prompt
     assert "notify.whatsapp" in prompt
-    assert "491761234567" in prompt
+    assert "490000000000" in prompt
 
 
 def test_resolve_fast_path_help_and_status() -> None:
@@ -43,27 +43,35 @@ def test_resolve_fast_path_help_and_status() -> None:
 
 def test_resolve_fast_path_weather_boulderwelt_phoenix_joke() -> None:
     async def fake_ha_get(path: str, *, timeout_s: float = 5.0):  # noqa: ARG001
-        if path == "/api/states/weather.ebersberg_ebersberg":
+        if path == "/api/states/weather.home":
             return {"state": "cloudy"}
-        if path == "/api/states/sensor.ebersberg_temperature_2":
+        if path == "/api/states/sensor.home_temp":
             return {"state": "4.2"}
-        if path == "/api/states/sensor.ebersberg_precipitation_probability_2":
+        if path == "/api/states/sensor.home_rain":
             return {"state": "20"}
-        if path == "/api/states/sensor.boulderwelt_munchen_ost_occupancy":
+        if path == "/api/states/sensor.boulder_east_occupancy":
             return {"state": "55"}
-        if path == "/api/states/sensor.boulderwelt_munchen_sud_occupancy":
+        if path == "/api/states/sensor.boulder_south_occupancy":
             return {"state": "40"}
         if path == "/api/states":
             return [
                 {
-                    "entity_id": "sensor.phoenix_bad_pool_occupancy",
+                    "entity_id": "sensor.city_pool_occupancy",
                     "state": "32",
-                    "attributes": {"friendly_name": "Phönix Pool", "unit_of_measurement": "%"},
+                    "attributes": {"friendly_name": "City Pool", "unit_of_measurement": "%"},
                 }
             ]
         return None
 
-    with patch.object(wa_bot, "ha_get_json", side_effect=fake_ha_get):
+    with (
+        patch.object(wa_bot, "WEATHER_ENTITY", "weather.home"),
+        patch.object(wa_bot, "TEMP_ENTITY", "sensor.home_temp"),
+        patch.object(wa_bot, "RAIN_ENTITY", "sensor.home_rain"),
+        patch.object(wa_bot, "BOULDERWELT_OST_ENTITY", "sensor.boulder_east_occupancy"),
+        patch.object(wa_bot, "BOULDERWELT_SUED_ENTITY", "sensor.boulder_south_occupancy"),
+        patch.object(wa_bot, "POOL_KEYWORD", "pool"),
+        patch.object(wa_bot, "ha_get_json", side_effect=fake_ha_get),
+    ):
         w = asyncio.run(wa_bot.resolve_fast_path_command("Wetter"))
         assert w is not None and w[0] == "weather" and "4.2 °C" in w[1]
 
@@ -88,12 +96,12 @@ def test_send_whatsapp_reply_fallback_to_notify() -> None:
         return {"ok": True, "status": 200}
 
     with patch.object(wa_bot, "ha_post_json", side_effect=fake_post):
-        res = asyncio.run(wa_bot.send_whatsapp_reply("491761234567", "Hi", account="4915902242000"))
+        res = asyncio.run(wa_bot.send_whatsapp_reply("490000000000", "Hi", account="490000000001"))
 
     assert res["ok"] is True
     assert res["service"] == "notify.whatsapp"
     assert calls[0][0] == "/api/services/whatsapp/send_message"
-    assert calls[0][1]["account"] == "4915902242000"
+    assert calls[0][1]["account"] == "490000000001"
     assert calls[1][0] == "/api/services/notify/whatsapp"
 
 
@@ -121,15 +129,15 @@ def test_forward_whatsapp_uses_dedicated_session_and_recreates_on_error() -> Non
     fake_mod.upstream = types.SimpleNamespace(hermes=mock_hermes)
 
     with patch.dict(sys.modules, {"server.hermes_hub.upstream": fake_mod}):
-        res = asyncio.run(wa_bot.forward_whatsapp_to_hermes("hello", "Fabian", "491761234567"))
+        res = asyncio.run(wa_bot.forward_whatsapp_to_hermes("hello", "User", "490000000000"))
 
     assert res == {"ok": True}
-    assert wa_bot._WHATSAPP_SESSION_CACHE["491761234567"] == "wa_sess_2"
+    assert wa_bot._WHATSAPP_SESSION_CACHE["490000000000"] == "wa_sess_2"
     post_chat_paths = [c.args[1] for c in mock_hermes.call_args_list if c.args[0] == "POST" and c.args[1].endswith("/chat")]
     assert post_chat_paths == ["/api/sessions/wa_sess_1/chat", "/api/sessions/wa_sess_2/chat"]
     assert all("default" not in p for p in post_chat_paths)
 
 
-@pytest.mark.parametrize("bad_svc", ["notify.whatsapp_4915902242000"])
+@pytest.mark.parametrize("bad_svc", ["notify.whatsapp_490000000001"])
 def test_no_stale_account_notify_in_prompt(bad_svc: str) -> None:
     assert bad_svc not in wa_bot.build_hermes_whatsapp_prompt("A", "123", "hi")
