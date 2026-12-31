@@ -125,7 +125,7 @@ class LauncherNotificationListenerService : NotificationListenerService() {
         ) {
             FaserfLogger.d(
                 "NotifListener",
-                "Ignoring system auto-group summary channel=${notif?.channelId.orEmpty()} id=${sbn.id} tag=${sbn.tag.orEmpty()}",
+                "Ignoring system auto-group summary channel=${notif?.channelId.orEmpty()} id=${sbn.id} tag=${sbn.tag.orEmpty()} flags=${notif?.flags ?: 0}",
             )
             return
         }
@@ -351,6 +351,9 @@ class LauncherNotificationListenerService : NotificationListenerService() {
 
         internal const val RANKER_GROUP_KEY = "ranker_group"
 
+        // Matches hidden android.app.Notification.FLAG_AUTOGROUP_SUMMARY.
+        internal const val FLAG_AUTOGROUP_SUMMARY = 0x00000400
+
         internal fun isSystemAutoGroupSummary(
             notificationId: Int,
             tag: String?,
@@ -358,9 +361,13 @@ class LauncherNotificationListenerService : NotificationListenerService() {
             flags: Int,
         ): Boolean {
             if ((flags and android.app.Notification.FLAG_GROUP_SUMMARY) == 0) return false
+            if ((flags and FLAG_AUTOGROUP_SUMMARY) != 0) return true
             return tag == RANKER_GROUP_KEY ||
                 groupKey == RANKER_GROUP_KEY ||
-                (notificationId == 0 && !tag.orEmpty().startsWith("group:"))
+                (
+                    (notificationId == 0 || notificationId == 1 || notificationId == Int.MAX_VALUE) &&
+                        !tag.orEmpty().startsWith("group:")
+                )
         }
     }
 }
