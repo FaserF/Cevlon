@@ -185,11 +185,26 @@ def test_check_updates_and_registry_run(monkeypatch: pytest.MonkeyPatch, tmp_pat
     assert upd_body["ok"] is True
     assert upd_body["count"] >= 1
     assert any(item["app_name"] == "youtube" for item in upd_body["to_rebuild"])
+    assert isinstance(upd_body["updates"], list) and len(upd_body["updates"]) == len(upd_body["to_rebuild"])
+    yt_update = next(item for item in upd_body["updates"] if item["app_id"] == "youtube")
+    for key in ("app_id", "app_name", "current_version", "latest_version", "update_available", "source", "arch", "reasons"):
+        assert key in yt_update
 
     # Unknown app_id -> 404
     assert client.post("/api/v1/morphe/run", json={"app_id": "nonexistent-app"}).status_code == 404
 
-    # Known app_id without explicit paths queues via registry (202)
+    # Missing upstream_url -> 400 immediately instead of failing in worker thread
+    monkeypatch.delenv("MORPHE_UPSTREAM_URL_YOUTUBE", raising=False)
+    r_missing = client.post("/api/v1/morphe/run", json={"app_id": "youtube"})
+    assert r_missing.status_code == 400
+    assert r_missing.json() == {"ok": False, "error": "missing_upstream_url", "app_id": "youtube"}
+
+    r_missing_all = client.post("/api/v1/morphe/run", json={})
+    assert r_missing_all.status_code == 400
+    assert r_missing_all.json()["error"] == "missing_upstream_url"
+
+    # Known app_id with MORPHE_UPSTREAM_URL_<APP> env override queues via registry (202)
+    monkeypatch.setenv("MORPHE_UPSTREAM_URL_YOUTUBE", "https://example.test/youtube.apk")
     r_yt = client.post("/api/v1/morphe/run", json={"app_id": "youtube"})
     assert r_yt.status_code == 202
     assert r_yt.json()["run"]["app_id"] == "youtube"
@@ -197,7 +212,7 @@ def test_check_updates_and_registry_run(monkeypatch: pytest.MonkeyPatch, tmp_pat
     datetime.fromisoformat(r_yt.json()["run"]["started_at"])
     datetime.fromisoformat(r_yt.json()["run"]["created_at"])
 
-    # Empty {} defaults to all enabled apps from registry (202)
+    # Empty {} defaults to all enabled apps with upstream URLs (202)
     r_all = client.post("/api/v1/morphe/run", json={})
     assert r_all.status_code == 202
     assert len(r_all.json()["runs"]) >= 1
@@ -354,3 +369,27 @@ def test_deploy_endpoint_mocked(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
         },
     )
     assert resp.status_code == 200 and resp.json()["ok"] is True and len(calls) >= 2
+
+    # Singular target (URL) + matching app_id filter
+    calls.clear()
+    resp_single = client.post(
+        "/api/v1/morphe/deploy",
+        json={"target": "https://mcphub.example.test/mcp", "app_id": "SampleApp"},
+    )
+    assert resp_single.status_code == 200 and resp_single.json()["ok"] is True and len(calls) >= 2
+
+    # Singular target (device serial) with MORPHE_DEPLOY_ENDPOINT env
+    monkeypatch.setenv("MORPHE_DEPLOY_ENDPOINT", "https://mcphub.example.test/mcp")
+    calls.clear()
+    resp_serial = client.post(
+        "/api/v1/morphe/deploy",
+        json={"target": "emulator-5554", "app_id": "sampleapp"},
+    )
+    assert resp_serial.status_code == 200 and resp_serial.json()["ok"] is True
+
+    # Non-matching app_id filter returns 404
+    resp_miss = client.post(
+        "/api/v1/morphe/deploy",
+        json={"target": "https://mcphub.example.test/mcp", "app_id": "does-not-exist"},
+    )
+    assert resp_miss.status_code == 404 and resp_miss.json()["error"] == "no_matching_artifacts"

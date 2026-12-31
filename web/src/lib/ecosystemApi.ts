@@ -224,7 +224,10 @@ export async function listFleetBackupDevices(): Promise<FleetBackupDeviceMeta[]>
 
 export async function fetchFleetUpdateStatus(): Promise<UpdateStatus> {
   try {
-    return await apiJson<UpdateStatus>("/api/v1/updates/check?platform=web&channel=beta");
+    return await apiJson<UpdateStatus>("/api/v1/updates/check", {
+      method: "POST",
+      body: JSON.stringify({ platform: "web", channel: "beta", force: false }),
+    });
   } catch {
     return apiJson<UpdateStatus>("/api/updates/status");
   }

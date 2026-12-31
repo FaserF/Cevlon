@@ -18,6 +18,7 @@ from .store import (
     is_safe_segment,
     resolve_safe_local_file,
     resolve_safe_tagged_file,
+    resolve_upstream_url,
     verify_feed_token,
 )
 
@@ -124,20 +125,35 @@ def build_morphe_router(state: Any = None, get_user: Any | None = None) -> APIRo
         entries = run_store.load_manifest_entries(cfg)
         source_sigs = getattr(state, "morphe_source_signatures", None) or {}
         plan = plan_incremental_updates(targets, entries, source_sigs, force_full=force_full)
+        to_rebuild = [
+            {
+                "app_name": item.target.app_name,
+                "source": item.target.source,
+                "arch": item.target.arch,
+                "reasons": [str(r) for r in item.reasons],
+                "desired_source_sig": item.desired_source_sig,
+                "desired_app_version": item.desired_app_version,
+            }
+            for item in plan.to_rebuild
+        ]
+        updates = [
+            {
+                "app_id": item.target.app_name,
+                "app_name": item.target.app_name,
+                "current_version": item.previous_entry.built_version if item.previous_entry else "",
+                "latest_version": item.desired_app_version or "",
+                "update_available": True,
+                "source": item.target.source,
+                "arch": item.target.arch,
+                "reasons": [str(r) for r in item.reasons],
+            }
+            for item in plan.to_rebuild
+        ]
         return {
             "ok": True,
             "count": len(plan.to_rebuild),
-            "to_rebuild": [
-                {
-                    "app_name": item.target.app_name,
-                    "source": item.target.source,
-                    "arch": item.target.arch,
-                    "reasons": [str(r) for r in item.reasons],
-                    "desired_source_sig": item.desired_source_sig,
-                    "desired_app_version": item.desired_app_version,
-                }
-                for item in plan.to_rebuild
-            ],
+            "updates": updates,
+            "to_rebuild": to_rebuild,
             "carry_over": [
                 {"key": e.key, "app_name": e.app_name, "source": e.source, "arch": e.arch, "version": e.built_version}
                 for e in plan.carry_over
@@ -176,13 +192,30 @@ def build_morphe_router(state: Any = None, get_user: Any | None = None) -> APIRo
             enabled = list(registry.enabled_apps())
             if not enabled:
                 return JSONResponse({"ok": False, "error": "no_enabled_apps"}, status_code=400)
+            runnable = [
+                (app, resolve_upstream_url(app.app_name, body, app))
+                for app in enabled
+            ]
+            with_url = [(app, url) for app, url in runnable if url]
+            if not with_url:
+                return JSONResponse(
+                    {"ok": False, "error": "missing_upstream_url", "app_id": enabled[0].app_name},
+                    status_code=400,
+                )
             records = [
                 run_store.enqueue_run(
                     state,
-                    {"app_id": app.app_name, "app_name": app.app_name, "source": app.source, "arch": app.arches[0] if app.arches else "universal", "publish": True},
+                    {
+                        "app_id": app.app_name,
+                        "app_name": app.app_name,
+                        "source": app.source,
+                        "arch": app.arches[0] if app.arches else "universal",
+                        "upstream_url": url,
+                        "publish": True,
+                    },
                     cfg=cfg,
                 )
-                for app in enabled
+                for app, url in with_url
             ]
             first = records[0]
             return JSONResponse(
@@ -201,6 +234,12 @@ def build_morphe_router(state: Any = None, get_user: Any | None = None) -> APIRo
             app_spec = registry.apps.get(app_id)
             if app_spec is None:
                 return JSONResponse({"ok": False, "error": "unknown_app", "app_id": app_id}, status_code=404)
+            upstream_url = resolve_upstream_url(app_spec.app_name, body, app_spec)
+            if not upstream_url:
+                return JSONResponse(
+                    {"ok": False, "error": "missing_upstream_url", "app_id": app_spec.app_name},
+                    status_code=400,
+                )
             if body.get("publish", True) and (guard := _check_private_github_guard(cfg, state)) is not None:
                 return guard
             enriched = {
@@ -209,6 +248,7 @@ def build_morphe_router(state: Any = None, get_user: Any | None = None) -> APIRo
                 "app_name": str(body.get("app_name") or app_spec.app_name),
                 "source": str(body.get("source") or app_spec.source),
                 "arch": str(body.get("arch") or (app_spec.arches[0] if app_spec.arches else "universal")),
+                "upstream_url": upstream_url,
             }
             record = run_store.enqueue_run(state, enriched, cfg=cfg)
             return JSONResponse({"ok": True, "run_id": record["run_id"], "status": record["status"], "run": record}, status_code=202)
@@ -272,6 +312,37 @@ def build_morphe_router(state: Any = None, get_user: Any | None = None) -> APIRo
             return JSONResponse({"error": "invalid_payload"}, status_code=400)
 
         raw_targets = body.get("targets")
+        singular_target = body.get("target")
+        if not raw_targets and isinstance(singular_target, dict):
+            raw_targets = [singular_target]
+        elif not raw_targets and isinstance(singular_target, str) and singular_target.strip():
+            t_val = singular_target.strip()
+            transport = str(body.get("transport") or os.getenv("MORPHE_DEPLOY_TRANSPORT") or "mcphub_adb").strip()
+            if t_val.startswith(("http://", "https://")):
+                raw_targets = [
+                    {
+                        "name": str(body.get("target_name") or "default"),
+                        "transport": transport,
+                        "endpoint": t_val,
+                        "token": str(body.get("token") or os.getenv("MORPHE_DEPLOY_TOKEN") or ""),
+                        "device_id": str(body.get("device_id") or os.getenv("MORPHE_DEPLOY_DEVICE_ID") or ""),
+                        "topic": str(body.get("topic") or os.getenv("MORPHE_DEPLOY_TOPIC") or ""),
+                    }
+                ]
+            else:
+                endpoint = str(body.get("endpoint") or os.getenv("MORPHE_DEPLOY_ENDPOINT") or "").strip()
+                if not endpoint:
+                    return JSONResponse({"error": "missing_deploy_target"}, status_code=400)
+                raw_targets = [
+                    {
+                        "name": str(body.get("target_name") or t_val),
+                        "transport": transport,
+                        "endpoint": endpoint,
+                        "token": str(body.get("token") or os.getenv("MORPHE_DEPLOY_TOKEN") or ""),
+                        "device_id": t_val,
+                        "topic": str(body.get("topic") or os.getenv("MORPHE_DEPLOY_TOPIC") or ""),
+                    }
+                ]
         if not raw_targets:
             endpoint = str(body.get("endpoint") or os.getenv("MORPHE_DEPLOY_ENDPOINT") or "").strip()
             transport = str(body.get("transport") or os.getenv("MORPHE_DEPLOY_TRANSPORT") or "mcphub_adb").strip()
@@ -321,24 +392,33 @@ def build_morphe_router(state: Any = None, get_user: Any | None = None) -> APIRo
                     )
                 )
         else:
+            app_filter = str(body.get("app_id") or "").strip().lower()
             entries = run_store.load_manifest_entries(cfg)
             for entry in entries.values():
-                if entry.apk:
-                    artifacts.append(
-                        ReleaseArtifact(
-                            path=cfg.local_dir / entry.apk,
-                            name=entry.apk,
-                            sha256=entry.sha256,
-                            size=entry.size,
-                            url=entry.download_url or f"{cfg.base_url}/{entry.apk}",
-                            app_name=entry.app_name,
-                            source=entry.source,
-                            arch=entry.arch,
-                            version=entry.built_version,
-                            package_name=entry.package_name,
-                            version_code=entry.version_code,
-                        )
+                if not entry.apk:
+                    continue
+                if app_filter and entry.app_name.lower() != app_filter:
+                    continue
+                artifacts.append(
+                    ReleaseArtifact(
+                        path=cfg.local_dir / entry.apk,
+                        name=entry.apk,
+                        sha256=entry.sha256,
+                        size=entry.size,
+                        url=entry.download_url or f"{cfg.base_url}/{entry.apk}",
+                        app_name=entry.app_name,
+                        source=entry.source,
+                        arch=entry.arch,
+                        version=entry.built_version,
+                        package_name=entry.package_name,
+                        version_code=entry.version_code,
                     )
+                )
+            if app_filter and not artifacts:
+                return JSONResponse(
+                    {"ok": False, "error": "no_matching_artifacts", "app_id": app_filter},
+                    status_code=404,
+                )
 
         poster = getattr(state, "morphe_http_post", None)
         results = deploy_to_targets(targets, artifacts, http_post=poster)
