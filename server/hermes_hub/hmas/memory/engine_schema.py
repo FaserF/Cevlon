@@ -52,6 +52,7 @@ CORE_CONSTITUTION = (
 )
 
 PG_SCHEMA_SQL = """
+CREATE EXTENSION IF NOT EXISTS vector;
 CREATE TABLE IF NOT EXISTS semantic_preferences (
     id SERIAL PRIMARY KEY,
     category TEXT,
@@ -59,8 +60,34 @@ CREATE TABLE IF NOT EXISTS semantic_preferences (
     value TEXT,
     source TEXT,
     confidence DOUBLE PRECISION,
-    updated_at DOUBLE PRECISION
+    updated_at DOUBLE PRECISION,
+    valid_from TIMESTAMPTZ DEFAULT NOW(),
+    valid_until TIMESTAMPTZ
 );
+ALTER TABLE semantic_preferences ADD COLUMN IF NOT EXISTS valid_from TIMESTAMPTZ DEFAULT NOW();
+ALTER TABLE semantic_preferences ADD COLUMN IF NOT EXISTS valid_until TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS rag_chunks (
+    chunk_id TEXT PRIMARY KEY,
+    source_type TEXT NOT NULL DEFAULT 'general',
+    source_id TEXT NOT NULL DEFAULT '',
+    title TEXT NOT NULL DEFAULT '',
+    content TEXT NOT NULL DEFAULT '',
+    metadata_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    embedding vector(384),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    valid_from TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    valid_until TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_rag_chunks_hnsw ON rag_chunks USING hnsw (embedding vector_cosine_ops);
+CREATE TABLE IF NOT EXISTS telegram_messages_log (
+    message_id TEXT PRIMARY KEY,
+    thread_id TEXT NOT NULL DEFAULT '',
+    sender TEXT NOT NULL DEFAULT '',
+    text TEXT NOT NULL DEFAULT '',
+    date_iso TEXT NOT NULL DEFAULT '',
+    epoch DOUBLE PRECISION NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_telegram_messages_log_thread_epoch ON telegram_messages_log (thread_id, epoch DESC);
 CREATE TABLE IF NOT EXISTS episodic_logs (
     id SERIAL PRIMARY KEY,
     task_id TEXT,

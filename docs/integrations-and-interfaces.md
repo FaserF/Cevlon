@@ -106,14 +106,14 @@ See [Cinema, Music, Video & Cast](cinema-music-video-cast.md) for pipeline detai
 | **Android** | `EncryptedSharedPreferences` + Android Keystore | `DUMP`-guarded `FaserfConfigReceiver`; redacted JSON logs (`*_token`, `*_password`, `*_api_key` masked) |
 | **Windows Desktop** | Windows **DPAPI** (`Crypt32Util`) under `%APPDATA%\FaserF\Cevlon\secrets\` (legacy path migrated automatically) | Hardened `cevlon://` / legacy `faserf-app://` URI argument parsing; no plaintext tokens on disk |
 | **Unified Server Hub** | Infisical / environment variables | Bearer/HMAC webhook & media auth, `TRUSTED_PROXY_CIDRS` validation, real `502`/`503` upstream errors |
-| **Plugin Fleet Sync** | **AES-256-GCM** with `HKDF-SHA256` key from Launcher Login token | Client-side E2EE before calling `/api/v1/launcher/plugins/sync` |
-| **Public Repo Guard** | `scripts/check-privacy.py` & `scripts/check-branding.py` | Blocks private IPs, secrets, local home paths, and personal emails |
+| **Plugin Fleet Sync** | **AES-256-GCM** with `HKDF-SHA256` key from Launcher Login token | Client-side E2EE before calling `/api/v1/plugins/sync` |
+| **Public Repo Guard** | `repo-template/scripts/check_private_data.py` & `scripts/check-branding.py` | Blocks private IPs, secrets, local home paths, and personal emails |
 
 ---
 
 ## Related Documentation
 
-- [Plugins Standard & Catalog](plugins.md) — All 86 official plugins ({{plugins.summary}}) & sandbox runtimes
+- [Plugins Standard & Catalog](plugins.md) — All 89 official plugins ({{plugins.summary}}) & sandbox runtimes
 - [Windows Desktop & Remote Agent](windows-desktop.md) — `:8000/mcp`, Companion v2 `:8765`, 3-tier policy & 23-tool matrix
 - [Web PWA & Server Hub](web-and-server-hub.md) — Gateway routing, Docker image & feature flags
 - [Home Assistant Protocol](home-assistant-protocol.md) — WebSocket Protocol 1 reference

@@ -10,13 +10,10 @@ import de.faserf.plugin.AiStudioConfig
 import de.faserf.plugin.AudioExtensionCatalogEntry
 import de.faserf.plugin.GeneratedPluginBundle
 import de.faserf.plugin.GitHubPluginRepositoryClient
-import de.faserf.plugin.LauncherPlugin
 import de.faserf.plugin.NormalizedGitHubRepo
 import de.faserf.plugin.PluginCatalogMeta
 import de.faserf.plugin.PluginChangelogCache
 import de.faserf.plugin.PluginConfigStore
-import de.faserf.plugin.PluginHealthReport
-import de.faserf.plugin.PluginHealthStatus
 import de.faserf.plugin.PluginHook
 import de.faserf.plugin.PluginManifest
 import de.faserf.plugin.PluginPlatform
@@ -84,11 +81,12 @@ class DesktopPluginHost(
     )
     val repoClient = GitHubPluginRepositoryClient(http)
     val sandbox = SandboxedPluginRuntime()
-    private val persistence = DesktopPluginPersistence(dataDir)
+    private val persistence = DesktopPluginPersistence(dataDir, pluginsRootProvider = ::resolvePluginsRoot)
     private val syncHelper = DesktopPluginSyncHelper(syncEngine)
     private val sourceUrls = LinkedHashMap<String, String>()
     private val tombstonesFile: Path = dataDir.resolve("plugin-tombstones.json")
     private val tombstones = LinkedHashMap<String, Long>()
+    private var secretSyncCallback: (String, String) -> Unit = { _, _ -> }
 
     private val _state = MutableStateFlow(DesktopPluginStoreState())
     val state: StateFlow<DesktopPluginStoreState> = _state.asStateFlow()
@@ -99,7 +97,9 @@ class DesktopPluginHost(
     fun initialize(
         preferences: DesktopPreferences,
         onPreferencesUpdated: ((DesktopPreferences) -> DesktopPreferences) -> Unit = {},
+        onSecretSynced: (String, String) -> Unit = { _, _ -> },
     ) {
+        secretSyncCallback = onSecretSynced
         loadTombstones()
         val root = resolvePluginsRoot()
         if (root != null) {
@@ -162,43 +162,16 @@ class DesktopPluginHost(
 
     private fun registerBuiltinPlugin(manifest: PluginManifest, preferences: DesktopPreferences) {
         registry.register(
-            object : LauncherPlugin {
-                override val manifest: PluginManifest = manifest
-                override suspend fun checkHealth(): PluginHealthReport {
-                    val enabled = configStore.load(manifest).enabled
-                    return PluginHealthReport(
-                        slug = manifest.slug,
-                        status = if (enabled) PluginHealthStatus.HEALTHY else PluginHealthStatus.DISABLED,
-                        message = if (enabled) "Active" else "Disabled",
-                    )
-                }
-            },
+            DesktopPluginRuntimeSupport.buildPluginAdapter(manifest, configStore, secretVault, persistence, sandbox),
         )
-        val legacyOptions = when (manifest.slug) {
-            "media-hub" -> mapOf("server_url" to preferences.mediaHubBaseUrl)
-            "jellyfin" -> mapOf(
-                "auto_skip_intros" to (preferences.cinema.skipIntroMode.wireName == "auto_skip"),
-                "auto_skip_credits" to (preferences.cinema.skipCreditsMode.wireName == "auto_skip"),
-            )
-            else -> emptyMap()
-        }.filterValues { it != "" }
+        val legacyOptions = DesktopPluginRuntimeSupport.legacyOptionsFor(manifest, preferences)
         configStore.migrateLegacyCredentials(manifest, legacyOptions, emptyMap())
     }
 
     private fun registerDynamicPlugin(manifest: PluginManifest, repoUrl: String) {
         if (repoUrl.isNotBlank()) sourceUrls[manifest.slug] = repoUrl
         registry.register(
-            object : LauncherPlugin {
-                override val manifest: PluginManifest = manifest
-                override suspend fun checkHealth(): PluginHealthReport {
-                    val enabled = configStore.load(manifest).enabled
-                    return PluginHealthReport(
-                        slug = manifest.slug,
-                        status = if (enabled) PluginHealthStatus.HEALTHY else PluginHealthStatus.DISABLED,
-                        message = if (enabled) "Installed" else "Disabled",
-                    )
-                }
-            },
+            DesktopPluginRuntimeSupport.buildPluginAdapter(manifest, configStore, secretVault, persistence, sandbox),
         )
     }
 
@@ -421,7 +394,14 @@ class DesktopPluginHost(
                                 .onFailure { err -> DesktopLog.w(TAG, err) { "Failed to decrypt synced secrets for ${d.slug}" } }
                         }
                         if (rec.sourceUrl.startsWith("http")) {
-                            runCatching { fetchRemoteRepo(rec.sourceUrl) }
+                            DesktopPluginRuntimeSupport.fetchAndInstallSyncedRecord(
+                                slug = d.slug,
+                                record = rec,
+                                repoClient = repoClient,
+                                installPackage = ::installRemotePackage,
+                            ).onFailure { err ->
+                                DesktopLog.w(TAG, err) { "Failed installing synced plugin ${d.slug} from ${rec.sourceUrl}" }
+                            }
                         }
                         applied++
                     }
@@ -447,9 +427,12 @@ class DesktopPluginHost(
         val all = registry.list().map { it.manifest }
         val configs = all.associate { it.slug to configStore.load(it) }
         if (sync) {
-            configs["media-hub"]?.options?.get("server_url")?.toString()?.takeIf { it.isNotBlank() }?.let { url ->
-                onSync { it.copy(mediaHubBaseUrl = url) }
-            }
+            DesktopPluginRuntimeSupport.propagateCorePluginOptions(
+                configs = configs,
+                secretVault = secretVault,
+                onSync = onSync,
+                onSecretSync = secretSyncCallback,
+            )
         }
         _state.value = _state.value.copy(
             officialPlugins = all.filter { it.builtin },

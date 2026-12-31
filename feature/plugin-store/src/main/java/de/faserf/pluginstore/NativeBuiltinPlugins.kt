@@ -62,13 +62,13 @@ object BuiltinPluginConfigBridge {
     const val SLUG_GOOGLE_HOME = BuiltinPluginConfigMappings.SLUG_GOOGLE_HOME
     const val SLUG_PWA_APPS = BuiltinPluginConfigMappings.SLUG_PWA_APPS
 
-    /** Preserves v2 soft-uninstall flags: only core-protected plugins (e.g. `app-store`) are locked. */
+    /** Preserves v2 soft-uninstall flags; lock core-protected plugins and explicitly non-removable manifests (e.g. `nexscore`). */
     fun normalizeOfficialManifest(manifest: PluginManifest): PluginManifest {
         val coreProtected = manifest.coreProtected || manifest.slug == SLUG_APP_STORE
         return manifest.copy(
             builtin = true,
             coreProtected = coreProtected,
-            removable = !coreProtected,
+            removable = if (coreProtected) false else manifest.removable,
         )
     }
 

@@ -48,7 +48,7 @@ Every **Cevlon** Virtual App (**13 Core** + **12 Hermes Domain**) and **3 option
 
 ## Subdomain PWA Configuration
 
-The single gateway (`server/gateway.py`) and single Vite build serve **dynamic per-subdomain** `/manifest.webmanifest`, `/subapp-icon/<id>.svg`, `/sw.js`, and `<head>` metadata (`window.__FASERF_SUBAPP__`, `<title>`, `theme-color`).
+The single unified server (`server/app.py`) and single Vite build serve **dynamic per-subdomain** `/manifest.webmanifest`, `/subapp-icon/<id>.svg`, `/sw.js`, and `<head>` metadata (`window.__FASERF_SUBAPP__`, `<title>`, `theme-color`).
 
 ### Environment Variables
 

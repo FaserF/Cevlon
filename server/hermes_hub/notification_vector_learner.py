@@ -97,6 +97,7 @@ async def ensure_schema() -> bool:
     if _SCHEMA_READY:
         return True
     ddl = f"""
+    CREATE EXTENSION IF NOT EXISTS vector;
     CREATE TABLE IF NOT EXISTS notification_ledger (
         id TEXT PRIMARY KEY,
         package_name TEXT NOT NULL DEFAULT '',

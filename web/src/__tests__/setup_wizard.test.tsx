@@ -57,4 +57,53 @@ describe("SetupWizardModal", () => {
     fireEvent.click(screen.getAllByText("Skip for now")[0]!);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("hydrates existing integration URLs when initialConfig updates", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ ok: true, config: { setup_completed: true } }), { status: 200 }),
+    );
+    const onCompleted = vi.fn();
+
+    const { rerender } = render(
+      <I18nProvider>
+        <SetupWizardModal open={false} initialConfig={null} onClose={vi.fn()} onCompleted={onCompleted} />
+      </I18nProvider>,
+    );
+
+    rerender(
+      <I18nProvider>
+        <SetupWizardModal
+          open
+          initialConfig={{
+            preset: "default",
+            instance_name: "Existing Hub",
+            integrations: {
+              home_assistant_url: "https://ha.example.test",
+              jellyfin_url: "https://jf.example.test",
+              seerr_url: "https://seerr.example.test",
+              omniroute_url: "https://omni.example.test/v1",
+              hermes_url: "https://hermes.example.test",
+            },
+          }}
+          onClose={vi.fn()}
+          onCompleted={onCompleted}
+        />
+      </I18nProvider>,
+    );
+
+    fireEvent.click(screen.getByText("Next"));
+    fireEvent.click(screen.getByText("Next"));
+    expect((screen.getByLabelText("Home Assistant URL") as HTMLInputElement).value).toBe("https://ha.example.test");
+    fireEvent.click(screen.getByText("Save & Finish"));
+
+    await waitFor(() => expect(onCompleted).toHaveBeenCalledTimes(1));
+    const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? "{}"));
+    expect(body.integrations).toEqual({
+      home_assistant_url: "https://ha.example.test",
+      jellyfin_url: "https://jf.example.test",
+      seerr_url: "https://seerr.example.test",
+      omniroute_url: "https://omni.example.test/v1",
+      hermes_url: "https://hermes.example.test",
+    });
+  });
 });

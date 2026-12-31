@@ -142,7 +142,13 @@ export async function fetchMorpheRuns(): Promise<MorpheBuildRun[]> {
 
 export async function checkMorpheUpdates(): Promise<MorpheUpdatesResult> {
   const res = await apiJson<Record<string, unknown>>("/api/v1/morphe/check-updates");
-  const rawList = Array.isArray(res.updates) ? res.updates : Array.isArray(res.items) ? res.items : [];
+  const rawList = Array.isArray(res.updates)
+    ? res.updates
+    : Array.isArray(res.to_rebuild)
+      ? res.to_rebuild
+      : Array.isArray(res.items)
+        ? res.items
+        : [];
   const updates: MorpheUpdateItem[] = rawList.map((item) => {
     const r = item as Record<string, unknown>;
     const appId = String(r.app_id ?? r.id ?? r.app_name ?? r.name ?? "");

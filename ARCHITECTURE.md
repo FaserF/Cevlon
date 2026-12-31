@@ -4,12 +4,12 @@
 
 ```mermaid
 flowchart LR
-  TV["Android TV"] --- GW["gateway.py (:8198)"]
+  TV["Android TV"] --- GW["server/app.py (:8198)"]
   Phone["Android Phone"] --- GW
   Win["Windows Desktop"] --- GW
   Web["React 19 Web PWA"] --- GW
-  GW --> MH["media_hub (:8199)"]
-  GW --> HH["hermes_hub (:8091)"]
+  GW --> MH["media_hub routers (in-process)"]
+  GW --> HH["hermes_hub routers (in-process)"]
   TV <-->|"MQTT · REST · WS · Cast :48640 · :8765"| Home["Home Assistant · Jellyfin · Google Home · Network"]
   Phone <-->|"MQTT · REST · WS · Cast :48640 · ADB :5555"| Home
 ```
@@ -18,7 +18,7 @@ flowchart LR
 
 | Module | Responsibility |
 | --- | --- |
-| `:app` | Lifecycle, `CevlonIdentityDefaults`, `MainActivity`, `EcosystemDeepLinkRouter`, `FaserfEcosystemHost`, `FaserfOverlayHost`, `PluginRuntimeBinder` (all 69 official plugins: 48 primary + 10 `notification_source` + 7 `update_source` + 4 `autonomous_assistant`; 4 core OS/non-removable, 56 default-on, 9 opt-in), `GoogleHomeHaFallback`, `FaserfConfigReceiver`, launcher aliases |
+| `:app` | Lifecycle, `CevlonIdentityDefaults`, `MainActivity`, `EcosystemDeepLinkRouter`, `FaserfEcosystemHost`, `FaserfOverlayHost`, `PluginRuntimeBinder` (all 89 official plugins: 68 primary + 10 `notification_source` + 7 `update_source` + 4 `autonomous_assistant`; 4 core OS/non-removable, 65 default-on, 20 opt-in), `GoogleHomeHaFallback`, `FaserfConfigReceiver`, launcher aliases |
 | `:core:cinema-engine` | V3 native `libmpv`/Media3 engine, 13 GLSL shaders, AFR/HDR/DV output policy, ambient glow |
 | `:feature:cinema` | Multi-server Jellyfin/Emby vault, Live TV 2D EPG, Seerr, offline `WorkManager` downloads, bitrate presets |
 | `:feature:media-hub-ecosystem` | Native multi-provider `Music` app, SponsorBlock, synced lyrics, `LyricsLiveWallpaperService`, Android Auto, Cast Queue |
@@ -39,7 +39,7 @@ flowchart LR
 | `:feature:nexscore` | Opt-in NexScore plugin (`nexscore`): tabletop scoreboards, Volleyball DVV/BVV/Beach PDF reports, AI-bot card games, party decks, Sudoku & Hub multiplayer |
 | `:feature:tv-remote` | Dual-transport TV remote (`:8765` WebSocket + Wireless ADB), companion actions & Windows PC remote bridge |
 | `:app-desktop` (`desktop/app`) | Compose Desktop client: MPV Cinema, Music, Unified Hubs, `CevlonService` headless supervisor (`desktop/omnidesk/crates/cevlon-service`), admin installer, `DesktopRelayClient`, `winget`, Rhino sandbox, `PluginFleetSyncEngine`, DPAPI |
-| `server/` | Supervised `gateway.py` (`:8198`), `media_hub` FastAPI (`:8199`, incl. `/api/v1/switch/*`), `hermes_hub` aiohttp (`:8091`), `hass-oidc-server` OIDC SSO (`/api/v1/auth/oidc/*`), TV Studio, Node.js 24 `sandbox_host.mjs`, opt-in `switchcraft` / `morphe` / `nexscore` routes |
+| `server/` | Unified single-process FastAPI ASGI server (`server/app.py`, `:8198`) mounting `media_hub` (incl. `/api/v1/switch/*`) & `hermes_hub` routers in-process, `hass-oidc-server` OIDC SSO (`/api/v1/auth/oidc/*`), TV Studio, Python extension sandbox (`server/media_hub/extensions/sandbox.py`) & JS plugin runtime (`server/hermes_hub/js_plugin_runtime.py`), opt-in `switchcraft` / `morphe` / `nexscore` routes |
 | `switch-tv/` | Thin Nintendo Switch CFW theme spec (`brand-theme.json`); full C++17 TV app (`libmpv`/SDL2), `cevlon-mqtt`/`cevlon-audio` sysmodules, HUD overlay & optional `XorTroll/uLaunch` toggle live centrally in `FaserF/repo-template/switch-ulaunch/` ([ADR-005](docs/adr/ADR-005-nintendo-switch-cfw-companion-and-ulaunch.md)) |
 | `docker/` | Sanitized multi-service Compose stacks (`cevlon-hub`, `hermes`, `mcphub`, `omniroute`, `headscale`, `agx`, `gemini-mcp-guard`, `antigravity-headless`, `privado-exit-node`) — see [`docker/README.md`](docker/README.md) |
 | `web/` | React 19 + TypeScript + Vite PWA & Telegram Mini App (`Overview`, `Media`, `SmartHome`, `RoutineStudio`, `Hermes`, `Comms`, `Antigravity`, `PluginsSync`, `SwitchCraft`, `NexScore`, `Morphe`, `PwaApps`, `Settings`) |
@@ -58,7 +58,7 @@ flowchart LR
 
 - Secrets live in `EncryptedSharedPreferences`/Keystore (Android), DPAPI (Windows), and Infisical/env vars (Server). Synced plugin secrets use client-side **AES-256-GCM** with an `HKDF-SHA256` key derived from the Launcher Login token.
 - Server webhook/media endpoints enforce Bearer/HMAC auth and `TRUSTED_PROXY_CIDRS` for forwarded IPs; upstream failures return real `502`/`503` responses.
-- `scripts/check-privacy.py` scans for leaked credentials, private IP ranges, personal emails, and local user paths; `scripts/check-branding.py` checks forbidden legacy tokens.
+- `repo-template/scripts/check_private_data.py` scans for leaked credentials, private IP ranges, personal emails, and local user paths; `scripts/check-branding.py` checks forbidden legacy tokens.
 - File size limit: all source, doc, and config files `<= 500` lines.
 
 ## Detailed Guides

@@ -8,10 +8,14 @@ strictly isolated from physical phone streams, and provides action/reply/dismiss
 from __future__ import annotations
 
 import logging
+import os
 import time
 import uuid
 from typing import Any
 
+from server.common.atomic_json import atomic_write_json, read_json_safe
+
+from .config import DATA_DIR
 from .mobile_link_helpers import is_virtual_device_id
 
 log = logging.getLogger("hub.redroid_notifications")
@@ -25,17 +29,43 @@ _DEFAULT_MUTED_PACKAGES = frozenset(
     }
 )
 
+RULES_FILE = os.path.join(DATA_DIR, "redroid_app_rules.json")
 # package_name -> "allow" | "mute"
 _REDROID_APP_RULES: dict[str, str] = {}
+_RULES_LOADED_PATH: str | None = None
 # Bounded isolated ring buffer for Redroid notifications
 _REDROID_NOTIFICATIONS: list[dict[str, Any]] = []
 MAX_REDROID_RING = 100
 
 
+def load_redroid_app_rules() -> dict[str, str]:
+    """Load persisted Redroid per-app rules from disk."""
+    global _RULES_LOADED_PATH
+    raw = read_json_safe(RULES_FILE, default={})
+    _REDROID_APP_RULES.clear()
+    if isinstance(raw, dict):
+        for pkg, mode in raw.items():
+            norm_mode = str(mode or "allow").strip().lower()
+            _REDROID_APP_RULES[str(pkg).strip().lower()] = norm_mode if norm_mode in ("allow", "mute") else "allow"
+    _RULES_LOADED_PATH = RULES_FILE
+    return dict(_REDROID_APP_RULES)
+
+
+def _ensure_rules_loaded() -> None:
+    if _RULES_LOADED_PATH != RULES_FILE:
+        load_redroid_app_rules()
+
+
+def _save_redroid_app_rules() -> None:
+    atomic_write_json(RULES_FILE, _REDROID_APP_RULES)
+
+
 def reset_redroid_state() -> None:
     """Reset in-memory Redroid notification buffer and rules (for unit tests)."""
+    global _RULES_LOADED_PATH
     _REDROID_APP_RULES.clear()
     _REDROID_NOTIFICATIONS.clear()
+    _RULES_LOADED_PATH = RULES_FILE
 
 
 def is_redroid_device(device_id: str) -> bool:
@@ -45,21 +75,25 @@ def is_redroid_device(device_id: str) -> bool:
 
 def set_redroid_app_rule(package_name: str, mode: str) -> dict[str, str]:
     """Set a per-app rule (`allow` or `mute`) for Redroid notifications."""
+    _ensure_rules_loaded()
     pkg = (package_name or "").strip().lower()
     norm_mode = (mode or "allow").strip().lower()
     if norm_mode not in ("allow", "mute"):
         norm_mode = "allow"
     if pkg:
         _REDROID_APP_RULES[pkg] = norm_mode
+        _save_redroid_app_rules()
     return {"package_name": pkg, "mode": norm_mode}
 
 
 def get_redroid_app_rules() -> dict[str, str]:
+    _ensure_rules_loaded()
     return dict(_REDROID_APP_RULES)
 
 
 def is_redroid_app_allowed(package_name: str) -> bool:
     """Check whether notifications from a Redroid package are allowed."""
+    _ensure_rules_loaded()
     pkg = (package_name or "").strip().lower()
     if pkg in _REDROID_APP_RULES:
         return _REDROID_APP_RULES[pkg] == "allow"

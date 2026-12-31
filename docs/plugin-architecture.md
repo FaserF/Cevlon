@@ -7,7 +7,7 @@ order: 56
 
 # Plugin Architecture — Core Runtime & Official Plugins
 
-Cevlon uses a **Core Runtime + Modular Plugin** architecture (`schema_version: "2.0"`).
+Cevlon uses a **Core Runtime + Modular Plugin** architecture (`schema_version: "2.1"`).
 Instead of shipping a monolithic launcher, the host runtime provides only the core shell, navigation chrome,
 security vault, sandboxed JS engines, and the **core-protected** `app-store` plugin. Every other virtual app,
 external connector, and OS system feature ships as a modular, configurable, soft-uninstallable built-in plugin.
@@ -73,7 +73,7 @@ Uninstalling a built-in (non-core) or third-party plugin performs a **soft-unins
 
 1. Local UI surfaces, shelves, search sources, and scheduled hooks are unregistered immediately.
 2. Bundled native binaries remain intact so re-enabling from `app-store` is instant and requires no APK rebuild.
-3. `PluginFleetSyncEngine` emits a **Last-Write-Wins (LWW) tombstone** over `GET/POST /api/v1/launcher/plugins/sync`
+3. `PluginFleetSyncEngine` emits a **Last-Write-Wins (LWW) tombstone** over `GET/POST /api/v1/plugins/sync`
    so the uninstall propagates to all paired TV, Phone, Windows Desktop, Web, and Hub devices.
 4. Reinstalling the plugin clears the tombstone with a newer timestamp and restores prior configuration safely.
 5. **Highest SemVer wins:** Newer plugin versions roll out automatically unless they request new `allowed_domains`,
@@ -89,7 +89,7 @@ Uninstalling a built-in (non-core) or third-party plugin performs a **soft-unins
   the server hub uses environment/vault injection.
 - **Network allowlisting:** Sandboxed plugins can only contact hosts explicitly declared in `allowed_domains`.
 - **Zero hardcoded credentials:** Official and example plugins contain no private domains, RFC1918/Tailscale IPs,
-  or tokens — enforced by `scripts/check-privacy.py` and `scripts/check-branding.py`.
+  or tokens — enforced by `repo-template/scripts/check_private_data.py` and `scripts/check-branding.py`.
 
 ---
 

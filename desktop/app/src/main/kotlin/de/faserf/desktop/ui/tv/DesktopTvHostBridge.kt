@@ -38,6 +38,7 @@ import de.faserf.tvui.LocalTvPlatformBridge
 import de.faserf.tvui.TvAmbientPill
 import de.faserf.tvui.TvAmbientState
 import de.faserf.tvui.TvZeroTouchSetupState
+import kotlinx.coroutines.launch
 
 /** Shared runtime holder linking Linux TV OS runner with Compose `DesktopTvShellHost`. */
 internal object LinuxTvHostWiring {
@@ -164,12 +165,31 @@ fun DesktopTvShellHost(
     val exitToDesktopAction: () -> Unit = {
         LinuxTvHostWiring.onModeExitToDesktop?.invoke() ?: onSwitchToDesktop()
     }
-    androidx.compose.runtime.DisposableEffect(isLinux) {
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    androidx.compose.runtime.DisposableEffect(isLinux, focusManager) {
         val gamepads = if (!isLinux && System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)) {
             de.faserf.desktop.windows.XInputGamepads(object : de.faserf.desktop.windows.GamepadEvents {
                 override fun button(button: de.faserf.desktop.windows.GamepadButton, down: Boolean) {
                     if (!down) return
                     when (button) {
+                        de.faserf.desktop.windows.GamepadButton.DPAD_UP ->
+                            hostScope.launch(kotlinx.coroutines.Dispatchers.Main) {
+                                focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Up)
+                            }
+                        de.faserf.desktop.windows.GamepadButton.DPAD_DOWN ->
+                            hostScope.launch(kotlinx.coroutines.Dispatchers.Main) {
+                                focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down)
+                            }
+                        de.faserf.desktop.windows.GamepadButton.DPAD_LEFT ->
+                            hostScope.launch(kotlinx.coroutines.Dispatchers.Main) {
+                                focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Left)
+                            }
+                        de.faserf.desktop.windows.GamepadButton.DPAD_RIGHT ->
+                            hostScope.launch(kotlinx.coroutines.Dispatchers.Main) {
+                                focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Right)
+                            }
+                        de.faserf.desktop.windows.GamepadButton.A ->
+                            de.faserf.desktop.ui.dispatchGamepadConfirmKey()
                         de.faserf.desktop.windows.GamepadButton.B,
                         de.faserf.desktop.windows.GamepadButton.BACK,
                         -> exitToDesktopAction()
@@ -249,7 +269,7 @@ fun DesktopTvShellHost(
                     title = p.name,
                     description = p.description,
                     kind = "Plugin",
-                    installed = p.slug in installedSlugs && (pluginState.configs[p.slug]?.enabled ?: p.defaultEnabled),
+                    installed = (p.builtin || p.slug in installedSlugs) && (pluginState.configs[p.slug]?.enabled ?: p.defaultEnabled),
                 )
             }
     }
@@ -311,8 +331,8 @@ fun DesktopTvShellHost(
             tvInlinePreviewDwellMode = prefs.tvInlinePreviewDwellMode,
             tvInlinePreviewMaxHeight = prefs.tvInlinePreviewMaxHeight,
             language = prefs.language.ifBlank { "en" },
-            clock24 = true,
-            showWeather = true,
+            clock24 = prefs.clock24,
+            showWeather = prefs.showWeather,
             profileName = prefs.receiverName.ifBlank { "Home" },
             uiMode = AdaptiveUiMode.fromWire(prefs.uiMode),
             operatingMode = castReceivers.operatingMode,
@@ -322,7 +342,7 @@ fun DesktopTvShellHost(
             hubConnected = prefs.mediaHubBaseUrl.isNotBlank(),
             cecStatus = linuxRuntime?.cecStatusSummary() ?: "Software bridge (HA / :8765)",
             idleSleepMinutes = prefs.idleSleepMinutes,
-            appVersion = "1.6.2",
+            appVersion = de.faserf.desktop.ui.DesktopAboutMetadata.buildAboutInfo().versionName,
             platformLabel = if (isLinux) "Cevlon Linux TV OS" else "Cevlon Windows TV Mode",
             companionPort = prefs.companionPort,
             canSwitchToDesktop = true,
@@ -357,8 +377,8 @@ fun DesktopTvShellHost(
                 onSelectWallpaper = { id -> controller.updatePreferences { it.copy(tvWallpaperId = id) } },
                 onSelectLayoutStyle = { style -> controller.updatePreferences { it.copy(tvHomeLayoutStyle = style.id) } },
                 onSelectUiMode = { mode -> controller.setUiMode(mode) },
-                onToggleClock24 = { _ -> },
-                onToggleWeather = { _ -> },
+                onToggleClock24 = { enabled -> controller.updatePreferences { it.copy(clock24 = enabled) } },
+                onToggleWeather = { enabled -> controller.updatePreferences { it.copy(showWeather = enabled) } },
                 onSetIdleSleepMinutes = { mins -> controller.updatePreferences { it.copy(idleSleepMinutes = mins) } },
                 onToggleExclusiveApp = { id, enabled ->
                     controller.updatePreferences { p ->

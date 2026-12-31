@@ -179,7 +179,7 @@ fun TvRemoteScreen(
             updateState { next }
         } else {
             updateState { it.copy(connectionState = coord.connectionState.value, statusMessage = res.exceptionOrNull()?.message ?: "Connection failed") }
-            PixelHapticsEngine.rejectPulse(context, view)
+            if (configStore.current.phoneRemoteHaptics) PixelHapticsEngine.rejectPulse(context, view)
         }
     }
 
@@ -268,13 +268,14 @@ fun TvRemoteScreen(
     }
 
     val callbacks = remember(activeTransport, uiState.activeDevice, uiState.currentDir) {
+        val hapticsOn = { configStore.current.phoneRemoteHaptics }
         TvRemoteCallbacks(
-            onSendKey = { key -> PixelHapticsEngine.elasticTick(context, view); scope.launch { activeTransport?.sendKey(key) ?: onSendRemote(JSONObject().put("command", key.name)) } },
-            onSendText = { txt -> PixelHapticsEngine.springDetent(context, view); scope.launch { activeTransport?.sendText(txt) ?: onSendRemote(JSONObject().put("command", "INPUT_TEXT").put("text", txt)) } },
+            onSendKey = { key -> if (hapticsOn()) PixelHapticsEngine.elasticTick(context, view); scope.launch { activeTransport?.sendKey(key) ?: onSendRemote(JSONObject().put("command", key.name)) } },
+            onSendText = { txt -> if (hapticsOn()) PixelHapticsEngine.springDetent(context, view); scope.launch { activeTransport?.sendText(txt) ?: onSendRemote(JSONObject().put("command", "INPUT_TEXT").put("text", txt)) } },
             onPointerEvent = { evt -> scope.launch { activeTransport?.sendPointer(evt) } },
             onGamepadEvent = { evt -> scope.launch { activeTransport?.sendGamepad(evt) } },
-            onModeChange = { m -> PixelHapticsEngine.springDetent(context, view); updateState { it.copy(inputMode = m) } },
-            onLaunchStreaming = { preset -> PixelHapticsEngine.confirmWave(context, view); scope.launch { activeTransport?.let { appsMgr.launchApp(it, preset.packageName) } } },
+            onModeChange = { m -> if (hapticsOn()) PixelHapticsEngine.springDetent(context, view); updateState { it.copy(inputMode = m) } },
+            onLaunchStreaming = { preset -> if (hapticsOn()) PixelHapticsEngine.confirmWave(context, view); scope.launch { activeTransport?.let { appsMgr.launchApp(it, preset.packageName) } } },
             onToggleStreamingPin = { id ->
                 quickDock.togglePin(id)
                 updateState { it.copy(pinnedStreaming = quickDock.pinnedPresets()) }

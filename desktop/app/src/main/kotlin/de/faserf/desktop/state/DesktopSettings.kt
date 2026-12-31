@@ -104,6 +104,8 @@ data class DesktopPreferences(
     val forceTvMode: Boolean = false,
     val uiMode: String = "auto",
     val language: String = "system",
+    val clock24: Boolean = true,
+    val showWeather: Boolean = true,
     val mediaHubBaseUrl: String = "",
     val tvCompanionHost: String = "",
     val tvCompanionPort: Int = 8765,
@@ -226,6 +228,8 @@ data class DesktopPreferences(
         put("autoWakeOnCast", autoWakeOnCast)
         put("osMediaSyncEnabled", osMediaSyncEnabled)
         put("language", language)
+        put("clock24", clock24)
+        put("showWeather", showWeather)
         put("mediaHubBaseUrl", mediaHubBaseUrl)
         put("tvCompanionHost", tvCompanionHost)
         put("tvCompanionPort", tvCompanionPort)
@@ -322,6 +326,8 @@ data class DesktopPreferences(
                 autoWakeOnCast = obj.optBoolean("autoWakeOnCast", true),
                 osMediaSyncEnabled = obj.optBoolean("osMediaSyncEnabled", true),
                 language = obj.optString("language", "system").ifBlank { "system" },
+                clock24 = obj.optBoolean("clock24", true),
+                showWeather = obj.optBoolean("showWeather", true),
                 mediaHubBaseUrl = obj.optString("mediaHubBaseUrl", ""),
                 tvCompanionHost = obj.optString("tvCompanionHost", ""),
                 tvCompanionPort = obj.optInt("tvCompanionPort", 8765).coerceIn(1, 65535),

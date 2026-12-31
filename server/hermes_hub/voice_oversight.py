@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import re
 import time
 import uuid
@@ -18,15 +19,47 @@ from typing import Any
 
 from aiohttp import web
 
+from server.common.atomic_json import atomic_write_json, read_json_safe
+
 from .calls import broadcast_event
+from .config import DATA_DIR
 from .hermes_plugin_client import fire_plugin_webhook
 from .upstream import upstream
 
 log = logging.getLogger("hub.voice_oversight")
 oversight_routes = web.RouteTableDef()
 
+OVERSIGHT_FILE = os.path.join(DATA_DIR, "voice_oversight_state.json")
 _PENDING_APPROVALS: dict[str, dict[str, Any]] = {}
 _RESOLVED_HISTORY: list[dict[str, Any]] = []
+_OVERSIGHT_LOADED_PATH: str | None = None
+
+
+def _persist_oversight() -> None:
+    atomic_write_json(OVERSIGHT_FILE, {"pending": _PENDING_APPROVALS, "history": _RESOLVED_HISTORY[-50:]})
+
+
+def load_oversight_state() -> None:
+    """Load persisted pending approvals and resolution history from disk."""
+    global _OVERSIGHT_LOADED_PATH
+    raw = read_json_safe(OVERSIGHT_FILE, default={})
+    _PENDING_APPROVALS.clear()
+    _RESOLVED_HISTORY.clear()
+    if isinstance(raw, dict):
+        pend = raw.get("pending")
+        if isinstance(pend, dict):
+            for aid, item in pend.items():
+                if isinstance(item, dict):
+                    _PENDING_APPROVALS[str(aid)] = dict(item)
+        hist = raw.get("history")
+        if isinstance(hist, list):
+            _RESOLVED_HISTORY.extend(dict(item) for item in hist[-50:] if isinstance(item, dict))
+    _OVERSIGHT_LOADED_PATH = OVERSIGHT_FILE
+
+
+def _ensure_oversight_loaded() -> None:
+    if _OVERSIGHT_LOADED_PATH != OVERSIGHT_FILE:
+        load_oversight_state()
 
 _OVERSIGHT_PREFIX_RE = re.compile(r"^(?:jarvis|hermes)?[ ,.:!\t-]{0,8}", re.IGNORECASE)
 
@@ -97,18 +130,23 @@ def register_pending_approval(
         "created_at": time.time(),
         "metadata": metadata or {},
     }
+    _ensure_oversight_loaded()
     _PENDING_APPROVALS[aid] = entry
+    _persist_oversight()
     broadcast_event("oversight.approval_requested", entry)
     return entry
 
 
 def get_pending_approvals() -> list[dict[str, Any]]:
+    _ensure_oversight_loaded()
     cutoff = time.time() - 1800
     stale = [
         k for k, v in _PENDING_APPROVALS.items() if v.get("created_at", 0) < cutoff or v.get("status") != "pending"
     ]
     for k in stale:
         _PENDING_APPROVALS.pop(k, None)
+    if stale:
+        _persist_oversight()
     return sorted(_PENDING_APPROVALS.values(), key=lambda x: x.get("created_at", 0), reverse=True)
 
 
@@ -179,6 +217,7 @@ async def resolve_approval(
     _RESOLVED_HISTORY.append(target)
     if len(_RESOLVED_HISTORY) > 50:
         del _RESOLVED_HISTORY[:-50]
+    _persist_oversight()
 
     upstream_res: Any = None
     if target.get("source") == "paseo" and target.get("agent_id") and target.get("request_id"):

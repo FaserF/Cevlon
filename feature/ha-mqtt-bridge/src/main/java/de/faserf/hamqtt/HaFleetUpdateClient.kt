@@ -22,7 +22,7 @@ class HaFleetUpdateClient(
             haUrl = if (cfg.haConfigured) cfg.haUrl else "",
             haToken = if (cfg.updateIncludeHaFleet) cfg.haToken else "",
             useWebSocket = false,
-            includeUpToDate = true,
+            includeUpToDate = cfg.updateShowAllHaUpToDate,
         )
     }
 
@@ -66,7 +66,11 @@ class HaFleetUpdateClient(
         fun classifyGroup(entityId: String, friendlyName: String): String =
             HomeAssistantUpdateProvider.classifyGroup(entityId, friendlyName)
 
-        fun parseStatesJson(raw: String, excludedDeviceIds: Set<String> = emptySet()): List<ManagedUpdateItem> =
-            HomeAssistantUpdateProvider.parseStatesJson(raw, excludedDeviceIds = excludedDeviceIds, includeUpToDate = true)
+        fun parseStatesJson(
+            raw: String,
+            excludedDeviceIds: Set<String> = emptySet(),
+            includeUpToDate: Boolean = true,
+        ): List<ManagedUpdateItem> =
+            HomeAssistantUpdateProvider.parseStatesJson(raw, excludedDeviceIds = excludedDeviceIds, includeUpToDate = includeUpToDate)
     }
 }

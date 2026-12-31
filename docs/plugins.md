@@ -22,9 +22,9 @@ Cevlon (`GPL-3.0-only`) is built on a **Core Runtime + Modular Plugin** architec
 (`schema_version: "2.1"`, HA-style internal system plugins) spanning **Android TV**, **Android Phones & Tablets**, **Windows Desktop**,
 and **Web PWA / Hub Server**.
 
-All **86 official modular plugins** (`65` primary + `10` `notification_source` + `7` `update_source` + `4` `autonomous_assistant`) ship with `builtin: true`. **4** plugins are core/non-removable (`app-store`, `backup`, `diagnostics` with `core_protected: true, removable: false`, plus `nexscore` with `removable: false`); **63** plugins are default-on
-(`default_enabled: true`, `removable: true`); and **19** plugins are opt-in (`availability: "opt_in"`,
-`default_enabled: false`, `removable: true`): `antigravity`, `calendar-sync`, `chat-webhooks`, `cloudflare`, `docker-host`, `focus-dnd`, `ha-foodsharing-alerts`, `ha-kadermanager-events`,
+All **89 official modular plugins** (`68` primary + `10` `notification_source` + `7` `update_source` + `4` `autonomous_assistant`) ship with `builtin: true`. **4** plugins are core/non-removable (`app-store`, `backup`, `diagnostics` with `core_protected: true, removable: false`, plus `nexscore` with `removable: false`); **65** plugins are default-on
+(`default_enabled: true`, `removable: true`); and **20** plugins are opt-in (`availability: "opt_in"`,
+`default_enabled: false`, `removable: true`): `antigravity`, `calendar-sync`, `chat-webhooks`, `cloudflare`, `docker-host`, `eye-care-wellbeing`, `focus-dnd`, `ha-foodsharing-alerts`, `ha-kadermanager-events`,
 `ha-mail-hub-notify`, `ha-mydealz-deals`, `morphe`, `nextcloud`, `omnidesk-peripherals`, `smtp-outbound`, `switchcraft`, `update-source-morphe`, `vaultwarden`, `webhook-generic`, and `wiki-js`.
 
 ---
@@ -33,7 +33,7 @@ All **86 official modular plugins** (`65` primary + `10` `notification_source` +
 
 ```text
 plugins/
-├── repository.json                # Schema v2.1 index (86 official plugins, channels, extensions)
+├── repository.json                # Schema v2.1 index (89 official plugins, channels, extensions)
 ├── audio-extensions/
 │   └── index.json                 # First-party audio source & bridge catalog
 ├── examples/                      # 4 runnable schema v2.0 reference plugins (plugin.js + manifest)
@@ -53,14 +53,14 @@ plugins/
 
 ---
 
-## Official Plugin Groups (86 Official Plugins)
+## Official Plugin Groups (89 Official Plugins)
 
 | Kind | Count | Included Plugins |
 | :--- | :---: | :--- |
 | **`hybrid`** | 12 | `media-hub`, `jellyfin`, `homeassistant`, `antigravity` (**opt-in**), `streaming-hub`, `messaging-hub`, `google-home`, `video-hub`, `hermes-ai`, `private-dns`, `dbf-transit`, `bahnvorhersage` |
 | **`virtual_app`** | 10 | `seerr`, `app-store` (**core OS**), `shorts-hub`, `routines`, `tv-remote`, `virtual-android`, `integrations-hub`, `updates-hub`, `switchcraft` (**opt-in**), `nexscore` (**non-removable**) |
 | **`interface`** | 18 | `mqtt-bridge`, `tailscale`, `paperless`, `shielddns`, `aegisbot`, `finance-hub`, `openwrt`, `morphe` (**opt-in**), `omniroute`, `calendar-sync` (**opt-in**), `chat-webhooks` (**opt-in**), `cloudflare` (**opt-in**), `docker-host` (**opt-in**), `nextcloud` (**opt-in**), `smtp-outbound` (**opt-in**), `vaultwarden` (**opt-in**), `webhook-generic` (**opt-in**), `wiki-js` (**opt-in**) |
-| **`system_feature`** | 25 | `backup` (**core OS**), `diagnostics` (**core OS**), `universal-search`, `wallpaper-screensaver`, `themes`, `profiles`, `weather`, `phone-link`, `oidc-account-sync`, `tv-studio`, `pwa-apps`, `ambilight-spatial`, `eye-care-wellbeing`, `focus-dnd` (**opt-in**), `soundscapes`, `cast-handoff`, `notification-blocker`, `kids-profiles`, `omnidesk-peripherals` (**opt-in**), `scrum-board`, `timers-alarms`, `device-mesh`, `shared-sessions`, `radio-lyrics`, `companion-adb` |
+| **`system_feature`** | 28 | `backup` (**core OS**), `diagnostics` (**core OS**), `universal-search`, `wallpaper-screensaver`, `themes`, `profiles`, `weather`, `phone-link`, `oidc-account-sync`, `tv-studio`, `pwa-apps`, `ambilight-spatial`, `eye-care-wellbeing`, `focus-dnd` (**opt-in**), `soundscapes`, `cast-handoff`, `notification-blocker`, `kids-profiles`, `omnidesk-peripherals` (**opt-in**), `scrum-board`, `timers-alarms`, `device-mesh`, `shared-sessions`, `radio-lyrics`, `companion-adb`, `search-source-google`, `search-source-instant-answers`, `search-source-local-files` |
 | **`notification_source`** | 10 | `source-android-os`, `source-windows-os`, `source-redroid`, `source-ha-notifications`, `source-wellbeing`, `source-system-live`, `ha-mydealz-deals` (**opt-in**), `ha-foodsharing-alerts` (**opt-in**), `ha-mail-hub-notify` (**opt-in**), `ha-kadermanager-events` (**opt-in**) |
 | **`update_source`** | 7 | `update-source-launcher-ota`, `update-source-android-system`, `update-source-launcher-plugins`, `update-source-apps`, `update-source-morphe` (**opt-in**), `update-source-homeassistant`, `update-source-jellyfin` |
 | **`autonomous_assistant`** | 4 | `action-loop-assistant`, `noise-janitor-digest`, `otp-parcel-extractor`, `smart-reply-drafter` |
@@ -68,8 +68,8 @@ plugins/
 ### Lifecycle Split
 
 - **Core OS / Non-Removable (`4`):** `app-store`, `backup`, `diagnostics` (`core_protected: true`, `removable: false`), `nexscore` (`removable: false`, `default_enabled: true`)
-- **Default-On (`63`):** `default_enabled: true`, `removable: true`
-- **Opt-In (`19`):** `antigravity`, `calendar-sync`, `chat-webhooks`, `cloudflare`, `docker-host`, `focus-dnd`, `ha-foodsharing-alerts`, `ha-kadermanager-events`, `ha-mail-hub-notify`, `ha-mydealz-deals`, `morphe`, `nextcloud`, `omnidesk-peripherals`, `smtp-outbound`, `switchcraft`, `update-source-morphe`, `vaultwarden`, `webhook-generic`, `wiki-js` (`availability: "opt_in"`, `default_enabled: false`)
+- **Default-On (`65`):** `default_enabled: true`, `removable: true`
+- **Opt-In (`20`):** `antigravity`, `calendar-sync`, `chat-webhooks`, `cloudflare`, `docker-host`, `eye-care-wellbeing`, `focus-dnd`, `ha-foodsharing-alerts`, `ha-kadermanager-events`, `ha-mail-hub-notify`, `ha-mydealz-deals`, `morphe`, `nextcloud`, `omnidesk-peripherals`, `smtp-outbound`, `switchcraft`, `update-source-morphe`, `vaultwarden`, `webhook-generic`, `wiki-js` (`availability: "opt_in"`, `default_enabled: false`)
 
 See the complete table in [Built-In Plugins Catalog](reference/plugins-catalog.md).
 
@@ -90,10 +90,10 @@ See the complete table in [Built-In Plugins Catalog](reference/plugins-catalog.m
 
 - **Android & Windows Desktop:** Pure-JVM **Mozilla Rhino `1.7.15`** in interpreted mode (`optimizationLevel = -1`)
   with strict `ClassShutter`, `250,000` instruction cap, `5 s` timeout, and domain-allowlisted `http.fetch`.
-- **Server Host:** Isolated **Node.js 24 LTS** `node:vm` runner (`server/plugins/music/runtime/sandbox_host.mjs`).
+- **Server Host:** Python extension sandbox (`server/media_hub/extensions/sandbox.py`) and unified JS plugin runtime (`server/hermes_hub/js_plugin_runtime.py`).
 - **Bidirectional Fleet Sync:** `PluginFleetSyncEngine` synchronizes versions (highest SemVer wins), options,
   domain approvals, soft-uninstall LWW tombstones, and **AES-256-GCM** / **HKDF-SHA256** E2EE secrets via
-  `GET/POST /api/v1/launcher/plugins/sync`.
+  `GET/POST /api/v1/plugins/sync`.
 
 ---
 
@@ -110,6 +110,6 @@ python3 scripts/scaffold-plugin.py --self-test
 - [Plugin Architecture](plugin-architecture.md) — Core runtime, modular plugins, tombstones & E2EE secrets
 - [Plugin Developer Guide](plugin-developer-guide.md) — Scaffolding, sandbox rules, testing & publishing
 - [Plugin SPI v2.1 Reference](plugin-spi-reference.md) — Schema fields, HA-style `integration_type`, `iot_class`, `quality_scale`, `entities`, `actions`, `events` & 6 facets
-- [Built-In Plugins Catalog](reference/plugins-catalog.md) — Full listing of all 86 official plugins & 4 examples
+- [Built-In Plugins Catalog](reference/plugins-catalog.md) — Full listing of all 89 official plugins & 4 examples
 - [Integrations & Interfaces](integrations-and-interfaces.md) — Connector APIs & transport security
 - [Web PWA & Unified Server Hub](web-and-server-hub.md) — Server-side Node.js 24 sandbox & sync endpoints

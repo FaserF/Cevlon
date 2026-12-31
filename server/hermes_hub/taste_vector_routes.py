@@ -48,6 +48,7 @@ def _ensure_taste_schema(pg: Any) -> None:
     if _TASTE_SCHEMA_READY:
         return
     with pg.cursor() as cur:
+        cur.execute("CREATE EXTENSION IF NOT EXISTS vector")
         cur.execute(
             """
             CREATE TABLE IF NOT EXISTS shorts_library_state (
@@ -70,6 +71,12 @@ def _ensure_taste_schema(pg: Any) -> None:
                 signal_count INT NOT NULL DEFAULT 0,
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             )
+            """
+        )
+        cur.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_unified_taste_vectors_hnsw
+            ON unified_taste_vectors USING hnsw (taste_vec vector_cosine_ops)
             """
         )
     _TASTE_SCHEMA_READY = True

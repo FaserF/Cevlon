@@ -246,6 +246,11 @@ object BuiltinPluginConfigMappings {
             SLUG_OPENWRT -> current.copy(
                 wolMac = cleanStr(options["wol_mac"]) ?: current.wolMac,
             )
+            SLUG_MQTT_BRIDGE -> current.copy(
+                mqttHost = cleanStr(options["broker_host"]) ?: current.mqttHost,
+                mqttPort = (options["broker_port"] as? Number)?.toInt()?.coerceIn(1, 65535) ?: current.mqttPort,
+                mqttPassword = secrets["mqtt_password"] ?: current.mqttPassword,
+            )
             SLUG_OMNIROUTE -> current.copy(
                 omniRouteUrl = cleanUrl(options["endpoint_url"]) ?: current.omniRouteUrl,
                 omniRouteModel = cleanStr(options["model"]) ?: current.omniRouteModel,
@@ -352,6 +357,11 @@ object BuiltinPluginConfigMappings {
             "api_base_url" to runtime.bahnvorhersageBaseUrl,
         ) to emptyMap()
         SLUG_OPENWRT -> mapOf("wol_mac" to runtime.wolMac) to emptyMap()
+        SLUG_MQTT_BRIDGE -> mapOf(
+            "enabled" to runtime.mqttHost.isNotBlank(),
+            "broker_host" to runtime.mqttHost,
+            "broker_port" to runtime.mqttPort,
+        ) to mapOf("mqtt_password" to runtime.mqttPassword.ifBlank { null })
         SLUG_OMNIROUTE -> mapOf(
             "endpoint_url" to runtime.omniRouteUrl,
             "model" to runtime.omniRouteModel,
@@ -390,6 +400,7 @@ object BuiltinPluginConfigMappings {
             SLUG_BAHNVORHERSAGE -> configured(runtime.bahnvorhersageBaseUrl.isNotBlank(), "Bahn-Vorhersage server configured", "Configure self-hosted Bahn-Vorhersage URL")
             SLUG_OMNIROUTE -> configured(runtime.omniRouteUrl.isNotBlank(), "OmniRoute configured", "OmniRoute URL not configured")
             SLUG_VIRTUAL_ANDROID -> configured(runtime.virtualAndroidUrl.isNotBlank(), "Cloud Phone configured", "Cloud Phone URL not configured")
+            SLUG_MQTT_BRIDGE -> configured(runtime.mqttHost.isNotBlank(), "MQTT broker configured", "MQTT broker host not configured")
             SLUG_OMNIDESK_PERIPHERALS -> PluginHealthStatus.HEALTHY to "Windows Desktop plugin"
             SLUG_UPDATE_LAUNCHER_OTA -> {
                 val ch = runtime.updateChannel.ifBlank { "stable" }

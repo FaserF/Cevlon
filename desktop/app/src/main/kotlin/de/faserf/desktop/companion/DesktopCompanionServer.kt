@@ -172,20 +172,17 @@ class DesktopCompanionServer(
     }
 
     private fun registerMdns() {
+        if (!allowLanBind) {
+            DesktopLog.i(TAG) { "Skipping mDNS advertisement (bound to loopback only)" }
+            return
+        }
         runCatching {
             val dns = JmDNS.create(InetAddress.getLocalHost())
             jmdns = dns
-            val props = mapOf(
-                "device_id" to deviceId,
-                "device_class" to DEVICE_CLASS,
-                "name" to deviceName,
-                "version" to launcherVersion,
-            )
+            val props = mapOf("device_id" to deviceId, "device_class" to deviceClass, "name" to deviceName, "version" to launcherVersion)
             dns.registerService(ServiceInfo.create("_faserf-tv._tcp.local.", deviceName, boundPort, 0, 0, props))
             dns.registerService(ServiceInfo.create("_faserf-launcher._tcp.local.", deviceName, boundPort, 0, 0, props))
-        }.onFailure { err ->
-            DesktopLog.w(TAG, err) { "mDNS advertisement skipped" }
-        }
+        }.onFailure { err -> DesktopLog.w(TAG, err) { "mDNS advertisement skipped" } }
     }
 
     private fun isPairingTokenValid(candidate: String): Boolean {
@@ -423,18 +420,19 @@ class DesktopCompanionServer(
                     sendJson(ex, 403, JSONObject().put("ok", false).put("blocked", true).put("status", "TELEGRAM_APPROVAL_REQUIRED"))
                     return
                 }
-                val ok = de.faserf.desktop.windows.WindowsInputInjector.inject(
-                    body.optString("action"),
-                    body.optJSONObject("params") ?: body,
-                )
+                if (!System.getProperty("os.name").orEmpty().startsWith("Windows", true)) {
+                    sendJson(ex, 501, JSONObject().put("ok", false).put("error", "Input injection unavailable on this platform")); return
+                }
+                val ok = de.faserf.desktop.windows.WindowsInputInjector.inject(body.optString("action"), body.optJSONObject("params") ?: body)
                 sendJson(ex, if (ok) 200 else 400, JSONObject().put("ok", ok))
             }
             method == "GET" && path == "/api/v1/remote/frame" -> {
                 if (telegramApprovalRequiredProvider() && !isApprovalVerified(ex, JSONObject(), "remote_frame")) {
-                    sendJson(ex, 403, JSONObject().put("ok", false).put("blocked", true).put("status", "TELEGRAM_APPROVAL_REQUIRED"))
-                    return
+                    sendJson(ex, 403, JSONObject().put("ok", false).put("blocked", true).put("status", "TELEGRAM_APPROVAL_REQUIRED")); return
                 }
-                val bytes = de.faserf.desktop.windows.WindowsInputInjector.captureScreenJpeg()
+                val bytes = if (System.getProperty("os.name").orEmpty().startsWith("Windows", true)) {
+                    de.faserf.desktop.windows.WindowsInputInjector.captureScreenJpeg()
+                } else null
                 if (bytes == null) {
                     sendJson(ex, 501, JSONObject().put("ok", false).put("error", "Screen capture unavailable on this platform"))
                     return

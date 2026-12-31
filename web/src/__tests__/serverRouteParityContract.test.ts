@@ -219,7 +219,16 @@ function collectFrontendApiPaths(
     const text = stripComments(fs.readFileSync(file, "utf-8"));
     const rel = path.relative(repoRoot, file);
     for (const m of text.matchAll(apiRe)) {
-      const clean = m[1].split("?")[0];
+      const raw = m[1].split("?")[0];
+      if (raw === "/api/scrum/tasks/${key}${path}") {
+        for (const sub of text.matchAll(/postAction\(\s*["'](\/[a-zA-Z0-9_\-/]+)["']/g)) {
+          const expanded = `/api/scrum/tasks/{param}${sub[1]}`;
+          if (!collected.has(expanded)) collected.set(expanded, []);
+          collected.get(expanded)!.push(rel);
+        }
+        continue;
+      }
+      const clean = raw;
       if (!collected.has(clean)) collected.set(clean, []);
       collected.get(clean)!.push(rel);
     }

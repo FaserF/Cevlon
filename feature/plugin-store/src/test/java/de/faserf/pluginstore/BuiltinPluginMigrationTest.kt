@@ -53,6 +53,9 @@ class BuiltinPluginMigrationTest {
             if (asset.manifest.slug in coreProtectedSlugs) {
                 assertTrue("${asset.manifest.slug} must be coreProtected", asset.manifest.coreProtected)
                 assertFalse("${asset.manifest.slug} must not be removable", asset.manifest.removable)
+            } else if (asset.manifest.slug == "nexscore") {
+                assertFalse("nexscore must not be coreProtected", asset.manifest.coreProtected)
+                assertFalse("nexscore must remain non-removable", asset.manifest.removable)
             } else {
                 assertFalse("${asset.manifest.slug} must not be coreProtected", asset.manifest.coreProtected)
                 assertTrue("${asset.manifest.slug} must be removable (soft-uninstall)", asset.manifest.removable)

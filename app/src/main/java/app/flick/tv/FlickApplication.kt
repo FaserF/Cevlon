@@ -10,12 +10,19 @@ import coil.imageLoader
 import coil.memory.MemoryCache
 import app.flick.tv.updates.UpdateForegroundCoordinator
 import de.faserf.cinema.watchnext.CinemaWatchNextSyncWorker
+import de.faserf.ecosystem.hermes.sendDuplexVoiceQuery
 import de.faserf.ecosystem.http.FaserfHttpPool
 import de.faserf.ecosystem.platform.FaserfMemoryPressureGovernor
 import de.faserf.ecosystem.platform.MemoryTrimSeverity
 import de.faserf.feature.pixelai.LauncherAppFunctionHost
 import de.faserf.feature.pixelai.LauncherAppFunctionsBridge
+import de.faserf.feature.privatedns.PrivateDnsTileController
 import de.faserf.hamqtt.AutomationRuntimeBridge
+import de.faserf.mediahub.controller.searchCatalog
+import de.faserf.notify.snooze.SnoozePreset
+import de.faserf.privatedns.PrivateDnsApplyResult
+import de.faserf.privatedns.PrivateDnsController
+import de.faserf.privatedns.PrivateDnsMode
 import de.faserf.updater.AutoUpdatePolicy
 import de.faserf.updater.UpdateChannel
 import de.faserf.updater.UpdatePreferencesStore
@@ -240,13 +247,31 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
             }
 
             override suspend fun mediaSearch(query: String): Result<String> = runCatching {
+                val q = query.trim()
+                if (q.isNotBlank()) ecosystem.playbackController.searchCatalog(q)
                 ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "search"))
-                "media_search:$query"
+                "media_search:$q"
             }
 
             override suspend fun tvRemoteAction(action: String): Result<String> = runCatching {
+                val cmd = action.trim()
+                val normalized = cmd.uppercase()
+                val pairedReady = de.faserf.hamqtt.HaMqttBridgeService.companionPairingJson() != null ||
+                    ecosystem.universalHandoff.activeRemoteSession.value != null
+                if (cmd.isBlank() || normalized == "OPEN") {
+                    ecosystem.openOverlay(EcosystemOverlay.TvRemote)
+                    return@runCatching "tv_remote:open"
+                }
+                if (pairedReady) {
+                    val sent = when (normalized) {
+                        "PLAY", "PAUSE", "PLAY_PAUSE", "NEXT", "PREV", "PREVIOUS", "MUTE", "VOLUME_UP", "VOLUME_DOWN" ->
+                            TvRemoteSessionCoordinator.sendMediaCommand(normalized.lowercase())
+                        else -> TvRemoteSessionCoordinator.sendRemoteKey(normalized)
+                    }
+                    if (sent) return@runCatching "tv_remote_sent:$normalized"
+                }
                 ecosystem.openOverlay(EcosystemOverlay.TvRemote)
-                "tv_remote:$action"
+                "tv_remote:$normalized"
             }
 
             override suspend fun haGetStatus(): Result<String> = runCatching {
@@ -287,24 +312,143 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
             }
 
             override suspend fun askHermes(prompt: String): Result<String> = runCatching {
+                val clean = prompt.trim()
+                if (clean.isNotBlank()) {
+                    val reply = ecosystem.hermesDomainClient.sendDuplexVoiceQuery(clean, surface = "app_function")
+                    if (reply != null && reply.replyText.isNotBlank()) {
+                        return@runCatching reply.replyText
+                    }
+                }
                 ecosystem.openOverlay(EcosystemOverlay.Agents())
-                "hermes:$prompt"
+                "hermes:$clean"
+            }
+
+            override suspend fun manageWellbeing(action: String, minutes: Int): Result<String> = runCatching {
+                val norm = action.trim().lowercase()
+                val safeMin = minutes.coerceIn(1, 720)
+                when (norm) {
+                    "pause", "cinema_pause", "cinema_pause_2h" -> {
+                        val paused = ecosystem.eyeCare.toggleCinemaPause2h()
+                        "wellbeing:cinema_pause=${if (paused) "on" else "off"}"
+                    }
+                    "snooze" -> {
+                        val preset = if (safeMin >= 1440) {
+                            SnoozePreset.ONE_WEEK
+                        } else {
+                            SnoozePreset.ONE_DAY
+                        }
+                        ecosystem.eyeCare.snoozeTopic("wellbeing", preset)
+                        "wellbeing:snoozed:$safeMin"
+                    }
+                    "break", "test_break", "remind" -> {
+                        ecosystem.eyeCare.triggerTestBreakReminder()
+                        "wellbeing:break_triggered"
+                    }
+                    "dismiss", "ack" -> {
+                        ecosystem.eyeCare.handleMindfulDismiss()
+                        "wellbeing:dismissed"
+                    }
+                    "enable", "on" -> {
+                        ecosystem.tuning.setByKey("eye_care_enabled", "true")
+                        ecosystem.eyeCare.evaluateAndApplyFilter()
+                        "wellbeing:enabled"
+                    }
+                    "disable", "off" -> {
+                        ecosystem.tuning.setByKey("eye_care_enabled", "false")
+                        ecosystem.eyeCare.evaluateAndApplyFilter()
+                        "wellbeing:disabled"
+                    }
+                    else -> {
+                        val t = ecosystem.tuning.current
+                        org.json.JSONObject()
+                            .put("enabled", t.eyeCareEnabled)
+                            .put("profile", t.eyeCareProfile)
+                            .put("cinema_pause_until_min", t.eyeCareCinemaPauseUntilMin)
+                            .put("break_reminders", t.eyeCareBreakReminders)
+                            .toString()
+                    }
+                }
+            }
+
+            override suspend fun togglePrivateDns(mode: String): Result<String> = runCatching {
+                val norm = mode.trim().lowercase()
+                val ctrl = PrivateDnsController.create(this@FlickApplication)
+                val tileCtrl = PrivateDnsTileController.create(this@FlickApplication)
+                val result = when (norm) {
+                    "off", "disable", "disabled" -> ctrl.setMode(PrivateDnsMode.OFF)
+                    "auto", "opportunistic" -> ctrl.setMode(PrivateDnsMode.OPPORTUNISTIC)
+                    "strict", "hostname", "on" -> {
+                        val host = ecosystem.configStore.current.shieldDnsDotHost.trim()
+                        if (host.isNotBlank()) ctrl.setMode(PrivateDnsMode.HOSTNAME, host) else tileCtrl.toggleNext()
+                    }
+                    else -> tileCtrl.toggleNext()
+                }
+                when (result) {
+                    is PrivateDnsApplyResult.Success -> "dns:${result.state.mode.name.lowercase()}"
+                    is PrivateDnsApplyResult.ElevationRequired -> {
+                        ecosystem.openOverlay(EcosystemOverlay.PrivateDns)
+                        "dns:elevation_required"
+                    }
+                    is PrivateDnsApplyResult.Failure -> {
+                        ecosystem.openOverlay(EcosystemOverlay.PrivateDns)
+                        "dns:opened_overlay"
+                    }
+                }
             }
 
             override suspend fun openSurface(surface: String): Result<String> = runCatching {
-                when (surface.lowercase()) {
+                val path = surface.substringBefore('?').trim().lowercase()
+                val params = surface.substringAfter('?', "")
+                    .split('&')
+                    .filter { '=' in it }
+                    .associate { it.substringBefore('=').trim().lowercase() to java.net.URLDecoder.decode(it.substringAfter('='), "UTF-8").trim() }
+                when (path) {
+                    "private_dns", "privatedns", "dns" -> ecosystem.openOverlay(EcosystemOverlay.PrivateDns)
+                    "nexscore", "games" -> ecosystem.openOverlay(
+                        EcosystemOverlay.NexScore(
+                            initialGameId = params["game"]?.takeIf { it.isNotBlank() },
+                            initialRoomCode = params["room"]?.takeIf { it.isNotBlank() },
+                        ),
+                    )
+                    "routines", "routine_studio", "automations" -> ecosystem.openOverlay(EcosystemOverlay.RoutineStudio)
+                    "settings", "launcher_settings" -> ecosystem.openOverlay(
+                        EcosystemOverlay.LauncherSettings(
+                            initialSectionId = params["section"]?.takeIf { it.isNotBlank() },
+                            initialEntryId = params["entry"]?.takeIf { it.isNotBlank() },
+                        ),
+                    )
+                    "search" -> {
+                        val q = params["q"] ?: params["query"].orEmpty()
+                        if (q.isNotBlank()) ecosystem.playbackController.searchCatalog(q)
+                        ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "search"))
+                    }
                     "music" -> ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "music"))
-                    "cinema", "video" -> ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = surface.lowercase()))
-                    "tv_remote" -> ecosystem.openOverlay(EcosystemOverlay.TvRemote)
-                    "hermes" -> ecosystem.openOverlay(EcosystemOverlay.Agents())
+                    "cinema" -> ecosystem.openOverlay(
+                        EcosystemOverlay.Media(
+                            initialTab = "cinema",
+                            initialItemId = params["item"]?.takeIf { it.isNotBlank() },
+                            serverId = params["server"]?.takeIf { it.isNotBlank() },
+                        ),
+                    )
+                    "video" -> ecosystem.openOverlay(
+                        EcosystemOverlay.Media(
+                            initialTab = "video",
+                            initialVideoId = (params["v"] ?: params["id"])?.takeIf { it.isNotBlank() },
+                        ),
+                    )
+                    "tv_remote", "remote" -> ecosystem.openOverlay(EcosystemOverlay.TvRemote)
+                    "hermes" -> ecosystem.openOverlay(EcosystemOverlay.HermesAgent)
+                    "agents" -> ecosystem.openOverlay(EcosystemOverlay.Agents())
                     else -> ecosystem.openOverlay(EcosystemOverlay.LauncherThreeWay)
                 }
-                "surface:$surface"
+                "surface:$path"
             }
 
             override suspend fun searchApps(query: String): Result<String> = runCatching {
+                val q = query.trim()
+                if (q.isNotBlank()) ecosystem.playbackController.searchCatalog(q)
                 ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "search"))
-                "search:$query"
+                "search:$q"
             }
         })
     }

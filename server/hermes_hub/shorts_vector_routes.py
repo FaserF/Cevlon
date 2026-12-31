@@ -104,9 +104,8 @@ def _ensure_schema(pg: Any) -> None:
     if _SCHEMA_READY:
         return
     with pg.cursor() as cur:
-        cur.execute(
-            """
-            CREATE TABLE IF NOT EXISTS shorts_item_vectors (
+        cur.execute("CREATE EXTENSION IF NOT EXISTS vector")
+        cur.execute("""CREATE TABLE IF NOT EXISTS shorts_item_vectors (
                 item_key TEXT PRIMARY KEY,
                 provider TEXT NOT NULL,
                 creator_id TEXT NOT NULL DEFAULT '',
@@ -114,9 +113,7 @@ def _ensure_schema(pg: Any) -> None:
                 topics_json JSONB NOT NULL DEFAULT '[]'::jsonb,
                 embedding vector(384),
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-            )
-            """
-        )
+            )""")
         cur.execute(
             """
             CREATE INDEX IF NOT EXISTS idx_shorts_item_vectors_hnsw
@@ -134,9 +131,7 @@ def _ensure_schema(pg: Any) -> None:
                 blocked_topics_json JSONB NOT NULL DEFAULT '[]'::jsonb,
                 blocked_creators_json JSONB NOT NULL DEFAULT '[]'::jsonb,
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-            )
-            """
-        )
+            )""")
         cur.execute(
             """
             CREATE TABLE IF NOT EXISTS shorts_wellbeing_state (
@@ -144,9 +139,7 @@ def _ensure_schema(pg: Any) -> None:
                 policy_json JSONB NOT NULL DEFAULT '{}'::jsonb,
                 usage_json JSONB NOT NULL DEFAULT '{}'::jsonb,
                 updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-            )
-            """
-        )
+            )""")
     _SCHEMA_READY = True
 
 

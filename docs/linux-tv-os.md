@@ -23,16 +23,17 @@ This guide provides instructions for installing Cevlon on Linux-based TV devices
 
 ### 1. Universal x86_64 PC Image
 
-1. **Download the image**:
+1. **Download the latest image** from the [Cevlon releases page](https://github.com/FaserF/Cevlon/releases) (look for the `x86_64` `.img.zst` asset if published for your release):
 
    ```bash
-   wget https://github.com/FaserF/cevlon/releases/download/v0.8.9/cevlon-x86_64.img.zst
+   # Replace <tag> and <asset> with the published release asset name
+   wget https://github.com/FaserF/Cevlon/releases/download/<tag>/cevlon-x86_64.img.zst
    ```
 
 2. **Write the image to a USB drive** using BalenaEtcher or `dd`:
 
    ```bash
-   sudo dd if=cevlon-x86_64.img.zst of=/dev/sdX bs=4M status=progress && sync
+   zstdcat cevlon-x86_64.img.zst | sudo dd of=/dev/sdX bs=4M status=progress && sync
    ```
 
    Replace `/dev/sdX` with your USB device.
@@ -49,11 +50,12 @@ This guide provides instructions for installing Cevlon on Linux-based TV devices
 
 #### Installation
 
-1. **Download and install the `.deb` package**:
+1. **Download and install the latest `.deb` package** from the [Cevlon releases page](https://github.com/FaserF/Cevlon/releases) (when published for your release):
 
    ```bash
-   wget https://github.com/FaserF/cevlon/releases/download/v0.8.9/cevlon_0.8.9_amd64.deb
-   sudo dpkg -i cevlon_0.8.9_amd64.deb
+   # Replace <tag> and <version> with the published release
+   wget https://github.com/FaserF/Cevlon/releases/download/<tag>/cevlon_<version>_amd64.deb
+   sudo dpkg -i cevlon_<version>_amd64.deb
    ```
 
 2. **Launch Cevlon**:
@@ -62,36 +64,23 @@ This guide provides instructions for installing Cevlon on Linux-based TV devices
    cevlon-launcher
    ```
 
-### 3. Home Assistant OS (cevlon Add-on)
+### 3. Home Assistant Hub & OIDC Integration
 
-1. **Install via HACS**:
-   - Navigate to **HACS** > **Integrations** > **Add-on Store**.
-   - Search for `cevlon` and install.
+Cevlon runs its backend hub (`ghcr.io/faserf/cevlon-hub:latest`, port `:8198`) as a self-hosted Docker container or thin Home Assistant Add-on wrapper (`ha-cevlon`), and connects to Home Assistant Core via REST/WebSocket and optional `hass-oidc-server` SSO:
 
-2. **Manual installation**:
-   - Add the following to your `configuration.yaml`:
-
-     ```yaml
-     cevlon:
-       enabled: true
-     ```
-
-   - Restart Home Assistant.
+1. Start the Hub container using `docker/stack/compose.yaml` (or the Home Assistant Add-on repository) and configure `HASS_URL` and `HASS_TOKEN` in your `.env`.
+2. Optionally enable SSO with `OIDC_ENABLED=true`, `OIDC_ISSUER_URL=https://ha.example.com/oidc`, and `OIDC_CLIENT_ID` (see [SETUP.md](../SETUP.md#home-assistant-oidc-sso-configuration)).
+3. Open `http://<your-hub-ip>:8198` (or Home Assistant Ingress when deployed via the add-on).
 
 ### 4. Windows Couch TV Mode
 
-1. **Download the Windows installer**:
+1. **Download the Windows installer** (`cevlon-windows-x64` artifact) from the [Cevlon releases page](https://github.com/FaserF/Cevlon/releases).
+2. **Run the installer** and follow the prompts, then enable **Force 10-ft TV Mode** in Settings.
 
-   ```bash
-   wget https://github.com/FaserF/cevlon/releases/download/v0.8.9/cevlon-windows-x64.exe
-   ```
+### 5. Nintendo Switch (CFW Companion)
 
-2. **Run the installer** and follow the prompts.
-
-### 5. Nintendo Switch (Major/On-Demand)
-
-- Download the `.nro` or `.nsp` file from the [releases page](https://github.com/FaserF/cevlon/releases).
-- Transfer the file to your Switch using **On-Demand** or **Major** mode.
+- Download the `.nro` companion package from the [releases page](https://github.com/FaserF/Cevlon/releases).
+- Launch via **Title-Override mode** (hold `R` while launching a game for full RAM access; Applet mode is memory-limited). See [ADR-005](adr/ADR-005-nintendo-switch-cfw-companion-and-ulaunch.md) for architecture and optional `uLaunch` toggle details.
 
 ## Post-Installation
 

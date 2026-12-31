@@ -66,7 +66,6 @@ import de.faserf.desktop.state.DesktopRoute
 import de.faserf.desktop.state.DesktopUiState
 import de.faserf.googlehome.GoogleHomeSnapshot
 import de.faserf.messaginghub.core.MessengerApp
-import de.faserf.streaming.StreamingConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -162,6 +161,7 @@ internal fun DesktopRouteContent(
     remoteAgentCallbacks: RemoteAgentPanelCallbacks = RemoteAgentPanelCallbacks(),
 ) {
     val pluginStore by controller.pluginHost.state.collectAsState()
+    val secretsVersion by controller.secretsVersion.collectAsState()
     val relayThreads by controller.relayClient.messagingThreads.collectAsState()
     val relayHomeSnapshot by controller.relayClient.googleHomeSnapshot.collectAsState()
     when (state.route) {
@@ -183,18 +183,17 @@ internal fun DesktopRouteContent(
             },
         )
         DesktopRoute.STREAMING -> {
-            val opts = pluginStore.configs["streaming-hub"]?.options.orEmpty()
+            val streamingCfg = remember(
+                pluginStore.configs["streaming-hub"],
+                state.preferences.seerrBaseUrl,
+                state.preferences.mediaHubBaseUrl,
+                state.preferences.launcherAccountBaseUrl,
+                secretsVersion,
+            ) {
+                resolveStreamingConfig(controller, pluginStore, state.preferences)
+            }
             DesktopStreamingPanel(
-                config = StreamingConfig(
-                    enabled = pluginStore.configs["streaming-hub"]?.enabled ?: true,
-                    enableDisneyPlus = opts["enable_disney_plus"] as? Boolean ?: true,
-                    enablePrimeVideo = opts["enable_prime_video"] as? Boolean ?: true,
-                    enableNetflix = opts["enable_netflix"] as? Boolean ?: true,
-                    regionCode = (opts["region_code"] as? String)?.trim().orEmpty().ifEmpty { "DE" },
-                    useSeerrProxy = opts["use_seerr_proxy"] as? Boolean ?: true,
-                    enableTvContract = false,
-                    tmdbApiToken = controller.pluginHost.getPluginSecret("streaming-hub", "tmdb_api_token"),
-                ),
+                config = streamingCfg,
                 onHandoff = {
                     controller.openHandoff(
                         de.faserf.cast.handoff.UniversalHandoffPayload(

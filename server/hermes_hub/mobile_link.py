@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
 import uuid
 from typing import Any
@@ -11,8 +12,11 @@ from typing import Any
 import aiohttp
 from aiohttp import web
 
+from server.common.atomic_json import atomic_write_json, read_json_safe
+
 from . import mobile_link_events
 from .cloud_storage import get_cloud_storage_status
+from .config import DATA_DIR
 from .devices import (
     _DEVICES,
     ensure_device_record,
@@ -140,22 +144,42 @@ def _handle_incoming_event(device_id: str, event_type: str, data: dict[str, Any]
     )
 
 
+APPROVED_SESSIONS_FILE = os.path.join(DATA_DIR, "approved_sessions.json")
 _APPROVED_SESSIONS: dict[str, float] = {}
+_SESSIONS_LOADED_PATH: str | None = None
 SESSION_TTL_SECONDS = 1800.0
 
 
+def _ensure_sessions_loaded() -> None:
+    global _SESSIONS_LOADED_PATH
+    if _SESSIONS_LOADED_PATH == APPROVED_SESSIONS_FILE:
+        return
+    raw = read_json_safe(APPROVED_SESSIONS_FILE, default={})
+    _APPROVED_SESSIONS.clear()
+    now = time.time()
+    if isinstance(raw, dict):
+        for sid, ts in raw.items():
+            if isinstance(ts, (int, float)) and now - float(ts) <= SESSION_TTL_SECONDS:
+                _APPROVED_SESSIONS[str(sid)] = float(ts)
+    _SESSIONS_LOADED_PATH = APPROVED_SESSIONS_FILE
+
+
 def is_session_approved(session_id: str) -> bool:
+    _ensure_sessions_loaded()
     if not session_id or session_id not in _APPROVED_SESSIONS:
         return False
     if time.time() - _APPROVED_SESSIONS[session_id] > SESSION_TTL_SECONDS:
         _APPROVED_SESSIONS.pop(session_id, None)
+        atomic_write_json(APPROVED_SESSIONS_FILE, _APPROVED_SESSIONS)
         return False
     return True
 
 
 def approve_session(session_id: str) -> None:
+    _ensure_sessions_loaded()
     if session_id:
         _APPROVED_SESSIONS[session_id] = time.time()
+        atomic_write_json(APPROVED_SESSIONS_FILE, _APPROVED_SESSIONS)
 
 
 async def dispatch_mobile_command(

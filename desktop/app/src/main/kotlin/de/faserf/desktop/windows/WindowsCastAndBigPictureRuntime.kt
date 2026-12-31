@@ -11,8 +11,12 @@ import de.faserf.desktop.shell.MonitorTargetMode
 import de.faserf.desktop.shell.Win32DisplayAwake
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopRoute
+import de.faserf.desktop.state.buildRemoteSettingsProvider
+import de.faserf.desktop.state.buildUpdatesJsonArray
 import de.faserf.desktop.state.dispatchTvRemoteAction
+import de.faserf.desktop.state.installUpdateById
 import de.faserf.desktop.state.seekAbsolute
+import de.faserf.remotesettings.RemoteSettingsMutationRequest
 import de.faserf.desktop.ui.tv.LinuxTvHostWiring
 import de.faserf.tvshell.AdaptiveUiMode
 import de.faserf.tvshell.CastReceiverConfig
@@ -140,15 +144,26 @@ internal class WindowsCastAndBigPictureRuntime(
     )
 
     private val identity = desktopDeviceIdentity()
+    private val companionDeviceId = identity.deviceName?.lowercase()?.replace(Regex("[^a-z0-9]+"), "-")?.takeIf { it.isNotBlank() } ?: "cevlon-windows-pc"
+    private val remoteSettingsProvider = controller.buildRemoteSettingsProvider(
+        deviceId = companionDeviceId,
+        deviceName = controller.state.value.preferences.receiverName.ifBlank { "Cevlon Windows PC" },
+        isLinux = false,
+    )
     private val companion: DesktopCompanionServer = DesktopCompanionServer(
         port = controller.state.value.preferences.companionPort,
-        deviceId = identity.deviceName?.lowercase()?.replace(Regex("[^a-z0-9]+"), "-")?.takeIf { it.isNotBlank() } ?: "cevlon-windows-pc",
+        deviceId = companionDeviceId,
         deviceName = controller.state.value.preferences.receiverName.ifBlank { "Cevlon Windows PC" },
         deviceClass = "windows_pc",
         allowLanBind = controller.state.value.preferences.companionEnabled || controller.isTvOsSession || controller.state.value.preferences.castOnlyMode,
         onProvisionLocalPair = { json -> qrPairing.applyLocalProvision(json) },
         onWsCastFrame = { raw -> externalCastHost.handleWsCastFrame(raw) },
         onRemoteKey = { key -> controller.dispatchTvRemoteAction(key) },
+        onUpdatesQuery = { controller.buildUpdatesJsonArray() },
+        onUpdateCheck = { controller.updateManager.checkNow(userInitiated = true, replaceInFlight = true) },
+        onUpdateInstall = { id, version -> controller.installUpdateById(id, version) },
+        onRemoteSettingsSchema = { remoteSettingsProvider.buildSchema().toJson() },
+        onRemoteSettingsMutate = { body -> remoteSettingsProvider.applyMutation(RemoteSettingsMutationRequest.fromJson(body)).toJson() },
         onSettingsSnapshot = {
             val p = controller.state.value.preferences
             JSONObject()

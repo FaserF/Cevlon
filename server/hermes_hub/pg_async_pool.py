@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 from typing import Any
@@ -48,7 +49,9 @@ async def ensure_shared_pg_pool(dsn_override: str = "") -> Any:
     try:
         _SHARED_POOL = await asyncpg.create_pool(dsn, min_size=1, max_size=5, timeout=5.0)
         return _SHARED_POOL
-    except (OSError, TimeoutError, ValueError, RuntimeError) as exc:
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
         log.warning("Shared asyncpg pool connect failed (safe fallback active): %s", exc)
         _SHARED_POOL = None
         return None
@@ -63,7 +66,9 @@ async def pg_fetch(query: str, *args: Any) -> list[dict[str, Any]]:
         async with pool.acquire() as conn:
             rows = await conn.fetch(query, *args)
             return [dict(r) for r in rows]
-    except (OSError, TimeoutError, ValueError, RuntimeError) as exc:
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
         log.warning("pg_fetch fallback: %s", exc)
         return []
 
@@ -77,7 +82,9 @@ async def pg_execute(query: str, *args: Any) -> bool:
         async with pool.acquire() as conn:
             await conn.execute(query, *args)
             return True
-    except (OSError, TimeoutError, ValueError, RuntimeError) as exc:
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
         log.warning("pg_execute fallback: %s", exc)
         return False
 

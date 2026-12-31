@@ -355,7 +355,74 @@ def build_unified_plugins_router(state: Any, get_user: Any, get_admin: Any, data
         res = _hub().execute_action(clean, action, payload)
         if not res.get("ok"):
             err = str(res.get("error") or "action failed")
+            if err in {"no_handler", "unknown_action"}:
+                from server.hermes_hub.js_plugin_runtime import execute_js_plugin_hook, is_js_plugin
+
+                if is_js_plugin(clean):
+                    settings = _hub().get_settings(clean) or {}
+                    opts = settings.get("options") if isinstance(settings.get("options"), dict) else None
+                    js_res = await execute_js_plugin_hook(
+                        clean,
+                        "onAction",
+                        {"actionId": action, "params": payload},
+                        options=opts,
+                    )
+                    if (
+                        js_res.get("ok")
+                        and "." in action
+                        and isinstance(js_res.get("result"), dict)
+                        and str(js_res["result"].get("error") or "").startswith("Unsupported action")
+                    ):
+                        js_res = await execute_js_plugin_hook(
+                            clean,
+                            "onAction",
+                            {"actionId": action.rsplit(".", 1)[-1], "params": payload},
+                            options=opts,
+                        )
+                    if js_res.get("ok"):
+                        return js_res
+                    if js_res.get("error") not in {"hook_not_found", "plugin_js_not_found"}:
+                        raise HTTPException(status_code=400, detail=str(js_res.get("error") or "js_action_failed"))
             code = 404 if err in {"no_handler", "unknown_action"} else 400
+            raise HTTPException(status_code=code, detail=err)
+        return res
+
+    @router.get("/api/v1/plugins/{slug}/cards", dependencies=user_auth)
+    async def get_plugin_cards(slug: str) -> dict[str, Any]:
+        from server.hermes_hub.js_plugin_runtime import execute_js_plugin_hook, is_js_plugin
+
+        clean = slug.strip().lower()
+        if not is_js_plugin(clean):
+            raise HTTPException(status_code=404, detail=f"Unknown JS plugin: {clean}")
+        settings = _hub().get_settings(clean) or {}
+        opts = settings.get("options") if isinstance(settings.get("options"), dict) else None
+        res = await execute_js_plugin_hook(clean, "onConnectorCards", {}, options=opts)
+        if not res.get("ok"):
+            status_code = 404 if res.get("error") in {"hook_not_found", "plugin_js_not_found"} else 400
+            raise HTTPException(status_code=status_code, detail=str(res.get("error") or "cards_failed"))
+        cards = res.get("result")
+        return {"ok": True, "slug": clean, "cards": cards if isinstance(cards, list) else []}
+
+    @router.post("/api/v1/plugins/{slug}/hooks/{hook}", dependencies=admin_auth)
+    async def invoke_plugin_hook(
+        slug: str,
+        hook: str,
+        body: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        from server.hermes_hub.js_plugin_runtime import execute_js_plugin_hook, is_js_plugin
+
+        clean = slug.strip().lower()
+        if not is_js_plugin(clean):
+            raise HTTPException(status_code=404, detail=f"Unknown JS plugin: {clean}")
+        payload = dict(body or {})
+        settings = _hub().get_settings(clean) or {}
+        opts = payload.get("options") if isinstance(payload.get("options"), dict) else (
+            settings.get("options") if isinstance(settings.get("options"), dict) else None
+        )
+        res = await execute_js_plugin_hook(clean, hook, payload, options=opts)
+        if not res.get("ok"):
+            err = str(res.get("error") or "hook_failed")
+            code = 404 if err in {"hook_not_found", "plugin_js_not_found", "unsupported_hook"} else 400
             raise HTTPException(status_code=code, detail=err)
         return res
 

@@ -3,14 +3,15 @@
 (function (global) {
   'use strict';
 
-  var DEFAULT_INSTANCE = 'https://pipedapi.kavin.rocks';
+  var DEFAULT_INSTANCE = '';
+  var HUB_MUSIC_FALLBACK = '/api/v1/music';
   var MANIFEST = Object.freeze({
     id: 'youtube-music-bridge',
     provider: 'youtube_music',
-    version: '1.0.0',
+    version: '1.1.0',
     api_version: 1,
     capabilities: ['search', 'playlists', 'radio', 'sponsorblock'],
-    host_route: '/api/v1/search?source=youtube_music',
+    host_route: HUB_MUSIC_FALLBACK + '?source=youtube_music',
   });
 
   function _hostApi(apiArg) {
@@ -44,9 +45,10 @@
     if (api && api.storage && typeof api.storage.set === 'function') {
       try { api.storage.set('last_query', query); } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[youtube-music] storage.set failed', _e); }
     }
-    if (api && api.http && typeof api.http.get === 'function') {
+    var base = _instanceBase(api);
+    if (base && api && api.http && typeof api.http.get === 'function') {
       try {
-        var url = _instanceBase(api) + '/search?q=' + encodeURIComponent(query) + '&filter=music_songs';
+        var url = base + '/search?q=' + encodeURIComponent(query) + '&filter=music_songs';
         var resp = api.http.get(url);
         if (resp && Number(resp.status) >= 200 && Number(resp.status) < 300) {
           var data = typeof resp.json === 'function' ? resp.json() : JSON.parse(resp.body || '{}');
@@ -72,7 +74,7 @@
       provider: MANIFEST.provider,
       query: query,
       delegated_to_host: true,
-      route: MANIFEST.host_route,
+      route: MANIFEST.host_route + '&q=' + encodeURIComponent(query),
       items: [],
     };
   }
@@ -81,9 +83,10 @@
     var api = _hostApi(apiArg);
     var vid = _extractVideoId((input && (input.track_id || input.video_id || input.id)) || '');
     if (!vid) return null;
-    if (api && api.http && typeof api.http.get === 'function') {
+    var base = _instanceBase(api);
+    if (base && api && api.http && typeof api.http.get === 'function') {
       try {
-        var resp = api.http.get(_instanceBase(api) + '/streams/' + encodeURIComponent(vid));
+        var resp = api.http.get(base + '/streams/' + encodeURIComponent(vid));
         if (resp && Number(resp.status) >= 200 && Number(resp.status) < 300) {
           var data = typeof resp.json === 'function' ? resp.json() : JSON.parse(resp.body || '{}');
           var streams = ((data && data.audioStreams) || []).filter(function (s) {
@@ -119,7 +122,7 @@
       track_id: vid,
       delegated_to_host: true,
       sponsorblock: true,
-      route: '/api/v1/playback/stream?source=youtube_music&track_id=' + encodeURIComponent(vid),
+      route: HUB_MUSIC_FALLBACK + '?source=youtube_music&track_id=' + encodeURIComponent(vid),
     };
   }
 

@@ -9,19 +9,24 @@ import {
   fetchSwitchCraftTickets,
   sendExchangeMail,
   updateExchangeOoof,
+  updateSwitchCraftTicketStatus,
   type ExchangeMailboxItem,
 } from "../../lib/switchcraftApi";
 
 export function ExchangeTicketsTab({ disabled = false }: { disabled?: boolean }) {
   const { t } = useI18n();
   const [mailboxes, setMailboxes] = useState<ExchangeMailboxItem[]>([]);
+  const [oofEnabledById, setOofEnabledById] = useState<Record<string, boolean>>({});
+  const [oofMessage, setOofMessage] = useState("");
   const [tickets, setTickets] = useState<Array<Record<string, unknown>>>([]);
+  const [statusDraftById, setStatusDraftById] = useState<Record<string, string>>({});
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [provider, setProvider] = useState<"jira" | "otobo">("jira");
   const [commentText, setCommentText] = useState("");
   const [mailTo, setMailTo] = useState("");
   const [mailSubject, setMailSubject] = useState("SwitchCraft Test");
+  const [mailBody, setMailBody] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -34,7 +39,11 @@ export function ExchangeTicketsTab({ disabled = false }: { disabled?: boolean })
         fetchExchangeMailboxes(),
         fetchSwitchCraftTickets(provider),
       ]);
-      if (mRes.status === "fulfilled") setMailboxes(mRes.value.mailboxes ?? []);
+      if (mRes.status === "fulfilled") {
+        const list = mRes.value.mailboxes ?? [];
+        setMailboxes(list);
+        setOofEnabledById(Object.fromEntries(list.map((m) => [m.id, Boolean(m.oof_enabled)])));
+      }
       if (tRes.status === "fulfilled") setTickets(tRes.value.tickets ?? []);
       const errs = [mRes, tRes]
         .filter((r): r is PromiseRejectedResult => r.status === "rejected")
@@ -72,21 +81,47 @@ export function ExchangeTicketsTab({ disabled = false }: { disabled?: boolean })
     }
   };
 
-  const handleQuickSend = async (fromAddr: string) => {
-    if (!mailTo.trim() || disabled) return;
+  const handleTicketStatus = async (ticketId: string, nextStatus: string) => {
+    const cleaned = nextStatus.trim();
+    if (!cleaned || disabled) return;
     try {
-      await sendExchangeMail({ from: fromAddr, to: mailTo.trim(), subject: mailSubject.trim() || "SwitchCraft", body: "SwitchCraft E2E test" });
+      await updateSwitchCraftTicketStatus(ticketId, provider, cleaned);
+      setStatus(`${ticketId}: ${cleaned}`);
+      await loadAll();
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : t("common.error"));
+    }
+  };
+
+  const handleQuickSend = async (fromAddr: string) => {
+    if (!mailTo.trim() || !mailBody.trim() || disabled) return;
+    try {
+      await sendExchangeMail({
+        from: fromAddr,
+        to: mailTo.trim(),
+        subject: mailSubject.trim() || "SwitchCraft",
+        body: mailBody.trim(),
+      });
+      setMailBody("");
       setStatus(`${t("switchcraft.mail_sent")}: ${mailTo.trim()}`);
     } catch (err) {
       setStatus(err instanceof Error ? err.message : t("common.error"));
     }
   };
 
-  const handleToggleOoof = async (mailboxId: string, enable: boolean) => {
+  const handleToggleOoof = async (mailbox: ExchangeMailboxItem) => {
     if (disabled) return;
+    const currentEnabled = oofEnabledById[mailbox.id] ?? Boolean(mailbox.oof_enabled);
+    const nextEnabled = !currentEnabled;
+    const customMsg = oofMessage.trim();
     try {
-      await updateExchangeOoof(mailboxId, { status: enable ? "alwaysEnabled" : "disabled", internal_message: enable ? "Out of office" : "" });
-      setStatus(`${t("switchcraft.ooof_updated")}: ${mailboxId}`);
+      await updateExchangeOoof(mailbox.id, {
+        status: nextEnabled ? "alwaysEnabled" : "disabled",
+        internal_message: nextEnabled ? customMsg || "Out of office" : "",
+        external_message: nextEnabled ? customMsg : "",
+      });
+      setOofEnabledById((prev) => ({ ...prev, [mailbox.id]: nextEnabled }));
+      setStatus(`${t("switchcraft.ooof_updated")}: ${mailbox.id} (${nextEnabled ? "on" : "off"})`);
     } catch (err) {
       setStatus(err instanceof Error ? err.message : t("common.error"));
     }
@@ -133,30 +168,51 @@ export function ExchangeTicketsTab({ disabled = false }: { disabled?: boolean })
             {t("switchcraft.mailboxes_label")} ({mailboxes.length})
           </div>
           <div className="flex gap-2">
-            <input value={mailTo} disabled={disabled} onChange={(e) => setMailTo(e.target.value)} placeholder={t("switchcraft.mail_to_placeholder")} className="min-h-[32px] flex-1 rounded-lg border border-[var(--faserf-border)] bg-[var(--faserf-bg)] px-2 text-[11px] text-[var(--faserf-text)]" />
-            <input value={mailSubject} disabled={disabled} onChange={(e) => setMailSubject(e.target.value)} placeholder={t("switchcraft.mail_subject_placeholder")} className="min-h-[32px] w-28 rounded-lg border border-[var(--faserf-border)] bg-[var(--faserf-bg)] px-2 text-[11px] text-[var(--faserf-text)]" />
+            <input value={mailTo} disabled={disabled} onChange={(e) => setMailTo(e.target.value)} placeholder={t("switchcraft.mail_to_placeholder")} aria-label={t("switchcraft.mail_to_placeholder")} className="min-h-[32px] flex-1 rounded-lg border border-[var(--faserf-border)] bg-[var(--faserf-bg)] px-2 text-[11px] text-[var(--faserf-text)]" />
+            <input value={mailSubject} disabled={disabled} onChange={(e) => setMailSubject(e.target.value)} placeholder={t("switchcraft.mail_subject_placeholder")} aria-label={t("switchcraft.mail_subject_placeholder")} className="min-h-[32px] w-28 rounded-lg border border-[var(--faserf-border)] bg-[var(--faserf-bg)] px-2 text-[11px] text-[var(--faserf-text)]" />
           </div>
+          <textarea rows={2} value={mailBody} disabled={disabled} onChange={(e) => setMailBody(e.target.value)} placeholder="Email body…" aria-label="Email body" className="w-full rounded-lg border border-[var(--faserf-border)] bg-[var(--faserf-bg)] p-2 text-[11px] text-[var(--faserf-text)] disabled:opacity-50" />
+          <input value={oofMessage} disabled={disabled} onChange={(e) => setOofMessage(e.target.value)} placeholder="Optional auto-reply (OOF) message…" aria-label="Auto-reply message" className="min-h-[32px] w-full rounded-lg border border-[var(--faserf-border)] bg-[var(--faserf-bg)] px-2 text-[11px] text-[var(--faserf-text)] disabled:opacity-50" />
           {mailboxes.length === 0 ? (
             <p className="text-xs text-[var(--faserf-text-muted)]">{t("switchcraft.none_loaded")}</p>
           ) : (
-            mailboxes.map((m) => (
-              <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--faserf-border)] px-3 py-2 text-xs">
-                <div className="min-w-0">
-                  <div className="truncate font-medium text-[var(--faserf-text)]">{m.displayName || m.id}</div>
-                  <div className="truncate text-[var(--faserf-text-muted)]">{m.mail}</div>
-                </div>
-                <div className="flex shrink-0 gap-1">
-                  <button type="button" disabled={disabled} onClick={() => void handleToggleOoof(m.id, true)} className="rounded border border-[var(--faserf-border)] px-2 py-0.5 text-[10px] text-[var(--faserf-text)] disabled:opacity-50">
-                    {t("switchcraft.ooof_btn")}
-                  </button>
-                  {m.mail && (
-                    <button type="button" disabled={disabled || !mailTo.trim()} onClick={() => void handleQuickSend(m.mail!)} aria-label={t("switchcraft.send_mail")} className="inline-flex items-center rounded border border-[var(--faserf-border)] px-1.5 py-0.5 text-[10px] text-[var(--faserf-text)] disabled:opacity-40">
-                      <Send className="h-3 w-3" aria-hidden="true" />
+            mailboxes.map((m) => {
+              const oofOn = oofEnabledById[m.id] ?? Boolean(m.oof_enabled);
+              return (
+                <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--faserf-border)] px-3 py-2 text-xs">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium text-[var(--faserf-text)]">{m.displayName || m.id}</div>
+                    <div className="truncate text-[var(--faserf-text-muted)]">{m.mail}</div>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      aria-pressed={oofOn}
+                      onClick={() => void handleToggleOoof(m)}
+                      className={`rounded border px-2 py-0.5 text-[10px] disabled:opacity-50 ${
+                        oofOn
+                          ? "border-[var(--faserf-accent)] bg-[var(--faserf-accent-soft)] text-[var(--faserf-text)]"
+                          : "border-[var(--faserf-border)] text-[var(--faserf-text)]"
+                      }`}
+                    >
+                      {t("switchcraft.ooof_btn")}: {oofOn ? "On" : "Off"}
                     </button>
-                  )}
+                    {m.mail && (
+                      <button
+                        type="button"
+                        disabled={disabled || !mailTo.trim() || !mailBody.trim()}
+                        onClick={() => void handleQuickSend(m.mail!)}
+                        aria-label={t("switchcraft.send_mail")}
+                        className="inline-flex items-center rounded border border-[var(--faserf-border)] px-1.5 py-0.5 text-[10px] text-[var(--faserf-text)] disabled:opacity-40"
+                      >
+                        <Send className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
 
@@ -173,19 +229,54 @@ export function ExchangeTicketsTab({ disabled = false }: { disabled?: boolean })
           {tickets.length > 0 && (
             <div className="space-y-1.5 border-t border-[var(--faserf-border)] pt-2">
               <input value={commentText} disabled={disabled} onChange={(e) => setCommentText(e.target.value)} placeholder={t("switchcraft.comment_placeholder")} className="min-h-[30px] w-full rounded-lg border border-[var(--faserf-border)] bg-[var(--faserf-bg)] px-2 text-[11px] text-[var(--faserf-text)]" />
+              <datalist id="switchcraft-ticket-status-options">
+                {provider === "jira" ? (
+                  <>
+                    <option value="11" />
+                    <option value="21" />
+                    <option value="31" />
+                  </>
+                ) : (
+                  <>
+                    <option value="open" />
+                    <option value="pending reminder" />
+                    <option value="closed successful" />
+                  </>
+                )}
+              </datalist>
               {tickets.map((tk, idx) => {
                 const tid = String(tk.key ?? tk.id ?? tk.TicketID ?? idx);
                 const fields = tk.fields as Record<string, unknown> | undefined;
                 const summary = String(fields?.summary ?? tk.title ?? tk.Title ?? tid);
+                const draftStatus = statusDraftById[tid] ?? "";
                 return (
-                  <div key={tid} className="flex items-center justify-between gap-2 rounded-lg border border-[var(--faserf-border)] px-2.5 py-1.5 text-[11px]">
-                    <div className="min-w-0">
+                  <div key={tid} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--faserf-border)] px-2.5 py-1.5 text-[11px]">
+                    <div className="min-w-0 flex-1">
                       <span className="font-mono font-semibold text-[var(--faserf-accent)]">{tid}</span>{" "}
                       <span className="truncate text-[var(--faserf-text)]">{summary}</span>
                     </div>
-                    <button type="button" disabled={disabled || !commentText.trim()} onClick={() => void handleComment(tid)} aria-label={t("switchcraft.comment_btn")} className="text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)] disabled:opacity-40">
-                      <MessageSquare className="h-3 w-3" aria-hidden="true" />
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <input
+                        list="switchcraft-ticket-status-options"
+                        value={draftStatus}
+                        disabled={disabled}
+                        onChange={(e) => setStatusDraftById((prev) => ({ ...prev, [tid]: e.target.value }))}
+                        placeholder={provider === "jira" ? "Transition ID" : "State"}
+                        aria-label={`Status for ${tid}`}
+                        className="w-24 rounded border border-[var(--faserf-border)] bg-[var(--faserf-bg)] px-1.5 py-0.5 text-[10px] text-[var(--faserf-text)] disabled:opacity-50"
+                      />
+                      <button
+                        type="button"
+                        disabled={disabled || !draftStatus.trim()}
+                        onClick={() => void handleTicketStatus(tid, draftStatus)}
+                        className="rounded border border-[var(--faserf-border)] px-1.5 py-0.5 text-[10px] text-[var(--faserf-text)] disabled:opacity-40"
+                      >
+                        Set
+                      </button>
+                      <button type="button" disabled={disabled || !commentText.trim()} onClick={() => void handleComment(tid)} aria-label={t("switchcraft.comment_btn")} className="text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)] disabled:opacity-40">
+                        <MessageSquare className="h-3 w-3" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
                 );
               })}

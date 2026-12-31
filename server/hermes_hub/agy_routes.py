@@ -460,7 +460,10 @@ async def agy_node_action(request: web.Request) -> web.Response:
     if action in {"update-cli", "restart"}:
         base_url = NODE_STATUS_URLS.get(node)
         if not base_url:
-            return web.json_response({"ok": False, "error": f"No status endpoint configured for {node}"}, status=501)
+            delegated = await delegate_node_action(node, action)
+            if delegated is not None:
+                return delegated
+            return web.json_response({"ok": False, "error": "node_status_url_unconfigured", "message": f"No status endpoint configured for {node}"}, status=503)
         target_url = f"{base_url.rstrip('/')}/{action}"
         req_timeout = 130 if action == "update-cli" else 20
         try:

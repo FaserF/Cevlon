@@ -210,6 +210,66 @@ HERMES_ROUTE_TABLES: tuple[web.RouteTableDef, ...] = (
 )
 
 
+CORE_PLATFORM_ROUTE_TABLES: frozenset[web.RouteTableDef] = frozenset(
+    {
+        instance_routes,
+        update_routes,
+        update_engine_routes,
+        wellbeing_routes,
+        smarthome_routes,
+        routine_routes,
+        routine_studio_routes,
+        device_settings_routes,
+        dnd_routes,
+        app_categories_routes,
+        pairing_routes,
+        tv_remote_v1_routes,
+        tv_screensaver_routes,
+        tv_launcher_wallpaper_routes,
+        shorts_vector_routes,
+        taste_vector_routes,
+        search_vector_routes,
+        media_backdrop_routes,
+        media_converter_routes,
+        media_gateway_routes,
+        media_sync_routes,
+        account_routes,
+    }
+)
+
+FINANCE_ROUTE_TABLES: frozenset[web.RouteTableDef] = frozenset(
+    {
+        finance_routes,
+        finance_market_routes,
+        trading_routes,
+    }
+)
+
+WEBHOOK_ROUTE_TABLES: frozenset[web.RouteTableDef] = frozenset(
+    {
+        webhook_routes,
+        extra_webhook_routes,
+    }
+)
+
+CALLS_ROUTE_TABLES: frozenset[web.RouteTableDef] = frozenset(
+    {
+        webrtc_routes,
+    }
+)
+
+
+def _subflag_guard(flag: str, base_guard: Any) -> Any:
+    def _guard() -> dict[str, Any] | tuple[dict[str, Any], int] | None:
+        from server.config import get_feature_flags
+
+        if not get_feature_flags().get(flag, False):
+            return {"ok": False, "enabled": False, "error": f"{flag} disabled", "feature": flag}, 503
+        return base_guard() if base_guard is not None else None
+
+    return _guard
+
+
 def register_hermes_routes_on_fastapi(
     router: Any,
     *,
@@ -234,14 +294,45 @@ def register_hermes_routes_on_fastapi(
             is_ws=path in HERMES_WS_PATHS,
             feature_guard=feature_guard,
         )
+    finance_guard = _subflag_guard("finance", feature_guard)
+    webhook_guard = _subflag_guard("webhooks", feature_guard)
+    calls_guard = _subflag_guard("calls", feature_guard)
     for table in HERMES_ROUTE_TABLES:
+        if table in CORE_PLATFORM_ROUTE_TABLES:
+            table_guard = None
+        elif table in FINANCE_ROUTE_TABLES:
+            table_guard = finance_guard
+        elif table in WEBHOOK_ROUTE_TABLES:
+            table_guard = webhook_guard
+        elif table in CALLS_ROUTE_TABLES:
+            table_guard = calls_guard
+        else:
+            table_guard = feature_guard
+        if table is voice_routes or table is api_v1_routes:
+            prefix = "/api/calls/" if table is voice_routes else "/api/v1/finance/"
+            sub_guard = calls_guard if table is voice_routes else finance_guard
+            for item in table:
+                if not isinstance(item, web.RouteDef):
+                    continue
+                route_guard = sub_guard if item.path.startswith(prefix) else table_guard
+                mount_aiohttp_handler(
+                    router,
+                    item.method.upper(),
+                    item.path,
+                    item.handler,
+                    app_state=app_state,
+                    middlewares=middlewares,
+                    is_ws=item.path in HERMES_WS_PATHS,
+                    feature_guard=route_guard,
+                )
+            continue
         mount_route_table(
             router,
             table,
             app_state=app_state,
             middlewares=middlewares,
             ws_paths=HERMES_WS_PATHS,
-            feature_guard=feature_guard,
+            feature_guard=table_guard,
         )
     mount_aiohttp_handler(
         router,

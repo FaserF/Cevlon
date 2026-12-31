@@ -3,10 +3,17 @@ package de.faserf.pluginstore
 import de.faserf.common.FaserfLogger
 import de.faserf.plugin.AiPluginStudioClient
 import de.faserf.plugin.AiStudioConfig
+import de.faserf.plugin.AudioSourceProvider
+import de.faserf.plugin.AutomationProvider
+import de.faserf.plugin.ConnectorInterfaceProvider
 import de.faserf.plugin.GeneratedPluginBundle
 import de.faserf.plugin.GitHubPluginRepositoryClient
+import de.faserf.plugin.InlinePreviewProvider
 import de.faserf.plugin.LauncherPlugin
+import de.faserf.plugin.MediaCatalogProvider
 import de.faserf.plugin.NormalizedGitHubRepo
+import de.faserf.plugin.NotificationAssistantProvider
+import de.faserf.plugin.NotificationSourceProvider
 import de.faserf.plugin.PluginActionResult
 import de.faserf.plugin.PluginConfigStore
 import de.faserf.plugin.PluginHealthReport
@@ -16,11 +23,15 @@ import de.faserf.plugin.PluginManifest
 import de.faserf.plugin.PluginPersonalizationOverride
 import de.faserf.plugin.PluginRepositoryEntry
 import de.faserf.plugin.PluginSearchHit
+import de.faserf.plugin.PluginSettingsProvider
 import de.faserf.plugin.PluginShelf
 import de.faserf.plugin.PluginShelfItem
 import de.faserf.plugin.PluginUiDocument
 import de.faserf.plugin.RemotePluginPackage
 import de.faserf.plugin.SandboxedPluginRuntime
+import de.faserf.plugin.SmartHomeInterfaceProvider
+import de.faserf.plugin.UpdateSourceProvider
+import de.faserf.plugin.VirtualAppContribution
 import de.faserf.plugin.sync.PluginSyncKind
 import org.json.JSONArray
 import org.json.JSONObject
@@ -187,6 +198,27 @@ internal object PluginStoreRemoteAndAi {
                 .getOrDefault(emptyList())
         }
 
+        private val facets = SandboxedPluginFacetBinder(
+            manifest = manifest,
+            source = source,
+            sandboxRuntime = sandboxRuntime,
+            isEnabled = { configStore.load(manifest).enabled },
+            contextProvider = ::buildHookContext,
+            actionExecutor = ::executeAction,
+        )
+
+        override fun virtualAppFacet(): VirtualAppContribution? = facets.virtualAppFacet()
+        override fun mediaCatalogFacet(): MediaCatalogProvider? = facets.mediaCatalogFacet()
+        override fun audioSourceFacet(): AudioSourceProvider? = facets.audioSourceFacet()
+        override fun smartHomeFacet(): SmartHomeInterfaceProvider? = facets.smartHomeFacet()
+        override fun connectorFacet(): ConnectorInterfaceProvider? = facets.connectorFacet(::search)
+        override fun automationFacet(): AutomationProvider? = facets.automationFacet()
+        override fun notificationAssistantFacet(): NotificationAssistantProvider? = facets.notificationAssistantFacet()
+        override fun notificationSourceFacet(): NotificationSourceProvider? = facets.notificationSourceFacet()
+        override fun updateSourceFacet(): UpdateSourceProvider? = facets.updateSourceFacet()
+        override fun settingsFacet(): PluginSettingsProvider? = facets.settingsFacet()
+        override fun inlinePreviewFacet(): InlinePreviewProvider? = facets.inlinePreviewFacet()
+
         override suspend fun executeAction(actionId: String, params: Map<String, Any?>): PluginActionResult {
             if (!configStore.load(manifest).enabled) {
                 return PluginActionResult(success = false, message = "Plugin '${manifest.name}' is disabled.")
@@ -196,7 +228,18 @@ internal object PluginStoreRemoteAndAi {
             }
             val paramsJson = JSONObject().apply { params.forEach { (k, v) -> put(k, v ?: JSONObject.NULL) } }
             val ctx = buildHookContext().put("actionId", actionId).put("params", paramsJson)
-            return sandboxRuntime.executeHook(manifest, source, PluginHook.ON_ACTION, ctx).fold(
+            val initial = sandboxRuntime.executeHook(manifest, source, PluginHook.ON_ACTION, ctx)
+            val result = if (
+                initial.isSuccess &&
+                actionId.contains('.') &&
+                initial.getOrNull()?.optString("error")?.startsWith("Unsupported action") == true
+            ) {
+                val shortId = actionId.substringAfterLast('.')
+                sandboxRuntime.executeHook(manifest, source, PluginHook.ON_ACTION, buildHookContext().put("actionId", shortId).put("params", paramsJson))
+            } else {
+                initial
+            }
+            return result.fold(
                 onSuccess = { json ->
                     val data = buildMap<String, Any?> {
                         json.optJSONObject("data")?.let { d ->
@@ -204,8 +247,8 @@ internal object PluginStoreRemoteAndAi {
                         }
                     }
                     PluginActionResult(
-                        success = json.optBoolean("success", true),
-                        message = json.optString("message").ifBlank { "Executed '$actionId'" },
+                        success = json.optBoolean("success", json.optBoolean("ok", true)),
+                        message = json.optString("message").ifBlank { json.optString("error") }.ifBlank { "Executed '$actionId'" },
                         data = data,
                         deepLink = json.optString("deepLink").ifBlank { json.optString("deep_link") }.ifBlank { null },
                     )
@@ -259,7 +302,7 @@ internal object PluginStoreRemoteAndAi {
                         title = title,
                         subtitle = obj.optString("subtitle").ifBlank { null },
                         imageUrl = obj.optString("imageUrl").ifBlank { obj.optString("image_url") }.ifBlank { null },
-                        deepLink = obj.optString("deepLink").ifBlank { obj.optString("deep_link") }.ifBlank { null },
+                        deepLink = obj.optString("deepLink").ifBlank { obj.optString("deep_link") }.ifBlank { obj.optString("path") }.ifBlank { null },
                         badge = obj.optString("badge").ifBlank { null },
                     ),
                 )
@@ -268,7 +311,11 @@ internal object PluginStoreRemoteAndAi {
     }
 
     internal fun parseSearchHits(slug: String, payload: JSONObject): List<PluginSearchHit> {
-        val arr = payload.optJSONArray("hits") ?: payload.optJSONArray("value") ?: payload.optJSONArray("items") ?: return emptyList()
+        val arr = payload.optJSONArray("hits")
+            ?: payload.optJSONArray("results")
+            ?: payload.optJSONArray("value")
+            ?: payload.optJSONArray("items")
+            ?: return emptyList()
         return buildList {
             for (i in 0 until arr.length()) {
                 val obj = arr.optJSONObject(i) ?: continue
@@ -279,10 +326,10 @@ internal object PluginStoreRemoteAndAi {
                         id = obj.optString("id").ifBlank { "${slug}_hit_$i" },
                         pluginSlug = slug,
                         title = title,
-                        subtitle = obj.optString("subtitle").ifBlank { null },
+                        subtitle = obj.optString("subtitle").ifBlank { obj.optString("description") }.ifBlank { null },
                         imageUrl = obj.optString("imageUrl").ifBlank { obj.optString("image_url") }.ifBlank { null },
-                        deepLink = obj.optString("deepLink").ifBlank { obj.optString("deep_link") }.ifBlank { null },
-                        kind = obj.optString("kind").ifBlank { "item" },
+                        deepLink = obj.optString("deepLink").ifBlank { obj.optString("deep_link") }.ifBlank { obj.optString("path") }.ifBlank { null },
+                        kind = obj.optString("kind").ifBlank { obj.optString("type") }.ifBlank { "item" },
                         score = obj.optDouble("score", 0.5),
                     ),
                 )

@@ -90,6 +90,23 @@ def resolve_safe_tagged_file(local_dir: Path, tag: str, filename: str) -> Path |
     return candidate
 
 
+def resolve_upstream_url(app_name: str, spec: dict[str, Any], app_spec: Any = None) -> str:
+    """Resolve upstream APK URL from payload, ``MORPHE_UPSTREAM_URL_<APP>`` env, or app spec."""
+    explicit = str(spec.get("upstream_url") or "").strip()
+    if explicit:
+        return explicit
+    sanitized = re.sub(r"[^A-Za-z0-9]+", "_", app_name).strip("_").upper()
+    if sanitized:
+        env_val = os.getenv(f"MORPHE_UPSTREAM_URL_{sanitized}", "").strip()
+        if env_val:
+            return env_val
+    if app_spec is not None:
+        spec_url = str(getattr(app_spec, "upstream_url", "") or "").strip()
+        if spec_url:
+            return spec_url
+    return ""
+
+
 def _resolve_registry_inputs(
     state: Any,
     cfg: MorpheConfig,
@@ -134,7 +151,7 @@ def _resolve_registry_inputs(
         token=gh_token,
         http_session=http_session,
     )
-    upstream_url = str(spec.get("upstream_url") or "").strip()
+    upstream_url = resolve_upstream_url(app_spec.app_name, spec, app_spec)
     if not upstream_url:
         raise ValueError(f"No upstream_url provided for app_id '{app_spec.app_name}'")
     apk_asset = download_upstream_apk(
