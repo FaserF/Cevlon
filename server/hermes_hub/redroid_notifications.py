@@ -38,26 +38,34 @@ _REDROID_NOTIFICATIONS: list[dict[str, Any]] = []
 MAX_REDROID_RING = 100
 
 
+def _rules_file() -> str:
+    env_dir = (os.getenv("HUB_DATA_DIR") or os.getenv("DATA_DIR") or "").strip()
+    if env_dir:
+        return os.path.join(env_dir, "redroid_app_rules.json")
+    return RULES_FILE
+
+
 def load_redroid_app_rules() -> dict[str, str]:
     """Load persisted Redroid per-app rules from disk."""
     global _RULES_LOADED_PATH
-    raw = read_json_safe(RULES_FILE, default={})
+    target = _rules_file()
+    raw = read_json_safe(target, default={})
     _REDROID_APP_RULES.clear()
     if isinstance(raw, dict):
         for pkg, mode in raw.items():
             norm_mode = str(mode or "allow").strip().lower()
             _REDROID_APP_RULES[str(pkg).strip().lower()] = norm_mode if norm_mode in ("allow", "mute") else "allow"
-    _RULES_LOADED_PATH = RULES_FILE
+    _RULES_LOADED_PATH = target
     return dict(_REDROID_APP_RULES)
 
 
 def _ensure_rules_loaded() -> None:
-    if _RULES_LOADED_PATH != RULES_FILE:
+    if _RULES_LOADED_PATH != _rules_file():
         load_redroid_app_rules()
 
 
 def _save_redroid_app_rules() -> None:
-    atomic_write_json(RULES_FILE, _REDROID_APP_RULES)
+    atomic_write_json(_rules_file(), _REDROID_APP_RULES)
 
 
 def reset_redroid_state() -> None:
@@ -65,7 +73,7 @@ def reset_redroid_state() -> None:
     global _RULES_LOADED_PATH
     _REDROID_APP_RULES.clear()
     _REDROID_NOTIFICATIONS.clear()
-    _RULES_LOADED_PATH = RULES_FILE
+    _RULES_LOADED_PATH = _rules_file()
 
 
 def is_redroid_device(device_id: str) -> bool:

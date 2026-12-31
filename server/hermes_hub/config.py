@@ -2,6 +2,8 @@
 
 import os
 import secrets
+import tempfile
+from pathlib import Path
 
 from .config_overlay import env_or_overlay
 
@@ -22,7 +24,19 @@ def get_bot_username() -> str:
 ALLOWED_USER_ID = os.getenv("TELEGRAM_ALLOWED_USER_ID", "").strip()
 PUBLIC_URL = str(env_or_overlay("HUB_PUBLIC_URL", "public_url", "http://localhost:8090")).rstrip("/")
 PORT = int(os.getenv("HUB_PORT", "8090"))
-DATA_DIR = os.getenv("HUB_DATA_DIR") or os.getenv("DATA_DIR") or "/data"
+def _resolve_data_dir() -> str:
+    explicit = (os.getenv("HUB_DATA_DIR") or os.getenv("DATA_DIR") or "").strip()
+    if explicit:
+        return explicit
+    default_dir = Path("/data")
+    if (default_dir.exists() and os.access(default_dir, os.W_OK)) or (
+        not default_dir.exists() and os.access(default_dir.parent, os.W_OK)
+    ):
+        return str(default_dir)
+    return str(Path(tempfile.gettempdir()) / "cevlon-hub-data")
+
+
+DATA_DIR = _resolve_data_dir()
 
 # Optional OpenID Connect (OIDC) SSO configuration
 OIDC_ENABLED = os.getenv("OIDC_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")

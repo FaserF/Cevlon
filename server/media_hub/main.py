@@ -302,11 +302,11 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await state.supervisor.fetch_self_info()
     asyncio.create_task(
         state.supervisor.register_discovery(
-            "media_hub",
+            "cevlon",
             {
-                "host": state.supervisor.resolved_hostname("local-media-hub"),
+                "host": state.supervisor.resolved_hostname("local-cevlon"),
                 "port": PORT,
-                "slug": state.supervisor.resolved_slug("media-hub"),
+                "slug": state.supervisor.resolved_slug("cevlon"),
             },
         )
     )

@@ -19,6 +19,7 @@ import logging
 import os
 import re
 import shutil
+import tempfile
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -36,8 +37,15 @@ _CANDIDATE_NAMES = ("server-config.yaml", "server-config.yml", "server-config.js
 
 
 def _default_data_dir() -> Path:
-    raw = os.getenv("HUB_DATA_DIR") or os.getenv("DATA_DIR") or "/data"
-    return Path(raw)
+    explicit = (os.getenv("HUB_DATA_DIR") or os.getenv("DATA_DIR") or "").strip()
+    if explicit:
+        return Path(explicit)
+    default_dir = Path("/data")
+    if (default_dir.exists() and os.access(default_dir, os.W_OK)) or (
+        not default_dir.exists() and os.access(default_dir.parent, os.W_OK)
+    ):
+        return default_dir
+    return Path(tempfile.gettempdir()) / "cevlon-hub-data"
 
 
 def _atomic_write_json(path: Path, data: Any) -> None:

@@ -33,6 +33,9 @@ def _default_db_path() -> Path:
     custom = os.getenv("SCRUM_DB_PATH", "").strip()
     if custom:
         return Path(custom)
+    env_dir = (os.getenv("HUB_DATA_DIR") or os.getenv("DATA_DIR") or "").strip()
+    if env_dir:
+        return Path(env_dir) / "scrum.db"
     return Path(DATA_DIR) / "scrum.db"
 
 

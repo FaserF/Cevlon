@@ -42,7 +42,7 @@ import java.io.File
 
 /**
  * Primary gateway uniting `:core:video-engine` native InnerTube/MediaHub/Piped extraction,
- * encrypted multi-account OAuth Device-Code vault, OPML/NewPipe/Takeout import, local library
+ * encrypted multi-account OAuth Device-Code vault, OPML, NewPipe, and Takeout import, local library
  * storage, offline downloads, and fallback delegation to [AndroidVideoHubBridgeGateway].
  */
 class NativeVideoHubGateway(

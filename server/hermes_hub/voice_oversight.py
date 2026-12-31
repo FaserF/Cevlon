@@ -35,14 +35,22 @@ _RESOLVED_HISTORY: list[dict[str, Any]] = []
 _OVERSIGHT_LOADED_PATH: str | None = None
 
 
+def _oversight_file() -> str:
+    env_dir = (os.getenv("HUB_DATA_DIR") or os.getenv("DATA_DIR") or "").strip()
+    if env_dir:
+        return os.path.join(env_dir, "voice_oversight_state.json")
+    return OVERSIGHT_FILE
+
+
 def _persist_oversight() -> None:
-    atomic_write_json(OVERSIGHT_FILE, {"pending": _PENDING_APPROVALS, "history": _RESOLVED_HISTORY[-50:]})
+    atomic_write_json(_oversight_file(), {"pending": _PENDING_APPROVALS, "history": _RESOLVED_HISTORY[-50:]})
 
 
 def load_oversight_state() -> None:
     """Load persisted pending approvals and resolution history from disk."""
     global _OVERSIGHT_LOADED_PATH
-    raw = read_json_safe(OVERSIGHT_FILE, default={})
+    target = _oversight_file()
+    raw = read_json_safe(target, default={})
     _PENDING_APPROVALS.clear()
     _RESOLVED_HISTORY.clear()
     if isinstance(raw, dict):
@@ -54,11 +62,11 @@ def load_oversight_state() -> None:
         hist = raw.get("history")
         if isinstance(hist, list):
             _RESOLVED_HISTORY.extend(dict(item) for item in hist[-50:] if isinstance(item, dict))
-    _OVERSIGHT_LOADED_PATH = OVERSIGHT_FILE
+    _OVERSIGHT_LOADED_PATH = target
 
 
 def _ensure_oversight_loaded() -> None:
-    if _OVERSIGHT_LOADED_PATH != OVERSIGHT_FILE:
+    if _OVERSIGHT_LOADED_PATH != _oversight_file():
         load_oversight_state()
 
 _OVERSIGHT_PREFIX_RE = re.compile(r"^(?:jarvis|hermes)?[ ,.:!\t-]{0,8}", re.IGNORECASE)
