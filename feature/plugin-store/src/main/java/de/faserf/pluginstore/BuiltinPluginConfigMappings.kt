@@ -6,6 +6,7 @@ import de.faserf.plugin.PluginHealthReport
 import de.faserf.plugin.PluginHealthStatus
 import de.faserf.plugin.PluginKind
 import de.faserf.plugin.PluginManifest
+import de.faserf.plugin.PluginOptionsReader
 import de.faserf.plugin.PluginPlatform
 
 /**
@@ -150,123 +151,123 @@ object BuiltinPluginConfigMappings {
         secrets: Map<String, String?>,
         current: FaserfRuntimeConfig,
     ): FaserfRuntimeConfig {
-        val enabled = options["enabled"] as? Boolean ?: true
+        val reader = PluginOptionsReader.fromMap(options = options, secrets = secrets)
+        val enabled = reader.bool("enabled", default = true)
         return when (slug) {
             SLUG_MEDIA_HUB -> current.copy(
                 mediaHubNativeEnabled = enabled,
-                mediaHubUrl = cleanUrl(options["server_url"]) ?: current.mediaHubUrl,
-                sponsorBlockEnabled = options["enable_sponsorblock"] as? Boolean ?: current.sponsorBlockEnabled,
-                mediaHubToken = secrets["api_token"] ?: current.mediaHubToken,
+                mediaHubUrl = reader.urlOrNull("server_url") ?: current.mediaHubUrl,
+                sponsorBlockEnabled = reader.bool("enable_sponsorblock", default = current.sponsorBlockEnabled),
+                mediaHubToken = reader.secretOrNull("api_token") ?: current.mediaHubToken,
             )
             SLUG_JELLYFIN -> current.copy(
                 cinemaIconEnabled = enabled,
-                mediaHubVideoPlayerMode = when ((options["default_player"] as? String)?.lowercase()) {
+                mediaHubVideoPlayerMode = when (reader.choice("default_player", "", listOf("external", "libmpv")).lowercase()) {
                     "external" -> "jellyfin_client"
                     "libmpv" -> "native_media3"
                     else -> current.mediaHubVideoPlayerMode
                 },
             )
             SLUG_SEERR -> current.copy(
-                seerrUrl = cleanUrl(options["server_url"]) ?: current.seerrUrl,
-                seerrApiKey = secrets["api_key"] ?: current.seerrApiKey,
+                seerrUrl = reader.urlOrNull("server_url") ?: current.seerrUrl,
+                seerrApiKey = reader.secretOrNull("api_key") ?: current.seerrApiKey,
             )
             SLUG_HOME_ASSISTANT -> current.copy(
-                haUrl = cleanUrl(options["ha_url"]) ?: current.haUrl,
-                discoveryPrefix = cleanStr(options["mqtt_topic_prefix"]) ?: current.discoveryPrefix,
-                haToken = secrets["access_token"] ?: current.haToken,
-                mqttPassword = secrets["mqtt_password"] ?: current.mqttPassword,
+                haUrl = reader.urlOrNull("ha_url") ?: current.haUrl,
+                discoveryPrefix = reader.stringOrNull("mqtt_topic_prefix") ?: current.discoveryPrefix,
+                haToken = reader.secretOrNull("access_token") ?: current.haToken,
+                mqttPassword = reader.secretOrNull("mqtt_password") ?: current.mqttPassword,
             )
             SLUG_ANTIGRAVITY -> current.copy(
                 agyPluginEnabled = enabled,
-                agySkinMascotEnabled = options["agy_skin_mascot_enabled"] as? Boolean ?: current.agySkinMascotEnabled,
-                agyOnboardingTipsEnabled = options["show_onboarding_tips"] as? Boolean ?: current.agyOnboardingTipsEnabled,
-                agyGlobalCompanionEnabled = options["global_companion_enabled"] as? Boolean ?: current.agyGlobalCompanionEnabled,
-                agyCompanionAiQuipsEnabled = options["companion_ai_quips_enabled"] as? Boolean ?: current.agyCompanionAiQuipsEnabled,
-                agyProactiveAlertsEnabled = options["proactive_alerts_enabled"] as? Boolean ?: current.agyProactiveAlertsEnabled,
-                agyLocalAndroidNodeEnabled = options["local_android_node_enabled"] as? Boolean ?: current.agyLocalAndroidNodeEnabled,
-                agyDefaultMode = cleanStr(options["default_mode"])?.lowercase() ?: current.agyDefaultMode,
-                agyRelayFallback = cleanStr(options["relay_fallback"])?.lowercase() ?: current.agyRelayFallback,
+                agySkinMascotEnabled = reader.bool("agy_skin_mascot_enabled", default = current.agySkinMascotEnabled),
+                agyOnboardingTipsEnabled = reader.bool("show_onboarding_tips", default = current.agyOnboardingTipsEnabled),
+                agyGlobalCompanionEnabled = reader.bool("global_companion_enabled", default = current.agyGlobalCompanionEnabled),
+                agyCompanionAiQuipsEnabled = reader.bool("companion_ai_quips_enabled", default = current.agyCompanionAiQuipsEnabled),
+                agyProactiveAlertsEnabled = reader.bool("proactive_alerts_enabled", default = current.agyProactiveAlertsEnabled),
+                agyLocalAndroidNodeEnabled = reader.bool("local_android_node_enabled", default = current.agyLocalAndroidNodeEnabled),
+                agyDefaultMode = reader.stringOrNull("default_mode")?.lowercase() ?: current.agyDefaultMode,
+                agyRelayFallback = reader.stringOrNull("relay_fallback")?.lowercase() ?: current.agyRelayFallback,
             )
             SLUG_STREAMING_HUB -> current.copy(streamingHubEnabled = enabled)
             SLUG_MESSAGING_HUB -> current.copy(
                 messagingHubEnabled = enabled,
-                messagingTvPrivacyMode = options["tv_privacy_mode"] as? Boolean ?: current.messagingTvPrivacyMode,
+                messagingTvPrivacyMode = reader.bool("tv_privacy_mode", default = current.messagingTvPrivacyMode),
             )
             SLUG_APP_STORE -> current.copy(
                 appStoreEnabled = true,
-                appStoreGplayApiEnabled = options["enable_gplayapi"] as? Boolean ?: current.appStoreGplayApiEnabled,
+                appStoreGplayApiEnabled = reader.bool("enable_gplayapi", default = current.appStoreGplayApiEnabled),
             )
             SLUG_GOOGLE_HOME -> current.copy(
                 googleHomeEnabled = enabled,
-                googleHomeGeminiVoiceEnabled = options["enable_gemini_voice"] as? Boolean ?: current.googleHomeGeminiVoiceEnabled,
-                googleHomeSourceMode = cleanStr(options["source_mode"]) ?: current.googleHomeSourceMode,
+                googleHomeGeminiVoiceEnabled = reader.bool("enable_gemini_voice", default = current.googleHomeGeminiVoiceEnabled),
+                googleHomeSourceMode = reader.stringOrNull("source_mode") ?: current.googleHomeSourceMode,
             )
             SLUG_VIDEO_HUB -> current.copy(videoIconEnabled = enabled)
             SLUG_SHORTS_HUB -> current.copy(shortsIconEnabled = enabled)
             SLUG_HERMES_AI -> current.copy(
                 hermesIconEnabled = enabled,
-                hermesHubUrl = cleanUrl(options["hub_url"]) ?: current.hermesHubUrl,
-                hermesToken = secrets["access_token"] ?: current.hermesToken,
+                hermesHubUrl = reader.urlOrNull("hub_url") ?: current.hermesHubUrl,
+                hermesToken = reader.secretOrNull("access_token") ?: current.hermesToken,
             )
             SLUG_VIRTUAL_ANDROID -> current.copy(
                 virtualAndroidEnabled = enabled,
-                virtualAndroidUrl = cleanUrl(options["server_url"]) ?: current.virtualAndroidUrl,
-                virtualAndroidApiToken = secrets["api_token"] ?: current.virtualAndroidApiToken,
+                virtualAndroidUrl = reader.urlOrNull("server_url") ?: current.virtualAndroidUrl,
+                virtualAndroidApiToken = reader.secretOrNull("api_token") ?: current.virtualAndroidApiToken,
             )
             SLUG_TAILSCALE -> current.copy(
-                tailscaleApiUrl = cleanUrl(options["api_url"]) ?: current.tailscaleApiUrl,
-                tailscaleApiKey = secrets["api_key"] ?: current.tailscaleApiKey,
+                tailscaleApiUrl = reader.urlOrNull("api_url") ?: current.tailscaleApiUrl,
+                tailscaleApiKey = reader.secretOrNull("api_key") ?: current.tailscaleApiKey,
             )
             SLUG_PAPERLESS -> current.copy(
-                paperlessUrl = cleanUrl(options["server_url"]) ?: current.paperlessUrl,
-                paperlessToken = secrets["api_token"] ?: current.paperlessToken,
+                paperlessUrl = reader.urlOrNull("server_url") ?: current.paperlessUrl,
+                paperlessToken = reader.secretOrNull("api_token") ?: current.paperlessToken,
             )
             SLUG_SHIELDDNS -> current.copy(
-                shieldDnsUrl = cleanUrl(options["server_url"]) ?: current.shieldDnsUrl,
-                shieldDnsToken = secrets["api_token"] ?: current.shieldDnsToken,
-                shieldDnsDotHost = cleanStr(options["dot_hostname"]) ?: current.shieldDnsDotHost,
+                shieldDnsUrl = reader.urlOrNull("server_url") ?: current.shieldDnsUrl,
+                shieldDnsToken = reader.secretOrNull("api_token") ?: current.shieldDnsToken,
+                shieldDnsDotHost = reader.stringOrNull("dot_hostname") ?: current.shieldDnsDotHost,
             )
             SLUG_AEGISBOT -> current.copy(
-                aegisBotUrl = cleanUrl(options["server_url"]) ?: current.aegisBotUrl,
-                aegisBotToken = secrets["api_token"] ?: current.aegisBotToken,
+                aegisBotUrl = reader.urlOrNull("server_url") ?: current.aegisBotUrl,
+                aegisBotToken = reader.secretOrNull("api_token") ?: current.aegisBotToken,
             )
             SLUG_DBF_TRANSIT -> current.copy(
-                dbfBaseUrl = cleanUrl(options["api_base_url"] ?: options["base_url"]) ?: current.dbfBaseUrl,
-                dbfDataSource = cleanStr(options["data_source"]) ?: current.dbfDataSource,
-                dbfFavoriteStations = cleanStr(options["favorite_stations"]) ?: current.dbfFavoriteStations,
-                dbfWalkTimeMinutes = (options["walk_time_minutes"] as? Number)?.toInt()?.coerceIn(1, 45)
-                    ?: current.dbfWalkTimeMinutes,
-                dbfAutoLocationEnabled = (options["auto_location_enabled"] as? Boolean)
-                    ?: current.dbfAutoLocationEnabled,
+                dbfBaseUrl = reader.urlOrNull("api_base_url") ?: reader.urlOrNull("base_url") ?: current.dbfBaseUrl,
+                dbfDataSource = reader.stringOrNull("data_source") ?: current.dbfDataSource,
+                dbfFavoriteStations = reader.stringOrNull("favorite_stations") ?: current.dbfFavoriteStations,
+                dbfWalkTimeMinutes = reader.int("walk_time_minutes", default = current.dbfWalkTimeMinutes, min = 1, max = 45),
+                dbfAutoLocationEnabled = reader.bool("auto_location_enabled", default = current.dbfAutoLocationEnabled),
             )
             SLUG_BAHNVORHERSAGE -> current.copy(
-                bahnvorhersageBaseUrl = cleanUrl(options["api_base_url"] ?: options["base_url"])
+                bahnvorhersageBaseUrl = reader.urlOrNull("api_base_url")
+                    ?: reader.urlOrNull("base_url")
                     ?: current.bahnvorhersageBaseUrl,
             )
             SLUG_OPENWRT -> current.copy(
-                wolMac = cleanStr(options["wol_mac"]) ?: current.wolMac,
+                wolMac = reader.stringOrNull("wol_mac") ?: current.wolMac,
             )
             SLUG_MQTT_BRIDGE -> current.copy(
-                mqttHost = cleanStr(options["broker_host"]) ?: current.mqttHost,
-                mqttPort = (options["broker_port"] as? Number)?.toInt()?.coerceIn(1, 65535) ?: current.mqttPort,
-                mqttPassword = secrets["mqtt_password"] ?: current.mqttPassword,
+                mqttHost = reader.stringOrNull("broker_host") ?: current.mqttHost,
+                mqttPort = reader.int("broker_port", default = current.mqttPort, min = 1, max = 65535),
+                mqttPassword = reader.secretOrNull("mqtt_password") ?: current.mqttPassword,
             )
             SLUG_OMNIROUTE -> current.copy(
-                omniRouteUrl = cleanUrl(options["endpoint_url"]) ?: current.omniRouteUrl,
-                omniRouteModel = cleanStr(options["model"]) ?: current.omniRouteModel,
-                omniRouteApiKey = secrets["api_key"] ?: current.omniRouteApiKey,
+                omniRouteUrl = reader.urlOrNull("endpoint_url") ?: current.omniRouteUrl,
+                omniRouteModel = reader.stringOrNull("model") ?: current.omniRouteModel,
+                omniRouteApiKey = reader.secretOrNull("api_key") ?: current.omniRouteApiKey,
             )
             SLUG_SOUNDSCAPES -> current.copy(launcherSoundscapesEnabled = enabled)
             SLUG_UPDATE_LAUNCHER_OTA -> {
-                val explicitChannel = cleanStr(options["channel"])?.lowercase()
-                val legacyPre = options["include_prerelease"] as? Boolean
+                val explicitChannel = reader.stringOrNull("channel")?.lowercase()
+                val legacyPre = if (reader.raw("include_prerelease") != null) reader.bool("include_prerelease") else null
                 val resolvedChannel = when {
                     explicitChannel in setOf("stable", "beta", "dev") -> explicitChannel!!
                     legacyPre == true -> "dev"
                     legacyPre == false && current.updateChannel.isBlank() -> "stable"
                     else -> current.updateChannel.ifBlank { "stable" }
                 }
-                val customRepo = cleanStr(options["custom_repo"])
+                val customRepo = reader.stringOrNull("custom_repo")
                 current.copy(
                     updateChannel = resolvedChannel,
                     launcherRepo = customRepo ?: current.launcherRepo,
@@ -422,7 +423,4 @@ object BuiltinPluginConfigMappings {
 
     private fun toggle(enabled: Boolean, onMsg: String, offMsg: String): Pair<PluginHealthStatus, String> =
         if (enabled) PluginHealthStatus.HEALTHY to onMsg else PluginHealthStatus.DISABLED to offMsg
-
-    private fun cleanUrl(value: Any?): String? = (value as? String)?.trim()?.trimEnd('/')
-    private fun cleanStr(value: Any?): String? = (value as? String)?.trim()?.ifEmpty { null }
 }

@@ -115,6 +115,7 @@ export function CinemaEveningSection({
     eveningFeed?.seerrDiscoveryPicks ??
     (eveningFeed?.items ?? []).filter((item) => item.isLocalLibrary === false);
   const pluginOffline = eveningFeed?.plugin_available === false;
+  const usingFallback = eveningFeed?.fallback === true;
 
   return (
     <div className="space-y-6">
@@ -212,9 +213,11 @@ export function CinemaEveningSection({
       <HorizontalShelf
         title="Für dich in deiner Mediathek"
         subtitle={
-          eveningFeed?.fromCache
-            ? "Aus dem SWR-Cache geladen · passend zu deinem Quick-Picker"
-            : "Personalisierte Auswahl direkt aus deiner Bibliothek"
+          usingFallback
+            ? "Offline-Fallback (Spec v2.1 Cache) · passend zu deinem Quick-Picker"
+            : eveningFeed?.fromCache
+              ? "Aus dem SWR-Cache geladen · passend zu deinem Quick-Picker"
+              : "Personalisierte Auswahl direkt aus deiner Bibliothek"
         }
       >
         {localPicks.length === 0 ? (

@@ -84,6 +84,8 @@ fun GoogleHomeScreen(
     locale: String = "en",
     initialFocusId: String? = null,
     initialKind: String? = null,
+    geminiVoiceEnabled: Boolean? = null,
+    onSourceModeSelected: ((GoogleHomeSourceMode) -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -93,6 +95,7 @@ fun GoogleHomeScreen(
     val automations by driver.automationsFlow.collectAsStateWithLifecycle()
     val events by driver.cameraEventsFlow.collectAsStateWithLifecycle()
     val caps by driver.capabilities.collectAsStateWithLifecycle()
+    val voiceEnabled = geminiVoiceEnabled ?: caps.geminiVoiceEnabled
     val geminiState by controller.state.collectAsStateWithLifecycle()
     val relayDriver = driver as? GoogleHomeRelayDriver
     val sourceMode by (relayDriver?.sourceModeFlow ?: remember { kotlinx.coroutines.flow.MutableStateFlow(GoogleHomeSourceMode.MERGED) }).collectAsStateWithLifecycle()
@@ -119,6 +122,10 @@ fun GoogleHomeScreen(
 
     LaunchedEffect(driver) {
         if (driver is GoogleHomeRelayDriver) driver.refreshStructures()
+    }
+
+    LaunchedEffect(voiceEnabled) {
+        if (!voiceEnabled) controller.stopVoiceRecognition()
     }
 
     LaunchedEffect(structures, events, locale) {
@@ -154,7 +161,7 @@ fun GoogleHomeScreen(
     val padding = if (isTv) 28.dp else 16.dp
     val driverLabel = when (caps.driverKind.lowercase()) {
         "relay_host", "relay" -> "Home Relay"
-        "google_home_sdk", "sdk" -> "Google Home SDK"
+        "gms_home_sdk", "google_home_sdk", "sdk" -> "Google Home SDK"
         "home_assistant", "ha" -> "Home Assistant"
         else -> caps.driverKind.replace('_', ' ').replaceFirstChar { it.uppercase() }
     }
@@ -201,28 +208,20 @@ fun GoogleHomeScreen(
 
         if (relayDriver != null) {
             item {
+                val modes = listOf(
+                    GoogleHomeSourceMode.MERGED to R.string.google_home_source_merged,
+                    GoogleHomeSourceMode.GOOGLE_HOME_ONLY to R.string.google_home_source_google_home,
+                    GoogleHomeSourceMode.HOME_ASSISTANT_ONLY to R.string.google_home_source_home_assistant,
+                )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item {
+                    items(modes, key = { it.first.name }) { (mode, labelRes) ->
                         FaserfGlassChip(
-                            label = stringResource(R.string.google_home_source_merged),
-                            selected = sourceMode == GoogleHomeSourceMode.MERGED,
-                            onClick = { relayDriver.setSourceMode(GoogleHomeSourceMode.MERGED) },
-                            accentColor = M3ExpressiveTokens.AccentPrimary,
-                        )
-                    }
-                    item {
-                        FaserfGlassChip(
-                            label = stringResource(R.string.google_home_source_google_home),
-                            selected = sourceMode == GoogleHomeSourceMode.GOOGLE_HOME_ONLY,
-                            onClick = { relayDriver.setSourceMode(GoogleHomeSourceMode.GOOGLE_HOME_ONLY) },
-                            accentColor = M3ExpressiveTokens.AccentPrimary,
-                        )
-                    }
-                    item {
-                        FaserfGlassChip(
-                            label = stringResource(R.string.google_home_source_home_assistant),
-                            selected = sourceMode == GoogleHomeSourceMode.HOME_ASSISTANT_ONLY,
-                            onClick = { relayDriver.setSourceMode(GoogleHomeSourceMode.HOME_ASSISTANT_ONLY) },
+                            label = stringResource(labelRes),
+                            selected = sourceMode == mode,
+                            onClick = {
+                                relayDriver.setSourceMode(mode)
+                                onSourceModeSelected?.invoke(mode)
+                            },
                             accentColor = M3ExpressiveTokens.AccentPrimary,
                         )
                     }
@@ -240,12 +239,15 @@ fun GoogleHomeScreen(
                     val clean = promptText.trim()
                     if (clean.isNotEmpty()) scope.launch { controller.submitPrompt(clean) }
                 },
-                onVoice = {
-                    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-                    if (granted) launchVoice() else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                },
-                onLive = { controller.launchGeminiLive(context) },
-                onLens = { controller.launchGeminiCameraLens(context) },
+                onVoice = if (voiceEnabled) {
+                    {
+                        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                        if (granted) launchVoice() else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    }
+                } else null,
+                onLive = { if (voiceEnabled) controller.launchGeminiLive(context) },
+                onLens = { if (voiceEnabled) controller.launchGeminiCameraLens(context) },
+                showGeminiVoiceActions = voiceEnabled,
             )
         }
 
@@ -373,9 +375,10 @@ private fun AskHomeBar(
     isListening: Boolean,
     responseText: String,
     onSubmit: () -> Unit,
-    onVoice: () -> Unit,
+    onVoice: (() -> Unit)?,
     onLive: () -> Unit,
     onLens: () -> Unit,
+    showGeminiVoiceActions: Boolean = true,
 ) {
     FaserfPromptCard(
         title = stringResource(R.string.google_home_gemini_title),
@@ -392,16 +395,18 @@ private fun AskHomeBar(
         responseText = responseText,
         responseColor = M3ExpressiveTokens.AccentSecondary,
         quickActions = {
-            AssistChip(
-                onClick = onLive,
-                label = { Text(stringResource(R.string.google_home_live), maxLines = 1) },
-                leadingIcon = { Icon(Icons.Rounded.VoiceChat, contentDescription = null) },
-            )
-            AssistChip(
-                onClick = onLens,
-                label = { Text(stringResource(R.string.google_home_camera_lens), maxLines = 1) },
-                leadingIcon = { Icon(Icons.Rounded.PhotoCamera, contentDescription = null) },
-            )
+            if (showGeminiVoiceActions) {
+                AssistChip(
+                    onClick = onLive,
+                    label = { Text(stringResource(R.string.google_home_live), maxLines = 1) },
+                    leadingIcon = { Icon(Icons.Rounded.VoiceChat, contentDescription = null) },
+                )
+                AssistChip(
+                    onClick = onLens,
+                    label = { Text(stringResource(R.string.google_home_camera_lens), maxLines = 1) },
+                    leadingIcon = { Icon(Icons.Rounded.PhotoCamera, contentDescription = null) },
+                )
+            }
         },
     )
 }

@@ -268,4 +268,111 @@ class GoogleHomeTest {
         assertTrue(offlineRes.isFailure)
         assertTrue(offlineRes.exceptionOrNull() is IllegalStateException)
     }
+
+    @Test
+    fun sourceModeConfigRoundTripAndVoiceCapabilityFlag() = runTest {
+        assertEquals(GoogleHomeSourceMode.MERGED, GoogleHomeSourceMode.fromConfigValue(null))
+        assertEquals(GoogleHomeSourceMode.MERGED, GoogleHomeSourceMode.fromConfigValue("merged"))
+        assertEquals(GoogleHomeSourceMode.GOOGLE_HOME_ONLY, GoogleHomeSourceMode.fromConfigValue("google_home"))
+        assertEquals(GoogleHomeSourceMode.GOOGLE_HOME_ONLY, GoogleHomeSourceMode.fromConfigValue("google_home_only"))
+        assertEquals(GoogleHomeSourceMode.HOME_ASSISTANT_ONLY, GoogleHomeSourceMode.fromConfigValue("home_assistant"))
+        assertEquals(GoogleHomeSourceMode.HOME_ASSISTANT_ONLY, GoogleHomeSourceMode.fromConfigValue("ha"))
+        assertEquals("merged", GoogleHomeSourceMode.MERGED.toConfigValue())
+        assertEquals("google_home", GoogleHomeSourceMode.GOOGLE_HOME_ONLY.toConfigValue())
+        assertEquals("home_assistant", GoogleHomeSourceMode.HOME_ASSISTANT_ONLY.toConfigValue())
+
+        val sdkDriver = AndroidGoogleHomeSdkDriver(context = null)
+        assertTrue(sdkDriver.capabilities.value.geminiVoiceEnabled)
+        sdkDriver.setGeminiVoiceEnabled(false)
+        assertFalse(sdkDriver.capabilities.value.geminiVoiceEnabled)
+
+        val relay = GoogleHomeRelayDriver(
+            isRelayHost = false,
+            localDriver = sdkDriver,
+            initialSourceMode = GoogleHomeSourceMode.fromConfigValue("home_assistant"),
+        )
+        assertEquals(GoogleHomeSourceMode.HOME_ASSISTANT_ONLY, relay.sourceModeFlow.value)
+        assertFalse(relay.geminiVoiceEnabledFlow.value)
+        assertFalse(relay.capabilities.value.geminiVoiceEnabled)
+
+        relay.setGeminiVoiceEnabled(true)
+        assertTrue(relay.geminiVoiceEnabledFlow.value)
+        assertTrue(relay.capabilities.value.geminiVoiceEnabled)
+    }
+
+    @Test
+    fun relayRoutesCommandsBySourceModeOnHostAndClient() = runTest {
+        val localCalls = mutableListOf<String>()
+        val haCalls = mutableListOf<String>()
+        val localDriver = AndroidGoogleHomeSdkDriver(context = null).apply {
+            applySnapshot(GoogleHomeSnapshot(structures = listOf(sampleStructure)))
+        }
+        val haOnlyStructure = GoogleHomeStructure(
+            id = "ha-1",
+            name = "Home Assistant",
+            rooms = listOf(
+                GoogleHomeRoom(
+                    id = "ha-room",
+                    name = "Office",
+                    structureId = "ha-1",
+                    devices = listOf(
+                        GoogleHomeDevice("light.office", "Office Desk", "ha-room", "ha-1", GoogleHomeDeviceType.LIGHT, listOf(GoogleHomeTrait.OnOff(false)), source = "ha"),
+                    ),
+                ),
+            ),
+        )
+        val haAdapter = object : HaGoogleHomeFallbackAdapter {
+            override val isAvailable: Boolean = true
+            override suspend fun fetchStructures(): List<GoogleHomeStructure> = listOf(haOnlyStructure)
+            override suspend fun executeCommand(command: GoogleHomeCommand): GoogleHomeCommandResult {
+                haCalls += command.deviceId
+                return GoogleHomeCommandResult(true, "HA executed", command.deviceId, command.requestId)
+            }
+        }
+        val trackingLocal = object : GoogleHomeDriver by localDriver {
+            override suspend fun executeCommand(command: GoogleHomeCommand): GoogleHomeCommandResult {
+                localCalls += command.deviceId
+                return localDriver.executeCommand(command)
+            }
+        }
+
+        val phoneHost = GoogleHomeRelayDriver(
+            isRelayHost = true,
+            localDriver = trackingLocal,
+            haFallback = haAdapter,
+            initialSourceMode = GoogleHomeSourceMode.MERGED,
+        )
+        phoneHost.refreshStructures()
+
+        assertTrue(phoneHost.executeCommand(GoogleHomeCommand("light.office", "on_off", "turn_on")).success)
+        assertEquals(listOf("light.office"), haCalls)
+        assertTrue(localCalls.isEmpty())
+
+        assertTrue(phoneHost.executeCommand(GoogleHomeCommand("light-1", "on_off", "turn_off")).success)
+        assertEquals(listOf("light-1"), localCalls)
+
+        phoneHost.setSourceMode(GoogleHomeSourceMode.HOME_ASSISTANT_ONLY)
+        assertTrue(phoneHost.executeCommand(GoogleHomeCommand("light-1", "on_off", "turn_on")).success)
+        assertEquals(listOf("light.office", "light-1"), haCalls)
+
+        PluginRelayRouter.setPublisher(null)
+        val tvGoogleOnly = GoogleHomeRelayDriver(
+            isRelayHost = false,
+            haFallback = haAdapter,
+            initialSourceMode = GoogleHomeSourceMode.GOOGLE_HOME_ONLY,
+        )
+        val offlineGhOnly = tvGoogleOnly.executeCommand(GoogleHomeCommand("light-1", "on_off", "turn_off"))
+        assertFalse(offlineGhOnly.success)
+        assertEquals(listOf("light.office", "light-1"), haCalls)
+    }
+
+    @Test
+    fun geminiControllerRespectsVoiceEnabledProvider() {
+        val driver = AndroidGoogleHomeSdkDriver(context = null)
+        var voiceEnabled = false
+        val controller = GeminiForHomeController(driver = driver, voiceEnabledProvider = { voiceEnabled })
+        assertFalse(controller.isVoiceEnabled)
+        voiceEnabled = true
+        assertTrue(controller.isVoiceEnabled)
+    }
 }

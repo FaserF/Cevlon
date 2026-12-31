@@ -5,6 +5,8 @@ import type { UniversalHandoffPayload } from "../../lib/handoffTypes";
 import type { RouteId } from "../../App";
 import { NewsReaderPanel } from "./NewsReaderPanel";
 import { ExternalPanelEmbed } from "./ExternalPanelEmbed";
+import { FinanceHubPanel } from "./FinanceHubPanel";
+import { MemoryGraphPanel } from "./MemoryGraphPanel";
 import { OmniDeskPanel } from "./OmniDeskPanel";
 import { IntegrationsHubPanel } from "./IntegrationsHubPanel";
 
@@ -26,9 +28,9 @@ export const ALL_JARVIS_MINI_APPS: MiniAppDef[] = [
   { id: "smart_home_media", title: "Home & Media", subtitle: "Rooms, TV, music & media requests", route: "smarthome" },
   { id: "coding_fleet", title: "Code Agents", subtitle: "Opens unified Agents app (Paseo & Jules)", route: "antigravity" },
   { id: "team_agora", title: "Team Agora", subtitle: "Specialists, Kanban board & motions", route: "antigravity" },
-  { id: "knowledge_memory", title: "Knowledge", subtitle: "Opens Wiki.js (fallback: Paperless)" },
+  { id: "knowledge_memory", title: "Knowledge", subtitle: "Memory Graph, FalkorDB facts & MEMORY.md" },
   { id: "openwiki", title: "OpenWiki", subtitle: "Opens Wiki.js (fallback: Paperless)" },
-  { id: "finance", title: "Finance Hub", subtitle: "Opens Home Assistant /finance-hub panel" },
+  { id: "finance", title: "Finance Hub", subtitle: "Portfolio, cashflow, positions, budgets & HA sync" },
   { id: "integrations", title: "Integrations (13)", subtitle: "Tailscale, DBF, Paperless, OpenWrt & more" },
   { id: "nexscore", title: "NexScore", subtitle: "Games, couch boards, party decks, discovery & career", route: "nexscore" },
   { id: "omnidesk", title: "OmniDesk", subtitle: "Keyboard, GPU Ambilight & Desk Glow" },
@@ -41,10 +43,11 @@ function renderMiniAppPanel(id: string) {
     case "briefings_news":
       return <NewsReaderPanel />;
     case "knowledge_memory":
+      return <MemoryGraphPanel />;
     case "openwiki":
       return <ExternalPanelEmbed kind="knowledge" />;
     case "finance":
-      return <ExternalPanelEmbed kind="finance" />;
+      return <FinanceHubPanel />;
     case "integrations":
       return <IntegrationsHubPanel />;
     case "omnidesk":

@@ -27,6 +27,7 @@ from .routes_plugin_sync import (
     merge_ledgers,
     save_ledger,
 )
+from .routes_plugins_js import register_js_plugin_routes
 
 _LOGGER = logging.getLogger("media_hub.routes_plugins_unified")
 
@@ -457,6 +458,8 @@ def build_unified_plugins_router(state: Any, get_user: Any, get_admin: Any, data
             {"reason": "plugin_toggle", "slug": clean_slug, "enabled": enabled, "user_id": principal.user_id},
         )
         return {"ok": True, "slug": clean_slug, "enabled": enabled, "updatedAtMs": now_ms}
+
+    register_js_plugin_routes(router, user_auth, _hub)
 
     @router.delete("/api/v1/plugins/{slug}", dependencies=admin_auth)
     async def uninstall_plugin(slug: str, soft: bool = Query(True)) -> dict[str, Any]:

@@ -6,6 +6,9 @@ var NEWSLETTER_RE = /\b(unsubscribe|abbestellen|newsletter|digest|weekly\s+round
 var KEEPALIVE_RE = /\b(keepalive|overdue|imap\s+error|sync\s+failed|stale)\b/i;
 
 function _opts(ctx) {
+  if (typeof options !== 'undefined' && options && typeof options.all === 'function') {
+    return options.all(ctx);
+  }
   return (ctx && ctx.options) ? ctx.options : {};
 }
 

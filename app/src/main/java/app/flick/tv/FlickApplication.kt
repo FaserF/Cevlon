@@ -325,20 +325,19 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
 
             override suspend fun manageWellbeing(action: String, minutes: Int): Result<String> = runCatching {
                 val norm = action.trim().lowercase()
-                val safeMin = minutes.coerceIn(1, 720)
                 when (norm) {
                     "pause", "cinema_pause", "cinema_pause_2h" -> {
                         val paused = ecosystem.eyeCare.toggleCinemaPause2h()
                         "wellbeing:cinema_pause=${if (paused) "on" else "off"}"
                     }
                     "snooze" -> {
-                        val preset = if (safeMin >= 1440) {
+                        val preset = if (minutes >= 1440) {
                             SnoozePreset.ONE_WEEK
                         } else {
                             SnoozePreset.REST_OF_DAY
                         }
                         ecosystem.eyeCare.snoozeTopic("wellbeing", preset)
-                        "wellbeing:snoozed:$safeMin"
+                        "wellbeing:snoozed:${minutes.coerceIn(1, 10080)}"
                     }
                     "break", "test_break", "remind" -> {
                         ecosystem.eyeCare.triggerTestBreakReminder()

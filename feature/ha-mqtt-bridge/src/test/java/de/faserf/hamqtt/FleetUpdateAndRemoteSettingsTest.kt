@@ -47,13 +47,22 @@ class FleetUpdateAndRemoteSettingsTest {
             mqttPassword = "super-secret-password",
             morphePortalToken = "super-secret-morphe-token",
             updateChannel = "beta",
+            googleHomeEnabled = true,
+            googleHomeGeminiVoiceEnabled = false,
+            googleHomeSourceMode = "home_assistant",
         )
-        val snap = RemoteSettingsSyncBridge.buildRedactedSnapshot(cfg, "android").toString()
+        val snapObj = RemoteSettingsSyncBridge.buildRedactedSnapshot(cfg, "android")
+        val snap = snapObj.toString()
         assertFalse(snap.contains("super-secret"))
         assertTrue(snap.contains("beta"))
+        assertTrue(snapObj.getBoolean("google_home_enabled"))
+        assertFalse(snapObj.getBoolean("google_home_gemini_voice_enabled"))
+        assertEquals("home_assistant", snapObj.getString("google_home_source_mode"))
 
         val patch = JSONObject()
             .put("update_channel", "dev")
+            .put("google_home_gemini_voice_enabled", false)
+            .put("google_home_source_mode", "google_home")
             .put("ambilight_room_profile", "custom")
             .put("ambilight_whole_entities", "light.example_a,light.example_b")
             .put("ambilight_lamps_json", "[{\"entity_id\":\"light.example_b\",\"zone\":\"ambient\",\"distance\":\"far\"}]")
@@ -61,6 +70,8 @@ class FleetUpdateAndRemoteSettingsTest {
             .put("mqtt_password", "evil")
         val safe = RemoteSettingsSyncBridge.filterSafePatch(patch)
         assertEquals("dev", safe.optString("update_channel"))
+        assertFalse(safe.getBoolean("google_home_gemini_voice_enabled"))
+        assertEquals("google_home", safe.optString("google_home_source_mode"))
         assertEquals("custom", safe.optString("ambilight_room_profile"))
         assertEquals("light.example_a,light.example_b", safe.optString("ambilight_whole_entities"))
         assertTrue(safe.optString("ambilight_lamps_json").contains("light.example_b"))

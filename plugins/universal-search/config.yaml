@@ -55,4 +55,5 @@ schema:
   max_visible_sections: "int(2,12)"
   default_section_cap: "int(2,20)"
   enable_personalization_sync: bool
+  disabled_providers: list
 secrets: []

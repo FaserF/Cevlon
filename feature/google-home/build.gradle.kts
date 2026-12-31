@@ -15,6 +15,12 @@ android {
             java.srcDir(dir)
             kotlin.srcDir(dir)
         }
+        getByName("test") {
+            if (enableGoogleHomeSdk) {
+                java.srcDir("src/testHomeSdkEnabled/java")
+                kotlin.srcDir("src/testHomeSdkEnabled/java")
+            }
+        }
     }
 }
 
