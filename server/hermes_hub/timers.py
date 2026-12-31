@@ -13,6 +13,9 @@ from typing import Any
 
 from aiohttp import web
 
+from server.common.atomic_json import atomic_write_json, read_json_safe
+
+from .config import DATA_DIR
 from .mobile_link import (
     _check_mobile_auth,
     dispatch_mobile_command,
@@ -30,9 +33,33 @@ from .webhooks import TOPIC_OFFICE
 log = logging.getLogger("hub.timers")
 timer_routes = web.RouteTableDef()
 
+TIMERS_FILE = os.path.join(DATA_DIR, "active_timers.json")
 # Active timers: timer_id -> dict
 _ACTIVE_TIMERS: dict[str, dict[str, Any]] = {}
 _TIMER_TASKS: dict[str, asyncio.Task[None]] = {}
+_TIMERS_LOADED_PATH: str | None = None
+
+
+def _persist_timers() -> None:
+    atomic_write_json(TIMERS_FILE, _ACTIVE_TIMERS)
+
+
+def load_timers_from_disk() -> dict[str, dict[str, Any]]:
+    """Restore persisted timers from disk into `_ACTIVE_TIMERS`."""
+    global _TIMERS_LOADED_PATH
+    raw = read_json_safe(TIMERS_FILE, default={})
+    _ACTIVE_TIMERS.clear()
+    if isinstance(raw, dict):
+        for tid, rec in raw.items():
+            if isinstance(rec, dict):
+                _ACTIVE_TIMERS[str(tid)] = dict(rec)
+    _TIMERS_LOADED_PATH = TIMERS_FILE
+    return _ACTIVE_TIMERS
+
+
+def _ensure_timers_loaded() -> None:
+    if _TIMERS_LOADED_PATH != TIMERS_FILE:
+        load_timers_from_disk()
 
 
 def _send_telegram_with_silent(
@@ -68,6 +95,7 @@ async def _fire_timer_when_due(timer_id: str) -> None:
         return
 
     record["status"] = "completed"
+    _persist_timers()
     origin_device = str(record.get("origin_device_id") or "all").strip()
     origin_platform = str(record.get("origin_platform") or "web").lower()
     label = str(record.get("label") or "Hermes Timer")
@@ -130,6 +158,7 @@ def schedule_cross_device_timer(
         "status": "running",
     }
     _ACTIVE_TIMERS[timer_id] = record
+    _persist_timers()
     task = asyncio.create_task(_fire_timer_when_due(timer_id))
     _TIMER_TASKS[timer_id] = task
     return record
@@ -340,6 +369,7 @@ async def api_schedule_timer(request: web.Request) -> web.Response:
 async def api_list_timers(request: web.Request) -> web.Response:
     if not _check_mobile_auth(request):
         return web.json_response({"error": "unauthorized"}, status=401)
+    _ensure_timers_loaded()
     now = int(time.time())
     items = [
         {**t, "remaining_seconds": max(0, int(t["fires_at"]) - now) if t["status"] == "running" else 0}
@@ -358,6 +388,7 @@ async def api_cancel_timer(request: web.Request) -> web.Response:
     if not rec:
         return web.json_response({"error": "not found"}, status=404)
     rec["status"] = "cancelled"
+    _persist_timers()
     task = _TIMER_TASKS.pop(tid, None)
     if task:
         task.cancel()
@@ -373,6 +404,7 @@ async def api_stop_timer(request: web.Request) -> web.Response:
     if not rec:
         return web.json_response({"error": "not found"}, status=404)
     rec["status"] = "stopped"
+    _persist_timers()
     task = _TIMER_TASKS.pop(tid, None)
     if task:
         task.cancel()
