@@ -134,7 +134,12 @@ class LauncherNotificationListenerService : NotificationListenerService() {
                 anomalyType = finding.anomalyType,
                 source = "NotificationIntegrity",
                 message = finding.detail,
-                details = mapOf("channel" to finding.channelId, "id" to finding.notificationId.toString()),
+                details = mapOf(
+                    "channel" to finding.channelId,
+                    "id" to finding.notificationId.toString(),
+                    "tag" to sbn.tag.orEmpty(),
+                    "group" to notif?.group.orEmpty(),
+                ),
             )
             if (finding.isGroupSummary) {
                 runCatching { cancelNotification(sbn.key) }
@@ -350,6 +355,7 @@ class LauncherNotificationListenerService : NotificationListenerService() {
             MediaSessionTracker.setPlaybackSpeed(context, speed)
 
         internal const val RANKER_GROUP_KEY = "ranker_group"
+        internal const val RANKER_BUNDLE_KEY = "ranker_bundle"
 
         // Matches hidden android.app.Notification.FLAG_AUTOGROUP_SUMMARY.
         internal const val FLAG_AUTOGROUP_SUMMARY = 0x00000400
@@ -362,12 +368,12 @@ class LauncherNotificationListenerService : NotificationListenerService() {
         ): Boolean {
             if ((flags and android.app.Notification.FLAG_GROUP_SUMMARY) == 0) return false
             if ((flags and FLAG_AUTOGROUP_SUMMARY) != 0) return true
-            return tag == RANKER_GROUP_KEY ||
+            val isRankerGroup = tag == RANKER_GROUP_KEY ||
                 groupKey == RANKER_GROUP_KEY ||
-                (
-                    (notificationId == 0 || notificationId == 1 || notificationId == Int.MAX_VALUE) &&
-                        !tag.orEmpty().startsWith("group:")
-                )
+                tag == RANKER_BUNDLE_KEY ||
+                groupKey == RANKER_BUNDLE_KEY
+            val isSystemSummaryId = notificationId == 0 || notificationId == 1 || notificationId == Int.MAX_VALUE
+            return isRankerGroup || (isSystemSummaryId && !tag.orEmpty().startsWith("group:"))
         }
     }
 }

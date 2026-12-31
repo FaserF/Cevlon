@@ -31,6 +31,22 @@ class NotificationIntegrityFilterTest {
         )
         assertTrue(
             LauncherNotificationListenerService.isSystemAutoGroupSummary(
+                notificationId = 1,
+                tag = null,
+                groupKey = "routines:summary",
+                flags = Notification.FLAG_GROUP_SUMMARY,
+            ),
+        )
+        assertTrue(
+            LauncherNotificationListenerService.isSystemAutoGroupSummary(
+                notificationId = Int.MAX_VALUE,
+                tag = null,
+                groupKey = "routines:summary",
+                flags = Notification.FLAG_GROUP_SUMMARY,
+            ),
+        )
+        assertTrue(
+            LauncherNotificationListenerService.isSystemAutoGroupSummary(
                 notificationId = 0,
                 tag = "10234",
                 groupKey = "wellbeing",
@@ -71,6 +87,18 @@ class NotificationIntegrityFilterTest {
                 tag = null,
                 groupKey = "auto_silent",
                 flags = LauncherNotificationListenerService.FLAG_AUTOGROUP_SUMMARY,
+            ),
+        )
+    }
+
+    @Test
+    fun ignoresAndroidRankerBundleAutoGroupSummary() {
+        assertTrue(
+            LauncherNotificationListenerService.isSystemAutoGroupSummary(
+                notificationId = 1,
+                tag = "ranker_bundle",
+                groupKey = "ranker_bundle",
+                flags = Notification.FLAG_GROUP_SUMMARY,
             ),
         )
     }
