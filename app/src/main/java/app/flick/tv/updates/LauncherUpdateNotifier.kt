@@ -23,10 +23,12 @@ object LauncherUpdateNotifier {
     const val NOTIFICATION_ID = 7105
     const val FLEET_NOTIFICATION_ID = 7106
     const val FLEET_AUTO_INSTALLED_NOTIFICATION_ID = 7107
+    const val FLEET_PROGRESS_NOTIFICATION_ID = 7108
     const val GROUP_KEY = FaserfNotificationChannelRegistry.CH_SYS_UPDATES
     const val FLEET_GROUP_KEY = FaserfNotificationChannelRegistry.CH_FLEET_UPDATES
     const val ACTION_SNOOZE_24H = "app.flick.tv.updates.ACTION_SNOOZE_24H"
     const val ACTION_SKIP_VERSION = "app.flick.tv.updates.ACTION_SKIP_VERSION"
+    const val ACTION_UPDATE_ALL = "app.flick.tv.updates.ACTION_UPDATE_ALL"
     const val EXTRA_VERSION = "extra_update_version"
     private const val PREFS_DEDUPE = "fleet_update_notifier_state"
     private const val KEY_LAST_FINGERPRINT = "last_fleet_fingerprint"
@@ -171,6 +173,7 @@ object LauncherUpdateNotifier {
         }
 
         val snoozeIntent = actionBroadcastIntent(app, ACTION_SNOOZE_24H, "", 22)
+        val hasInstallable = hasInstallableUpdates(pendingItems)
         val builder = NotificationCompat.Builder(app, FaserfNotificationChannelRegistry.CH_FLEET_UPDATES)
             .setSmallIcon(R.drawable.ic_stat_update)
             .setContentTitle(title)
@@ -184,8 +187,16 @@ object LauncherUpdateNotifier {
             .setSilent(suppressAlert)
             .setPriority(if (suppressAlert) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .addAction(0, if (isDe) "Updater öffnen" else "Open Updater", openFleetIntent)
-            .addAction(0, if (isDe) "24h später" else "Snooze 24h", snoozeIntent)
+        if (hasInstallable) {
+            val updateAllIntent = actionBroadcastIntent(app, ACTION_UPDATE_ALL, "", 24)
+            builder.addAction(0, if (isDe) "Alle aktualisieren" else "Update all", updateAllIntent)
+        }
+        builder.addAction(0, if (isDe) "Updater öffnen" else "Open Updater", openFleetIntent)
+        if (!hasInstallable) {
+            builder.addAction(0, if (isDe) "24h später" else "Snooze 24h", snoozeIntent)
+        } else if (pendingItems.size > 1) {
+            builder.addAction(0, if (isDe) "Später" else "Snooze", snoozeIntent)
+        }
 
         val singleManual = pendingItems.singleOrNull()?.takeIf { it.downloadUrl.isBlank() && it.manualFallbackUrl.isNotBlank() }
         if (singleManual != null) {
@@ -201,6 +212,9 @@ object LauncherUpdateNotifier {
         nm.notify(FLEET_NOTIFICATION_ID, builder.build())
         postFleetGroupSummary(app, isDe, title)
     }
+
+    internal fun hasInstallableUpdates(items: List<ManagedUpdateItem>): Boolean =
+        items.any { it.downloadUrl.isNotBlank() || it.supportsRemoteTrigger }
 
     internal fun compactFleetTitle(rawTitle: String): String {
         val clean = rawTitle.trim()
@@ -226,11 +240,74 @@ object LauncherUpdateNotifier {
         return src
     }
 
+    /** Publishes a promoted Android 16+ `ProgressStyle` Live Update during batch Central Updater installs. */
+    fun publishFleetProgressLiveUpdate(
+        context: Context,
+        currentIdx: Int,
+        totalCount: Int,
+        itemTitle: String,
+        percent: Int,
+    ) {
+        val app = context.applicationContext
+        val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+        val safeTotal = totalCount.coerceAtLeast(1)
+        val safeIdx = currentIdx.coerceIn(1, safeTotal)
+        val safePct = percent.coerceIn(0, 100)
+        val overallPct = (((safeIdx - 1) * 100 + safePct) / safeTotal).coerceIn(0, 100)
+        val openPi = deepLinkIntent(app, "faserf://updates?tab=fleet", 25)
+        de.faserf.notify.android.RichNotificationDispatcher.publish(
+            app,
+            de.faserf.notify.android.RichNotificationRequest(
+                channelId = FaserfNotificationChannelRegistry.CH_LIVE_UPDATES,
+                notificationId = FLEET_PROGRESS_NOTIFICATION_ID,
+                groupKey = "live_updates:fleet",
+                groupSummaryTitle = if (isDe) "Zentraler Updater" else "Central Updater",
+                smallIconRes = R.drawable.ic_stat_update,
+                subText = "$safeIdx/$safeTotal",
+                title = if (isDe) "Aktualisiere $itemTitle" else "Updating $itemTitle",
+                body = if (isDe) "$safePct% · Gesamt $overallPct%" else "$safePct% · Overall $overallPct%",
+                ongoing = true,
+                silent = true,
+                timeoutMs = 300_000L,
+                progress = overallPct,
+                progressMax = 100,
+                promotedShortText = "$safeIdx/$safeTotal",
+                style = de.faserf.notify.NotificationStyle.PROGRESS,
+                category = android.app.Notification.CATEGORY_PROGRESS,
+                contentIntent = openPi,
+            ),
+        )
+    }
+
+    fun endFleetProgressLiveUpdate(context: Context, succeededCount: Int, totalCount: Int) {
+        val app = context.applicationContext
+        val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+        val openPi = deepLinkIntent(app, "faserf://updates?tab=fleet", 25)
+        de.faserf.notify.android.RichNotificationDispatcher.endLiveUpdate(
+            context = app,
+            notificationId = FLEET_PROGRESS_NOTIFICATION_ID,
+            finalRequest = de.faserf.notify.android.RichNotificationRequest(
+                channelId = FaserfNotificationChannelRegistry.CH_FLEET_UPDATES,
+                notificationId = FLEET_PROGRESS_NOTIFICATION_ID,
+                smallIconRes = R.drawable.ic_stat_update,
+                subText = if (isDe) "Zentraler Updater" else "Central Updater",
+                title = if (isDe) "$succeededCount/$totalCount Updates fertig" else "Updated $succeededCount/$totalCount apps",
+                body = if (isDe) "Tippen zum Prüfen" else "Tap to review",
+                ongoing = false,
+                silent = true,
+                timeoutMs = 60_000L,
+                contentIntent = openPi,
+            ),
+            cancelAfter = false,
+            forceFinalIfMissing = true,
+        )
+    }
+
     internal fun formatFleetUpdateLine(item: ManagedUpdateItem): String {
         val title = compactFleetTitle(item.title)
-        val ver = item.latestVersion.trim().removePrefix("v").takeIf { it.isNotBlank() }?.let { " → $it" }.orEmpty()
+        val ver = item.latestVersion.trim().removePrefix("v").takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
         val src = normalizeFleetSource(item.title, item.sourceLabel.ifBlank { item.categoryLabel })
-        return if (src.isNotEmpty()) "• $title$ver ($src)" else "• $title$ver"
+        return if (src.isNotEmpty()) "• $title$ver · $src" else "• $title$ver"
     }
 
     internal fun buildFleetDisplayLines(items: List<ManagedUpdateItem>): Pair<List<String>, Int> {

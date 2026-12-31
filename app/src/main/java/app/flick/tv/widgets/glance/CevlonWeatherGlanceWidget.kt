@@ -19,6 +19,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import app.flick.tv.MainActivity
 import app.flick.tv.home.WidgetStructuredPersistence
+import de.faserf.common.widgets.WidgetDomainArchetype
 import de.faserf.common.widgets.WidgetSnapshotCache
 import de.faserf.common.widgets.WidgetSnapshotId
 import de.faserf.widgetglance.FaserfGlanceBreakpoints
@@ -34,16 +35,24 @@ class CevlonWeatherGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = runCatching { GlanceAppWidgetManager(context).getAppWidgetId(id) }.getOrDefault(-1)
         val tileCfg = if (appWidgetId > 0) GlanceWidgetConfigStore.load(context, appWidgetId) else GlanceWidgetConfigStore.load(context, 0)
-        val style = FaserfGlanceTheme.resolveStyle(tileCfg.visual)
+        val style = FaserfGlanceTheme.resolveStyle(tileCfg.visual, archetype = WidgetDomainArchetype.WEATHER_ATMOSPHERE)
         val city = tileCfg.data.weatherLocationName.ifBlank { "default" }
         val cachedWeather = WidgetStructuredPersistence.loadWeather(context, city)?.first
+        val skyColor = when {
+            cachedWeather == null -> Color(0xCC0F172A)
+            cachedWeather.code >= 61 -> Color(0xDD1E3A5F)
+            cachedWeather.isDay && cachedWeather.code <= 2 -> Color(0xDD1D4ED8)
+            !cachedWeather.isDay -> Color(0xDD1E1B4B)
+            else -> Color(0xDD1E3A5F)
+        }
+        val weatherStyle = style.copy(background = androidx.glance.unit.ColorProvider(skyColor))
         val snap = WidgetSnapshotCache.loadAll(context)[WidgetSnapshotId.WEATHER]
         val title = GlanceWidgetTitleStore.load(context, appWidgetId).ifBlank {
             tileCfg.data.weatherLocationName.ifBlank { snap?.title?.ifBlank { "Weather" } ?: "Weather" }
         }
 
         provideContent {
-            FaserfGlanceCard(style = style, onClick = actionStartActivity<MainActivity>()) {
+            FaserfGlanceCard(style = weatherStyle, onClick = actionStartActivity<MainActivity>()) {
                 FaserfGlanceHeader(
                     title = title,
                     iconRes = android.R.drawable.ic_menu_compass,

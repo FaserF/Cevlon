@@ -70,7 +70,7 @@ object SilentDigestNotifier {
 
         val displayBody = cluster.previewBody.ifBlank { cluster.summaryText }
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(de.faserf.hamqtt.NotificationUxHelpers.resolveSmallIcon(context))
+            .setSmallIcon(de.faserf.hamqtt.NotificationUxHelpers.resolveCategoryIcon(context, "digest"))
             .setContentTitle(if (cluster.itemCount > 1) "${cluster.appLabel} (${cluster.itemCount})" else cluster.appLabel)
             .setContentText(displayBody)
             .setSubText(
@@ -154,13 +154,14 @@ object SilentDigestNotifier {
     }
 
     /**
-     * Posts a single Scheduled Summary notification grouping top held apps cleanly:
-     * bold app name + single count + concise preview, localized trigger title, and 2 actions.
+     * Posts a single Scheduled Summary notification: prioritizes an AI narrative recap when
+     * available, followed by crisp priority-ranked bold sender lines and direct trampoline-free actions.
      */
     fun postScheduledSummary(
         context: Context,
         clusters: List<DigestClusterSummary>,
         slotLabel: String = "20:00",
+        narrative: DigestNarrativeSummary? = null,
     ) {
         if (clusters.isEmpty()) return
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -217,11 +218,32 @@ object SilentDigestNotifier {
             markReadIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val mutePending = PendingIntent.getActivity(
+            context,
+            SCHEDULED_SUMMARY_NOTIFICATION_ID + 2,
+            Intent(Intent.ACTION_VIEW, Uri.parse("faserf-app://notification-blocker")).apply {
+                `package` = context.packageName
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val resolvedNarrative = narrative ?: DigestNarrativeSummary.fallbackFrom(ranked, isDe)
+        val hasAiNarrative = resolvedNarrative.engineId == DigestClusterSummary.ENGINE_GEMINI_NANO &&
+            resolvedNarrative.narrativeText.isNotBlank()
+        val subText = if (hasAiNarrative) {
+            if (isDe) "Gemini Nano · $total" else "Gemini Nano · $total"
+        } else {
+            countLabel
+        }
 
         val inbox = NotificationCompat.InboxStyle()
             .setBigContentTitle(title)
             .setSummaryText(footerText)
-        topLines.forEach { c ->
+        if (resolvedNarrative.narrativeText.isNotBlank()) {
+            inbox.addLine(resolvedNarrative.narrativeText.take(180))
+        }
+        topLines.take(if (hasAiNarrative) 3 else MAX_SUMMARY_LINES).forEach { c ->
             val header = if (c.itemCount > 1) "${c.appLabel} (${c.itemCount})" else c.appLabel
             val body = c.previewBody.ifBlank { c.summaryText }.trim()
             val line = SpannableStringBuilder(header)
@@ -232,17 +254,37 @@ object SilentDigestNotifier {
             inbox.addLine(line)
         }
 
+        val style: NotificationCompat.Style = if (hasAiNarrative) {
+            NotificationCompat.BigTextStyle()
+                .setBigContentTitle(title)
+                .bigText(
+                    buildString {
+                        append(resolvedNarrative.narrativeText)
+                        val highlights = topLines.take(3).joinToString("\n") { c ->
+                            val lbl = if (c.itemCount > 1) "${c.appLabel} (${c.itemCount})" else c.appLabel
+                            val snippet = c.previewBody.ifBlank { c.summaryText }.trim().take(72)
+                            if (snippet.isNotBlank() && !snippet.equals(c.appLabel, true)) "• $lbl: $snippet" else "• $lbl"
+                        }
+                        if (highlights.isNotBlank()) append("\n\n").append(highlights)
+                    },
+                )
+                .setSummaryText(footerText)
+        } else {
+            inbox
+        }
+
         val builder = NotificationCompat.Builder(context, SCHEDULED_SUMMARY_CHANNEL_ID)
-            .setSmallIcon(de.faserf.hamqtt.NotificationUxHelpers.resolveSmallIcon(context))
+            .setSmallIcon(de.faserf.hamqtt.NotificationUxHelpers.resolveCategoryIcon(context, "digest"))
             .setContentTitle(title)
-            .setContentText(collapsedApps)
-            .setSubText(countLabel)
+            .setContentText(if (hasAiNarrative) resolvedNarrative.narrativeText.take(120) else collapsedApps)
+            .setSubText(subText)
             .setNumber(total)
-            .setStyle(inbox)
+            .setStyle(style)
             .setAutoCancel(true)
             .setContentIntent(openPending)
             .addAction(0, context.getString(R.string.digest_action_open), openPending)
             .addAction(0, context.getString(R.string.digest_action_mark_read), markReadPending)
+            .addAction(0, if (isDe) "Stumm" else "Mute", mutePending)
         runCatching { nm.notify(SCHEDULED_SUMMARY_NOTIFICATION_ID, builder.build()) }
             .onFailure { err -> FaserfLogger.d(TAG, "Scheduled summary notify failed: ${err.message}") }
     }

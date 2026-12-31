@@ -65,6 +65,20 @@ class NotificationDigestCoordinator(
         if (title.isBlank() && text.isBlank()) return false
 
         val channelId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) notif.channelId.orEmpty() else ""
+        val isOngoing = (notif.flags and Notification.FLAG_ONGOING_EVENT) != 0
+        val appLabel = resolveAppLabel(service, pkg)
+        if (NotificationNoiseFilter.isBackgroundNoise(
+                packageName = pkg,
+                appLabel = appLabel,
+                title = title,
+                text = text,
+                channelId = channelId,
+                isOngoing = isOngoing,
+            )
+        ) {
+            FaserfLogger.d(TAG, "Filtered background/sync noise from $pkg")
+            return false
+        }
         val isSnapchat = SnapchatNotificationClassifier.isSnapchat(pkg)
         val snapType = if (isSnapchat) SnapchatNotificationClassifier.classify(title, text, channelId) else null
 
@@ -84,7 +98,6 @@ class NotificationDigestCoordinator(
             vipPackages = cfg.vipPackages,
             vipKeywords = cfg.vipKeywords,
         )
-        val appLabel = resolveAppLabel(service, pkg)
         val sender = if (isSnapchat) {
             SnapchatNotificationClassifier.extractSender(title, text)
         } else {
@@ -180,7 +193,13 @@ class NotificationDigestCoordinator(
                 built.add(summary)
             }
             if (built.isNotEmpty()) {
-                SilentDigestNotifier.postScheduledSummary(context, built, slotLabel)
+                val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+                val narrative = if (summarizer is TieredOnDeviceSummarizer) {
+                    summarizer.summarizeOverallDigest(built, isDe)
+                } else {
+                    DigestNarrativeSummary.fallbackFrom(built, isDe)
+                }
+                SilentDigestNotifier.postScheduledSummary(context, built, slotLabel, narrative)
                 store.markSummaryFlushed(pendingItems.map { it.id }.toSet())
             }
             syncPendingDigestCount()

@@ -92,6 +92,7 @@ internal fun WidgetCardShell(
     isHero: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    archetype: de.faserf.common.widgets.WidgetDomainArchetype? = null,
     customizeBar: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -100,6 +101,7 @@ internal fun WidgetCardShell(
         healthAccent = accent,
         isHero = isHero,
         isTvFocusable = !isPhone,
+        archetype = archetype,
         onClick = onClick,
     ) { _, _ ->
         Column(

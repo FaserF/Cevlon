@@ -198,6 +198,15 @@ internal object WidgetDataRepository {
 
                 WidgetSnapshotCache.saveAll(appCtx, merged.mapKeys { it.key.toSnapshotId() }, now)
                 app.flick.tv.widgets.glance.updateAllCevlonGlanceWidgets(appCtx)
+                val liveUpdatesOn = runCatching {
+                    app.flick.tv.phone.PhoneLauncherPrefsStore.get(appCtx).state.value.liveUpdatesEnabled
+                }.getOrDefault(true)
+                TransitLiveUpdateNotifier.update(
+                    context = appCtx,
+                    enabled = liveUpdatesOn && station.isNotBlank(),
+                    dbfState = resolvedNextDbf,
+                    german = german,
+                )
                 _state.update {
                     it.copy(
                         snapshots = merged,

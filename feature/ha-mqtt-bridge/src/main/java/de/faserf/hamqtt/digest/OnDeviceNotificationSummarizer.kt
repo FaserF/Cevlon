@@ -323,10 +323,110 @@ class TieredOnDeviceSummarizer(
         )
     }
 
+    /** Generates a 2–3 sentence overall Focus Summary recap, prioritizing VIP & direct messages. */
+    suspend fun summarizeOverallDigest(
+        clusters: List<DigestClusterSummary>,
+        isDe: Boolean,
+    ): DigestNarrativeSummary {
+        val ranked = clusters.sortedWith(
+            compareBy<DigestClusterSummary> { it.category.sortOrder }
+                .thenByDescending { it.itemCount }
+                .thenByDescending { it.latestTimestampMs },
+        )
+        val fallback = DigestNarrativeSummary.fallbackFrom(ranked, isDe)
+        if (!aiEnabledProvider() || ranked.isEmpty() || !aiSummarizer.isAvailable()) return fallback
+
+        val prompt = buildString {
+            appendLine(
+                if (isDe) {
+                    "Fasse diese zurückgehaltenen Benachrichtigungen in 2-3 sehr kurzen, hilfreichen Sätzen auf Deutsch zusammen. Nenne zuerst wichtige Personen/VIPs, ignoriere Hintergrundrauschen:"
+                } else {
+                    "Summarize these held notifications in 2-3 very short, helpful English sentences. Highlight important people/VIPs first and ignore background noise:"
+                },
+            )
+            ranked.take(8).forEach { c ->
+                append("- ").append(c.appLabel).append(" (").append(c.itemCount).append("): ")
+                    .append(c.previewBody.ifBlank { c.summaryText }.take(140)).appendLine()
+            }
+        }
+        val aiText = withTimeoutOrNull(aiTimeoutMs) {
+            runCatching { aiSummarizer.summarizeBullets(prompt) }.getOrNull()
+        }?.trim()?.takeIf { it.isNotBlank() } ?: return fallback
+
+        return DigestNarrativeSummary(
+            headline = fallback.headline,
+            narrativeText = aiText,
+            engineId = aiSummarizer.engineId,
+            topClusters = ranked.take(4),
+        )
+    }
+
     companion object {
         const val MIN_ITEMS_FOR_AI = 3
         const val MIN_CHARS_FOR_AI = 120
         const val MAX_AI_INPUT_ITEMS = 12
         const val DEFAULT_AI_TIMEOUT_MS = 1_500L
+    }
+}
+
+/** Structured overall Focus Summary narrative with priority-ranked cluster highlights. */
+data class DigestNarrativeSummary(
+    val headline: String,
+    val narrativeText: String,
+    val engineId: String,
+    val topClusters: List<DigestClusterSummary>,
+) {
+    companion object {
+        fun fallbackFrom(clusters: List<DigestClusterSummary>, isDe: Boolean): DigestNarrativeSummary {
+            val ranked = clusters.sortedWith(
+                compareBy<DigestClusterSummary> { it.category.sortOrder }
+                    .thenByDescending { it.itemCount }
+                    .thenByDescending { it.latestTimestampMs },
+            )
+            val total = ranked.sumOf { it.itemCount.coerceAtLeast(1) }
+            val vip = ranked.filter { it.category == NotificationDigestCategory.PRIORITY_VIP }
+            val msgs = ranked.filter { it.category == NotificationDigestCategory.MESSAGING }
+            val others = ranked.filter {
+                it.category != NotificationDigestCategory.PRIORITY_VIP &&
+                    it.category != NotificationDigestCategory.MESSAGING
+            }
+            val sentences = buildList {
+                if (vip.isNotEmpty()) {
+                    val names = vip.take(2).joinToString(", ") { it.appLabel }
+                    add(if (isDe) "Wichtig: $names." else "Priority: $names.")
+                }
+                if (msgs.isNotEmpty()) {
+                    val topSenders = msgs.flatMap { c ->
+                        c.senderBreakdown.keys.ifEmpty { listOf(c.appLabel) }
+                    }.distinct().take(3)
+                    val msgTotal = msgs.sumOf { it.itemCount.coerceAtLeast(1) }
+                    add(
+                        if (isDe) {
+                            "$msgTotal neue Nachrichten (${topSenders.joinToString(", ")})."
+                        } else {
+                            "$msgTotal new messages (${topSenders.joinToString(", ")})."
+                        },
+                    )
+                }
+                if (others.isNotEmpty()) {
+                    val otherTotal = others.sumOf { it.itemCount.coerceAtLeast(1) }
+                    add(
+                        if (isDe) {
+                            "Plus $otherTotal ruhige Hinweise aus ${others.size} Apps."
+                        } else {
+                            "Plus $otherTotal quiet updates across ${others.size} apps."
+                        },
+                    )
+                }
+            }
+            val headline = if (isDe) "$total Hinweise zusammengefasst" else "$total held updates"
+            val text = sentences.joinToString(" ").ifBlank { headline }
+            return DigestNarrativeSummary(
+                headline = headline,
+                narrativeText = text,
+                engineId = DigestClusterSummary.ENGINE_HEURISTIC,
+                topClusters = ranked.take(4),
+            )
+        }
     }
 }

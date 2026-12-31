@@ -33,9 +33,10 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import de.faserf.common.widgets.WidgetDesignSpec
+import de.faserf.common.widgets.WidgetDomainArchetype
 import de.faserf.privatedns.PrivateDnsController
 import de.faserf.privatedns.PrivateDnsMode
+import de.faserf.widgetglance.FaserfGlanceTheme
 
 /** One-tap M3 Glance AppWidget cycling Android Private DNS (Off -> Auto -> DoT providers). */
 class PrivateDnsGlanceWidget : GlanceAppWidget() {
@@ -54,14 +55,15 @@ class PrivateDnsGlanceWidget : GlanceAppWidget() {
             PrivateDnsMode.HOSTNAME -> "DoT"
         }
         val tierLabel = state.elevationTier.name.lowercase().replace('_', ' ')
+        val style = FaserfGlanceTheme.resolveStyle(archetype = WidgetDomainArchetype.INFRA_TELEMETRY)
 
         provideContent {
             GlanceTheme {
                 Row(
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .background(GlanceTheme.colors.widgetBackground)
-                        .cornerRadius(WidgetDesignSpec.CORNER_GLANCE_DP.dp)
+                        .background(style.background)
+                        .cornerRadius(style.cornerRadius)
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                         .clickable(actionRunCallback<CyclePrivateDnsAction>()),
                     verticalAlignment = Alignment.CenterVertically,
@@ -86,12 +88,12 @@ class PrivateDnsGlanceWidget : GlanceAppWidget() {
                         )
                         Text(
                             text = state.displayLabel(),
-                            style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                            style = TextStyle(color = style.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold),
                             maxLines = 1,
                         )
                         Text(
                             text = tierLabel,
-                            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.5.sp),
+                            style = TextStyle(color = style.textSecondary, fontSize = 10.5.sp),
                             maxLines = 1,
                         )
                     }

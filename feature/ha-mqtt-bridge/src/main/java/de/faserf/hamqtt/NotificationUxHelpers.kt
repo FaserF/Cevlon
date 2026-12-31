@@ -11,6 +11,15 @@ import java.util.Locale
 /** Shared icon, deep-link, locale, and context helpers for `ha-mqtt-bridge` notifications. */
 internal object NotificationUxHelpers {
     private val ICON_CANDIDATES = arrayOf("ic_stat_cevlon", "ic_stat_notification", "flick_notification", "ic_notification")
+    private val CATEGORY_ICONS = mapOf(
+        "digest" to "ic_stat_digest",
+        "bridge" to "ic_stat_bridge",
+        "transit" to "ic_stat_transit",
+        "routine" to "ic_stat_routine",
+        "agent" to "ic_stat_agent",
+        "update" to "ic_stat_update",
+        "media" to "ic_stat_media",
+    )
 
     fun resolveSmallIcon(context: Context): Int {
         val res = context.resources
@@ -20,6 +29,16 @@ internal object NotificationUxHelpers {
             if (id != 0) return id
         }
         return android.R.drawable.ic_dialog_info
+    }
+
+    /** Resolves a distinct monochrome status-bar icon for a semantic notification category. */
+    fun resolveCategoryIcon(context: Context, categoryKey: String): Int {
+        val name = CATEGORY_ICONS[categoryKey.trim().lowercase()]
+        if (name != null) {
+            val id = context.resources.getIdentifier(name, "drawable", context.packageName)
+            if (id != 0) return id
+        }
+        return resolveSmallIcon(context)
     }
 
     fun deepLinkIntent(context: Context, uri: String, requestCode: Int): PendingIntent {

@@ -41,7 +41,8 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import de.faserf.common.NowPlayingDreamBus
 import de.faserf.common.OsDateTimeFormat
-import de.faserf.common.widgets.WidgetDesignSpec
+import de.faserf.common.widgets.WidgetDomainArchetype
+import de.faserf.widgetglance.FaserfGlanceTheme
 
 /**
  * Jetpack Glance 1.1.1 Ambient Hub AppWidget (migrated from legacy RemoteViews XML).
@@ -105,13 +106,14 @@ class HermesAmbientHubAppWidget : GlanceAppWidget() {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
         val batteryAccent = if (isCharging) Color(0xFF34D399) else Color(0xFF38BDF8)
+        val style = FaserfGlanceTheme.resolveStyle(archetype = WidgetDomainArchetype.AI_PROMPT)
 
         provideContent {
             GlanceTheme {
                 val rootMod = GlanceModifier
                     .fillMaxSize()
-                    .background(GlanceTheme.colors.widgetBackground)
-                    .cornerRadius(WidgetDesignSpec.CORNER_GLANCE_DP.dp)
+                    .background(style.background)
+                    .cornerRadius(style.cornerRadius)
                     .padding(14.dp)
                     .let { m -> if (launchIntent != null) m.clickable(actionStartActivity(launchIntent)) else m }
 
@@ -119,7 +121,7 @@ class HermesAmbientHubAppWidget : GlanceAppWidget() {
                     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = OsDateTimeFormat.formatTime(context),
-                            style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 26.sp, fontWeight = FontWeight.Bold),
+                            style = TextStyle(color = style.textPrimary, fontSize = 26.sp, fontWeight = FontWeight.Bold),
                             maxLines = 1,
                             modifier = GlanceModifier.defaultWeight(),
                         )
@@ -139,7 +141,7 @@ class HermesAmbientHubAppWidget : GlanceAppWidget() {
                         Box(
                             modifier = GlanceModifier
                                 .size(30.dp)
-                                .background(GlanceTheme.colors.surfaceVariant)
+                                .background(style.surfaceVariant)
                                 .cornerRadius(15.dp)
                                 .clickable(actionRunCallback<RefreshAmbientHubAction>()),
                             contentAlignment = Alignment.Center,
@@ -147,7 +149,7 @@ class HermesAmbientHubAppWidget : GlanceAppWidget() {
                             Image(
                                 provider = ImageProvider(R.drawable.ic_widget_refresh),
                                 contentDescription = "Refresh",
-                                colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
+                                colorFilter = ColorFilter.tint(style.textSecondary),
                                 modifier = GlanceModifier.size(16.dp),
                             )
                         }
@@ -155,7 +157,7 @@ class HermesAmbientHubAppWidget : GlanceAppWidget() {
                     Spacer(GlanceModifier.height(6.dp))
                     Text(
                         text = summary,
-                        style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
+                        style = TextStyle(color = style.textSecondary, fontSize = 12.sp),
                         maxLines = 2,
                     )
                     if (display.mediaLine != null) {

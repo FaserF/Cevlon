@@ -174,7 +174,8 @@ fun PixelPhoneShell(
     var showWidgetPicker by remember { mutableStateOf(false) }; var showSmartHomeSheet by remember { mutableStateOf(false) }; var showHomeMenu by remember { mutableStateOf(false) }
     var widgetFilterPkg by remember { mutableStateOf<String?>(null) }
     val tileSwipeCoordinator = remember { app.flick.tv.phone.HomeTileSwipeCoordinator() }
-    val globalWidgetTheme = remember(phoneCfg.globalWidgetThemeJson) { de.faserf.common.widgets.WidgetTileConfigCodec.decodeGlobalTheme(phoneCfg.globalWidgetThemeJson) }
+    val globalWidgetTheme = app.flick.tv.phone.rememberDefaultedGlobalWidgetTheme(phoneCfg.globalWidgetThemeJson)
+    app.flick.tv.phone.AutoConsolidateWorkspaceV2Effect(workspaceStore, workspace, effectiveCols, effectiveRows, phoneCfg.showTopSmartSpace, ecosystem != null)
     val discoverCfg by remember(context) { app.flick.tv.phone.DiscoverAndSmartSpaceStore.get(context) }.discover.collectAsStateWithLifecycle()
     var studioTarget by remember { mutableStateOf<Pair<PhoneGridItem.SmartWidgetTile, Int>?>(null) }
     var showGlobalWidgetTheme by remember { mutableStateOf(false) }

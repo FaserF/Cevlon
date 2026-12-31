@@ -39,7 +39,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -228,6 +232,14 @@ private fun ExpressiveNoticeShell(
             .clip(shape)
             .background(fillBrush)
             .border(if (hasFocusWithin) 1.6.dp else 1.dp, borderColor, shape)
+            .drawBehind {
+                drawRoundRect(
+                    color = accent.copy(alpha = if (isUrgent) 0.92f else 0.72f),
+                    topLeft = Offset(0f, 12.dp.toPx()),
+                    size = Size(3.dp.toPx(), (size.height - 24.dp.toPx()).coerceAtLeast(0f)),
+                    cornerRadius = CornerRadius(2.dp.toPx()),
+                )
+            }
             .onFocusChanged { hasFocusWithin = it.hasFocus }
             .padding(horizontal = 15.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp),

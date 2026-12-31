@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -135,21 +136,22 @@ internal fun WeatherTransitConsolidatedCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // Weather half
+        // Weather half — tinted mini sky chip
         Row(
             modifier = Modifier
                 .weight(1f)
                 .clip(RoundedCornerShape(12.dp))
+                .background(PhoneBespokeWidgetChrome.weatherSkyBrush(weather, cs.surface.luminance() < 0.45f))
                 .clickable(onClick = onOpenDiscover)
-                .padding(horizontal = 4.dp, vertical = 2.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(Icons.Rounded.Cloud, null, tint = Color(0xFF38BDF8), modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.Cloud, null, tint = Color.White, modifier = Modifier.size(20.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = weather?.let { "${it.temperature}°" } ?: "—",
-                    color = cs.onSurface,
+                    color = Color.White,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -157,7 +159,7 @@ internal fun WeatherTransitConsolidatedCard(
                 Text(
                     text = weather?.condition?.label?.takeIf(String::isNotBlank)
                         ?: if (german) "Kein Wetter" else "No weather",
-                    color = cs.onSurfaceVariant,
+                    color = Color.White.copy(alpha = 0.80f),
                     fontSize = 10.5.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -170,13 +172,14 @@ internal fun WeatherTransitConsolidatedCard(
                 .size(width = 1.dp, height = 34.dp)
                 .background(cs.outlineVariant.copy(alpha = 0.28f)),
         )
-        // Transit half
+        // Transit half — dark departure-board accent chip
         Row(
             modifier = Modifier
-                .weight(1.2f)
+                .weight(1.25f)
                 .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF0B111C).copy(alpha = 0.86f))
                 .clickable(onClick = onOpenTransit)
-                .padding(horizontal = 4.dp, vertical = 2.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -185,7 +188,7 @@ internal fun WeatherTransitConsolidatedCard(
                 if (visual.showHeader && station.isNotBlank()) {
                     Text(
                         text = station,
-                        color = cs.onSurfaceVariant,
+                        color = Color.White.copy(alpha = 0.65f),
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -196,7 +199,7 @@ internal fun WeatherTransitConsolidatedCard(
                     text = primary?.let {
                         listOf(it.compactLabel, it.departure.destination.trim()).filter(String::isNotBlank).joinToString(" → ")
                     } ?: if (german) "Keine Abfahrten" else "No departures",
-                    color = cs.onSurface,
+                    color = Color.White,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,

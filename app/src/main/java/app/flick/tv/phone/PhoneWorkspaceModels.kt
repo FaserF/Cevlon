@@ -119,6 +119,7 @@ data class PhoneWorkspaceState(
     val defaultHomePage: Int = 0,
     val gridCols: Int = 0,
     val gridRows: Int = 0,
+    val layoutSchemaVersion: Int = 1,
 ) {
     fun normalized(): PhoneWorkspaceState {
         val paddedDock = if (dock.size >= MAX_DOCK_SLOT_COUNT) dock.take(MAX_DOCK_SLOT_COUNT)
@@ -197,6 +198,7 @@ object PhoneWorkspaceCodec {
         }
         return JSONObject()
             .put("version", 5)
+            .put("layoutSchemaVersion", norm.layoutSchemaVersion)
             .put("pageCount", norm.pageCount)
             .put("gridCols", norm.gridCols)
             .put("gridRows", norm.gridRows)
@@ -212,6 +214,7 @@ object PhoneWorkspaceCodec {
         val defaultHomePage = root.optInt("defaultPage", 0).coerceAtLeast(0)
         val gridCols = root.optInt("gridCols", 0).coerceAtLeast(0)
         val gridRows = root.optInt("gridRows", 0).coerceAtLeast(0)
+        val layoutSchemaVersion = root.optInt("layoutSchemaVersion", 1).coerceAtLeast(1)
         val itemsArr = root.optJSONArray("items") ?: JSONArray()
         val items = buildList {
             for (i in 0 until itemsArr.length()) {
@@ -308,7 +311,7 @@ object PhoneWorkspaceCodec {
                 else -> PhoneDockItem.Empty
             }
         }
-        PhoneWorkspaceState(pageCount, items, dock, defaultHomePage, gridCols, gridRows).normalized()
+        PhoneWorkspaceState(pageCount, items, dock, defaultHomePage, gridCols, gridRows, layoutSchemaVersion).normalized()
     }.getOrNull()
 }
 
@@ -381,6 +384,16 @@ class PhoneWorkspaceStore(context: Context) {
     /** Atomically replaces the entire workspace state (used by declarative config import/restore). */
     fun replaceState(next: PhoneWorkspaceState) {
         save(next.normalized())
+    }
+
+    /** Writes a one-time backup before destructive auto-consolidation migrations. */
+    fun backupPreV2IfMissing() {
+        runCatching {
+            val backupFile = File(file.parentFile, "phone_workspace_pre_v2_backup.json")
+            if (!backupFile.exists() && file.exists()) {
+                backupFile.writeText(file.readText(Charsets.UTF_8), Charsets.UTF_8)
+            }
+        }
     }
 
     fun reset(apps: List<AppEntry>, cfg: FaserfRuntimeConfig, cols: Int, rows: Int) {

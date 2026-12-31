@@ -34,10 +34,11 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import de.faserf.common.EcosystemConfigStore
-import de.faserf.common.widgets.WidgetDesignSpec
+import de.faserf.common.widgets.WidgetDomainArchetype
 import de.faserf.common.widgets.WidgetSnapshotCache
 import de.faserf.common.widgets.WidgetSnapshotId
 import de.faserf.feature.integrations.R
+import de.faserf.widgetglance.FaserfGlanceTheme
 import kotlinx.coroutines.delay
 
 /** Modern M3 Glance AppWidget with vector shield icon, cached peer count, and one-tap VPN toggle. */
@@ -58,14 +59,15 @@ class TailscaleGlanceWidget : GlanceAppWidget() {
             if (isDe) "Getrennt" else "Disconnected"
         }
         val accent = if (connected) Color(0xFF34D399) else Color(0xFF94A3B8)
+        val style = FaserfGlanceTheme.resolveStyle(archetype = WidgetDomainArchetype.INFRA_TELEMETRY)
 
         provideContent {
             GlanceTheme {
                 Row(
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .background(GlanceTheme.colors.widgetBackground)
-                        .cornerRadius(WidgetDesignSpec.CORNER_GLANCE_DP.dp)
+                        .background(style.background)
+                        .cornerRadius(style.cornerRadius)
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                         .clickable(actionRunCallback<ToggleTailscaleAction>()),
                     verticalAlignment = Alignment.CenterVertically,
@@ -90,13 +92,13 @@ class TailscaleGlanceWidget : GlanceAppWidget() {
                         )
                         Text(
                             text = statusLabel,
-                            style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                            style = TextStyle(color = style.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold),
                             maxLines = 1,
                         )
                         if (!nodesMeta.isNullOrBlank()) {
                             Text(
                                 text = "$nodesMeta nodes",
-                                style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp),
+                                style = TextStyle(color = style.textSecondary, fontSize = 11.sp),
                                 maxLines = 1,
                             )
                         }

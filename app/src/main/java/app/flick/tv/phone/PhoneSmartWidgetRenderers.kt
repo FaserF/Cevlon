@@ -6,9 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -246,15 +248,26 @@ internal fun LivePhoneSmartWidgetContent(
                         val walk = TransitLocationResolver.computeWalkAdvice(dep, walkMin, german)
                         val badgeText = res.delayBadge.ifBlank { res.effectiveClockTime }
                         Row(
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(cs.surfaceContainerHighest.copy(alpha = 0.45f)).padding(horizontal = 6.dp, vertical = 3.dp),
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.06f)).padding(horizontal = 6.dp, vertical = 3.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                         ) {
-                            Text(summary.headline, color = cs.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            val lineTint = PhoneBespokeWidgetChrome.transitLineColor(dep.train)
+                            if (dep.train.isNotBlank()) {
+                                Text(
+                                    text = dep.train.take(5),
+                                    color = Color.White,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    modifier = Modifier.clip(RoundedCornerShape(5.dp)).background(lineTint).padding(horizontal = 4.dp, vertical = 1.dp),
+                                )
+                            }
+                            Text(dep.destination.ifBlank { summary.headline }, color = Color.White, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             if (walk.label.isNotBlank() && !layout.isCompactWidth) {
                                 Text(walk.label, color = walkAdviceColor(walk.reachability), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
                             }
-                            Text(res.effectiveClockTime, color = cs.onSurface, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+                            Text(res.effectiveClockTime, color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
                             if (res.delayBadge.isNotBlank() && badgeText != res.effectiveClockTime) {
                                 Text(res.delayBadge, color = rowAccent, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
                             }
@@ -287,18 +300,27 @@ internal fun LivePhoneSmartWidgetContent(
                     )
                 }
             } else {
-                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (visual.showHeader) {
-                        FaserfUnifiedWidgetHeader(
-                            title = tile.titleOverride.ifBlank { if (german) "Heute" else "Today" },
-                            icon = meta.icon,
-                            accent = accentOverride ?: meta.accent,
-                            layout = layout,
-                            badge = if (eventLines.isNotEmpty()) "${eventLines.size}" else todayPill,
-                        )
-                    }
-                    eventLines.take(if (layout.isSingleRow) 1 else 3).forEach { ev ->
-                        Text("• $ev", color = cs.onSurface, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier
+                            .width(3.dp)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(accentOverride ?: meta.accent),
+                    )
+                    Column(modifier = Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (visual.showHeader) {
+                            FaserfUnifiedWidgetHeader(
+                                title = tile.titleOverride.ifBlank { if (german) "Heute" else "Today" },
+                                icon = meta.icon,
+                                accent = accentOverride ?: meta.accent,
+                                layout = layout,
+                                badge = if (eventLines.isNotEmpty()) "${eventLines.size}" else todayPill,
+                            )
+                        }
+                        eventLines.take(if (layout.isSingleRow) 1 else 3).forEach { ev ->
+                            Text(ev, color = cs.onSurface, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
@@ -355,81 +377,19 @@ internal fun LivePhoneSmartWidgetContent(
                 }
             }
         }
-        else -> {
-            val meta = resolveGenericWidgetMeta(id, eco, weather, german)
-            val accent = accentOverride ?: snapshot?.let { widgetHealthAccent(it.health) } ?: meta.accent
-            val title = tile.titleOverride.ifBlank { snapshot?.title?.ifBlank { meta.title } ?: meta.title }
-            val subtitle = snapshot?.subtitle?.takeIf(String::isNotBlank)
-                ?: smartId?.let { widgetFallbackSubtitle(it, german) } ?: meta.subtitle
-            val heroVal = snapshot?.heroValue?.trim().orEmpty()
-            val isIdleFleet = id == "FLEET_STATUS" && (heroVal.isBlank() || heroVal == "-" || heroVal == "—") && snapshot?.extraLines.isNullOrEmpty()
-            if (isIdleFleet && visual.smartQuietEnabled) {
-                androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                    FaserfQuietAmbientStrip(
-                        icon = smartId?.let { widgetIconFor(it) } ?: meta.icon,
-                        label = title,
-                        detail = if (german) "Alle Nodes ruhig" else "All idle",
-                        accent = accent,
-                        trailingPill = snapshot?.badge?.takeIf(String::isNotBlank) ?: if (german) "RUHIG" else "IDLE",
-                    )
-                }
-            } else {
-                val hasActions = visual.showQuickActions &&
-                    !layout.isSingleRow &&
-                    snapshot?.health != WidgetHealth.UNCONFIGURED &&
-                    smartId != null &&
-                    snapshot?.actions?.isNotEmpty() == true
-                val displayActions = remember(snapshot?.actions, id, layout.isCompactWidth) {
-                    snapshot?.actions.orEmpty().map { act ->
-                        if (id == "SHIELD_DNS" && layout.isCompactWidth) {
-                            act.copy(label = act.label.removePrefix("Pause ").removePrefix("Pausieren ").trim())
-                        } else act
-                    }
-                }
-                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (layout.isSingleRow) 3.dp else 4.dp)) {
-                    if (visual.showHeader) {
-                        FaserfUnifiedWidgetHeader(
-                            title = title,
-                            icon = smartId?.let { widgetIconFor(it) } ?: meta.icon,
-                            accent = accent,
-                            layout = layout,
-                            badge = snapshot?.badge?.takeIf(String::isNotBlank)
-                                ?: if (snapshot?.health == WidgetHealth.UNCONFIGURED) (if (german) "EINRICHTEN" else "SETUP") else null,
-                            freshness = freshness,
-                            updatedAtEpochMs = snapshot?.updatedAtEpochMs ?: 0L,
-                            showFreshness = visual.showFreshnessBadge,
-                        )
-                    }
-                    if (heroVal.isNotBlank() && heroVal != "-" && heroVal != "—") {
-                        Text(
-                            text = heroVal,
-                            color = cs.onSurface,
-                            fontSize = if (layout.isCompactWidth) 15.sp else 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    } else {
-                        Text(
-                            text = subtitle,
-                            color = cs.onSurfaceVariant,
-                            fontSize = if (layout.isCompactWidth) 11.sp else 11.5.sp,
-                            maxLines = if (hasActions && layout.isSingleRow) 1 else 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (hasActions && smartId != null) {
-                        FaserfWidgetActionBar(
-                            actions = displayActions,
-                            accent = accent,
-                            compact = layout.isCompactWidth,
-                            onAction = { act -> if (!isResizing) onQuickAction(smartId, act) },
-                        )
-                    } else if (!layout.isCompactWidth && snapshot?.metrics?.isNotEmpty() == true) {
-                        FaserfWidgetMetricRow(metrics = snapshot.metrics, accent = accent, maxItems = 2)
-                    }
-                }
-            }
-        }
+        else -> PhoneInfraWidgetCard(
+            tile = tile,
+            eco = eco,
+            weather = weather,
+            snapshot = snapshot,
+            smartId = smartId,
+            visual = visual,
+            layout = layout,
+            freshness = freshness,
+            accentOverride = accentOverride,
+            german = german,
+            isResizing = isResizing,
+            onQuickAction = onQuickAction,
+        )
     }
 }

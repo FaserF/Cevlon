@@ -65,7 +65,7 @@ internal fun AtAGlanceHeroWidget(
     customizeBar: (@Composable () -> Unit)?,
 ) {
     val accent = if (highlightCard?.id == "ha_alert") M3ExpressiveTokens.AccentDanger else M3ExpressiveTokens.AccentPrimary
-    WidgetCardShell(accent = accent, isPhone = isPhone, isHero = true, onClick = onClick, customizeBar = customizeBar) {
+    WidgetCardShell(accent = accent, isPhone = isPhone, isHero = true, archetype = de.faserf.common.widgets.WidgetDomainArchetype.HERO_AMBIENT, onClick = onClick, customizeBar = customizeBar) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -145,7 +145,7 @@ internal fun WeatherSmartWidget(
     customizeBar: (@Composable () -> Unit)?,
 ) {
     val accent = M3ExpressiveTokens.AccentPrimary
-    WidgetCardShell(accent = accent, isPhone = isPhone, onClick = onClick, customizeBar = customizeBar) {
+    WidgetCardShell(accent = accent, isPhone = isPhone, archetype = de.faserf.common.widgets.WidgetDomainArchetype.WEATHER_ATMOSPHERE, onClick = onClick, customizeBar = customizeBar) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -228,7 +228,7 @@ internal fun CalendarSmartWidget(
     customizeBar: (@Composable () -> Unit)?,
 ) {
     val accent = M3Theme.colorScheme.tertiary
-    WidgetCardShell(accent = accent, isPhone = isPhone, onClick = onClick, customizeBar = customizeBar) {
+    WidgetCardShell(accent = accent, isPhone = isPhone, archetype = de.faserf.common.widgets.WidgetDomainArchetype.WEATHER_ATMOSPHERE, onClick = onClick, customizeBar = customizeBar) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

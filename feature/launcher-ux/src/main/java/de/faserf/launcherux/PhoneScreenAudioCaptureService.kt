@@ -188,20 +188,41 @@ class PhoneScreenAudioCaptureService : Service() {
         de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureChannel(this, CHANNEL_ID, isGerman = isDe)
     }
 
-    private fun buildNotification(): Notification =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+    private fun buildNotification(): Notification {
+        val iconRes = resources.getIdentifier("ic_stat_media", "drawable", packageName)
+            .takeIf { it != 0 } ?: android.R.drawable.stat_sys_upload
+        val openIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("faserf-app://tv_remote")).apply {
+            setPackage(packageName)
+            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        val openPi = android.app.PendingIntent.getActivity(
+            this, NOTIFICATION_ID, openIntent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+        )
+        val stopPi = android.app.PendingIntent.getService(
+            this, NOTIFICATION_ID + 1,
+            android.content.Intent(this, PhoneScreenAudioCaptureService::class.java).setAction(ACTION_STOP),
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+        )
+        val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(this, CHANNEL_ID)
-                .setContentTitle("Casting to TV")
-                .setContentText("Streaming screen & audio to connected TV")
-                .setSmallIcon(android.R.drawable.stat_sys_upload)
+                .setContentTitle(if (isDe) "Übertragung auf TV" else "Casting to TV")
+                .setContentText(if (isDe) "Bildschirm & Audio werden übertragen" else "Streaming screen & audio to connected TV")
+                .setSmallIcon(iconRes)
+                .setContentIntent(openPi)
+                .setOngoing(true)
+                .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, if (isDe) "Stopp" else "Stop", stopPi).build())
                 .build()
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
-                .setContentTitle("Casting to TV")
-                .setSmallIcon(android.R.drawable.stat_sys_upload)
+                .setContentTitle(if (isDe) "Übertragung auf TV" else "Casting to TV")
+                .setSmallIcon(iconRes)
+                .setContentIntent(openPi)
                 .build()
         }
+    }
 
     companion object {
         private const val TAG = "PhoneCastService"

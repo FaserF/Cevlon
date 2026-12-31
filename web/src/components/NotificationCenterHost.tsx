@@ -165,6 +165,18 @@ export function NotificationCenterHost() {
     [items, sourceChip],
   );
 
+  const aiSummaryText = useMemo(() => {
+    const digestItems = drawerItems.filter(
+      (n) => (n.sync_state ?? "active") === "ai_digest" || Boolean(n.ai_draft_reply) || Boolean(n.ai_reflex_prompt),
+    );
+    if (digestItems.length === 0) return null;
+    const sources = Array.from(new Set(digestItems.map((d) => String(d.source ?? "native").toUpperCase())));
+    const drafts = digestItems.filter((d) => Boolean(d.ai_draft_reply)).length;
+    const parts = [`${digestItems.length} item${digestItems.length === 1 ? "" : "s"} across ${sources.slice(0, 3).join(", ")}`];
+    if (drafts > 0) parts.push(`${drafts} AI draft${drafts === 1 ? "" : "s"} ready for review`);
+    return parts.join(" · ");
+  }, [drawerItems]);
+
   useEffect(() => {
     void WebPushManager.syncAppBadge(activeCount);
   }, [activeCount]);
@@ -316,6 +328,7 @@ export function NotificationCenterHost() {
       <NotificationCenterDrawer
         open={open}
         items={drawerItems}
+        aiSummaryText={aiSummaryText}
         onClose={() => setOpen(false)}
         onAction={handleAction}
         onDismiss={handleDismiss}

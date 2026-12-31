@@ -441,6 +441,7 @@
                 <action android:name="de.faserf.cevlon.action.SELF_UPDATE" />
                 <action android:name="app.flick.tv.updates.ACTION_SNOOZE_24H" />
                 <action android:name="app.flick.tv.updates.ACTION_SKIP_VERSION" />
+                <action android:name="app.flick.tv.updates.ACTION_UPDATE_ALL" />
             </intent-filter>
         </receiver>
         <service

@@ -276,6 +276,44 @@ fun NotificationCenterDrawer(
                         }
                     }
                 } else {
+                    if (filter == NoticeFilter.ALL && (urgentNotices.isNotEmpty() || recentNotices.size >= 3)) {
+                        item(key = "priority_recap") {
+                            val parts = buildList {
+                                val u = countByFilter[NoticeFilter.URGENT] ?: 0
+                                val h = countByFilter[NoticeFilter.SMART_HOME] ?: 0
+                                val m = countByFilter[NoticeFilter.MESSAGES] ?: 0
+                                if (u > 0) add(if (german) "$u wichtig" else "$u urgent")
+                                if (h > 0) add(if (german) "$h Zuhause" else "$h home")
+                                if (m > 0) add(if (german) "$m Nachrichten" else "$m messages")
+                            }
+                            if (parts.isNotEmpty()) {
+                                val bannerShape = RoundedCornerShape(16.dp)
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(bannerShape)
+                                        .background(M3ExpressiveTokens.AccentPrimary.copy(alpha = 0.10f))
+                                        .border(1.dp, M3ExpressiveTokens.AccentPrimary.copy(alpha = 0.34f), bannerShape)
+                                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                                        .focusable(false),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        if (german) "PRIORITÄTS-ÜBERSICHT" else "PRIORITY RECAP",
+                                        color = M3ExpressiveTokens.AccentPrimary,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.6.sp,
+                                    )
+                                    Text(
+                                        parts.joinToString(" · "),
+                                        color = Color.White.copy(alpha = 0.88f),
+                                        fontSize = 12.5.sp,
+                                    )
+                                }
+                            }
+                        }
+                    }
                     if (urgentNotices.isNotEmpty()) {
                         item(key = "hdr_urgent") {
                             DrawerSectionHeader(

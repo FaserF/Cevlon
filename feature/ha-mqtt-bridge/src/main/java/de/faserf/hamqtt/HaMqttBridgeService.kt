@@ -1,7 +1,6 @@
 package de.faserf.hamqtt
 
 import android.app.Notification
-import android.app.NotificationManager
 import android.app.Service
 import android.app.usage.UsageStatsManager
 import android.content.Context
@@ -12,7 +11,6 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.view.KeyEvent
-import androidx.core.app.NotificationCompat
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.HaMqttDiscovery
 import de.faserf.common.MqttClientManager
@@ -129,15 +127,7 @@ class HaMqttBridgeService : Service() {
         val companionAuth = de.faserf.hamqtt.companion.CompanionAuthStore(this)
         val companionActions = de.faserf.hamqtt.companion.TvCompanionActions(this, configStore, adb, companionAuth)
         companionServer = de.faserf.hamqtt.companion.TvCompanionServer(this, scope, companionAuth, companionActions)
-        de.faserf.hamqtt.companion.CompanionUpdateBridge.bind(
-            context = this,
-            scope = scope,
-            server = companionServer,
-            configStore = configStore,
-            fleetUpdater = fleetUpdater,
-            remoteSettings = remoteSettings,
-            onConfigPatched = { registerMqttHandlers() },
-        )
+        de.faserf.hamqtt.companion.CompanionUpdateBridge.bind(this, scope, companionServer, configStore, fleetUpdater, remoteSettings) { registerMqttHandlers() }
         if (shouldRunOnDevice(this)) {
             companionServer.start()
             scope.launch { safeCheck("fleet update") { fleetUpdater.checkAll() } }
@@ -200,20 +190,32 @@ class HaMqttBridgeService : Service() {
 
     private fun promoteForeground(): Boolean {
         val isDe = NotificationUxHelpers.isGermanLocale()
-        de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureChannel(this, CH_BRIDGE, isGerman = isDe)
-        val notif: Notification = NotificationCompat.Builder(this, CH_BRIDGE)
-            .setSmallIcon(NotificationUxHelpers.resolveSmallIcon(this))
-            .setContentTitle(if (isDe) "Smart-Home-Bridge aktiv" else "Smart Home Bridge active")
-            .setSubText("Home Assistant MQTT")
-            .setContentText(if (isDe) "Verbindung zum Home-Assistant-Broker wird verwaltet" else "Managing Home Assistant MQTT connection")
-            .setContentIntent(NotificationUxHelpers.deepLinkIntent(this, "faserf-app://settings", NOTIF_ID))
-            .setGroup("cevlon_bridge").setOngoing(true).setSilent(true).build()
+        val host = if (::configStore.isInitialized) configStore.current.mqttHost else ""
+        val notif: Notification = HaMqttBridgeNotificationHelper.buildNotification(
+            context = this,
+            state = BridgeConnectionState.RECONNECTING,
+            brokerHost = host,
+            entityCount = 0,
+            companionConnected = false,
+            isDe = isDe,
+        )
         return try {
             if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(NOTIF_ID, notif)
             true
         } catch (t: Throwable) {
             de.faserf.common.FaserfLogger.w("BridgeService", "startForeground deferred/denied on API ${Build.VERSION.SDK_INT}: ${t.message}", t); false
         }
+    }
+
+    private fun refreshBridgeNotification(overrideState: BridgeConnectionState? = null) {
+        if (!::configStore.isInitialized) return
+        val cfg = configStore.current
+        HaMqttBridgeNotificationHelper.refresh(
+            context = this,
+            mqttConnected = ::mqtt.isInitialized && mqtt.isConnected(),
+            companionConnected = ::companionServer.isInitialized && companionServer.nativeHaConnected,
+            mqttHost = cfg.mqttHost, haUrl = cfg.haUrl, overrideState = overrideState,
+        )
     }
 
     private suspend fun onMqttConnected() {
@@ -229,6 +231,7 @@ class HaMqttBridgeService : Service() {
         val platform = if (packageManager.hasSystemFeature("android.software.leanback")) "android-tv" else "android"
         remoteSettings.publishLocalSnapshot(platform)
         publishTelemetry()
+        refreshBridgeNotification(BridgeConnectionState.CONNECTED)
     }
 
     private fun registerMqttHandlers() {
@@ -331,6 +334,7 @@ class HaMqttBridgeService : Service() {
     private fun publishTelemetry() {
         if (::mediaTelemetry.isInitialized) mediaTelemetry.publishTelemetry()
         if (::synergyBus.isInitialized) synergyBus.publishLocalPeerState()
+        refreshBridgeNotification()
     }
 
     fun invalidateAppPackagesCache() {
@@ -445,6 +449,9 @@ class HaMqttBridgeService : Service() {
         }
         fun requestWakeBurst(context: Context, durationMs: Long = MqttClientManager.DEFAULT_WAKE_BURST_MS) =
             instance?.takeIf { it::mqtt.isInitialized }?.mqtt?.requestWakeBurst(durationMs) ?: start(context, force = true)
+        fun requestImmediateSync(): Boolean = instance?.let { s ->
+            s.scope.launch { s.publishDiscoveryPayloads(); s.publishTelemetry(); s.refreshBridgeNotification() }; true
+        } ?: false
         fun publishToTarget(targetDeviceId: String?, subTopic: String, payload: String): Boolean {
             val s = instance?.takeIf { it::mqtt.isInitialized && it.mqtt.isConnected() } ?: return false
             val targetId = targetDeviceId?.trim()?.ifBlank { null } ?: s.configStore.current.pairedTvDeviceId.trim().ifBlank { return false }
@@ -457,8 +464,7 @@ class HaMqttBridgeService : Service() {
         fun rotateCompanionPin(): JSONObject? = instance?.takeIf { it::companionServer.isInitialized }?.let { it.companionServer.auth.rotatePairingSession(); it.companionServer.pairingSummaryJson() }
         fun fleetUpdaterOrNull(): FleetUpdateOrchestrator? = instance?.takeIf { it::fleetUpdater.isInitialized }?.fleetUpdater
         fun remoteSettingsOrNull(): RemoteSettingsSyncBridge? = instance?.takeIf { it::remoteSettings.isInitialized }?.remoteSettings
-        private const val CH_BRIDGE = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_SYS_BRIDGE
-        private const val NOTIF_ID = 4201
+        private const val NOTIF_ID = HaMqttBridgeNotificationHelper.NOTIF_ID
         private const val APP_PACKAGES_CACHE_TTL_MS = 5 * 60_000L
         const val ACTION_SET_BANNER = "de.faserf.launcher.SET_BANNER"
         const val ACTION_BACKUP_REQUEST = "de.faserf.launcher.BACKUP_REQUEST"
@@ -482,12 +488,10 @@ class HaMqttBridgeService : Service() {
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
                 else context.startService(intent)
-            } catch (err: IllegalStateException) {
-                de.faserf.common.FaserfLogger.w("BridgeService", "Deferred HaMqttBridgeService start (FGS blocked): ${err.message}", err)
-            } catch (err: SecurityException) {
-                de.faserf.common.FaserfLogger.w("BridgeService", "Deferred HaMqttBridgeService start (security block): ${err.message}", err)
-            } catch (err: RuntimeException) {
-                de.faserf.common.FaserfLogger.w("BridgeService", "Deferred HaMqttBridgeService start: ${err.message}", err)
+            } catch (err: Exception) {
+                if (err is IllegalStateException || err is SecurityException || err is RuntimeException) {
+                    de.faserf.common.FaserfLogger.w("BridgeService", "Deferred HaMqttBridgeService start: ${err.message}", err)
+                } else throw err
             }
         }
     }

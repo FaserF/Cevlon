@@ -20,6 +20,7 @@ import androidx.glance.text.TextStyle
 import app.flick.tv.MainActivity
 import app.flick.tv.R
 import de.faserf.common.OsDateTimeFormat
+import de.faserf.common.widgets.WidgetDomainArchetype
 import de.faserf.common.widgets.WidgetSnapshotCache
 import de.faserf.common.widgets.WidgetSnapshotId
 import de.faserf.widgetglance.FaserfGlanceBreakpoints
@@ -35,7 +36,7 @@ class CevlonAtAGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = runCatching { GlanceAppWidgetManager(context).getAppWidgetId(id) }.getOrDefault(-1)
         val tileCfg = if (appWidgetId > 0) GlanceWidgetConfigStore.load(context, appWidgetId) else GlanceWidgetConfigStore.load(context, 0)
-        val style = FaserfGlanceTheme.resolveStyle(tileCfg.visual)
+        val style = FaserfGlanceTheme.resolveStyle(tileCfg.visual, archetype = WidgetDomainArchetype.HERO_AMBIENT)
         val snaps = WidgetSnapshotCache.loadAll(context)
         val aag = snaps[WidgetSnapshotId.AT_A_GLANCE]
         val weather = snaps[WidgetSnapshotId.WEATHER]

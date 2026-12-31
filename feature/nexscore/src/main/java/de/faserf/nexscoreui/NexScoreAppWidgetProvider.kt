@@ -36,13 +36,16 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import de.faserf.common.widgets.WidgetDesignSpec
+import de.faserf.common.widgets.WidgetDomainArchetype
+import de.faserf.widgetglance.FaserfGlanceTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /** Modern Jetpack Glance 1.1.1 NexScore widget (migrated from legacy RemoteViews XML). */
 class NexScoreGlanceWidget : GlanceAppWidget() {
+    override val sizeMode = de.faserf.widgetglance.FaserfGlanceBreakpoints.RESPONSIVE
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val prefs = context.getSharedPreferences(NexScoreAppWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
         val subtitle = prefs.getString(NexScoreAppWidgetProvider.KEY_SUBTITLE, null)?.takeIf { it.isNotBlank() }
@@ -54,14 +57,15 @@ class NexScoreGlanceWidget : GlanceAppWidget() {
             .setPackage(context.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val accent = Color(0xFF8B5CF6)
+        val style = FaserfGlanceTheme.resolveStyle(archetype = WidgetDomainArchetype.HERO_AMBIENT)
 
         provideContent {
             GlanceTheme {
                 Row(
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .background(GlanceTheme.colors.widgetBackground)
-                        .cornerRadius(WidgetDesignSpec.CORNER_GLANCE_DP.dp)
+                        .background(style.background)
+                        .cornerRadius(style.cornerRadius)
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                         .clickable(actionStartActivity(launchIntent)),
                     verticalAlignment = Alignment.CenterVertically,
@@ -86,7 +90,7 @@ class NexScoreGlanceWidget : GlanceAppWidget() {
                         )
                         Text(
                             text = subtitle,
-                            style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                            style = TextStyle(color = style.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium),
                             maxLines = 1,
                         )
                     }

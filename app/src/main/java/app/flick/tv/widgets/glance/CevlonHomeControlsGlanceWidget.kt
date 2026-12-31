@@ -17,6 +17,7 @@ import androidx.glance.layout.height
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import app.flick.tv.MainActivity
+import de.faserf.common.widgets.WidgetDomainArchetype
 import de.faserf.common.widgets.WidgetSnapshotCache
 import de.faserf.common.widgets.WidgetSnapshotId
 import de.faserf.widgetglance.FaserfGlanceBreakpoints
@@ -32,7 +33,7 @@ class CevlonHomeControlsGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = runCatching { GlanceAppWidgetManager(context).getAppWidgetId(id) }.getOrDefault(-1)
         val tileCfg = if (appWidgetId > 0) GlanceWidgetConfigStore.load(context, appWidgetId) else GlanceWidgetConfigStore.load(context, 0)
-        val style = FaserfGlanceTheme.resolveStyle(tileCfg.visual)
+        val style = FaserfGlanceTheme.resolveStyle(tileCfg.visual, archetype = WidgetDomainArchetype.SMART_HOME_MATRIX)
         val snap = WidgetSnapshotCache.loadAll(context)[WidgetSnapshotId.HOME_CONTROLS]
         val lines = snap?.extraLines?.filter(String::isNotBlank).orEmpty()
 

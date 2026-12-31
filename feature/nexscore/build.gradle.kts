@@ -21,6 +21,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
+    implementation(libs.faserf.widget.glance)
     implementation(libs.okhttp)
     implementation(libs.org.json)
     implementation(libs.kotlinx.coroutines.android)

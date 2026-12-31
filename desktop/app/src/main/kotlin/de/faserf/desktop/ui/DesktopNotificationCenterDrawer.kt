@@ -74,6 +74,19 @@ fun DesktopNotificationCenterDrawer(
     var selectedTab by remember { mutableStateOf(DesktopNotifTab.ACTIVE) }
     var sourceFilter by remember { mutableStateOf<NotificationSource?>(null) }
 
+    val tabCounts = remember(envelopes, sourceFilter) {
+        DesktopNotifTab.entries.associateWith { tab ->
+            envelopes.count { env ->
+                (sourceFilter == null || env.source == sourceFilter) && when (tab) {
+                    DesktopNotifTab.ACTIVE -> env.syncState == SyncState.ACTIVE
+                    DesktopNotifTab.AI_DRAFTS_DIGEST ->
+                        env.syncState == SyncState.AI_DIGEST || env.aiDraftReply != null || env.aiReflexPrompt != null
+                    DesktopNotifTab.SNOOZED -> env.syncState == SyncState.SNOOZED
+                    DesktopNotifTab.DISMISSED_7D -> env.syncState.isDismissed
+                }
+            }
+        }
+    }
     val filtered = remember(envelopes, selectedTab, sourceFilter) {
         envelopes.filter { env ->
             (sourceFilter == null || env.source == sourceFilter) && when (selectedTab) {
@@ -106,10 +119,12 @@ fun DesktopNotificationCenterDrawer(
 
             TabRow(selectedTabIndex = selectedTab.ordinal, containerColor = DesktopColors.SurfaceGlass) {
                 DesktopNotifTab.entries.forEach { tab ->
+                    val count = tabCounts[tab] ?: 0
+                    val label = if (count > 0) "${tab.label} ($count)" else tab.label
                     Tab(
                         selected = selectedTab == tab,
                         onClick = { selectedTab = tab },
-                        text = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall) },
+                        text = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall) },
                     )
                 }
             }

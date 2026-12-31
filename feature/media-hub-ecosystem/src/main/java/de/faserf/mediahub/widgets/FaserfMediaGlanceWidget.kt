@@ -46,9 +46,10 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import de.faserf.common.M3ExpressiveTokens
 import de.faserf.common.NowPlayingDreamBus
-import de.faserf.common.widgets.WidgetDesignSpec
+import de.faserf.common.widgets.WidgetDomainArchetype
 import de.faserf.mediahub.R
 import de.faserf.mediahub.controller.FaserfPlaybackController
+import de.faserf.widgetglance.FaserfGlanceTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -73,13 +74,14 @@ class FaserfMediaGlanceWidget : GlanceAppWidget() {
         val accent = M3ExpressiveTokens.AccentPrimary
         val artBitmap = loadArtworkBitmap(context, snap?.artworkUrl.orEmpty())
             ?.let { de.faserf.widgetglance.Android18GlanceCompat.downsampleForRemoteViews(it) }
+        val style = FaserfGlanceTheme.resolveStyle(archetype = WidgetDomainArchetype.MEDIA_ARTWORK)
 
         provideContent {
             GlanceTheme {
                 val rootMod = GlanceModifier
                     .fillMaxSize()
-                    .background(GlanceTheme.colors.widgetBackground)
-                    .cornerRadius(WidgetDesignSpec.CORNER_GLANCE_DP.dp)
+                    .background(style.background)
+                    .cornerRadius(style.cornerRadius)
                     .padding(horizontal = 14.dp, vertical = 12.dp)
                     .let { mod -> if (launchIntent != null) mod.clickable(actionStartActivity(launchIntent)) else mod }
                 Row(modifier = rootMod, verticalAlignment = Alignment.CenterVertically) {
@@ -111,12 +113,12 @@ class FaserfMediaGlanceWidget : GlanceAppWidget() {
                         )
                         Text(
                             text = title,
-                            style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                            style = TextStyle(color = style.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold),
                             maxLines = 1,
                         )
                         Text(
                             text = subtitle,
-                            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.5.sp),
+                            style = TextStyle(color = style.textSecondary, fontSize = 11.5.sp),
                             maxLines = 1,
                         )
                     }
@@ -124,8 +126,8 @@ class FaserfMediaGlanceWidget : GlanceAppWidget() {
                     VectorTransportButton(
                         iconRes = R.drawable.ic_widget_prev,
                         description = "Previous track",
-                        bg = GlanceTheme.colors.surfaceVariant,
-                        tint = GlanceTheme.colors.onSurface,
+                        bg = style.surfaceVariant,
+                        tint = style.textPrimary,
                         action = actionRunCallback<PrevTrackAction>(),
                     )
                     Spacer(GlanceModifier.width(4.dp))
@@ -140,8 +142,8 @@ class FaserfMediaGlanceWidget : GlanceAppWidget() {
                     VectorTransportButton(
                         iconRes = R.drawable.ic_widget_next,
                         description = "Next track",
-                        bg = GlanceTheme.colors.surfaceVariant,
-                        tint = GlanceTheme.colors.onSurface,
+                        bg = style.surfaceVariant,
+                        tint = style.textPrimary,
                         action = actionRunCallback<NextTrackAction>(),
                     )
                 }

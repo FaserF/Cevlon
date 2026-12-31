@@ -86,7 +86,7 @@ class ScreenCaptureService : Service() {
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
         )
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(app.flick.tv.R.drawable.ic_stat_cevlon)
+            .setSmallIcon(app.flick.tv.R.drawable.ic_stat_media)
             .setContentTitle(if (isDe) "Ambilight aktiv" else "Ambilight active")
             .setSubText("Ambilight")
             .setContentText(if (isDe) "Bildschirmfarben werden mit Home Assistant synchronisiert" else "Syncing screen colors with Home Assistant")

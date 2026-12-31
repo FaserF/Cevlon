@@ -208,4 +208,41 @@ object PhoneWorkspaceWidgetOps {
 
         return if (changed) state.copy(items = items).normalized() else state
     }
+
+    const val LAYOUT_SCHEMA_V2 = 2
+
+    /**
+     * One-time v2 auto-consolidation migration:
+     * 1. Dedupes redundant `AT_A_GLANCE` when top SmartSpace header is active.
+     * 2. Shrinks oversized ambient widgets to `spanY = 1`.
+     * 3. Merges legacy pairs/triples (`WEATHER_TRANSIT`, `INFRA_STATUS`, `DOCS_FINANCE`).
+     * 4. Prunes `SmartWidgetTile`s whose integration is explicitly unconfigured (never touches apps/folders/OS widgets).
+     * 5. Bumps [PhoneWorkspaceState.layoutSchemaVersion] to [LAYOUT_SCHEMA_V2] so it runs exactly once.
+     */
+    fun autoConsolidateAndPruneV2(
+        state: PhoneWorkspaceState,
+        cols: Int,
+        rows: Int,
+        unconfiguredWidgetIds: Set<String>,
+        showTopSmartSpace: Boolean,
+        miniPlayerActive: Boolean = false,
+    ): PhoneWorkspaceState {
+        if (state.layoutSchemaVersion >= LAYOUT_SCHEMA_V2) return state
+        val upperUnconfigured = unconfiguredWidgetIds.map { it.uppercase() }.toSet()
+        var next = dedupeRedundantAtAGlance(state, showTopSmartSpace)
+        next = optimizeCompactWidgetSpans(next)
+        next = consolidateRedundantWidgets(next, cols, miniPlayerActive = miniPlayerActive)
+        if (upperUnconfigured.isNotEmpty()) {
+            val pruned = next.items.filterNot { item ->
+                item is PhoneGridItem.SmartWidgetTile && item.widgetId.uppercase() in upperUnconfigured
+            }
+            if (pruned.size != next.items.size) {
+                next = next.copy(items = pruned)
+            }
+        }
+        for (p in 0 until next.pageCount) {
+            next = PhoneWorkspaceOps.compactPage(next, p, cols, rows)
+        }
+        return next.copy(layoutSchemaVersion = LAYOUT_SCHEMA_V2).normalized()
+    }
 }

@@ -39,7 +39,8 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import de.faserf.common.EcosystemConfigStore
-import de.faserf.common.widgets.WidgetDesignSpec
+import de.faserf.common.widgets.WidgetDomainArchetype
+import de.faserf.widgetglance.FaserfGlanceTheme
 import de.faserf.feature.integrations.R
 import de.faserf.integration.transit.TransitDensity
 import de.faserf.integration.transit.TransitDeparture
@@ -75,14 +76,15 @@ class DbfGlanceWidget : GlanceAppWidget() {
         } else null
         val pickedDeps = pickWidgetDepartures(board?.departures.orEmpty(), walkMinutes, german, maxCount = 3)
         val headerAccent = Color(0xFF38BDF8)
+        val style = FaserfGlanceTheme.resolveStyle(archetype = WidgetDomainArchetype.TRANSIT_BOARD)
 
         provideContent {
             GlanceTheme {
                 Column(
                     modifier = GlanceModifier
                         .fillMaxSize()
-                        .background(GlanceTheme.colors.widgetBackground)
-                        .cornerRadius(WidgetDesignSpec.CORNER_GLANCE_DP.dp)
+                        .background(style.background)
+                        .cornerRadius(style.cornerRadius)
                         .padding(14.dp)
                         .let { mod -> if (launchIntent != null) mod.clickable(actionStartActivity(launchIntent)) else mod },
                 ) {
@@ -116,7 +118,7 @@ class DbfGlanceWidget : GlanceAppWidget() {
                         Box(
                             modifier = GlanceModifier
                                 .size(28.dp)
-                                .background(GlanceTheme.colors.surfaceVariant)
+                                .background(style.surfaceVariant)
                                 .cornerRadius(14.dp)
                                 .clickable(actionRunCallback<RefreshDbfAction>()),
                             contentAlignment = Alignment.Center,
@@ -124,7 +126,7 @@ class DbfGlanceWidget : GlanceAppWidget() {
                             Image(
                                 provider = ImageProvider(R.drawable.ic_widget_refresh),
                                 contentDescription = "Refresh",
-                                colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
+                                colorFilter = ColorFilter.tint(style.textSecondary),
                                 modifier = GlanceModifier.size(15.dp),
                             )
                         }
@@ -135,7 +137,7 @@ class DbfGlanceWidget : GlanceAppWidget() {
                             text = if (station.isBlank()) {
                                 if (german) "Tippen zum Auswählen eines Bahnhofs" else "Tap to choose a station"
                             } else context.getString(R.string.int_dbf_no_departures),
-                            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
+                            style = TextStyle(color = style.textSecondary, fontSize = 12.sp),
                             maxLines = 2,
                         )
                     } else {
@@ -154,7 +156,7 @@ class DbfGlanceWidget : GlanceAppWidget() {
                                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         text = summary.headline,
-                                        style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Medium),
+                                        style = TextStyle(color = style.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium),
                                         maxLines = 1,
                                         modifier = GlanceModifier.defaultWeight(),
                                     )
@@ -174,7 +176,7 @@ class DbfGlanceWidget : GlanceAppWidget() {
                                     }
                                 }
                                 if (metaLine.isNotBlank()) {
-                                    Text(metaLine, style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp), maxLines = 1)
+                                    Text(metaLine, style = TextStyle(color = style.textSecondary, fontSize = 10.sp), maxLines = 1)
                                 }
                                 summary.disruptionNote?.let { note ->
                                     Text(note, style = TextStyle(color = ColorProvider(accent), fontSize = 10.sp), maxLines = 1)

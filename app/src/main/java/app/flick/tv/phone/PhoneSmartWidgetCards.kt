@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -103,14 +104,16 @@ fun SmartWidgetM3Card(
     val smartId = PhoneSmartWidgetHelpers.parseSmartWidgetId(tile.widgetId)
     val snapshot = smartId?.let { board.snapshots[it] }
     val cardAccent = snapshot?.let { widgetHealthAccent(it.health) } ?: cs.primary
+    val archetype = remember(tile.widgetId) { PhoneBespokeWidgetChrome.archetypeFor(tile.widgetId) }
+    val isDark = cs.surface.luminance() < 0.45f
+    val customBrush = when (tile.widgetId.uppercase()) {
+        "WEATHER" -> PhoneBespokeWidgetChrome.weatherSkyBrush(widgetContext.weather, isDark)
+        "SHIELD_DNS", "PRIVATE_DNS", "OPENWRT", "TAILSCALE", "AEGIS_BOT", "FLEET_STATUS" ->
+            PhoneBespokeWidgetChrome.infraBrush(snapshot?.health, cs, isDark)
+        else -> null
+    }
     val ambientTint = when (tile.widgetId.uppercase()) {
-        "WEATHER" -> widgetContext.weather?.let {
-            when {
-                it.code >= 61 -> androidx.compose.ui.graphics.Color(0xFF38BDF8)
-                it.isDay && it.code <= 2 -> androidx.compose.ui.graphics.Color(0xFFF59E0B)
-                else -> androidx.compose.ui.graphics.Color(0xFF818CF8)
-            }
-        }
+        "WEATHER", "WEATHER_TRANSIT" -> PhoneBespokeWidgetChrome.weatherTint(widgetContext.weather)
         "MEDIA_NOW_PLAYING" -> cs.tertiary
         "JELLYFIN_PICKS" -> cs.secondary
         else -> null
@@ -152,6 +155,8 @@ fun SmartWidgetM3Card(
         healthAccent = cardAccent,
         visualOverride = tileConfig.visual,
         ambientTint = ambientTint,
+        archetype = archetype,
+        customBackgroundBrush = customBrush,
         isEditing = isResizing,
     ) { visual, resolvedAccent ->
         FaserfResponsiveWidgetScope(modifier = Modifier.fillMaxSize(), density = visual.density) { layout ->
@@ -263,18 +268,36 @@ private fun SmartHomeWidgetContent(
             )
         }
         if (!haConfigured || featured.isEmpty()) {
-            androidx.compose.foundation.layout.Box(
+            Box(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                FaserfWidgetStatusBody(
-                    title = if (haConfigured) (if (german) "Keine Favoriten" else "No favorites") else (if (german) "HA verbinden" else "Connect HA"),
-                    subtitle = if (german) "Smart Home öffnen" else "Open Smart Home",
-                    accent = cs.primary,
-                    actionLabel = if (haConfigured) (if (german) "Öffnen" else "Open") else (if (german) "Setup" else "Setup"),
-                    onAction = if (!isResizing) onOpen else null,
-                    compact = layout.isCompactWidth,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(cs.primaryContainer.copy(alpha = 0.34f))
+                        .clickable(enabled = !isResizing) { onOpen() }
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(Icons.Rounded.Home, null, tint = cs.primary, modifier = Modifier.size(16.dp))
+                    Text(
+                        text = if (haConfigured) (if (german) "Favoriten in Smart Home wählen" else "Pick favorites in Smart Home") else (if (german) "Home Assistant verbinden" else "Connect Home Assistant"),
+                        color = cs.onSurface,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = if (haConfigured) (if (german) "Öffnen" else "Open") else "Setup",
+                        color = cs.primary,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
             return@Column
         }
@@ -355,33 +378,29 @@ private fun NowPlayingWidgetContent(
     }
 
     if (title.isBlank()) {
-        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-            if (visual.showHeader) {
-                FaserfUnifiedWidgetHeader(
-                    title = tile.titleOverride.ifBlank { if (german) "Wiedergabe" else "Now Playing" },
-                    icon = Icons.Rounded.MusicNote,
-                    accent = cs.primary,
-                    layout = layout,
-                )
-            }
-            androidx.compose.foundation.layout.Box(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                FaserfWidgetStatusBody(
-                    title = if (german) "Nichts läuft" else "Nothing playing",
-                    subtitle = if (german) "Media Hub" else "Open Media Hub",
-                    accent = cs.primary,
-                    actionLabel = if (!layout.isCompactWidth) (if (german) "Öffnen" else "Browse") else null,
-                    onAction = if (!isResizing) onOpenHub else null,
-                    compact = layout.isCompactWidth,
-                )
-            }
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+            de.faserf.widgetui.FaserfQuietAmbientStrip(
+                icon = Icons.Rounded.MusicNote,
+                label = tile.titleOverride.ifBlank { if (german) "Wiedergabe" else "Now Playing" },
+                detail = if (german) "Media Hub öffnen" else "Open Media Hub",
+                accent = cs.tertiary,
+                trailingPill = if (german) "Hören" else "Browse",
+            )
         }
         return
     }
 
-    Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (artworkUrl.isNotBlank()) {
+            AsyncImage(
+                model = artworkUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)),
+                alpha = 0.24f,
+            )
+        }
+        Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(cs.primary.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
             if (artworkUrl.isNotBlank()) AsyncImage(model = artworkUrl, contentDescription = title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             else Icon(Icons.Rounded.MusicNote, null, tint = cs.primary, modifier = Modifier.size(22.dp))
@@ -406,6 +425,7 @@ private fun NowPlayingWidgetContent(
             IconButton(onClick = { if (!isResizing) controller.skipNext() }, modifier = Modifier.size(34.dp)) {
                 Icon(Icons.Rounded.SkipNext, null, tint = cs.onSurface, modifier = Modifier.size(20.dp))
             }
+        }
         }
     }
 }

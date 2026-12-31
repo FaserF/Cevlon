@@ -64,7 +64,7 @@ internal fun JellyfinPicksBentoWidget(
     customizeBar: (@Composable () -> Unit)? = null,
 ) {
     val accent = M3ExpressiveTokens.AccentTertiary
-    WidgetCardShell(accent = accent, isPhone = isPhone, onClick = onOpenMedia, customizeBar = customizeBar) {
+    WidgetCardShell(accent = accent, isPhone = isPhone, archetype = de.faserf.common.widgets.WidgetDomainArchetype.MEDIA_ARTWORK, onClick = onOpenMedia, customizeBar = customizeBar) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -130,7 +130,7 @@ internal fun HermesAiBentoWidget(
     customizeBar: (@Composable () -> Unit)? = null,
 ) {
     val accent = snapshot?.let { widgetHealthAccent(it.health) } ?: M3ExpressiveTokens.AccentSecondary
-    WidgetCardShell(accent = accent, isPhone = isPhone, onClick = onOpenHermes, customizeBar = customizeBar) {
+    WidgetCardShell(accent = accent, isPhone = isPhone, archetype = de.faserf.common.widgets.WidgetDomainArchetype.AI_PROMPT, onClick = onOpenHermes, customizeBar = customizeBar) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -203,7 +203,7 @@ internal fun FleetStatusBentoWidget(
     customizeBar: (@Composable () -> Unit)? = null,
 ) {
     val accent = snapshot?.let { widgetHealthAccent(it.health) } ?: M3ExpressiveTokens.AccentPrimary
-    WidgetCardShell(accent = accent, isPhone = isPhone, onClick = onOpenFleet, customizeBar = customizeBar) {
+    WidgetCardShell(accent = accent, isPhone = isPhone, archetype = de.faserf.common.widgets.WidgetDomainArchetype.INFRA_TELEMETRY, onClick = onOpenFleet, customizeBar = customizeBar) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -323,7 +323,7 @@ internal fun DbfDeparturesBentoWidget(
         TransitDepartureFormatter.formatDeparture(deps.first(), TransitDensity.WIDGET_ROW, german).badge
     } else "LIVE"
 
-    WidgetCardShell(accent = headerAccent, isPhone = isPhone, onClick = onClick, customizeBar = customizeBar) {
+    WidgetCardShell(accent = headerAccent, isPhone = isPhone, archetype = de.faserf.common.widgets.WidgetDomainArchetype.TRANSIT_BOARD, onClick = onClick, customizeBar = customizeBar) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

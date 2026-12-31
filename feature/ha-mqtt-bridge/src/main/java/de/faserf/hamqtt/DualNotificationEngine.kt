@@ -95,7 +95,7 @@ class DualNotificationEngine(
             de.faserf.notify.NotificationSurfacePlatform.ANDROID_MOBILE
         }
         val nativeDelivered = if (postSystem && (allowOverlay || !isTv)) {
-            postSystemNotification(id, title, message, details, badge, env, payload.optString("channel"))
+            postSystemNotification(id, title, message, details, badge, env, payload.optString("channel"), actions)
         } else {
             false
         }
@@ -136,6 +136,7 @@ class DualNotificationEngine(
         badge: String,
         envelope: de.faserf.notify.NotificationEnvelope,
         explicitChannel: String,
+        actions: List<Pair<String, String>>,
     ): Boolean {
         val isDe = NotificationUxHelpers.isGermanLocale()
         val ch = FaserfNotificationChannelRegistry.ensureChannel(
@@ -153,9 +154,10 @@ class DualNotificationEngine(
         }
         val body = message.ifBlank { details }
         val expanded = if (details.isNotBlank() && details != message) "$body\n\n$details".trim() else body
-        val openPi = NotificationUxHelpers.deepLinkIntent(context, "faserf-app://ai-notifications", noticeId.hashCode())
+        val baseReqCode = noticeId.hashCode()
+        val openPi = NotificationUxHelpers.deepLinkIntent(context, "faserf-app://ai-notifications", baseReqCode)
         val builder = NotificationCompat.Builder(context, ch)
-            .setSmallIcon(NotificationUxHelpers.resolveSmallIcon(context))
+            .setSmallIcon(NotificationUxHelpers.resolveCategoryIcon(context, envelope.topic.ifBlank { ch }))
             .setContentTitle(title.ifBlank { badge.ifBlank { "Smart Home" } })
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(expanded))
@@ -164,6 +166,19 @@ class DualNotificationEngine(
             .setPriority(priority)
             .setAutoCancel(true)
         if (badge.isNotBlank()) builder.setSubText(badge)
+        var addedActions = 0
+        if (envelope.cameraEntityId.isNotBlank()) {
+            val camUri = "faserf-app://camera?entity=${android.net.Uri.encode(envelope.cameraEntityId)}"
+            builder.addAction(0, if (isDe) "Kamera" else "Live Camera", NotificationUxHelpers.deepLinkIntent(context, camUri, baseReqCode + 1))
+            addedActions++
+        }
+        actions.asSequence()
+            .filter { (actId, _) -> actId.isNotBlank() && !actId.equals("dismiss", ignoreCase = true) }
+            .take((2 - addedActions).coerceAtLeast(0))
+            .forEachIndexed { idx, (actId, label) ->
+                val uri = "faserf-app://ai-notifications?notice_id=${android.net.Uri.encode(noticeId)}&action=${android.net.Uri.encode(actId)}"
+                builder.addAction(0, label.ifBlank { actId }, NotificationUxHelpers.deepLinkIntent(context, uri, baseReqCode + 2 + idx))
+            }
         val posted = runCatching {
             nm.notify(noticeId.hashCode(), builder.build())
             val activeChildren = nm.activeNotifications.count { sbn ->

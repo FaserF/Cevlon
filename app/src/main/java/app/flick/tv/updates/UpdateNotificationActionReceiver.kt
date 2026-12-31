@@ -12,6 +12,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import de.faserf.common.FaserfLogger
+import kotlinx.coroutines.launch
 
 /**
  * Handles Snooze 24h, Skip Version, and ADB-triggerable `ACTION_SELF_UPDATE` broadcasts.
@@ -51,6 +52,35 @@ class UpdateNotificationActionReceiver : BroadcastReceiver() {
             LauncherUpdateNotifier.ACTION_SKIP_VERSION -> {
                 val version = intent.getStringExtra(LauncherUpdateNotifier.EXTRA_VERSION).orEmpty()
                 LauncherUpdateNotifier.handleSkip(context, version)
+            }
+            LauncherUpdateNotifier.ACTION_UPDATE_ALL -> {
+                val app = context.applicationContext
+                val fleet = de.faserf.hamqtt.HaMqttBridgeService.fleetUpdaterOrNull()
+                if (fleet != null) {
+                    val items = fleet.localItemsSnapshot().filter { it.hasUpdate && (it.downloadUrl.isNotBlank() || it.supportsRemoteTrigger) }
+                    if (items.isNotEmpty()) {
+                        val pending = goAsync()
+                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                            try {
+                                var ok = 0
+                                items.forEachIndexed { idx, item ->
+                                    LauncherUpdateNotifier.publishFleetProgressLiveUpdate(app, idx + 1, items.size, item.title, 15)
+                                    val done = runCatching { fleet.runUpdate(item) }.isSuccess
+                                    if (done) ok++
+                                    LauncherUpdateNotifier.publishFleetProgressLiveUpdate(app, idx + 1, items.size, item.title, 100)
+                                }
+                                LauncherUpdateNotifier.dismissFleet(app)
+                                LauncherUpdateNotifier.endFleetProgressLiveUpdate(app, ok, items.size)
+                            } finally {
+                                pending.finish()
+                            }
+                        }
+                    }
+                } else {
+                    // Android 12+ forbids notification-trampoline startActivity from BroadcastReceiver;
+                    // start bridge in background instead (notification already has a direct PendingIntent.getActivity button).
+                    de.faserf.hamqtt.HaMqttBridgeService.start(app, force = true)
+                }
             }
         }
     }

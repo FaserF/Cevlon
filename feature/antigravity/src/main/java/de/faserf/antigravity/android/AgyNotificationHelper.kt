@@ -90,7 +90,10 @@ object AgyNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_notify_chat)
+            .setSmallIcon(
+                context.resources.getIdentifier("ic_stat_agent", "drawable", context.packageName)
+                    .takeIf { it != 0 } ?: android.R.drawable.stat_notify_chat,
+            )
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
