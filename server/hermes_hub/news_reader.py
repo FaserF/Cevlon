@@ -14,6 +14,8 @@ from urllib.parse import quote, urljoin
 import aiohttp
 from aiohttp import web
 
+from server.security_utils import validate_outbound_url
+
 from .config import SUMMARY_MODEL
 from .security import is_safe_url
 from .upstream import upstream
@@ -136,15 +138,16 @@ async def _fetch_html_safe(url: str) -> tuple[str, str]:
             ok, reason = is_safe_url(current, allow_tailnet=True)
             if not ok:
                 raise ValueError(f"Blocked unsafe URL: {reason}")
-            async with session.get(current, allow_redirects=False) as resp:
+            safe_url = validate_outbound_url(current, allow_private=False)
+            async with session.get(safe_url, allow_redirects=False) as resp:
                 if resp.status in (301, 302, 303, 307, 308):
                     loc = resp.headers.get("Location", "")
                     if not loc:
                         break
-                    current = urljoin(current, loc)
+                    current = urljoin(safe_url, loc)
                     continue
                 text = await resp.text(errors="replace")
-                return current, text[:600_000]
+                return safe_url, text[:600_000]
     return current, ""
 
 
@@ -170,9 +173,14 @@ async def extract_reader_article(url: str, fallback_title: str = "") -> dict[str
         next_url = parser._redirect_candidates[0]
         ok, _ = is_safe_url(next_url, allow_tailnet=True)
         if ok:
-            final_url, raw_html = await _fetch_html_safe(next_url)
-            parser = _ArticleHtmlParser()
-            parser.feed(raw_html)
+            try:
+                safe_next = validate_outbound_url(next_url, allow_private=False)
+            except ValueError:
+                safe_next = ""
+            if safe_next:
+                final_url, raw_html = await _fetch_html_safe(safe_next)
+                parser = _ArticleHtmlParser()
+                parser.feed(raw_html)
 
     deduped: list[str] = []
     seen: set[str] = set()

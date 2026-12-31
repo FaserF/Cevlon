@@ -6,10 +6,12 @@ from __future__ import annotations
 import asyncio
 import logging
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, StreamingResponse
 from pydantic import BaseModel
+from server.security_utils import validate_outbound_url, validate_safe_redirect
 
 from .audio_pipeline import MIME_TYPES
 from .auth import AuthPrincipal
@@ -173,10 +175,21 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
             quality = str(ans["result"].get("quality") or "auto")
             if upstream_url:
                 internal_origins = {str(s.get("url") or "").strip().rstrip("/").lower() for s in configured_cinema_servers(state) if s.get("url")}
-                needs_proxy = ("googlevideo.com" in upstream_url and "ip=" in upstream_url) or any(
-                    upstream_url.lower().startswith(orig) and ("//jellyfin:" in orig or "//emby:" in orig or "//127.0.0.1" in orig or "//localhost" in orig)
+                parsed_up = urlsplit(upstream_url)
+                up_host = (parsed_up.hostname or "").lower().rstrip(".")
+                is_googlevideo_ip = (
+                    (up_host == "googlevideo.com" or up_host.endswith(".googlevideo.com"))
+                    and "ip" in parse_qs(parsed_up.query)
+                )
+                is_internal_cinema = any(
+                    (orig_p := urlsplit(orig))
+                    and (orig_host := (orig_p.hostname or "").lower().rstrip(".")) in {"jellyfin", "emby", "127.0.0.1", "localhost"}
+                    and parsed_up.scheme.lower() == orig_p.scheme.lower()
+                    and up_host == orig_host
+                    and parsed_up.port == orig_p.port
                     for orig in internal_origins
                 )
+                needs_proxy = is_googlevideo_ip or is_internal_cinema
                 if needs_proxy:
                     import urllib.parse
 
@@ -269,14 +282,19 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
     ) -> Any:
         """Resolve an authenticated track stream with Range pass-through, bitrate selection & SSRF guard."""
         trusted = _trusted_origins()
-        if url.strip():
-            if not await _assert_safe_public_url(url, trusted_origins=trusted):
+        raw_target = url.strip()
+        if raw_target:
+            if not await _assert_safe_public_url(raw_target, trusted_origins=trusted):
                 raise HTTPException(status_code=400, detail="Forbidden or invalid stream URL")
-            return (
-                RedirectResponse(url=url.strip(), status_code=302)
-                if redirect
-                else await _proxy_resolved_url(url.strip(), request, trusted_origins=trusted)
-            )
+            if redirect:
+                safe_redir = validate_safe_redirect(raw_target, allowed_origins=trusted, fallback="")
+                if not safe_redir:
+                    try:
+                        safe_redir = validate_outbound_url(raw_target, allow_private=False)
+                    except ValueError as exc:
+                        raise HTTPException(status_code=400, detail="Forbidden or invalid stream URL") from exc
+                return RedirectResponse(url=safe_redir, status_code=302)
+            return await _proxy_resolved_url(raw_target, request, trusted_origins=trusted)
         tid = (track_id or id).strip()
         if not tid:
             raise HTTPException(status_code=400, detail="track_id (or id/url) query parameter is required")
@@ -289,7 +307,13 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         if redirect:
             if not await _assert_safe_public_url(stream_url, trusted_origins=trusted):
                 raise HTTPException(status_code=400, detail="Resolved stream URL is unsafe")
-            return RedirectResponse(url=stream_url, status_code=302)
+            safe_stream = validate_safe_redirect(stream_url, allowed_origins=trusted, fallback="")
+            if not safe_stream:
+                try:
+                    safe_stream = validate_outbound_url(stream_url, allow_private=False)
+                except ValueError as exc:
+                    raise HTTPException(status_code=400, detail="Resolved stream URL is unsafe") from exc
+            return RedirectResponse(url=safe_stream, status_code=302)
         return await _proxy_resolved_url(stream_url, request, trusted_origins=trusted)
 
     @router.post("/api/v1/resolve/download", dependencies=user_auth)

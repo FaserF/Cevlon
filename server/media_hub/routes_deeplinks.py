@@ -12,11 +12,13 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from server.security_utils import validate_outbound_url
 
 from .auth import AuthPrincipal
 
 _LOGGER = logging.getLogger("media_hub.routes_deeplinks")
 _SPOTIFY_SHORT_HOSTS = {"spotify.link", "spoti.fi", "spotify.app.link", "link.tospotify.com"}
+_SPOTIFY_SHORT_ALLOWLIST = _SPOTIFY_SHORT_HOSTS | {f"www.{h}" for h in _SPOTIFY_SHORT_HOSTS}
 _SPOTIFY_ENTITY_RE = re.compile(
     r"(?:spotify:|open\.spotify\.com/(?:intl-[a-z]{2}(?:-[a-z0-9]{2,4})?/)?|play\.spotify\.com/)"
     r"(track|album|playlist|artist|show|episode|jam|socialsession|blend(?:/(?:taste-match|invitation))?)"
@@ -51,7 +53,16 @@ async def _unshorten_spotify_url(raw_url: str) -> str:
                 host = (parsed.hostname or "").lower().removeprefix("www.")
                 if host not in _SPOTIFY_SHORT_HOSTS:
                     break
-                resp = await client.get(current, headers={"User-Agent": "Mozilla/5.0"})
+                try:
+                    safe_url = validate_outbound_url(
+                        current,
+                        allowed_hosts=_SPOTIFY_SHORT_ALLOWLIST,
+                        allow_private=False,
+                        allowed_schemes=("http", "https"),
+                    )
+                except ValueError:
+                    break
+                resp = await client.get(safe_url, headers={"User-Agent": "Mozilla/5.0"})
                 loc = (resp.headers.get("location") or "").strip()
                 if loc:
                     loc_host = (urlparse(loc).hostname or "").lower().removeprefix("www.")

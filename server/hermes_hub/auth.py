@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+import html
 import json
 import logging
 import os
@@ -10,7 +11,7 @@ from urllib.parse import quote, unquote, urlparse
 
 from aiohttp import web
 
-from server.security_utils import sanitize_cookie_token
+from server.security_utils import sanitize_cookie_token, sanitize_cookie_value
 
 from .auth_pages import (  # noqa: F401
     ALLOWED_REDIRECT_DOMAINS,
@@ -39,8 +40,6 @@ def _sign(payload: str) -> str:
 
 
 def make_session(user_id: str) -> str:
-    from server.security_utils import sanitize_cookie_token
-
     safe_uid = sanitize_cookie_token(user_id)
     payload = f"{safe_uid}.{int(time.time()) + SESSION_TTL}"
     return f"{payload}.{_sign(payload)}"
@@ -192,7 +191,7 @@ def set_session_cookie(resp: web.Response, user_id: str, request: web.Request | 
     samesite_val = "None" if (is_iframe and not is_local_http) else "Lax"
     resp.set_cookie(
         COOKIE,
-        sanitize_cookie_token(make_session(user_id)),
+        sanitize_cookie_value(make_session(user_id)),
         max_age=SESSION_TTL,
         httponly=True,
         secure=not is_local_http,
@@ -336,7 +335,7 @@ async def login_telegram_native_page(request: web.Request) -> web.Response:
     """Render a standalone Telegram Login Widget page for Android / Windows native apps or cross-subdomain logins."""
     from .config import get_bot_username
 
-    dev_id = request.query.get("device_id", "")
+    dev_id = html.escape(request.query.get("device_id", ""), quote=True)
     redirect_to = request.query.get("redirect") or request.query.get("return_to") or ""
     if redirect_to and not _is_safe_redirect(redirect_to):
         redirect_to = ""

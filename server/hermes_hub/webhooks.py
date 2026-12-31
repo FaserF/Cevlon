@@ -12,6 +12,8 @@ import time
 
 from aiohttp import web
 
+from server.security_utils import validate_outbound_url
+
 from .security import is_safe_url, webhook_rate_limiter
 from .telegram_notify import send_telegram as _send_telegram
 from .webhooks_processors import (  # noqa: F401
@@ -348,6 +350,11 @@ async def oci_webhook(request: web.Request) -> web.Response:
             if not safe:
                 log.warning("SSRF blocked OCI subscription URL %s: %s", confirmation_url, reason)
                 return web.json_response({"ok": False, "error": f"SSRF blocked: {reason}"}, status=400)
+            try:
+                validated_confirmation_url = validate_outbound_url(confirmation_url, allow_private=False)
+            except ValueError as exc:
+                log.warning("SSRF blocked OCI subscription URL %s: %s", confirmation_url, exc)
+                return web.json_response({"ok": False, "error": f"SSRF blocked: {exc}"}, status=400)
 
             async def _confirm(url: str) -> None:
                 try:
@@ -356,12 +363,13 @@ async def oci_webhook(request: web.Request) -> web.Response:
                     ok_confirm, _ = is_safe_url(url, allow_tailnet=False)
                     if not ok_confirm:
                         return
+                    safe_url = validate_outbound_url(url, allow_private=False)
                     async with aiohttp.ClientSession() as s:
-                        await s.get(url, timeout=aiohttp.ClientTimeout(total=10), allow_redirects=False)
+                        await s.get(safe_url, timeout=aiohttp.ClientTimeout(total=10), allow_redirects=False)
                 except Exception as exc:
                     log.error("Failed confirming OCI subscription: %s", exc)
 
-            asyncio.create_task(_confirm(confirmation_url))
+            asyncio.create_task(_confirm(validated_confirmation_url))
         return web.json_response({"ok": True, "confirmed": True})
 
     subject = data.get("Subject") or data.get("title") or "OCI Benachrichtigung"

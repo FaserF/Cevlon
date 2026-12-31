@@ -17,6 +17,7 @@ from aiohttp import web
 
 from server.hermes_hub.auth import request_user
 from server.hermes_hub.live_sync import publish_sync_event
+from server.security_utils import validate_outbound_url
 
 log = logging.getLogger("hub.workflows.store")
 workflow_store_routes = web.RouteTableDef()
@@ -112,8 +113,14 @@ async def _fetch_remote_yaml(url: str) -> str:
     parsed = urlparse(url)
     if parsed.scheme != "https" or (parsed.hostname or "").lower() not in ALLOWED_STORE_HOSTS:
         raise ValueError("Only https://raw.githubusercontent.com or https://github.com URLs are allowed")
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        resp = await client.get(url)
+    safe_url = validate_outbound_url(
+        url,
+        allowed_hosts=ALLOWED_STORE_HOSTS,
+        allow_private=False,
+        allowed_schemes=("https",),
+    )
+    async with httpx.AsyncClient(timeout=10.0, follow_redirects=False) as client:
+        resp = await client.get(safe_url)
         resp.raise_for_status()
         if len(resp.text) > 131072:
             raise ValueError("Remote workflow YAML exceeds 128 KB limit")

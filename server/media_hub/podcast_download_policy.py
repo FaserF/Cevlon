@@ -9,6 +9,7 @@ from urllib.parse import urljoin, urlparse
 
 import httpx
 from fastapi import APIRouter, Depends, Query
+from server.security_utils import validate_outbound_url
 
 from .stream_helpers import assert_safe_public_url
 
@@ -77,15 +78,22 @@ async def _probe_episode_stream(episode_url: str) -> dict[str, Any]:
     if not await assert_safe_public_url(episode_url):
         return {"downloadable": False, "reason": "unsafe_url", "content_type": "", "content_length": 0}
 
-    current_url = episode_url
+    try:
+        current_url = validate_outbound_url(episode_url, allow_private=False, allowed_schemes=("https",))
+    except ValueError:
+        return {"downloadable": False, "reason": "unsafe_url", "content_type": "", "content_length": 0}
     async with httpx.AsyncClient(timeout=8.0, follow_redirects=False) as client:
         for _ in range(_MAX_REDIRECTS + 1):
-            resp = await client.get(current_url, headers={"Range": "bytes=0-63"})
+            try:
+                safe_url = validate_outbound_url(current_url, allow_private=False, allowed_schemes=("https",))
+            except ValueError:
+                return {"downloadable": False, "reason": "unsafe_redirect", "content_type": "", "content_length": 0}
+            resp = await client.get(safe_url, headers={"Range": "bytes=0-63"})
             if resp.status_code in (301, 302, 303, 307, 308):
                 loc = (resp.headers.get("location") or "").strip()
                 if not loc:
                     return {"downloadable": False, "reason": "broken_redirect", "content_type": "", "content_length": 0}
-                next_url = urljoin(current_url, loc)
+                next_url = urljoin(safe_url, loc)
                 ok_next, reason_next = validate_clear_stream_url(next_url)
                 if not ok_next or not await assert_safe_public_url(next_url):
                     return {

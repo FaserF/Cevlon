@@ -16,6 +16,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
+from server.security_utils import validate_outbound_url
 
 _LOGGER = logging.getLogger("media_hub.podcasts")
 _SUBS_FILE = "podcast_subscriptions.json"
@@ -287,9 +288,13 @@ def build_podcasts_router(get_user: Any) -> APIRouter:
                 for _ in range(5):
                     if not _is_safe_https_url(cur_url):
                         raise HTTPException(status_code=400, detail="Redirect to disallowed feed URL blocked")
-                    resp = await client.get(cur_url, headers={"User-Agent": "MediaHubPodcast/1.0"})
+                    try:
+                        safe_url = validate_outbound_url(cur_url, allow_private=False, allowed_schemes=("https",))
+                    except ValueError as exc:
+                        raise HTTPException(status_code=400, detail="Redirect to disallowed feed URL blocked") from exc
+                    resp = await client.get(safe_url, headers={"User-Agent": "MediaHubPodcast/1.0"})
                     if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get("location"):
-                        cur_url = urljoin(cur_url, resp.headers["location"].strip())
+                        cur_url = urljoin(safe_url, resp.headers["location"].strip())
                         continue
                     resp.raise_for_status()
                     xml_text = resp.text

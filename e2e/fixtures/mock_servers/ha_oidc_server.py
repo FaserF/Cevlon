@@ -16,6 +16,8 @@ from aiohttp import web
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
+from server.security_utils import validate_safe_redirect
+
 
 def _b64u(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
@@ -112,15 +114,26 @@ class HaOidcFixture:
                 from urllib.parse import urlparse
 
                 parsed_redir = urlparse(redirect_uri)
-                if parsed_redir.scheme not in ("http", "https") or (parsed_redir.hostname or "").lower() not in (
+                redir_host = (parsed_redir.hostname or "").lower()
+                if parsed_redir.scheme not in ("http", "https") or redir_host not in (
                     "127.0.0.1",
                     "localhost",
                     "::1",
                 ):
                     return web.json_response({"error": "invalid_redirect_uri"}, status=400)
-                sep = "&" if "?" in redirect_uri else "?"
+                host_part = f"[{redir_host}]" if ":" in redir_host else redir_host
+                port_part = f":{parsed_redir.port}" if parsed_redir.port else ""
+                trusted_origin = f"{parsed_redir.scheme.lower()}://{host_part}{port_part}"
+                safe_redir = validate_safe_redirect(
+                    redirect_uri,
+                    allowed_origins=(trusted_origin,),
+                    fallback="",
+                )
+                if not safe_redir:
+                    return web.json_response({"error": "invalid_redirect_uri"}, status=400)
+                sep = "&" if "?" in safe_redir else "?"
                 qs = urlencode({"code": code, "state": state, "iss": self.issuer})
-                raise web.HTTPFound(f"{redirect_uri}{sep}{qs}")
+                raise web.HTTPFound(f"{safe_redir}{sep}{qs}")
             return web.json_response({"code": code, "state": state, "iss": self.issuer})
 
         async def token(req: web.Request) -> web.Response:

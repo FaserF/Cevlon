@@ -9,6 +9,8 @@ from typing import Any
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from server.security_utils import escape_ldap_filter, escape_ldap_rdn
+
 from .core_loader import get_switchcraft_secret, is_switchcraft_enabled
 from .windows_relay import WindowsAgentRegistry
 
@@ -16,23 +18,19 @@ _LOGGER = logging.getLogger("switchcraft.directory")
 _ALLOWED_DIR_ACTIONS = frozenset({"unlock", "enable", "disable", "add_group", "remove_group"})
 
 
-def escape_ldap_filter(value: str) -> str:
-    """RFC 4515 LDAP search filter escaping to prevent filter injection."""
-    out: list[str] = []
-    for ch in value:
-        if ch == "\\":
-            out.append("\\5c")
-        elif ch == "*":
-            out.append("\\2a")
-        elif ch == "(":
-            out.append("\\28")
-        elif ch == ")":
-            out.append("\\29")
-        elif ch == "\x00":
-            out.append("\\00")
-        else:
-            out.append(ch)
-    return "".join(out)
+def _sanitize_ldap_dn(raw_dn: str) -> str:
+    """Escape each RDN value in an LDAP distinguished name per RFC 4514."""
+    parts: list[str] = []
+    for rdn in str(raw_dn or "").split(","):
+        segment = rdn.strip()
+        if "=" not in segment:
+            continue
+        attr, val = segment.split("=", 1)
+        attr_clean = attr.strip()
+        if not attr_clean or not attr_clean.replace("-", "").isalnum():
+            continue
+        parts.append(f"{attr_clean}={escape_ldap_rdn(val.strip())}")
+    return ",".join(parts)
 
 
 def _disabled() -> JSONResponse:
@@ -95,9 +93,9 @@ def register_directory_routes(
             conn = ldap3.Connection(server, user=cfg["bind_dn"] or None, password=cfg["bind_password"] or None, auto_bind=True)
             conn.unbind()
             return {"ok": True, "mode": "ldap3", "url": cfg["url"]}
-        except Exception as exc:
-            _LOGGER.warning("LDAP test failed: %s", exc)
-            return JSONResponse({"error": "ldap_error", "message": str(exc)}, status_code=502)
+        except Exception:
+            _LOGGER.exception("LDAP test failed")
+            return JSONResponse({"error": "ldap_error", "message": "LDAP connection test failed."}, status_code=502)
 
     @router.get("/directory/users", dependencies=auth_deps)
     async def directory_users(search: str = "", limit: int = 50) -> Any:
@@ -122,13 +120,14 @@ def register_directory_routes(
             return JSONResponse({"error": "directory_unavailable", "message": "No LDAP config/ldap3 or ad_query Windows agent online."}, status_code=503)
         try:
             server = ldap3.Server(cfg["url"], connect_timeout=5)
+            safe_base_dn = _sanitize_ldap_dn(cfg["base_dn"])
             with ldap3.Connection(server, user=cfg["bind_dn"] or None, password=cfg["bind_password"] or None, auto_bind=True) as conn:
-                conn.search(cfg["base_dn"], ldap_filter, attributes=["sAMAccountName", "displayName", "mail", "userAccountControl"], size_limit=max(1, min(limit, 200)))
+                conn.search(safe_base_dn, ldap_filter, attributes=["sAMAccountName", "displayName", "mail", "userAccountControl"], size_limit=max(1, min(limit, 200)))
                 users = [{"dn": str(e.entry_dn), "attrs": e.entry_attributes_as_dict} for e in conn.entries]
             return {"ok": True, "mode": "ldap3", "filter": ldap_filter, "users": users}
-        except Exception as exc:
-            _LOGGER.warning("LDAP user search failed: %s", exc)
-            return JSONResponse({"error": "ldap_error", "message": str(exc)}, status_code=502)
+        except Exception:
+            _LOGGER.exception("LDAP user search failed")
+            return JSONResponse({"error": "ldap_error", "message": "LDAP user search failed."}, status_code=502)
 
     @router.get("/directory/groups", dependencies=auth_deps)
     async def directory_groups(search: str = "", limit: int = 50) -> Any:
@@ -153,13 +152,14 @@ def register_directory_routes(
             return JSONResponse({"error": "directory_unavailable", "message": "No LDAP config/ldap3 or ad_query Windows agent online."}, status_code=503)
         try:
             server = ldap3.Server(cfg["url"], connect_timeout=5)
+            safe_base_dn = _sanitize_ldap_dn(cfg["base_dn"])
             with ldap3.Connection(server, user=cfg["bind_dn"] or None, password=cfg["bind_password"] or None, auto_bind=True) as conn:
-                conn.search(cfg["base_dn"], ldap_filter, attributes=["cn", "description", "distinguishedName"], size_limit=max(1, min(limit, 200)))
+                conn.search(safe_base_dn, ldap_filter, attributes=["cn", "description", "distinguishedName"], size_limit=max(1, min(limit, 200)))
                 groups = [{"dn": str(e.entry_dn), "attrs": e.entry_attributes_as_dict} for e in conn.entries]
             return {"ok": True, "mode": "ldap3", "filter": ldap_filter, "groups": groups}
-        except Exception as exc:
-            _LOGGER.warning("LDAP group search failed: %s", exc)
-            return JSONResponse({"error": "ldap_error", "message": str(exc)}, status_code=502)
+        except Exception:
+            _LOGGER.exception("LDAP group search failed")
+            return JSONResponse({"error": "ldap_error", "message": "LDAP group search failed."}, status_code=502)
 
     @router.post("/directory/users/{dn:path}/actions", dependencies=auth_deps)
     async def directory_user_action(dn: str, request: Request) -> Any:
@@ -172,9 +172,12 @@ def register_directory_routes(
         agent = _relay_agent()
         if agent is None:
             return JSONResponse({"error": "windows_agent_offline", "message": "Directory write actions require an online 'ad_query' Windows agent."}, status_code=503)
+        safe_dn = _sanitize_ldap_dn(dn.strip())
+        raw_group_dn = str(body.get("group_dn") or "").strip()
+        safe_group_dn = _sanitize_ldap_dn(raw_group_dn) if raw_group_dn else ""
         status_code, env = await agents.dispatch(
             "ad_query",
-            {"op": action, "dn": dn.strip(), "group_dn": str(body.get("group_dn") or "").strip()},
+            {"op": action, "dn": safe_dn, "group_dn": safe_group_dn},
             preferred_agent_id=agent.agent_id,
         )
         if status_code != 200:

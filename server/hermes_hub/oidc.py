@@ -15,6 +15,8 @@ from faserf_addon_sdk import (
     resolve_request_origin,
 )
 
+from server.security_utils import validate_safe_redirect
+
 from . import auth, config
 
 logger = logging.getLogger("cevlon.oidc")
@@ -147,9 +149,11 @@ async def _start_login(
     try:
         auth_url = await client.build_authorize_url(provider, callback_uri)
     except ValueError as exc:
-        raise web.HTTPBadGateway(text=str(exc)) from exc
+        logger.warning("OIDC (%s) authorize URL validation failed: %s", provider, exc)
+        raise web.HTTPBadGateway(text="Invalid OIDC configuration") from exc
     except Exception as exc:
-        raise web.HTTPBadGateway(text=f"OIDC discovery failed: {exc}") from exc
+        logger.exception("OIDC (%s) discovery failed", provider)
+        raise web.HTTPBadGateway(text="OIDC discovery failed") from exc
 
     parsed = urlparse(auth_url)
     qs = parse_qs(parsed.query)
@@ -175,7 +179,11 @@ async def _finish_callback(request: web.Request, provider: str) -> web.Response:
         raise web.HTTPNotFound(text=f"OIDC provider '{provider}' is not enabled")
     error = request.query.get("error")
     if error:
-        raise web.HTTPFound(f"/?choose=1&oidc_error={quote(error, safe='')}")
+        safe_err_url = validate_safe_redirect(
+            f"/?choose=1&oidc_error={quote(error, safe='')}",
+            fallback="/?choose=1&oidc_error=auth_failed",
+        )
+        raise web.HTTPFound(safe_err_url)
     code = request.query.get("code", "")
     state = request.query.get("state", "")
     tx = _TX_STORE.pop(state, None)
@@ -223,8 +231,15 @@ async def _finish_callback(request: web.Request, provider: str) -> web.Response:
 
     native_redirect = str(tx.get("native_redirect") or "").strip()
     if tx.get("native") and native_redirect and _is_safe_native_redirect(native_redirect):
-        token = auth.make_session(user_id)
+        token = quote(auth.make_session(user_id), safe="")
         sep = "&" if "?" in native_redirect else "?"
+        parsed_native = urlparse(native_redirect)
+        if parsed_native.scheme.lower() in ("http", "https"):
+            origin = f"{parsed_native.scheme.lower()}://{parsed_native.netloc.lower()}"
+            safe_native = validate_safe_redirect(native_redirect, allowed_origins=(origin,), fallback="")
+            if not safe_native:
+                raise web.HTTPFound("/?choose=1&oidc_error=invalid_redirect")
+            raise web.HTTPFound(f"{safe_native}{sep}token={token}")
         raise web.HTTPFound(f"{native_redirect}{sep}token={token}")
 
     resp = web.HTTPFound("/")

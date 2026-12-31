@@ -15,6 +15,7 @@ import aiohttp
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+from server.security_utils import validate_outbound_url
 
 from .music_spotify_bridge import resolve_music_fallback_async
 from .source_waterfall import SourceCandidate, resolve_waterfall_async
@@ -29,6 +30,33 @@ class SwitchRegisterRequest(BaseModel):
     bg_music_active: bool = False
     bg_music_title: str = Field(default="", max_length=255)
     capabilities: list[str] = Field(default_factory=list)
+
+
+def _configured_private_audio_hosts(state: Any) -> list[str]:
+    hosts = [h.strip().lower() for h in os.getenv("SWITCH_PROXY_ALLOWED_HOSTS", "").split(",") if h.strip()]
+    opts = getattr(state, "options", None)
+    for raw_u in (
+        opts.get("jellyfin_url") if isinstance(opts, dict) else None,
+        os.getenv("JELLYFIN_URL"),
+        os.getenv("JELLYFIN_INTERNAL_URL"),
+    ):
+        host = (urlparse(str(raw_u or "").strip()).hostname or "").lower()
+        if host and host not in hosts:
+            hosts.append(host)
+    return hosts
+
+
+def _validate_switch_audio_url(target_url: str, *, allow_private: bool, state: Any) -> str:
+    try:
+        return validate_outbound_url(target_url, allow_private=False)
+    except ValueError:
+        if not allow_private:
+            raise
+        return validate_outbound_url(
+            target_url,
+            allowed_hosts=_configured_private_audio_hosts(state),
+            allow_private=True,
+        )
 
 
 def _is_safe_audio_url(raw_url: str, *, allow_private: bool = False) -> bool:
@@ -185,6 +213,10 @@ def build_switch_router(state: Any, resolve_user: Callable[[Request], Any]) -> A
         allow_private = str(os.getenv("SWITCH_PROXY_ALLOW_PRIVATE", "")).lower() in ("1", "true", "yes")
         if not _is_safe_audio_url(target_url, allow_private=allow_private):
             raise HTTPException(status_code=400, detail="Audio stream URL is not allowed.")
+        try:
+            safe_target_url = _validate_switch_audio_url(target_url, allow_private=allow_private, state=state)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Audio stream URL is not allowed.") from exc
 
         ffmpeg_bin = shutil.which("ffmpeg")
         if ffmpeg_bin:
@@ -200,7 +232,7 @@ def build_switch_router(state: Any, resolve_user: Callable[[Request], Any]) -> A
                 "-loglevel",
                 "error",
                 "-i",
-                target_url,
+                safe_target_url,
                 *out_args,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.DEVNULL,
@@ -223,8 +255,9 @@ def build_switch_router(state: Any, resolve_user: Callable[[Request], Any]) -> A
 
         async def _passthrough_chunks() -> AsyncIterator[bytes]:
             timeout = aiohttp.ClientTimeout(total=None, sock_connect=10, sock_read=30)
+            req_url = _validate_switch_audio_url(safe_target_url, allow_private=allow_private, state=state)
             async with aiohttp.ClientSession(timeout=timeout) as session:
-                async with session.get(target_url) as resp:
+                async with session.get(req_url, allow_redirects=False) as resp:
                     if resp.status >= 400:
                         raise HTTPException(status_code=502, detail=f"Upstream audio HTTP {resp.status}")
                     async for chunk in resp.content.iter_chunked(16384):

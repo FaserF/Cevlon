@@ -12,6 +12,7 @@ import aiohttp
 from aiohttp import web
 
 from server.common.log_utils import format_exception_detail
+from server.security_utils import validate_safe_redirect
 
 from .auth import request_user
 from .media_gateway_helpers import (  # noqa: F401
@@ -419,7 +420,7 @@ async def stream_redirect(request: web.Request) -> web.Response:
     user_agent = request.headers.get("User-Agent", "").lower()
     is_tv_client = is_tv_client_request(user_agent, request.headers.get("X-Emby-Client", ""))
     if is_tv_client and item_info.codec and any(c in item_info.codec for c in INCOMPATIBLE_TV_CODECS):
-        redirect_url = build_tv_transcode_redirect(item_id, request.query.items())
+        redirect_url = validate_safe_redirect(build_tv_transcode_redirect(item_id, request.query.items()), fallback="/")
         log.info("TV codec guard: %s (%s) %s -> %s", client_ip, user_agent, item_info.codec, redirect_url)
         raise web.HTTPFound(location=redirect_url)
 
