@@ -43,6 +43,11 @@ export function SetupWizardModal({ open, initialConfig, onClose, onCompleted }: 
     setDefaultLocale(initialConfig?.default_locale ?? "en");
     setAllowLocalAuth(Boolean(initialConfig?.allow_local_auth));
     setMultiUserEnabled(initialConfig?.multi_user_enabled ?? true);
+    setHaUrl(initialConfig?.integrations?.home_assistant_url ?? "");
+    setJellyfinUrl(initialConfig?.integrations?.jellyfin_url ?? "");
+    setSeerrUrl(initialConfig?.integrations?.seerr_url ?? "");
+    setOmnirouteUrl(initialConfig?.integrations?.omniroute_url ?? "");
+    setHermesUrl(initialConfig?.integrations?.hermes_url ?? "");
     setNotice(null);
   }, [open, initialConfig]);
 

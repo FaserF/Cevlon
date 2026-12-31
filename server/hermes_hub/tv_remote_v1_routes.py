@@ -3,12 +3,18 @@
 
 from __future__ import annotations
 
+import os
 import re
 
 from aiohttp import web
 
 from .auth import request_user
-from .launcher_bridge import _DEBLOAT_CATALOG, _PROTECTED_PACKAGES, dispatch_launcher_command
+from .launcher_bridge import (
+    _DEBLOAT_CATALOG,
+    _PROTECTED_PACKAGES,
+    dispatch_launcher_command,
+    list_launcher_devices,
+)
 
 tv_remote_v1_routes = web.RouteTableDef()
 
@@ -28,12 +34,35 @@ _ALLOWED_SHELL_PREFIXES = (
 def _target_serial(request: web.Request, body: dict | None = None) -> str:
     if body and body.get("serial"):
         return str(body["serial"]).strip()
-    return str(request.query.get("serial") or "").strip()
+    explicit = str(request.query.get("serial") or "").strip()
+    if explicit:
+        return explicit
+    return os.getenv("TV_REMOTE_DEFAULT_SERIAL", "").strip() or os.getenv("DEFAULT_TV_SERIAL", "").strip()
+
+
+async def _resolve_target_serial(request: web.Request, body: dict | None = None) -> str:
+    explicit = _target_serial(request, body)
+    if explicit:
+        return explicit
+    devices = await list_launcher_devices()
+    candidates = [d for d in devices if isinstance(d, dict)]
+    if not candidates:
+        return ""
+    tv_first = sorted(
+        candidates,
+        key=lambda d: 0 if ("tv" in str(d.get("platform") or d.get("type") or "").lower() or d.get("is_tv")) else 1,
+    )
+    for dev in tv_first:
+        for field in ("serial", "device_id", "id", "name"):
+            val = str(dev.get(field) or "").strip()
+            if val:
+                return val
+    return ""
 
 
 @tv_remote_v1_routes.get("/api/v1/apps")
 async def v1_tv_list_apps(request: web.Request) -> web.Response:
-    serial = _target_serial(request)
+    serial = await _resolve_target_serial(request)
     if not serial:
         return web.json_response({"ok": True, "apps": [], "connected": False})
     res = await dispatch_launcher_command(serial, "tv_list_apps", {})
@@ -58,7 +87,7 @@ async def v1_tv_launch_app(request: web.Request) -> web.Response:
     pkg = str(body.get("package") or "").strip()
     if not _SAFE_PKG_RE.match(pkg):
         return web.json_response({"ok": False, "error": "invalid package"}, status=400)
-    serial = _target_serial(request, body)
+    serial = await _resolve_target_serial(request, body)
     if not serial:
         return web.json_response({"ok": False, "error": "no_tv_device_connected"}, status=409)
     res = await dispatch_launcher_command(serial, "tv_control_app", {"action": "launch", "package": pkg})
@@ -70,7 +99,7 @@ async def v1_tv_debloat_plan(request: web.Request) -> web.Response:
     brand = str(request.query.get("brand") or "google_tv").lower().strip()
     items = _DEBLOAT_CATALOG.get(brand, _DEBLOAT_CATALOG["google_tv"])
     candidates = [{"package": pkg, "label": label, "protected": pkg in _PROTECTED_PACKAGES} for pkg, label in items]
-    return web.json_response({"ok": True, "brand": brand, "candidates": candidates})
+    return web.json_response({"ok": True, "brand": brand, "candidates": candidates, "packages": candidates})
 
 
 @tv_remote_v1_routes.post("/api/v1/debloat/apply")
@@ -86,7 +115,7 @@ async def v1_tv_debloat_apply(request: web.Request) -> web.Response:
             return web.json_response({"ok": False, "error": "invalid package"}, status=400)
         if p in _PROTECTED_PACKAGES:
             return web.json_response({"ok": False, "error": "protected_package"}, status=403)
-    serial = _target_serial(request, body)
+    serial = await _resolve_target_serial(request, body)
     if not serial:
         return web.json_response({"ok": False, "error": "no_tv_device_connected"}, status=409)
     res = await dispatch_launcher_command(serial, "tv_debloat_run", {"packages": raw_pkgs})
@@ -114,10 +143,11 @@ async def v1_tv_tweaks(request: web.Request) -> web.Response:
                 raise ValueError("out of range")
         except ValueError:
             return web.json_response({"ok": False, "error": "invalid animation_scale"}, status=400)
-    serial = _target_serial(request, body)
+    serial = await _resolve_target_serial(request, body)
     if not serial:
-        return web.json_response({"ok": True, "queued": True, "key": key, "value": value, "connected": False})
-    return web.json_response({"ok": True, "key": key, "value": value, "serial": serial})
+        return web.json_response({"ok": False, "error": "no_tv_device_connected"}, status=409)
+    res = await dispatch_launcher_command(serial, "tv_tweak", {"key": key, "value": value})
+    return web.json_response(res)
 
 
 @tv_remote_v1_routes.post("/api/v1/shell")
@@ -133,7 +163,42 @@ async def v1_tv_shell(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "error": "command_not_allowlisted"}, status=403)
     if any(tok in command for tok in (";", "&&", "||", "|", "`", "$(")):
         return web.json_response({"ok": False, "error": "shell_metacharacters_blocked"}, status=400)
-    serial = _target_serial(request, body)
+    serial = await _resolve_target_serial(request, body)
     if not serial:
         return web.json_response({"ok": False, "error": "no_tv_device_connected"}, status=409)
-    return web.json_response({"ok": True, "command": command, "output": "", "connected": True})
+    res = await dispatch_launcher_command(serial, "shell", {"command": command})
+    return web.json_response(res)
+
+
+@tv_remote_v1_routes.post("/api/v1/remote/pointer")
+async def v1_tv_pointer(request: web.Request) -> web.Response:
+    body = await _safe_json(request)
+    if body is None:
+        return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
+    params: dict[str, float | bool] = {"click": bool(body.get("click", False))}
+    for field in ("x", "y", "dx", "dy"):
+        if field in body and body[field] is not None:
+            try:
+                params[field] = float(body[field])
+            except (TypeError, ValueError):
+                return web.json_response({"ok": False, "error": f"invalid_{field}"}, status=400)
+    serial = await _resolve_target_serial(request, body)
+    if not serial:
+        return web.json_response({"ok": False, "error": "no_tv_device_connected"}, status=409)
+    if "dx" in params or "dy" in params:
+        action = "swipe"
+    elif params["click"]:
+        action = "click"
+    else:
+        action = "tap"
+    res = await dispatch_launcher_command(serial, action, params)
+    return web.json_response(res)
+
+
+@tv_remote_v1_routes.get("/api/v1/vitals")
+async def v1_tv_vitals(request: web.Request) -> web.Response:
+    serial = await _resolve_target_serial(request)
+    if not serial:
+        return web.json_response({"ok": False, "error": "no_tv_device_connected"}, status=409)
+    res = await dispatch_launcher_command(serial, "vitals", {})
+    return web.json_response(res)
