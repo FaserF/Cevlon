@@ -30,6 +30,7 @@ object VirtualAppCatalogueBuilder {
                 if (!app.supportsFormFactor(isTv)) return@filter false
                 if (!isPluginActive(app.pluginSlug)) return@filter false
                 if (app.id == VirtualAppRegistry.CORE_AGENTS && !cfg.agyPluginEnabled) return@filter false
+                if (app.id == VirtualAppRegistry.CORE_VIDEO && !cfg.videoIconEnabled) return@filter false
                 if (cfg.hideUnavailableFeatures && !de.faserf.common.FeatureAvailabilityResolver.forVirtualApp(cfg, app.id).available) {
                     return@filter false
                 }
