@@ -170,4 +170,44 @@ class TvChannelGutterFocusTest {
         assertEquals(1, byId["w2"]?.spanY)
         assertEquals(2, byId["w3"]?.spanY)
     }
+
+    @Test
+    fun verticalDpadPacerEnforcesTapDebounceAndControlledRepeat() {
+        var now = 1_000L
+        val pacer = TvVerticalDpadPacer(tapCooldownMs = 115L, repeatIntervalMs = 160L, nowMs = { now })
+
+        assertEquals(de.faserf.designsystem.dpad.DpadKeyDecision.ALLOW, pacer.evaluate(Key.DirectionDown, true, repeatCount = 0))
+        now = 1_080L
+        assertEquals(de.faserf.designsystem.dpad.DpadKeyDecision.CONSUME_SUPPRESSED, pacer.evaluate(Key.DirectionDown, true, repeatCount = 0))
+        now = 1_120L
+        assertEquals(de.faserf.designsystem.dpad.DpadKeyDecision.ALLOW, pacer.evaluate(Key.DirectionDown, true, repeatCount = 0))
+        now = 1_240L
+        assertEquals(de.faserf.designsystem.dpad.DpadKeyDecision.CONSUME_SUPPRESSED, pacer.evaluate(Key.DirectionDown, true, repeatCount = 1))
+        now = 1_285L
+        assertEquals(de.faserf.designsystem.dpad.DpadKeyDecision.ALLOW, pacer.evaluate(Key.DirectionDown, true, repeatCount = 2))
+    }
+
+    @Test
+    fun verticalBoundaryAlwaysConsumedWithout2dEscape() {
+        val bottomConsumed = handleFlickHomeKeyEvent(
+            event = keyDownEvent(android.view.KeyEvent.KEYCODE_DPAD_DOWN),
+            panel = null, moving = null, moveOrder = emptyList(), byPackageKeys = emptySet(),
+            layoutDirection = LayoutDirection.Ltr, child = false, backgroundEnabled = true,
+            activeRowKey = "your_apps", visibleRowKeys = listOf("your_apps"),
+            movePress = RemotePress(), onUserActivity = {}, onOpenSettings = {},
+            onFocusUp = { false }, onFocusDown = { false }, onMoveToHeader = null,
+            onMoveOrderChange = {}, onCommitMove = {},
+        )
+        val topConsumed = handleFlickHomeKeyEvent(
+            event = keyDownEvent(android.view.KeyEvent.KEYCODE_DPAD_UP),
+            panel = null, moving = null, moveOrder = emptyList(), byPackageKeys = emptySet(),
+            layoutDirection = LayoutDirection.Ltr, child = false, backgroundEnabled = true,
+            activeRowKey = "your_apps", visibleRowKeys = listOf("your_apps"),
+            movePress = RemotePress(), onUserActivity = {}, onOpenSettings = {},
+            onFocusUp = { false }, onFocusDown = { false }, onMoveToHeader = null,
+            onMoveOrderChange = {}, onCommitMove = {},
+        )
+        assertTrue(bottomConsumed)
+        assertTrue(topConsumed)
+    }
 }

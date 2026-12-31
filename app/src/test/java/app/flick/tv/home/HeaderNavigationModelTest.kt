@@ -83,22 +83,22 @@ class HeaderNavigationModelTest {
     }
 
     @Test
-    fun `home button focuses hero on single press and first app on double press`() {
+    fun `home button focuses top row on single press and first app on double press`() {
         assertEquals(
-            HomeButtonTarget.HERO_CAROUSEL,
-            resolveHomeButtonTarget(nowMs = 1_000L, lastHomePressMs = 0L, canFocusHero = true),
+            HomeButtonTarget.TOP_ROW,
+            resolveHomeButtonTarget(nowMs = 1_000L, lastHomePressMs = 0L, canFocusTopRow = true),
         )
         assertEquals(
             HomeButtonTarget.FIRST_APP,
-            resolveHomeButtonTarget(nowMs = 1_400L, lastHomePressMs = 1_000L, canFocusHero = true),
+            resolveHomeButtonTarget(nowMs = 1_400L, lastHomePressMs = 1_000L, canFocusTopRow = true),
         )
         assertEquals(
-            HomeButtonTarget.HERO_CAROUSEL,
-            resolveHomeButtonTarget(nowMs = 2_200L, lastHomePressMs = 1_000L, canFocusHero = true),
+            HomeButtonTarget.TOP_ROW,
+            resolveHomeButtonTarget(nowMs = 2_200L, lastHomePressMs = 1_000L, canFocusTopRow = true),
         )
         assertEquals(
             HomeButtonTarget.FIRST_APP,
-            resolveHomeButtonTarget(nowMs = 3_000L, lastHomePressMs = 0L, canFocusHero = false),
+            resolveHomeButtonTarget(nowMs = 3_000L, lastHomePressMs = 0L, canFocusTopRow = false),
         )
     }
 

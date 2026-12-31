@@ -77,4 +77,26 @@ class TvResumePerformanceTest {
         ActiveHomeBackdropHolder.clear()
         assertNull(ActiveHomeBackdropHolder.peek(key))
     }
+
+    @Test
+    fun `shouldRefreshContinueOnResume honors cooldown when items exist`() {
+        assertTrue(shouldRefreshContinueOnResume(lastRefreshAtMs = 0L, nowMs = 10_000L, hasExistingItems = true))
+        assertTrue(shouldRefreshContinueOnResume(lastRefreshAtMs = 10_000L, nowMs = 15_000L, hasExistingItems = false))
+        assertFalse(shouldRefreshContinueOnResume(lastRefreshAtMs = 10_000L, nowMs = 10_000L + 5_000L, hasExistingItems = true))
+        assertTrue(shouldRefreshContinueOnResume(lastRefreshAtMs = 10_000L, nowMs = 10_000L + CONTINUE_RETURN_COOLDOWN_MS, hasExistingItems = true))
+    }
+
+    @Test
+    fun `Ambilight interaction pause blocks frames inside quiet window`() {
+        assertFalse(app.flick.tv.ambilight.ScreenCaptureService.isInteractionPaused(nowMs = 1_000L, untilMs = 0L))
+        assertTrue(app.flick.tv.ambilight.ScreenCaptureService.isInteractionPaused(nowMs = 1_000L, untilMs = 2_500L))
+        assertFalse(app.flick.tv.ambilight.ScreenCaptureService.isInteractionPaused(nowMs = 2_500L, untilMs = 2_500L))
+    }
+
+    @Test
+    fun `EyeCare defers TV foreground overlay detach past Frame 1`() {
+        assertEquals(app.flick.tv.eyecare.EYECARE_TV_FOREGROUND_DELAY_MS, app.flick.tv.eyecare.resolveEyeCareForegroundDelayMs(isTv = true, foreground = true))
+        assertEquals(0L, app.flick.tv.eyecare.resolveEyeCareForegroundDelayMs(isTv = true, foreground = false))
+        assertEquals(0L, app.flick.tv.eyecare.resolveEyeCareForegroundDelayMs(isTv = false, foreground = true))
+    }
 }

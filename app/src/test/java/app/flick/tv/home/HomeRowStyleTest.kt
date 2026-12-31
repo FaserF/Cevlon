@@ -32,4 +32,9 @@ class HomeRowStyleTest {
     @Test fun activeFocusedRowNeverFadesOutBehindHeader() {
         assertEquals(1.0f, computeBehindHeaderAlpha(itemTopPx = -40, itemHeightPx = 180, headerBottomPx = 160, isActiveRow = true), 0.001f)
     }
+
+    @Test fun inactiveRowKeepsFullOpacityToAvoidModulateAlphaFbo() {
+        assertEquals(1.0f, resolveRowVisualStyle(isActive = false, isIdle = false, compactTiles = false).alpha, 0.001f)
+        assertEquals(1.0f, resolveRowVisualStyle(isActive = true, isIdle = false, compactTiles = false).alpha, 0.001f)
+    }
 }

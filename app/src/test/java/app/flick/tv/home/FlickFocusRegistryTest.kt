@@ -265,4 +265,53 @@ class FlickFocusRegistryTest {
             ),
         )
     }
+
+    @Test fun musicContinueAndSkeletonRowsProduceExactLazyIndices() {
+        val visible = computeVisibleHomeRowKeys(
+            orderedRows = listOf("hero_carousel", "your_apps", "continue_watching", "music_continue"),
+            hiddenRows = emptySet(),
+            child = false,
+            showContinue = true,
+            hasSmartFeed = false,
+            hasContinue = false,
+            hasJellyfinRecs = false,
+            hasSeerrTrending = false,
+            hasVideoSubs = false,
+            hasVideoRecs = false,
+            hasChannels = false,
+            hasTvInputs = false,
+            hasHeroCarousel = false,
+            hasMusicContinue = true,
+            includeCustomizeFooter = true,
+        )
+        assertEquals(listOf("your_apps", "music_continue", "customize_channels"), visible)
+        assertEquals(
+            "music:local:t1",
+            resolveRowStartKey(
+                "music_continue", sampleApps, sampleContinue, emptyList(),
+                emptyList(), emptyList(), emptyList(), emptyList(), emptyList(),
+                musicTrackKeys = listOf("music:local:t1"),
+            ),
+        )
+        val channels = listOf(
+            de.faserf.common.TvHomeChannelConfig("hero_carousel", de.faserf.common.TvChannelKind.BUILTIN, visible = true),
+            de.faserf.common.TvHomeChannelConfig("your_apps", de.faserf.common.TvChannelKind.BUILTIN, visible = true),
+            de.faserf.common.TvHomeChannelConfig("continue_watching", de.faserf.common.TvChannelKind.BUILTIN, visible = true),
+            de.faserf.common.TvHomeChannelConfig("music_continue", de.faserf.common.TvChannelKind.BUILTIN, visible = true),
+        )
+        val map = computeRenderedLazyIndexMap(
+            channels = channels,
+            visibleRowKeys = visible,
+            headerItemsCount = 1,
+            child = false,
+            showContinue = true,
+            continueSkeleton = true,
+            heroSkeleton = true,
+        )
+        // idx 0 = banner, idx 1 = hero skeleton, idx 2 = your_apps, idx 3 = continue skeleton, idx 4 = music_continue, idx 5 = footer
+        assertEquals(2, map["your_apps"])
+        assertEquals(4, map["music_continue"])
+        assertEquals(5, map["customize_channels"])
+        assertEquals(4, rowLazyColumnIndex("music_continue", visible, 1, map))
+    }
 }
