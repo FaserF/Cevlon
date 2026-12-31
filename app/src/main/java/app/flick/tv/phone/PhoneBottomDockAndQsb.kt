@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -329,7 +330,7 @@ fun PhoneBottomDockAndQsb(
             if (!editMode) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                         .pressScaleBounce(reducedMotion = reducedMotion, targetScale = 0.90f)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f))
@@ -351,7 +352,7 @@ fun PhoneBottomDockAndQsb(
             if (!editMode && config.qsbShowAi) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                         .pressScaleBounce(reducedMotion = reducedMotion, targetScale = 0.90f)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primary)
@@ -426,7 +427,7 @@ fun PhoneBottomDockAndQsb(
                 if (config.qsbShowLensQr) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                             .pressScaleBounce(reducedMotion = reducedMotion, targetScale = 0.88f)
                             .clip(CircleShape)
                             .clickable(onClick = launchRealLens),
@@ -443,7 +444,7 @@ fun PhoneBottomDockAndQsb(
                 if (config.qsbShowVoice) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                             .pressScaleBounce(reducedMotion = reducedMotion, targetScale = 0.88f)
                             .clip(CircleShape)
                             .background(if (voiceState.listening) MaterialTheme.colorScheme.primary.copy(alpha = 0.24f) else Color.Transparent)
@@ -461,7 +462,7 @@ fun PhoneBottomDockAndQsb(
                 if (config.qsbShowAi) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                             .pressScaleBounce(reducedMotion = reducedMotion, targetScale = 0.88f)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.88f))

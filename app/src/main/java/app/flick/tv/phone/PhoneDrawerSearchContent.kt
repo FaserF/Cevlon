@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -406,7 +407,7 @@ internal fun PhoneDrawerUniversalSearchBar(
             if (query.isEmpty()) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                         .pressScaleBounce(reducedMotion, 0.88f)
                         .clip(CircleShape)
                         .clickable { PhoneHaptics.tick(view); onVoiceClick() }

@@ -3,6 +3,7 @@ package app.flick.tv.home
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -99,8 +101,12 @@ internal fun HaLightControlDialog(
     val swatch = if (isOn) (visual?.composeColor ?: Color(0xFFFFCE96)) else M3Theme.colorScheme.surfaceContainerHighest
     val accentBorder = if (isOn) swatch.copy(alpha = 0.7f) else M3Theme.colorScheme.primary.copy(alpha = 0.27f)
 
+    androidx.activity.compose.BackHandler(onBack = onClose)
     Box(
-        modifier = Modifier.fillMaxSize().background(M3Theme.colorScheme.scrim.copy(alpha = 0.76f)),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(M3Theme.colorScheme.scrim.copy(alpha = 0.76f))
+            .pointerInput(Unit) { detectTapGestures { onClose() } },
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -109,6 +115,7 @@ internal fun HaLightControlDialog(
                 .clip(RoundedCornerShape(24.dp))
                 .background(M3Theme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f))
                 .border(1.5.dp, accentBorder, RoundedCornerShape(24.dp))
+                .pointerInput(Unit) { detectTapGestures { } }
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -118,7 +125,7 @@ internal fun HaLightControlDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(modifier = Modifier.weight(1f).padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Box(
                         modifier = Modifier
                             .size(34.dp)
@@ -142,7 +149,7 @@ internal fun HaLightControlDialog(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.ui_light_brightness, bri) + " (min $minBrightnessPct%)", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                 val safeSteps = (listOf(minBrightnessPct) + BRIGHTNESS_STEPS.filter { it > minBrightnessPct && it <= maxBrightnessPct }).distinct().sorted()
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DialogPill(Icons.Default.Remove, "-10%") { onSetBrightness((bri - 10).coerceAtLeast(minBrightnessPct)) }
                     safeSteps.forEach { step ->
                         DialogChip("$step%", highlighted = isOn && bri in (step - 5)..(step + 5)) {
@@ -156,7 +163,7 @@ internal fun HaLightControlDialog(
             // Warm-white & color presets
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.ui_light_color_temp), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     LIGHT_PRESETS.forEach { preset ->
                         Surface(
                             onClick = { onSetPreset(preset.rgb, preset.kelvin) },
@@ -189,7 +196,7 @@ internal fun HaLightControlDialog(
             // Living room quick scenes
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.ui_light_livingroom_scenes), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     LIVING_ROOM_SCENES.forEach { (label, mode) ->
                         DialogChip(label, highlighted = false) { onApplyScene(mode) }
                     }
