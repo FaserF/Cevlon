@@ -20,7 +20,7 @@ class NotificationIntegrityFilterTest {
     }
 
     @Test
-    fun ignoresOemAutoGroupSummaryWithZeroId() {
+    fun ignoresOemAndSystemAutoGroupSummarySentinelIds() {
         assertTrue(
             LauncherNotificationListenerService.isSystemAutoGroupSummary(
                 notificationId = 0,
@@ -31,9 +31,37 @@ class NotificationIntegrityFilterTest {
         )
         assertTrue(
             LauncherNotificationListenerService.isSystemAutoGroupSummary(
+                notificationId = 1,
+                tag = null,
+                groupKey = "routines:summary",
+                flags = Notification.FLAG_GROUP_SUMMARY,
+            ),
+        )
+        assertTrue(
+            LauncherNotificationListenerService.isSystemAutoGroupSummary(
+                notificationId = Int.MAX_VALUE,
+                tag = null,
+                groupKey = "routines:summary",
+                flags = Notification.FLAG_GROUP_SUMMARY,
+            ),
+        )
+        assertTrue(
+            LauncherNotificationListenerService.isSystemAutoGroupSummary(
                 notificationId = 0,
                 tag = "10234",
                 groupKey = "wellbeing",
+                flags = Notification.FLAG_GROUP_SUMMARY,
+            ),
+        )
+    }
+
+    @Test
+    fun ignoresAndroidRankerBundleAutoGroupSummary() {
+        assertTrue(
+            LauncherNotificationListenerService.isSystemAutoGroupSummary(
+                notificationId = 1,
+                tag = "ranker_bundle",
+                groupKey = "ranker_bundle",
                 flags = Notification.FLAG_GROUP_SUMMARY,
             ),
         )
@@ -54,6 +82,14 @@ class NotificationIntegrityFilterTest {
                 notificationId = 0,
                 tag = "group:wellbeing",
                 groupKey = "wellbeing",
+                flags = Notification.FLAG_GROUP_SUMMARY,
+            ),
+        )
+        assertFalse(
+            LauncherNotificationListenerService.isSystemAutoGroupSummary(
+                notificationId = 1,
+                tag = "group:routines:summary",
+                groupKey = "routines:summary",
                 flags = Notification.FLAG_GROUP_SUMMARY,
             ),
         )
