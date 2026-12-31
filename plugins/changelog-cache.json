@@ -8,10 +8,34 @@
       "slug": "action-loop-assistant",
       "version": "1.0.0",
       "path": "action-loop-assistant",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 7,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "870ad5869cda2ab7b83940034f7c392fb547c2c0",
+          "short_sha": "870ad586",
+          "subject": "feat(plugins): bind all 9 SandboxedLauncherPlugin facets across Android, Desktop, and Server",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/870ad5869cda2ab7b83940034f7c392fb547c2c0"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -384,10 +408,34 @@
       "slug": "calendar-sync",
       "version": "1.0.0",
       "path": "calendar-sync",
-      "updated_at": "2026-12-29",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-29",
-      "commit_count": 3,
+      "commit_count": 6,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "870ad5869cda2ab7b83940034f7c392fb547c2c0",
+          "short_sha": "870ad586",
+          "subject": "feat(plugins): bind all 9 SandboxedLauncherPlugin facets across Android, Desktop, and Server",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/870ad5869cda2ab7b83940034f7c392fb547c2c0"
+        },
         {
           "date": "2026-12-29",
           "sha": "83eb684974272981bc1cf2f49c4757be3ff721f4",
@@ -920,10 +968,18 @@
       "slug": "google-home",
       "version": "1.0.0",
       "path": "google-home",
-      "updated_at": "2026-12-29",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-24",
-      "commit_count": 6,
+      "commit_count": 7,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
         {
           "date": "2026-12-29",
           "sha": "ee2818e11d431d8204bdae4ce0ac0704a5c9ea23",
@@ -984,10 +1040,34 @@
       "slug": "ha-foodsharing-alerts",
       "version": "1.0.0",
       "path": "ha-foodsharing-alerts",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 6,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "870ad5869cda2ab7b83940034f7c392fb547c2c0",
+          "short_sha": "870ad586",
+          "subject": "feat(plugins): bind all 9 SandboxedLauncherPlugin facets across Android, Desktop, and Server",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/870ad5869cda2ab7b83940034f7c392fb547c2c0"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -1024,10 +1104,34 @@
       "slug": "ha-kadermanager-events",
       "version": "1.0.0",
       "path": "ha-kadermanager-events",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 7,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "870ad5869cda2ab7b83940034f7c392fb547c2c0",
+          "short_sha": "870ad586",
+          "subject": "feat(plugins): bind all 9 SandboxedLauncherPlugin facets across Android, Desktop, and Server",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/870ad5869cda2ab7b83940034f7c392fb547c2c0"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -1072,10 +1176,34 @@
       "slug": "ha-mail-hub-notify",
       "version": "1.0.0",
       "path": "ha-mail-hub-notify",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 6,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "870ad5869cda2ab7b83940034f7c392fb547c2c0",
+          "short_sha": "870ad586",
+          "subject": "feat(plugins): bind all 9 SandboxedLauncherPlugin facets across Android, Desktop, and Server",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/870ad5869cda2ab7b83940034f7c392fb547c2c0"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -1112,10 +1240,34 @@
       "slug": "ha-mydealz-deals",
       "version": "1.0.0",
       "path": "ha-mydealz-deals",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 6,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "870ad5869cda2ab7b83940034f7c392fb547c2c0",
+          "short_sha": "870ad586",
+          "subject": "feat(plugins): bind all 9 SandboxedLauncherPlugin facets across Android, Desktop, and Server",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/870ad5869cda2ab7b83940034f7c392fb547c2c0"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -1744,10 +1896,18 @@
       "slug": "nextcloud",
       "version": "1.0.0",
       "path": "nextcloud",
-      "updated_at": "2026-12-29",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-29",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
         {
           "date": "2026-12-29",
           "sha": "83eb684974272981bc1cf2f49c4757be3ff721f4",
@@ -1784,10 +1944,34 @@
       "slug": "noise-janitor-digest",
       "version": "1.0.0",
       "path": "noise-janitor-digest",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 7,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "870ad5869cda2ab7b83940034f7c392fb547c2c0",
+          "short_sha": "870ad586",
+          "subject": "feat(plugins): bind all 9 SandboxedLauncherPlugin facets across Android, Desktop, and Server",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/870ad5869cda2ab7b83940034f7c392fb547c2c0"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2088,10 +2272,34 @@
       "slug": "otp-parcel-extractor",
       "version": "1.0.0",
       "path": "otp-parcel-extractor",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 7,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "870ad5869cda2ab7b83940034f7c392fb547c2c0",
+          "short_sha": "870ad586",
+          "subject": "feat(plugins): bind all 9 SandboxedLauncherPlugin facets across Android, Desktop, and Server",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/870ad5869cda2ab7b83940034f7c392fb547c2c0"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2856,10 +3064,34 @@
       "slug": "smart-reply-drafter",
       "version": "1.0.0",
       "path": "smart-reply-drafter",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 7,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "870ad5869cda2ab7b83940034f7c392fb547c2c0",
+          "short_sha": "870ad586",
+          "subject": "feat(plugins): bind all 9 SandboxedLauncherPlugin facets across Android, Desktop, and Server",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/870ad5869cda2ab7b83940034f7c392fb547c2c0"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2992,10 +3224,34 @@
       "slug": "source-android-os",
       "version": "1.0.0",
       "path": "source-android-os",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 6,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "870ad5869cda2ab7b83940034f7c392fb547c2c0",
+          "short_sha": "870ad586",
+          "subject": "feat(plugins): bind all 9 SandboxedLauncherPlugin facets across Android, Desktop, and Server",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/870ad5869cda2ab7b83940034f7c392fb547c2c0"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -3032,10 +3288,34 @@
       "slug": "source-ha-notifications",
       "version": "1.0.0",
       "path": "source-ha-notifications",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 6,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "870ad5869cda2ab7b83940034f7c392fb547c2c0",
+          "short_sha": "870ad586",
+          "subject": "feat(plugins): bind all 9 SandboxedLauncherPlugin facets across Android, Desktop, and Server",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/870ad5869cda2ab7b83940034f7c392fb547c2c0"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -3072,10 +3352,34 @@
       "slug": "source-redroid",
       "version": "1.0.0",
       "path": "source-redroid",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 6,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "870ad5869cda2ab7b83940034f7c392fb547c2c0",
+          "short_sha": "870ad586",
+          "subject": "feat(plugins): bind all 9 SandboxedLauncherPlugin facets across Android, Desktop, and Server",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/870ad5869cda2ab7b83940034f7c392fb547c2c0"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -3112,10 +3416,34 @@
       "slug": "source-system-live",
       "version": "1.0.0",
       "path": "source-system-live",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 6,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "870ad5869cda2ab7b83940034f7c392fb547c2c0",
+          "short_sha": "870ad586",
+          "subject": "feat(plugins): bind all 9 SandboxedLauncherPlugin facets across Android, Desktop, and Server",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/870ad5869cda2ab7b83940034f7c392fb547c2c0"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -3154,8 +3482,32 @@
       "path": "source-wellbeing",
       "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 6,
+      "commit_count": 9,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "870ad5869cda2ab7b83940034f7c392fb547c2c0",
+          "short_sha": "870ad586",
+          "subject": "feat(plugins): bind all 9 SandboxedLauncherPlugin facets across Android, Desktop, and Server",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/870ad5869cda2ab7b83940034f7c392fb547c2c0"
+        },
         {
           "date": "2026-12-31",
           "sha": "3a18857515085c921144102ca355d7d55eb936c5",
@@ -3216,10 +3568,34 @@
       "slug": "source-windows-os",
       "version": "1.0.0",
       "path": "source-windows-os",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 6,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "870ad5869cda2ab7b83940034f7c392fb547c2c0",
+          "short_sha": "870ad586",
+          "subject": "feat(plugins): bind all 9 SandboxedLauncherPlugin facets across Android, Desktop, and Server",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/870ad5869cda2ab7b83940034f7c392fb547c2c0"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -3568,10 +3944,26 @@
       "slug": "universal-search",
       "version": "2.0.0",
       "path": "universal-search",
-      "updated_at": "2026-12-29",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-28",
-      "commit_count": 6,
+      "commit_count": 8,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "3394c02edb9a922453316de2fe10164278ca4be0",
+          "short_sha": "3394c02e",
+          "subject": "fix(app,plugins): use SnoozePreset.REST_OF_DAY and add disabled_providers schema key",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/3394c02edb9a922453316de2fe10164278ca4be0"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
         {
           "date": "2026-12-29",
           "sha": "c1cccefa8081c68cc7d3ab812fecb4609b6f714a",
@@ -3984,10 +4376,18 @@
       "slug": "vaultwarden",
       "version": "1.0.0",
       "path": "vaultwarden",
-      "updated_at": "2026-12-29",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-29",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
         {
           "date": "2026-12-29",
           "sha": "83eb684974272981bc1cf2f49c4757be3ff721f4",
@@ -4240,10 +4640,18 @@
       "slug": "wiki-js",
       "version": "1.0.0",
       "path": "wiki-js",
-      "updated_at": "2026-12-29",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-29",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
+          "short_sha": "d90f2af5",
+          "subject": "wip(google-home,plugins): snapshot local GMS HomeClient, sourceMode/voice, JS plugins, and typed options",
+          "type": "change",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d90f2af5680400dd29b33df17f6f918f6e29b4f9"
+        },
         {
           "date": "2026-12-29",
           "sha": "83eb684974272981bc1cf2f49c4757be3ff721f4",
