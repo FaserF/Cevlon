@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Code2, ExternalLink, RefreshCw, Send, Square } from "lucide-react";
 import { apiJson } from "../../lib/api";
-import { ScrumBoardView } from "../scrum/ScrumBoardView";
+import { AgoraCouncilPanel } from "./AgoraCouncilPanel";
 
 interface CodingSession {
   id: string;
@@ -19,7 +19,6 @@ export function AgentsCodingAgoraPanel({ mode }: { mode: "coding" | "agora" }) {
   const [sessions, setSessions] = useState<CodingSession[]>([]);
   const [prompt, setPrompt] = useState("");
   const [repo, setRepo] = useState("FaserF/Cevlon");
-  const [topic, setTopic] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -65,28 +64,8 @@ export function AgentsCodingAgoraPanel({ mode }: { mode: "coding" | "agora" }) {
     }
   };
 
-  const triggerCycle = async () => {
-    if (!topic.trim()) return;
-    try {
-      await apiJson("/api/v1/agora/cycles", { method: "POST", body: JSON.stringify({ topic: topic.trim() }) });
-      setTopic("");
-      setNotice("Started Agora council cycle.");
-    } catch {
-      setNotice("Cycle failed.");
-    }
-  };
-
   if (mode !== "coding") {
-    return (
-      <div className="space-y-4">
-        {notice && <p className="text-xs text-text-muted">{notice}</p>}
-        <div className="flex gap-2">
-          <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="New Agora council topic…" className="flex-1 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-text" />
-          <button type="button" onClick={() => void triggerCycle()} className="rounded-xl bg-accent px-3 py-1.5 text-xs font-medium text-on-accent">Start Cycle</button>
-        </div>
-        <ScrumBoardView />
-      </div>
-    );
+    return <AgoraCouncilPanel />;
   }
 
   return (

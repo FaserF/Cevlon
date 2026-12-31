@@ -2,6 +2,11 @@
 import { apiJson } from "../lib/api";
 import { safeQuery as qs } from "../lib/webUtils";
 import {
+  buildOfflineEveningFeed,
+  buildOfflineWeeklyDigest,
+  writeAiCoreCache,
+} from "./aiCoreOfflineFallback";
+import {
   normalizeEveningPresetId,
   type CinemaNewsletterPrefs,
   type EveningFeedResponse,
@@ -343,25 +348,45 @@ export const submitSeerrRequest = (mediaType: "movie" | "tv", mediaId: number) =
     body: JSON.stringify({ media_type: mediaType, media_id: mediaId }),
   });
 
-export const fetchCinemaEveningFeed = (
+export const fetchCinemaEveningFeed = async (
   opts: { preset?: string; limit?: number; forceRefresh?: boolean; serverId?: string } = {},
-) =>
-  apiJson<EveningFeedResponse>(
-    `/api/v1/cinema/evening-feed${qs({
-      preset: normalizeEveningPresetId(opts.preset ?? "all"),
-      limit: opts.limit ?? 24,
-      force_refresh: opts.forceRefresh ? true : undefined,
-      server_id: opts.serverId,
-    })}`,
-  );
+): Promise<EveningFeedResponse> => {
+  const preset = normalizeEveningPresetId(opts.preset ?? "all");
+  const cacheKey = `evening:${preset}${opts.serverId ? `:${opts.serverId}` : ""}`;
+  try {
+    const feed = await apiJson<EveningFeedResponse>(
+      `/api/v1/cinema/evening-feed${qs({
+        preset,
+        limit: opts.limit ?? 24,
+        force_refresh: opts.forceRefresh ? true : undefined,
+        server_id: opts.serverId,
+      })}`,
+    );
+    writeAiCoreCache(cacheKey, feed);
+    if (preset === "all") writeAiCoreCache("evening:all", feed);
+    return feed;
+  } catch {
+    return buildOfflineEveningFeed(preset, cacheKey);
+  }
+};
 
-export const fetchCinemaWeeklyDigest = (opts: { limit?: number; serverId?: string } = {}) =>
-  apiJson<WeeklyDigestResponse>(
-    `/api/v1/cinema/weekly-digest${qs({
-      limit: opts.limit ?? 12,
-      server_id: opts.serverId,
-    })}`,
-  );
+export const fetchCinemaWeeklyDigest = async (
+  opts: { limit?: number; serverId?: string } = {},
+): Promise<WeeklyDigestResponse> => {
+  const cacheKey = `digest${opts.serverId ? `:${opts.serverId}` : ""}`;
+  try {
+    const digest = await apiJson<WeeklyDigestResponse>(
+      `/api/v1/cinema/weekly-digest${qs({
+        limit: opts.limit ?? 12,
+        server_id: opts.serverId,
+      })}`,
+    );
+    writeAiCoreCache(cacheKey, digest);
+    return digest;
+  } catch {
+    return buildOfflineWeeklyDigest(cacheKey);
+  }
+};
 
 export const fetchCinemaNewsletterPrefs = (serverId = "") =>
   apiJson<CinemaNewsletterPrefs>(`/api/v1/cinema/newsletter-prefs${qs({ server_id: serverId })}`);
