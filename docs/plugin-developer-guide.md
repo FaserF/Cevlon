@@ -7,7 +7,7 @@ order: 58
 
 # Plugin Developer Guide
 
-Build, test, validate, and publish a `schema_version: "2.0"` Cevlon plugin that runs across
+Build, test, validate, and publish a `schema_version: "2.1"` Cevlon plugin that runs across
 **Android TV**, **Android Phone**, **Windows Desktop**, and **Web / Hub Server**.
 
 ---
@@ -110,12 +110,12 @@ python3 scripts/validate-plugins.py --self-test
 python3 scripts/validate-plugins.py
 python3 scripts/scaffold-plugin.py --self-test
 python3 scripts/check-branding.py
-python3 scripts/check-privacy.py
+python3 ../repo-template/scripts/check_private_data.py .
 ```
 
 Checklist before publishing:
 
-- `schema_version: "2.0"` matches both `repository.json` and `config.yaml`.
+- `schema_version: "2.1"` matches both `repository.json` and `config.yaml`.
 - Every key in `options` matches `schema` 1:1.
 - Every key in `translations/en.yaml` exists in `translations/de.yaml` (100% parity).
 - `icon.svg` parses as valid XML with an `<svg>` root element.
@@ -135,7 +135,7 @@ Host one or more plugins in any public GitHub repository with a root `repository
   "name": "My Community Plugins",
   "url": "https://github.com/example/smarthome-plugins",
   "maintainer": "example",
-  "schema_version": "2.0",
+  "schema_version": "2.1",
   "channels": ["stable"],
   "audio_extensions_index": "audio-extensions/index.json",
   "plugins": [
