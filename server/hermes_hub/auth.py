@@ -189,7 +189,7 @@ def set_session_cookie(resp: web.Response, user_id: str, request: web.Request | 
         ):
             is_iframe = True
     samesite_val = "None" if (is_iframe and not is_local_http) else "Lax"
-    safe_token = quote(sanitize_cookie_value(make_session(user_id)), safe="-._~+/=")
+    safe_token = sanitize_cookie_value(make_session(user_id)).replace("\r", "").replace("\n", "").replace(";", "")
     resp.set_cookie(COOKIE, safe_token, max_age=SESSION_TTL, httponly=True, secure=not is_local_http, samesite=samesite_val, path="/")
 
 

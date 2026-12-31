@@ -121,7 +121,7 @@ function loadBackendRoutes(fs: FsLike, path: PathLike, serverDir: string): Set<s
     [".py"],
     new Set(["tests", "__pycache__", ".pytest_cache", ".ruff_cache"]),
   );
-  const routeRe = /["'](\/api(?:\/[a-zA-Z0-9_\-{}:]+)+\/?)["']/g;
+  const routeRe = /["'](\/api(?:\/[a-zA-Z0-9._\-{}:]+)+\/?)["']/g;
   const routerPrefixRe = /APIRouter\([^)]*prefix\s*=\s*["'](\/api(?:\/[a-zA-Z0-9_\-{}:]+)*)["']/g;
   const decoratorPathRe = /@router\.(?:get|post|put|patch|delete|api_route|websocket)\(\s*["'](\/[^"']*)["']/g;
   const routes = new Set<string>();
