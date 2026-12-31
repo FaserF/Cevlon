@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from pathlib import Path
@@ -18,7 +19,6 @@ from .plugin_hub_bridge import (
     build_unified_plugins_payload,
     get_plugin_hub,
 )
-from .routes_plugins_js import register_js_plugin_routes
 from .routes_extensions import _read_ext_manifest_meta, download_extension_zip_bytes
 from .routes_plugin_sync import (
     PluginSyncLedgerPayload,
@@ -27,6 +27,7 @@ from .routes_plugin_sync import (
     merge_ledgers,
     save_ledger,
 )
+from .routes_plugins_js import register_js_plugin_routes
 
 _LOGGER = logging.getLogger("media_hub.routes_plugins_unified")
 
