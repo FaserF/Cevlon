@@ -64,7 +64,7 @@ object LiveUpdateParser {
     )
 
     private val COMPACT_TOKEN_REGEX = Regex(
-        """(?:\b\d{1,2}:\d{2}(?::\d{2})?\b|\b\d{1,3}%(?!\w)|\b\d{1,3}\s?(?:min|mins|m|sec|secs|s|hr|h|km)\b)""",
+        """(?:\b\d{1,2}:\d{2}(?::\d{2})?\b|\b\d{1,3}%(?!\w)|\b\d{1,2}h\s?\d{2}m?\b|\b\d{1,3}\s?(?:min|mins|m|sec|secs|s|hr|hrs|h|std\.?|km)\b)""",
         RegexOption.IGNORE_CASE,
     )
 

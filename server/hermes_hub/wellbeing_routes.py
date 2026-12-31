@@ -114,6 +114,17 @@ def evaluate_suppression(config: dict[str, Any], ctx: dict[str, Any]) -> tuple[b
     return bool(reasons), reasons
 
 
+def format_duration_minutes(minutes: float) -> str:
+    """Format minutes cleanly, switching to hours at >= 60 min (matches repo-template)."""
+    safe = max(0, int(round(minutes)))
+    if safe < 60:
+        return f"{safe} min"
+    hours, rem = divmod(safe, 60)
+    if rem == 0:
+        return "1 hr" if hours == 1 else f"{hours} hrs"
+    return f"{hours}h {rem}m"
+
+
 def build_wellbeing_snapshot(
     user_id: str,
     *,
@@ -178,6 +189,8 @@ def build_wellbeing_snapshot(
         )
         reminders[rtype] = {
             "kind": rtype, "enabled": r_enabled, "active_minutes": active_min, "threshold_minutes": thresh,
+            "active_duration_label": format_duration_minutes(active_min),
+            "threshold_label": format_duration_minutes(thresh),
             "snooze_min": int(rpol.get("snooze_min") or 15), "daily_cap": daily_cap, "prompts_today": prompts_today,
             "tier": tier, "due": tier is not None, "snoozed": is_snoozed,
             "snoozed_until": snooze_until if is_snoozed else 0.0,

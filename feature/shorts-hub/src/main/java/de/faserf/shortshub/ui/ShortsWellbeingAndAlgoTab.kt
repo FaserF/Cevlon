@@ -29,7 +29,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.faserf.notify.HumanDurationFormatter
 import de.faserf.pwaengine.EmergencyMediaService
+import java.util.Locale
 import de.faserf.shorts.ShortProvider
 import de.faserf.shorts.ShortsProviderMode
 import de.faserf.shortshub.R
@@ -54,9 +56,15 @@ fun ShortsWellbeingAndAlgoTab(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val isDe = Locale.getDefault().language.equals("de", ignoreCase = true)
+        val todayDur = HumanDurationFormatter.formatSeconds(state.usage.watchedSecToday.toLong(), isGerman = isDe)
         Text(stringResource(R.string.shorts_wellbeing_title), style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.Bold)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Today: ${state.usage.watchedSecToday / 60}m ${state.usage.watchedSecToday % 60}s · ${state.usage.itemsWatchedToday} shorts", color = Color.White.copy(alpha = 0.72f), fontSize = 13.sp)
+            Text(
+                if (isDe) "Heute: $todayDur · ${state.usage.itemsWatchedToday} Shorts" else "Today: $todayDur · ${state.usage.itemsWatchedToday} shorts",
+                color = Color.White.copy(alpha = 0.72f),
+                fontSize = 13.sp,
+            )
             TextButton(onClick = onOpenCentralWellbeing) { Text(stringResource(R.string.shorts_all_wellbeing_settings)) }
         }
 
@@ -68,27 +76,65 @@ fun ShortsWellbeingAndAlgoTab(
                 FilterChip(selected = p.dailyLimitEnabled && p.dailyMaxMinutes == 10, onClick = { controller.applyPreset(WellbeingPreset.STRICT) }, label = { Text(stringResource(R.string.shorts_preset_strict)) })
             }
             state.usage.pendingPolicyChange?.let { pending ->
-                val minsLeft = ((pending.effectiveAtMs - System.currentTimeMillis()).coerceAtLeast(0L)) / 60_000L
-                Text("Commitment Lock: loosening scheduled in ${minsLeft}m", color = MaterialTheme.colorScheme.tertiary, fontSize = 12.sp)
+                val minsLeft = (((pending.effectiveAtMs - System.currentTimeMillis()).coerceAtLeast(0L)) / 60_000L).toInt()
+                val leftText = HumanDurationFormatter.formatMinutes(minsLeft, isGerman = isDe)
+                Text(
+                    if (isDe) "Lockerung aktiv in $leftText" else "Commitment Lock: loosening scheduled in $leftText",
+                    color = MaterialTheme.colorScheme.tertiary,
+                    fontSize = 12.sp,
+                )
                 TextButton(onClick = { controller.cancelPendingPolicyChange() }) { Text(stringResource(R.string.shorts_cancel_pending_change)) }
             }
         }
 
         // Regulation Toggles
-        SectionCard("Limits & Friction") {
-            ToggleRow("Daily limit (${p.dailyMaxMinutes}m / ${p.dailyMaxItems})", p.dailyLimitEnabled) { controller.requestPolicyChange(p.copy(dailyLimitEnabled = it)) }
-            ToggleRow("Session limit (${p.sessionMaxMinutes}m, ${p.sessionCooldownSec}s pause)", p.sessionLimitEnabled) { controller.requestPolicyChange(p.copy(sessionLimitEnabled = it)) }
-            ToggleRow("Start delay (${p.startDelaySec}s breath)", p.startDelayEnabled) { controller.requestPolicyChange(p.copy(startDelayEnabled = it)) }
-            ToggleRow("Micro-breaks (every ${p.microBreakEveryItems})", p.microBreakEnabled) { controller.requestPolicyChange(p.copy(microBreakEnabled = it)) }
-            ToggleRow("Quiet window / Bedtime", p.quietWindowsEnabled) { controller.requestPolicyChange(p.copy(quietWindowsEnabled = it)) }
-            ToggleRow("Batch stop (every ${p.batchSize})", p.batchBreakerEnabled) { controller.requestPolicyChange(p.copy(batchBreakerEnabled = it)) }
-            ToggleRow("Disable auto-loop", p.disableAutoLoop) { controller.requestPolicyChange(p.copy(disableAutoLoop = it)) }
-            ToggleRow("Dopamine grayscale fading", p.dopamineDimmingEnabled) { controller.requestPolicyChange(p.copy(dopamineDimmingEnabled = it)) }
-            ToggleRow("Hide like & view counts", p.hideLikeAndViewCounts) { controller.requestPolicyChange(p.copy(hideLikeAndViewCounts = it)) }
-            ToggleRow("Hide comments", p.hideComments) { controller.requestPolicyChange(p.copy(hideComments = it)) }
-            ToggleRow("Math chain reset (${p.friction.mathSteps} steps)", p.friction.mathChainEnabled) { controller.requestPolicyChange(p.copy(friction = p.friction.copy(mathChainEnabled = it))) }
-            ToggleRow("Patience lock (${p.friction.patienceDurationSec}s)", p.friction.patienceHoldEnabled) { controller.requestPolicyChange(p.copy(friction = p.friction.copy(patienceHoldEnabled = it))) }
-            ToggleRow("Commitment Lock (${p.friction.commitmentCooldownMinutes}m)", p.friction.commitmentLockEnabled) { controller.requestPolicyChange(p.copy(friction = p.friction.copy(commitmentLockEnabled = it))) }
+        SectionCard(if (isDe) "Limits & Reibung" else "Limits & Friction") {
+            val dailyDur = HumanDurationFormatter.formatMinutes(p.dailyMaxMinutes, isDe)
+            val sessionDur = HumanDurationFormatter.formatMinutes(p.sessionMaxMinutes, isDe)
+            val cooldownDur = HumanDurationFormatter.formatSeconds(p.sessionCooldownSec.toLong(), isDe)
+            val delayDur = HumanDurationFormatter.formatSeconds(p.startDelaySec.toLong(), isDe)
+            val patienceDur = HumanDurationFormatter.formatSeconds(p.friction.patienceDurationSec.toLong(), isDe)
+            val commitDur = HumanDurationFormatter.formatMinutes(p.friction.commitmentCooldownMinutes, isDe)
+            ToggleRow(
+                if (isDe) "Tageslimit ($dailyDur / ${p.dailyMaxItems} Shorts)" else "Daily limit ($dailyDur / ${p.dailyMaxItems} shorts)",
+                p.dailyLimitEnabled,
+            ) { controller.requestPolicyChange(p.copy(dailyLimitEnabled = it)) }
+            ToggleRow(
+                if (isDe) "Sitzungslimit ($sessionDur, $cooldownDur Pause)" else "Session limit ($sessionDur, $cooldownDur pause)",
+                p.sessionLimitEnabled,
+            ) { controller.requestPolicyChange(p.copy(sessionLimitEnabled = it)) }
+            ToggleRow(
+                if (isDe) "Startverzögerung ($delayDur Atempause)" else "Start delay ($delayDur breath)",
+                p.startDelayEnabled,
+            ) { controller.requestPolicyChange(p.copy(startDelayEnabled = it)) }
+            ToggleRow(
+                if (isDe) "Mikropausen (alle ${p.microBreakEveryItems} Shorts)" else "Micro-breaks (every ${p.microBreakEveryItems} shorts)",
+                p.microBreakEnabled,
+            ) { controller.requestPolicyChange(p.copy(microBreakEnabled = it)) }
+            ToggleRow(
+                if (isDe) "Ruhezeit / Schlafenszeit" else "Quiet window / Bedtime",
+                p.quietWindowsEnabled,
+            ) { controller.requestPolicyChange(p.copy(quietWindowsEnabled = it)) }
+            ToggleRow(
+                if (isDe) "Stapel-Stopp (alle ${p.batchSize} Shorts)" else "Batch stop (every ${p.batchSize} shorts)",
+                p.batchBreakerEnabled,
+            ) { controller.requestPolicyChange(p.copy(batchBreakerEnabled = it)) }
+            ToggleRow(if (isDe) "Auto-Loop deaktivieren" else "Disable auto-loop", p.disableAutoLoop) { controller.requestPolicyChange(p.copy(disableAutoLoop = it)) }
+            ToggleRow(if (isDe) "Dopamin-Graustufen-Fade" else "Dopamine grayscale fading", p.dopamineDimmingEnabled) { controller.requestPolicyChange(p.copy(dopamineDimmingEnabled = it)) }
+            ToggleRow(if (isDe) "Likes & Aufrufe ausblenden" else "Hide like & view counts", p.hideLikeAndViewCounts) { controller.requestPolicyChange(p.copy(hideLikeAndViewCounts = it)) }
+            ToggleRow(if (isDe) "Kommentare ausblenden" else "Hide comments", p.hideComments) { controller.requestPolicyChange(p.copy(hideComments = it)) }
+            ToggleRow(
+                if (isDe) "Rechenaufgaben-Sperre (${p.friction.mathSteps} Schritte)" else "Math chain reset (${p.friction.mathSteps} steps)",
+                p.friction.mathChainEnabled,
+            ) { controller.requestPolicyChange(p.copy(friction = p.friction.copy(mathChainEnabled = it))) }
+            ToggleRow(
+                if (isDe) "Gedulds-Sperre ($patienceDur)" else "Patience lock ($patienceDur)",
+                p.friction.patienceHoldEnabled,
+            ) { controller.requestPolicyChange(p.copy(friction = p.friction.copy(patienceHoldEnabled = it))) }
+            ToggleRow(
+                if (isDe) "Wartezeit für Lockerung ($commitDur)" else "Commitment Lock ($commitDur)",
+                p.friction.commitmentLockEnabled,
+            ) { controller.requestPolicyChange(p.copy(friction = p.friction.copy(commitmentLockEnabled = it))) }
         }
 
         // My Algorithm Inspector

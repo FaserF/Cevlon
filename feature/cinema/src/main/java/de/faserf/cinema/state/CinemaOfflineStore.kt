@@ -119,7 +119,7 @@ class CinemaOfflineStore(context: Context) {
             else -> record.state.wireName
         }
         val req = RichNotificationRequest(
-            channelId = "cinema_downloads",
+            channelId = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_LIVE_UPDATES,
             notificationId = notifId,
             tag = "cinema_dl_${record.itemId}",
             groupKey = "live_updates:cinema_downloads",
@@ -133,6 +133,8 @@ class CinemaOfflineStore(context: Context) {
             progress = if (ongoing) pct else null,
             progressMax = 100,
             promotedShortText = if (ongoing) "$pct%" else "",
+            style = if (ongoing) de.faserf.notify.NotificationStyle.PROGRESS else de.faserf.notify.NotificationStyle.DEFAULT,
+            category = android.app.Notification.CATEGORY_PROGRESS,
             contentIntent = openPi,
             progressSegments = if (ongoing) listOf(ProgressSegmentSpec(100)) else emptyList(),
         )

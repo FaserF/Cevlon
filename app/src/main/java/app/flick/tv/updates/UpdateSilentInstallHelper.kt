@@ -113,6 +113,8 @@ internal object UpdateSilentInstallHelper {
                 progress = percent.coerceIn(0, 100),
                 progressMax = 100,
                 promotedShortText = "$percent%",
+                style = de.faserf.notify.NotificationStyle.PROGRESS,
+                category = android.app.Notification.CATEGORY_PROGRESS,
                 contentIntent = openPi,
             ),
         )

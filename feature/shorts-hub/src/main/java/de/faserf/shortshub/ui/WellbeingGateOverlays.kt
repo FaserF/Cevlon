@@ -33,7 +33,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.faserf.notify.HumanDurationFormatter
 import de.faserf.shortshub.R
+import java.util.Locale
 import de.faserf.wellbeing.FrictionChallengeSpec
 import de.faserf.wellbeing.FrictionChallengeType
 import de.faserf.wellbeing.MathChainSession
@@ -125,9 +127,13 @@ private fun BlockedFrictionGate(
     val challenges = blocked.requiredChallenges
 
     if (!showChallenge || challenges.isEmpty()) {
-        val coolText = blocked.cooldownRemainingSec?.let { " · ${it}s left" }.orEmpty()
+        val isDe = Locale.getDefault().language.equals("de", ignoreCase = true)
+        val coolText = blocked.cooldownRemainingSec?.let {
+            val formatted = HumanDurationFormatter.formatSeconds(it.toLong(), isGerman = isDe)
+            if (isDe) " · noch $formatted" else " · $formatted left"
+        }.orEmpty()
         GateScaffold(
-            title = "Focus lock active",
+            title = if (isDe) "Fokus-Sperre aktiv" else "Focus lock active",
             subtitle = "${blocked.reason.name.replace('_', ' ')}${if (blocked.label.isNotBlank()) " (${blocked.label})" else ""}$coolText",
         ) {
             Button(

@@ -117,6 +117,14 @@ async def fetch_ha_context(config: dict[str, Any], *, force: bool = False) -> di
     return ctx
 
 
+_TTS_LABELS: dict[str, str] = {
+    "stand_up": "Time to stand up and stretch briefly.",
+    "eye_care_20_20_20": "Time for a 20-20-20 eye break. Look into the distance for 20 seconds.",
+    "hydration_stretch": "Time for a glass of water and a quick shoulder stretch.",
+    "shorts_limit": "You have reached your Shorts limit. Time for a mindful break.",
+}
+
+
 async def trigger_ha_hooks_debounced(config: dict[str, Any], reminder_type: str, tier: str) -> list[str]:
     """Debounced optional HA light/desk/TTS hook triggers (min 10m cooldown per reminder+tier)."""
     hooks = config.get("ha_hooks") or {}
@@ -134,7 +142,8 @@ async def trigger_ha_hooks_debounced(config: dict[str, Any], reminder_type: str,
     if hooks.get("desk_entity") and reminder_type == "stand_up" and tier in ("standard", "nagging", "critical_overlay"):
         calls.append(("cover", "open_cover", {"entity_id": hooks["desk_entity"]}))
     if hooks.get("tts_entity") and tier == "critical_overlay":
-        calls.append(("tts", "speak", {"entity_id": hooks["tts_entity"], "message": f"Wellbeing reminder: {reminder_type}"}))
+        tts_msg = _TTS_LABELS.get(reminder_type, f"Time for a wellbeing break: {reminder_type.replace('_', ' ')}.")
+        calls.append(("tts", "speak", {"entity_id": hooks["tts_entity"], "message": tts_msg}))
     if not calls:
         return []
 

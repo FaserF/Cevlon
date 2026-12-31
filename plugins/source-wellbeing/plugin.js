@@ -9,6 +9,15 @@ function _asArray(val) {
   return Array.isArray(val) ? val : [];
 }
 
+function _formatDurationMinutes(minutes) {
+  var safe = Math.max(0, Math.floor(Number(minutes) || 0));
+  if (safe < 60) return safe + ' min';
+  var hours = Math.floor(safe / 60);
+  var rem = safe % 60;
+  if (rem === 0) return hours === 1 ? '1 hr' : hours + ' hrs';
+  return hours + 'h ' + rem + 'm';
+}
+
 function onNotificationSourcePoll(ctx) {
   var opts = _opts(ctx);
   if (opts.enabled === false) {
@@ -49,7 +58,7 @@ function onNotificationSourcePoll(ctx) {
       can_reply: false,
       actions: [
         { id: 'start_break', label: 'Start Break', type: 'action', requires_input: false },
-        { id: 'snooze', label: 'Snooze ' + snoozeMins + 'm', type: 'action', requires_input: false },
+        { id: 'snooze', label: 'Snooze ' + _formatDurationMinutes(snoozeMins), type: 'action', requires_input: false },
         { id: 'acknowledge', label: 'Got it', type: 'action', requires_input: false }
       ],
       timestamp_ms: (typeof ev.timestamp_ms === 'number') ? ev.timestamp_ms : nowMs

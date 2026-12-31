@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 package app.flick.tv.notifications
 
+import android.app.Notification
 import android.content.Context
+import de.faserf.notify.NotificationStyle
 import de.faserf.notify.android.FaserfNotificationChannelRegistry
 import de.faserf.notify.android.ProgressPointSpec
 import de.faserf.notify.android.ProgressSegmentSpec
@@ -55,7 +57,9 @@ object NativeLiveUpdatesPublisher {
                 silent = true,
                 progress = progress,
                 progressMax = maxProgress,
-                promotedShortText = shortPillText,
+                promotedShortText = shortPillText.trim().take(7),
+                style = NotificationStyle.PROGRESS,
+                category = Notification.CATEGORY_PROGRESS,
                 contentIntent = openPi,
                 actionReceiverPackage = context.packageName,
                 progressSegments = segments,

@@ -319,7 +319,7 @@ class VideoDownloadWorker(
                 else -> "Done"
             }
             val req = RichNotificationRequest(
-                channelId = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_MEDIA_DOWNLOADS,
+                channelId = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_LIVE_UPDATES,
                 notificationId = notifId,
                 tag = "video_dl_$videoId",
                 groupKey = "live_updates:video_downloads",
@@ -333,6 +333,8 @@ class VideoDownloadWorker(
                 progress = if (ongoing) pct else null,
                 progressMax = 100,
                 promotedShortText = if (ongoing) "$pct%" else "",
+                style = if (ongoing) de.faserf.notify.NotificationStyle.PROGRESS else de.faserf.notify.NotificationStyle.DEFAULT,
+                category = android.app.Notification.CATEGORY_PROGRESS,
                 contentIntent = openPi,
                 progressSegments = if (ongoing) listOf(ProgressSegmentSpec(100)) else emptyList(),
             )
