@@ -314,4 +314,51 @@ class FlickFocusRegistryTest {
         assertEquals(5, map["customize_channels"])
         assertEquals(4, rowLazyColumnIndex("music_continue", visible, 1, map))
     }
+
+    @Test fun verticalNavigationSkipsNullStartKeyRowsAndSupportsContinueLeadMedia() {
+        val visible = listOf("your_apps", "music_continue", "continue_watching", "tv_inputs")
+        val rowStart: (String) -> String? = { row ->
+            resolveRowStartKey(
+                rowKey = row,
+                displayedApps = sampleApps,
+                continueItems = emptyList(),
+                smartFeed = emptyList(),
+                previewChannels = emptyList(),
+                jellyfinRecs = emptyList(),
+                seerrTrending = emptyList(),
+                videoSubscriptions = emptyList(),
+                videoRecommended = emptyList(),
+                tvInputIds = listOf("hdmi1"),
+                musicTrackKeys = emptyList(),
+                hasContinueLeadMedia = true,
+            )
+        }
+        // Down from your_apps skips unresolvable music_continue and lands on continue_watching lead media
+        val down = resolveDownwardRowFocusTarget("your_apps", visible, emptyMap(), rowStart)
+        assertEquals(UpwardRowFocusTarget("continue_watching", "media:continue:lead"), down)
+        // Up from continue_watching skips music_continue and returns to your_apps
+        val up = resolveUpwardRowFocusTarget("continue_watching", visible, emptyMap(), rowStart)
+        assertEquals(UpwardRowFocusTarget("your_apps", "app:com.example.one"), up)
+    }
+
+    @Test fun orderVisibleChannelsForHomePinsTvInputsAtBottomMatchingVisibleRows() {
+        val channels = listOf(
+            de.faserf.common.TvHomeChannelConfig("your_apps", de.faserf.common.TvChannelKind.BUILTIN, visible = true),
+            de.faserf.common.TvHomeChannelConfig("tv_inputs", de.faserf.common.TvChannelKind.BUILTIN, visible = true),
+            de.faserf.common.TvHomeChannelConfig("continue_watching", de.faserf.common.TvChannelKind.BUILTIN, visible = true),
+        )
+        val ordered = orderVisibleChannelsForHome(channels)
+        assertEquals(listOf("your_apps", "continue_watching", "tv_inputs"), ordered.map { it.id })
+        val visible = listOf("your_apps", "continue_watching", "tv_inputs")
+        val map = computeRenderedLazyIndexMap(
+            channels = channels,
+            visibleRowKeys = visible,
+            headerItemsCount = 0,
+            child = false,
+            showContinue = true,
+        )
+        assertEquals(0, map["your_apps"])
+        assertEquals(1, map["continue_watching"])
+        assertEquals(2, map["tv_inputs"])
+    }
 }

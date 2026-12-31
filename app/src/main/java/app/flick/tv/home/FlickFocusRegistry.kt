@@ -154,12 +154,13 @@ internal fun resolveRowStartKey(
     customCategoryApps: Map<String, List<AppEntry>> = emptyMap(),
     pluginShelves: List<de.faserf.plugin.PluginShelf> = emptyList(),
     musicTrackKeys: List<String> = emptyList(),
+    hasContinueLeadMedia: Boolean = false,
 ): String? = when {
     rowKey == "hero_carousel" -> "hero:carousel".takeIf { hasHeroCarousel }
     rowKey == "smart_feed" -> smartFeed.firstOrNull()?.let { "feed:${it.id}" } ?: "feed:hero"
     rowKey == "your_apps" -> displayedApps.firstOrNull()?.let { "app:${it.packageName}" } ?: "all-apps"
     rowKey == "tv_inputs" -> tvInputIds.firstOrNull()?.let { "tv_input:$it" }
-    rowKey == "continue_watching" -> continueItems.firstOrNull()?.let { "show:${it.id}" }
+    rowKey == "continue_watching" -> continueItems.firstOrNull()?.let { "show:${it.id}" } ?: "media:continue:lead".takeIf { hasContinueLeadMedia }
     rowKey == "jellyfin_recs" -> jellyfinRecs.firstOrNull()?.let { "jfrec:${it.id}" }
     rowKey == "seerr_trending" -> seerrTrending.firstOrNull()?.let { "seerr:${it.mediaType}:${it.id}" }
     rowKey == "video_subscriptions" -> videoSubscriptions.firstOrNull()?.let { "video:sub:${it.id}" }
@@ -201,9 +202,12 @@ internal fun resolveUpwardRowFocusTarget(
     val effectiveKey = if (activeRowKey == JELLYFIN_CHIPS_ROW_KEY) "jellyfin_recs" else activeRowKey
     val idx = visibleRowKeys.indexOf(effectiveKey)
     if (idx <= 0) return null
-    val targetRow = visibleRowKeys[idx - 1]
-    val focusKey = lastFocusedKeyByRow[targetRow] ?: rowStartKey(targetRow) ?: return null
-    return UpwardRowFocusTarget(rowKey = targetRow, focusKey = focusKey)
+    for (i in (idx - 1) downTo 0) {
+        val targetRow = visibleRowKeys[i]
+        val focusKey = lastFocusedKeyByRow[targetRow] ?: rowStartKey(targetRow)
+        if (focusKey != null) return UpwardRowFocusTarget(rowKey = targetRow, focusKey = focusKey)
+    }
+    return null
 }
 
 internal fun resolveDownwardRowFocusTarget(
@@ -217,20 +221,27 @@ internal fun resolveDownwardRowFocusTarget(
         if (cardKey != null) return UpwardRowFocusTarget(rowKey = "jellyfin_recs", focusKey = cardKey)
         val idx = visibleRowKeys.indexOf("jellyfin_recs")
         if (idx < 0 || idx >= visibleRowKeys.lastIndex) return null
-        val targetRow = visibleRowKeys[idx + 1]
-        return (lastFocusedKeyByRow[targetRow] ?: rowStartKey(targetRow))?.let { UpwardRowFocusTarget(targetRow, it) }
+        for (i in (idx + 1)..visibleRowKeys.lastIndex) {
+            val targetRow = visibleRowKeys[i]
+            val focusKey = lastFocusedKeyByRow[targetRow] ?: rowStartKey(targetRow)
+            if (focusKey != null) return UpwardRowFocusTarget(targetRow, focusKey)
+        }
+        return null
     }
     val idx = visibleRowKeys.indexOf(activeRowKey)
     if (idx < 0 || idx >= visibleRowKeys.lastIndex) return null
-    val targetRow = visibleRowKeys[idx + 1]
-    if (targetRow == "jellyfin_recs") {
-        return UpwardRowFocusTarget(
-            rowKey = JELLYFIN_CHIPS_ROW_KEY,
-            focusKey = lastFocusedKeyByRow[JELLYFIN_CHIPS_ROW_KEY] ?: JELLYFIN_FIRST_CHIP_KEY,
-        )
+    for (i in (idx + 1)..visibleRowKeys.lastIndex) {
+        val targetRow = visibleRowKeys[i]
+        if (targetRow == "jellyfin_recs") {
+            return UpwardRowFocusTarget(
+                rowKey = JELLYFIN_CHIPS_ROW_KEY,
+                focusKey = lastFocusedKeyByRow[JELLYFIN_CHIPS_ROW_KEY] ?: JELLYFIN_FIRST_CHIP_KEY,
+            )
+        }
+        val focusKey = lastFocusedKeyByRow[targetRow] ?: rowStartKey(targetRow)
+        if (focusKey != null) return UpwardRowFocusTarget(rowKey = targetRow, focusKey = focusKey)
     }
-    val focusKey = lastFocusedKeyByRow[targetRow] ?: rowStartKey(targetRow) ?: return null
-    return UpwardRowFocusTarget(rowKey = targetRow, focusKey = focusKey)
+    return null
 }
 
 /**
@@ -245,6 +256,14 @@ internal fun resolveTopRowFocusTarget(
     val topRow = visibleRowKeys.firstOrNull() ?: return null
     val focusKey = lastFocusedKeyByRow[topRow] ?: rowStartKey(topRow) ?: return null
     return UpwardRowFocusTarget(rowKey = topRow, focusKey = focusKey)
+}
+
+internal fun orderVisibleChannelsForHome(
+    channels: List<de.faserf.common.TvHomeChannelConfig>,
+): List<de.faserf.common.TvHomeChannelConfig> {
+    val visible = channels.filter { it.visible && !de.faserf.common.TvHomeChannelsCodec.isShadowedByVisibleBuiltin(it, channels) }
+    val tvInputs = visible.filter { it.id == "tv_inputs" }
+    return if (tvInputs.isEmpty()) visible else visible.filterNot { it.id == "tv_inputs" } + tvInputs
 }
 
 /**
@@ -266,7 +285,7 @@ internal fun computeRenderedLazyIndexMap(
     val visibleSet = visibleRowKeys.toSet()
     val result = HashMap<String, Int>()
     var idx = headerItemsCount.coerceAtLeast(0)
-    channels.filter { it.visible && !de.faserf.common.TvHomeChannelsCodec.isShadowedByVisibleBuiltin(it, channels) }.forEach { ch ->
+    orderVisibleChannelsForHome(channels).forEach { ch ->
         val id = ch.id
         when {
             id in visibleSet -> {
@@ -312,10 +331,10 @@ internal suspend fun scrollAndFocusRowTarget(
     val fallbackKey = rowStartKey(target.rowKey)
     repeat(2) {
         androidx.compose.runtime.withFrameNanos { }
-        val ok = requesters[target.focusKey]?.let { runCatching { it.requestFocus() }.getOrDefault(false) } == true
+        val ok = requesters[target.focusKey]?.let { r -> runCatching { val res: Any? = r.requestFocus(); (res as? Boolean) ?: true }.getOrDefault(false) } == true
         if (ok) return
         if (fallbackKey != null && fallbackKey != target.focusKey) {
-            val fbOk = requesters[fallbackKey]?.let { runCatching { it.requestFocus() }.getOrDefault(false) } == true
+            val fbOk = requesters[fallbackKey]?.let { r -> runCatching { val res: Any? = r.requestFocus(); (res as? Boolean) ?: true }.getOrDefault(false) } == true
             if (fbOk) return
         }
     }

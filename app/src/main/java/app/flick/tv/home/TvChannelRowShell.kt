@@ -188,6 +188,9 @@ internal fun TvChannelRowShell(
                         )
                     }
                     val gutterFocusable = enabled && (isRowActive || gutterFocused || isReordering)
+                    androidx.compose.runtime.DisposableEffect(Unit) {
+                        onDispose { if (gutterFocused) onGutterFocusChanged(false) }
+                    }
                     Column(
                         modifier = Modifier
                             .onFocusChanged {

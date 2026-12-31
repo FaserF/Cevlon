@@ -119,7 +119,7 @@ internal fun LazyListScope.renderFlickHomeRows(
 ) {
     val profile = HomePolicy.profile(ctx.state.settings)
     val showGutter = !ctx.child
-    channels.filter { it.visible && !TvHomeChannelsCodec.isShadowedByVisibleBuiltin(it, channels) }.forEach { ch ->
+    orderVisibleChannelsForHome(channels).forEach { ch ->
         val rowKey = ch.id
         val scale = ch.cardSize.widthScale
         val baseRowStyle = computeEffectiveRowAlpha(rowKey, false, ctx.isIdle, ctx.state.settings.compactTiles, ctx.fontScale)

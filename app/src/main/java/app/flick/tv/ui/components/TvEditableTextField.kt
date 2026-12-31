@@ -110,6 +110,7 @@ fun TvEditableTextField(
     var isEditing by remember { mutableStateOf(false) }
     var isBrowseFocused by remember { mutableStateOf(false) }
     var shouldRestoreBrowseFocus by remember { mutableStateOf(false) }
+    var editorEverFocused by remember(isEditing) { mutableStateOf(false) }
 
     fun setEditing(next: Boolean, restoreFocus: Boolean = false) {
         if (isEditing == next) return
@@ -123,12 +124,12 @@ fun TvEditableTextField(
 
     LaunchedEffect(isEditing) {
         if (isEditing) {
-            delay(30L)
+            androidx.compose.runtime.withFrameNanos { }
             runCatching { editorFocus.requestFocus() }
             keyboard?.show()
         } else if (shouldRestoreBrowseFocus) {
             shouldRestoreBrowseFocus = false
-            delay(20L)
+            androidx.compose.runtime.withFrameNanos { }
             runCatching { focusRequester.requestFocus() }
         }
     }
@@ -287,7 +288,11 @@ fun TvEditableTextField(
                                 onEmptyBackspace = triggerReject,
                             )
                             .onFocusChanged { fs ->
-                                if (!fs.isFocused && isEditing) setEditing(false)
+                                if (fs.isFocused) {
+                                    editorEverFocused = true
+                                } else if (editorEverFocused && isEditing) {
+                                    setEditing(false)
+                                }
                             }
                             .onPreInterceptKeyBeforeSoftKeyboard { ev ->
                                 if (ev.type != KeyEventType.KeyDown) return@onPreInterceptKeyBeforeSoftKeyboard false

@@ -24,33 +24,12 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.flick.tv.home.FlickScreen
-import app.flick.tv.home.GoogleTvTopTabs
-import app.flick.tv.home.HermesDjHandler
-import app.flick.tv.home.HomeActions
-import app.flick.tv.home.HomeState
-import app.flick.tv.home.KeepAliveTabHost
-import app.flick.tv.home.LauncherTab
-import app.flick.tv.home.rememberSmartFeedCards
-import app.flick.tv.home.subTabScrimAlpha
+import app.flick.tv.home.*
 import app.flick.tv.homeassistant.TvCameraPipAlert
 import app.flick.tv.profiles.Profile
-import de.faserf.common.DeviceModeHelper
-import de.faserf.common.FaserfLogger
-import de.faserf.common.FaserfRuntimeConfig
-import de.faserf.common.HaAlertInterpreter
-import de.faserf.common.JellyfinRecommendationEngine
-import de.faserf.common.M3ExpressiveTokens
-import de.faserf.common.SeerrWallpaperItem
-import de.faserf.common.SmartFeedCard
-import de.faserf.common.TuningConfig
-import de.faserf.common.pinMediaTabsToTvHome
+import de.faserf.common.*
 import de.faserf.designsystem.dpad.ProvideFaserfTvPivotScroll
-import de.faserf.designsystem.tv.LocalFaserfTvGraphicsTier
-import de.faserf.designsystem.tv.TvPipController
-import de.faserf.designsystem.tv.TvPipCorner
-import de.faserf.designsystem.tv.TvPipMode
-import de.faserf.designsystem.tv.rememberTvGraphicsCapabilityTier
+import de.faserf.designsystem.tv.*
 import de.faserf.mediahub.MediaDetailItem
 import de.faserf.mediahub.fromJellyfinRec
 import de.faserf.mediahub.fromSeerrItem
@@ -126,7 +105,14 @@ internal fun TvShellCoordinator(
     val modalBlockingHome = isTvHomeFocusBlocked(showGoogleTvSearch, showNowPlaying, showNotificationsDrawer, showTvInputsDialog, qrCard != null, selectedMediaDetail != null, configurePromptTarget != null, handoffModalOpen)
     var focusTabAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     LaunchedEffect(searchShortcutVersion) { if (searchShortcutVersion > 0) { markUserActivity(); showGoogleTvSearch = true } }
-    LaunchedEffect(showGoogleTvSearch) { if (!showGoogleTvSearch && !modalBlockingHome) focusTabAction?.invoke() }
+    var prevModalBlockingHome by remember { mutableStateOf(modalBlockingHome) }
+    LaunchedEffect(modalBlockingHome) {
+        if (prevModalBlockingHome && !modalBlockingHome) {
+            androidx.compose.runtime.withFrameNanos { }
+            focusTabAction?.invoke()
+        }
+        prevModalBlockingHome = modalBlockingHome
+    }
     LaunchedEffect(isDeepIdle) { app.flick.tv.platform.TvIdlePowerController.setIdle(isDeepIdle) }
     var headerFocusTrigger by remember { mutableIntStateOf(0) }
     val widgetsFocusRequester = remember { FocusRequester() }

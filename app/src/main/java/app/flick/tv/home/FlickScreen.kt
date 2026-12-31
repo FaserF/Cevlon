@@ -3,7 +3,6 @@ package app.flick.tv.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,21 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.*
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -58,21 +43,12 @@ import app.flick.tv.ui.components.TvMessage
 import app.flick.tv.ui.components.navigationFeedback
 import app.flick.tv.ui.theme.TvLayout
 import app.flick.tv.ui.theme.homeMetadataStyle
-import de.faserf.common.JellyfinRecItem
-import de.faserf.common.SeerrWallpaperItem
-import de.faserf.common.SmartFeedAction
-import de.faserf.common.SmartFeedCard
-import de.faserf.common.TvChannelKind
-import de.faserf.common.TvHomeChannelConfig
-import de.faserf.common.TvHomeChannelsCodec
-import de.faserf.designsystem.motion.FaserfMotion
+import de.faserf.common.*
+import de.faserf.designsystem.tokens.FaserfDarkColors
 import de.faserf.mediahub.SeerrDiscoverItem
 import de.faserf.videohub.VideoHubItem
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import de.faserf.common.M3ExpressiveTokens
-import de.faserf.designsystem.tokens.FaserfDarkColors
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -267,10 +243,16 @@ fun FlickScreen(
         retainValidHomeRequesters(requesters, valid)
     }
     val orderedRows = remember(effectiveChannels) { effectiveChannels.filter { it.visible }.map { it.id } }
-    val hasMusicContinue = remember(effectiveChannels, nowPlayingEnvelope) { effectiveChannels.any { it.id == "music_continue" && it.visible } }
-    val visibleRowKeys = remember(orderedRows, child, state.settings.showContinue, smartFeed.isNotEmpty(), state.continueItems.isNotEmpty(), jellyfinRecs.isNotEmpty(), seerrTrending.isNotEmpty(), videoSubscriptions.isNotEmpty(), videoRecommended.isNotEmpty(), state.previewChannels.isNotEmpty(), tvInputIds.isNotEmpty(), hasHeroCarousel, previewChannelIds, customCategoryIds, pluginShelfChannelIds, hasMusicContinue) {
+    val showContinueLeadMedia = !hasHeroCarousel && nowPlayingEnvelope.isActive && unifiedMediaActions != null
+    val musicRowVisible = remember(effectiveChannels, nowPlayingEnvelope) { effectiveChannels.any { it.id == "music_continue" && it.visible } }
+    val hasContinueRow = state.continueItems.isNotEmpty() || showContinueLeadMedia
+    val musicTrackKeys = remember(requesters.size, musicRowVisible, nowPlayingEnvelope) {
+        requesters.keys.filter { it.startsWith("music:") }
+    }
+    val hasMusicContinue = musicRowVisible && musicTrackKeys.isNotEmpty()
+    val visibleRowKeys = remember(orderedRows, child, state.settings.showContinue, smartFeed.isNotEmpty(), hasContinueRow, jellyfinRecs.isNotEmpty(), seerrTrending.isNotEmpty(), videoSubscriptions.isNotEmpty(), videoRecommended.isNotEmpty(), state.previewChannels.isNotEmpty(), tvInputIds.isNotEmpty(), hasHeroCarousel, previewChannelIds, customCategoryIds, pluginShelfChannelIds, hasMusicContinue) {
         computeVisibleHomeRowKeys(
-            orderedRows, emptySet(), child, state.settings.showContinue, smartFeed.isNotEmpty(), state.continueItems.isNotEmpty(),
+            orderedRows, emptySet(), child, state.settings.showContinue, smartFeed.isNotEmpty(), hasContinueRow,
             jellyfinRecs.isNotEmpty(), seerrTrending.isNotEmpty(), videoSubscriptions.isNotEmpty(), videoRecommended.isNotEmpty(),
             state.previewChannels.isNotEmpty(), tvInputIds.isNotEmpty(),
             hasHeroCarousel = hasHeroCarousel, previewChannelIds = previewChannelIds, customCategoryIds = customCategoryIds,
@@ -287,7 +269,7 @@ fun FlickScreen(
     }
     fun rowStartKey(rowKey: String): String? =
         if (rowKey == "jellyfin_recs") (firstFilteredJfId?.takeIf { "jfrec:$it" in requesters }?.let { "jfrec:$it" } ?: jellyfinRecs.firstOrNull()?.let { "jfrec:${it.id}" })
-        else resolveRowStartKey(rowKey, displayedApps, state.continueItems, smartFeed, state.previewChannels, jellyfinRecs, seerrTrending, videoSubscriptions, videoRecommended, tvInputIds, hasHeroCarousel = hasHeroCarousel, customCategoryApps = customAppsByChannel, pluginShelves = pluginShelves)
+        else resolveRowStartKey(rowKey, displayedApps, state.continueItems, smartFeed, state.previewChannels, jellyfinRecs, seerrTrending, videoSubscriptions, videoRecommended, tvInputIds, hasHeroCarousel = hasHeroCarousel, customCategoryApps = customAppsByChannel, pluginShelves = pluginShelves, musicTrackKeys = musicTrackKeys, hasContinueLeadMedia = showContinueLeadMedia)
     fun safeLastFocusedByRow(): Map<String, String> = lastFocusedKeyByRow.filterValues { key ->
         key != "home-assistant"
     }
@@ -453,7 +435,14 @@ fun FlickScreen(
             onMoveChannelDelta = onMoveChannel,
             onFinishReorder = { reorderingChannelId = null },
             onOpenChannelManager = onOpenChannelManager,
-            onHideChannel = onHideChannel,
+            onHideChannel = { hiddenId ->
+                gutterFocused = false
+                if (reorderingChannelId == hiddenId) reorderingChannelId = null
+                val nextRow = resolveDownwardRowFocusTarget(hiddenId, visibleRowKeys, safeLastFocusedByRow(), ::rowStartKey)
+                    ?: resolveUpwardRowFocusTarget(hiddenId, visibleRowKeys, safeLastFocusedByRow(), ::rowStartKey)
+                onHideChannel(hiddenId)
+                if (nextRow != null) focusRowTarget(nextRow)
+            },
             onGutterFocusChanged = { gutterFocused = it },
             pluginShelves = pluginShelves, onOpenPluginLink = onOpenPluginLink, pluginQuickBar = pluginQuickBar,
             rowFocusRestorer = { rk -> (safeLastFocusedByRow()[rk] ?: rowStartKey(rk))?.let { requesters[it] } ?: FocusRequester.Default },
