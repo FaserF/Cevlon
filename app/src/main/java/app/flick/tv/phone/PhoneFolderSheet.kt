@@ -18,8 +18,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -146,23 +149,24 @@ fun PhoneFolderSheet(
         pickerQuery = ""
     }
 
-    app.flick.tv.ui.PredictiveBackScrubContainer(enabled = !addingApps, onBack = closeFolder) {
-        Box(
-            modifier = Modifier.fillMaxSize().clickable { closeFolder() },
-            contentAlignment = Alignment.BottomCenter,
+    Box(
+        modifier = Modifier.fillMaxSize().clickable { closeFolder() },
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth(0.94f)
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(bottom = 24.dp)
+                .heightIn(max = 520.dp)
+                .clip(shape)
+                .then(containerBgModifier)
+                .blockUnderlyingTouches()
+                .animateContentSize(FaserfMotion.spatialSnappy())
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth(0.94f)
-                    .padding(bottom = 24.dp)
-                    .heightIn(max = 520.dp)
-                    .clip(shape)
-                    .then(containerBgModifier)
-                    .blockUnderlyingTouches()
-                    .animateContentSize(FaserfMotion.spatialSnappy())
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -182,27 +186,33 @@ fun PhoneFolderSheet(
                     if (addingApps) {
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(primary)
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                                 .clickable {
                                     addingApps = false
                                     pickerQuery = ""
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = stringResource(R.string.vault_done_managing),
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(18.dp),
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(primary),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = stringResource(R.string.vault_done_managing),
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
                         }
                     } else {
                         Box {
                             Box(
                                 modifier = Modifier
-                                    .size(36.dp)
+                                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                                     .clip(CircleShape)
                                     .clickable { menuOpen = true },
                                 contentAlignment = Alignment.Center,
@@ -407,7 +417,6 @@ fun PhoneFolderSheet(
             }
         }
     }
-}
 
 private fun nextFolderStyle(current: PhoneFolderStyle): PhoneFolderStyle = when (current) {
     PhoneFolderStyle.FROSTED_GLASS -> PhoneFolderStyle.MONET_TINTED

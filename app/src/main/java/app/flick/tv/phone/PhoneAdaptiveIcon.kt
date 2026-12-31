@@ -136,8 +136,12 @@ fun PhoneAdaptiveIconTile(
     val bitmap = rememberCachedPhoneIcon(entry, config.iconShape, useThemed, config.iconPackPackage)
     val shape = remember(config.iconShape) { phoneShapeFor(config.iconShape) }
     val boundsHolder = remember { TileBoundsHolder() }
+    var tileBounds by remember { mutableStateOf<Rect?>(null) }
+    val swipeCoordinator = LocalTileSwipeCoordinator.current
+    val swipeCoordKey = remember(entry.packageName, entry.userSerial) {
+        "app:${entry.userSerial}:${entry.packageName}:${System.identityHashCode(boundsHolder)}"
+    }
     var pressed by remember { mutableStateOf(false) }
-    var swipeAccum by remember { mutableFloatStateOf(0f) }
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.91f else 1f,
         animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
@@ -147,12 +151,27 @@ fun PhoneAdaptiveIconTile(
     val resolvedTileWidth = cellMetrics?.tileWidthDp?.dp ?: if (showLabel) 76.dp else (resolvedIconSize + 4.dp)
     val resolvedLabelSp = cellMetrics?.labelSp ?: 11.5f
 
+    androidx.compose.runtime.DisposableEffect(swipeCoordKey, config.swipeOnIconEnabled && onSwipeUp != null, tileBounds) {
+        if (config.swipeOnIconEnabled && onSwipeUp != null) {
+            swipeCoordinator?.registerSwipeableTile(swipeCoordKey, tileBounds)
+        } else {
+            swipeCoordinator?.unregister(swipeCoordKey)
+        }
+        onDispose { swipeCoordinator?.unregister(swipeCoordKey) }
+    }
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
         modifier = modifier
             .then(if (fillCellWidth) Modifier.fillMaxWidth() else Modifier.width(resolvedTileWidth))
-            .onPlaced { coords -> if (coords.isAttached) boundsHolder.rect = coords.boundsInRoot() }
+            .onPlaced { coords ->
+                if (coords.isAttached) {
+                    val r = coords.boundsInRoot()
+                    boundsHolder.rect = r
+                    tileBounds = r
+                }
+            }
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -180,24 +199,31 @@ fun PhoneAdaptiveIconTile(
                     val spec = PhoneGestureArbitrator.specFor(config.gestureSensitivity)
                     mod.pointerInput(entry.packageName, config.gestureSensitivity, "swipeUp") {
                         val thresholdPx = spec.iconSwipeUpDp * density
-                        var totalDx = 0f
-                        var fired = false
-                        detectVerticalDragGestures(
-                            onDragStart = { swipeAccum = 0f; totalDx = 0f; fired = false },
-                            onDragEnd = { swipeAccum = 0f; totalDx = 0f; fired = false },
-                            onDragCancel = { swipeAccum = 0f; totalDx = 0f; fired = false },
-                            onVerticalDrag = { change, dy ->
-                                if (fired) return@detectVerticalDragGestures
-                                totalDx += change.position.x - change.previousPosition.x
-                                swipeAccum += dy
-                                if (swipeAccum < -thresholdPx && kotlin.math.abs(swipeAccum) > kotlin.math.abs(totalDx) * spec.verticalDomRatio) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(
+                                requireUnconsumed = false,
+                                pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
+                            )
+                            var totalDx = 0f
+                            var totalDy = 0f
+                            var fired = false
+                            while (true) {
+                                val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                val ch = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!ch.pressed) break
+                                totalDx += ch.position.x - ch.previousPosition.x
+                                totalDy += ch.position.y - ch.previousPosition.y
+                                if (!fired && totalDy < -thresholdPx && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * spec.verticalDomRatio) {
                                     fired = true
+                                    swipeCoordinator?.claimTileSwipe()
                                     PhoneHaptics.tick(view)
                                     onSwipeUp(boundsHolder.rect)
-                                    change.consume()
+                                    ch.consume()
+                                    break
                                 }
-                            },
-                        )
+                            }
+                            swipeCoordinator?.releaseTileSwipe()
+                        }
                     }
                 } else mod
             }
@@ -358,7 +384,8 @@ fun PhoneFolderPreviewTile(
     val view = LocalView.current
     val shape = remember(config.iconShape) { phoneShapeFor(config.iconShape) }
     val boundsHolder = remember { TileBoundsHolder() }
-    var swipeAccum by remember { mutableFloatStateOf(0f) }
+    var folderBounds by remember { mutableStateOf<Rect?>(null) }
+    val folderCoordKey = remember(title) { "folder:$title:${System.identityHashCode(boundsHolder)}" }
 
     val resolvedMetrics = cellMetrics ?: CellLayoutMetrics(
         columns = config.gridColumns,
@@ -410,11 +437,10 @@ fun PhoneFolderPreviewTile(
         }
     } else Modifier
 
-    androidx.compose.runtime.DisposableEffect(title, onSwipeUp != null, boundsHolder.rect) {
-        val key = "folder:$title"
-        if (onSwipeUp != null) swipeCoordinator?.registerSwipeableTile(key, boundsHolder.rect)
-        else swipeCoordinator?.unregister(key)
-        onDispose { swipeCoordinator?.unregister(key) }
+    androidx.compose.runtime.DisposableEffect(folderCoordKey, onSwipeUp != null, folderBounds) {
+        if (onSwipeUp != null) swipeCoordinator?.registerSwipeableTile(folderCoordKey, folderBounds)
+        else swipeCoordinator?.unregister(folderCoordKey)
+        onDispose { swipeCoordinator?.unregister(folderCoordKey) }
     }
 
     val dragModifier = if (!config.lockLayout && onDragStart != null && onDragMove != null && onDragEnd != null) {
@@ -439,7 +465,10 @@ fun PhoneFolderPreviewTile(
             PhoneHaptics.tick(view)
             onClick(boundsHolder.rect)
         },
-        modifier = modifier.then(dragModifier).then(swipeModifier),
+        modifier = modifier
+            .onPlaced { coords -> if (coords.isAttached) folderBounds = coords.boundsInRoot() }
+            .then(dragModifier)
+            .then(swipeModifier),
     ) { _ ->
         ExpressiveFolderPreviewGrid(items = entries) { app ->
             val bmp = rememberCachedPhoneIcon(app, config.iconShape, config.themedIcons, config.iconPackPackage)

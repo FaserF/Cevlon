@@ -2,7 +2,8 @@
 package app.flick.tv.phone
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,57 +50,69 @@ internal fun PhoneDrawerFastScroller(
     if (letters.size <= 3) return
     val view = LocalView.current
     val density = LocalDensity.current
-    val bubbleHeightPx = with(density) { 38.dp.roundToPx() }
-    val bubbleOffsetXPx = with(density) { (-34).dp.roundToPx() }
+    val bubbleHeightPx = with(density) { 44.dp.roundToPx() }
+    val bubbleOffsetXPx = with(density) { (-52).dp.roundToPx() }
 
     var trackHeightPx by remember { mutableIntStateOf(1) }
     var activeLetter by remember { mutableStateOf<Char?>(null) }
     var activePointerY by remember { mutableFloatStateOf(0f) }
 
+    fun selectAtY(rawY: Float, forceHaptic: Boolean = false) {
+        val y = rawY.coerceIn(0f, trackHeightPx.toFloat())
+        activePointerY = y
+        val frac = (y / trackHeightPx).coerceIn(0f, 0.999f)
+        val letter = letters[(frac * letters.size).toInt().coerceIn(0, letters.lastIndex)]
+        if (forceHaptic || letter != activeLetter) {
+            activeLetter = letter
+            PhoneHaptics.segmentTick(view)
+            onSelectLetter(letter)
+        }
+    }
+
     Box(modifier = modifier.fillMaxHeight().padding(top = 12.dp, bottom = 24.dp, end = 2.dp)) {
-        Column(
+        Box(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .width(22.dp)
+                .width(48.dp)
                 .fillMaxHeight()
+                .systemGestureExclusion()
                 .onSizeChanged { trackHeightPx = it.height.coerceAtLeast(1) }
                 .pointerInput(letters) {
-                    detectVerticalDragGestures(
-                        onDragStart = { offset ->
-                            val y = offset.y.coerceIn(0f, trackHeightPx.toFloat())
-                            activePointerY = y
-                            val frac = (y / trackHeightPx).coerceIn(0f, 0.999f)
-                            val letter = letters[(frac * letters.size).toInt().coerceIn(0, letters.lastIndex)]
-                            activeLetter = letter
-                            PhoneHaptics.segmentTick(view)
-                            onSelectLetter(letter)
-                        },
-                        onDragEnd = { activeLetter = null; PhoneHaptics.gestureEnd(view) },
-                        onDragCancel = { activeLetter = null },
-                    ) { change, _ ->
-                        val y = change.position.y.coerceIn(0f, trackHeightPx.toFloat())
-                        activePointerY = y
-                        val frac = (y / trackHeightPx).coerceIn(0f, 0.999f)
-                        val letter = letters[(frac * letters.size).toInt().coerceIn(0, letters.lastIndex)]
-                        if (letter != activeLetter) {
-                            activeLetter = letter
-                            PhoneHaptics.segmentTick(view)
-                            onSelectLetter(letter)
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        down.consume()
+                        selectAtY(down.position.y, forceHaptic = true)
+                        var currentId = down.id
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == currentId } ?: event.changes.firstOrNull() ?: break
+                            if (!change.pressed) {
+                                activeLetter = null
+                                PhoneHaptics.gestureEnd(view)
+                                break
+                            }
+                            change.consume()
+                            selectAtY(change.position.y)
                         }
                     }
                 },
-            verticalArrangement = Arrangement.SpaceEvenly,
-            horizontalAlignment = Alignment.CenterHorizontally,
+            contentAlignment = Alignment.CenterEnd,
         ) {
-            letters.forEach { ch ->
-                val active = ch == activeLetter
-                Text(
-                    text = ch.toString(),
-                    color = if (active) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-                    fontSize = if (active) 11.sp else 9.sp,
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                )
+            Column(
+                modifier = Modifier.width(22.dp).fillMaxHeight(),
+                verticalArrangement = Arrangement.SpaceEvenly,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                letters.forEach { ch ->
+                    val active = ch == activeLetter
+                    Text(
+                        text = ch.toString(),
+                        color = if (active) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                        fontSize = if (active) 11.sp else 9.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    )
+                }
             }
         }
 
