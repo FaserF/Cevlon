@@ -335,7 +335,7 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
                         val preset = if (safeMin >= 1440) {
                             SnoozePreset.ONE_WEEK
                         } else {
-                            SnoozePreset.ONE_DAY
+                            SnoozePreset.REST_OF_DAY
                         }
                         ecosystem.eyeCare.snoozeTopic("wellbeing", preset)
                         "wellbeing:snoozed:$safeMin"
