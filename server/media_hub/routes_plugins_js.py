@@ -17,23 +17,7 @@ def register_js_plugin_routes(
     user_auth: list[Any],
     get_hub: Callable[[], Any],
 ) -> None:
-    """Attach `/api/v1/plugins/{slug}/hooks/{hook}` and `/api/v1/plugins/facets/{facet}`."""
-
-    @router.post("/api/v1/plugins/{slug}/hooks/{hook}", dependencies=user_auth)
-    async def invoke_plugin_js_hook(
-        slug: str,
-        hook: str,
-        body: dict[str, Any] | None = None,
-    ) -> dict[str, Any]:
-        clean = slug.strip().lower()
-        js_reg = get_plugin_js_registry()
-        if js_reg.get(clean) is None:
-            raise HTTPException(status_code=404, detail=f"js_plugin_not_found: {clean}")
-        opts = _options_with_secrets(get_hub(), clean)
-        res = await asyncio.to_thread(js_reg.invoke_hook, clean, hook, dict(body or {}), opts)
-        if not res.get("ok"):
-            raise HTTPException(status_code=400, detail=str(res.get("error") or "hook_failed"))
-        return res
+    """Attach `/api/v1/plugins/facets/{facet}` dispatch route."""
 
     @router.post("/api/v1/plugins/facets/{facet}", dependencies=user_auth)
     async def dispatch_plugin_facet(
