@@ -209,7 +209,7 @@ internal fun AudioLabSection(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                cacheSnap?.let { "Offline Cache: ${OfflineStorageSnapshot.formatMb(it.usedBytes)} / ${OfflineStorageSnapshot.formatMb(it.budgetBytes)}" } ?: "Offline Cache: …",
+                cacheSnap?.let { "Offline Cache: ${OfflineStorageSnapshot.formatMb(it.usedBytes)} / ${OfflineStorageSnapshot.formatBudgetMb(it.budgetBytes)}" } ?: "Offline Cache: …",
                 color = M3ExpressiveTokens.OnSurfaceSubtle,
                 fontSize = 12.sp,
             )

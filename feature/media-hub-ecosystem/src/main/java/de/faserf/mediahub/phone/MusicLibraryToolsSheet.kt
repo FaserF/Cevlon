@@ -255,7 +255,7 @@ fun MusicLibraryToolsDialog(
                             ) {
                                 Text(
                                     if (snap == null) "Calculating cache usage…"
-                                    else "Used ${OfflineStorageSnapshot.formatMb(snap.usedBytes)} / ${OfflineStorageSnapshot.formatMb(snap.budgetBytes)}",
+                                    else "Used ${OfflineStorageSnapshot.formatMb(snap.usedBytes)} / ${OfflineStorageSnapshot.formatBudgetMb(snap.budgetBytes)}",
                                     color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                                 )
                                 if (snap != null) {

@@ -16,7 +16,7 @@ data class OfflineStorageSnapshot(
 
     companion object {
         fun formatMb(bytes: Long): String {
-            if (bytes <= 0L) return "Unlimited"
+            if (bytes <= 0L) return "0.0 MB"
             val mb = bytes.toDouble() / (1024.0 * 1024.0)
             return if (mb >= 1024.0) {
                 String.format(Locale.US, "%.1f GB", mb / 1024.0)
@@ -24,6 +24,9 @@ data class OfflineStorageSnapshot(
                 String.format(Locale.US, "%.1f MB", mb)
             }
         }
+
+        fun formatBudgetMb(bytes: Long): String =
+            if (bytes <= 0L) "Unlimited" else formatMb(bytes)
     }
 }
 

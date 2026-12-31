@@ -67,12 +67,12 @@ class MediaParityEdgeCasesTest {
         val snap = OfflineStoragePolicy.summarizeEntries(
             entries = listOf("pin1" to 50L * mb, "tmp1" to 100L * mb, "bad" to -10L),
             pinnedKeys = setOf("pin1"),
-            budgetBytes = 200L * mb,
+            budgetBytes = 300L * mb,
         )
         assertEquals(150L * mb, snap.usedBytes)
         assertEquals(50L * mb, snap.pinnedBytes)
         assertEquals(100L * mb, snap.evictableBytes)
-        assertEquals(0.75f, snap.usageFraction, 0.001f)
+        assertEquals(0.5f, snap.usageFraction, 0.001f)
         assertEquals("50.0 MB", OfflineStorageSnapshot.formatMb(50L * mb))
     }
 }
