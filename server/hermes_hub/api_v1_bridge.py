@@ -11,6 +11,19 @@ from typing import Any
 from aiohttp import web
 
 from .action_receipts import _load_receipts_from_disk, record_receipt
+from .api_v1_bridge_handlers import (
+    fetch_v1_agora_threads,
+    fetch_v1_finance_summary,
+    fetch_v1_finance_tax_summary,
+    fetch_v1_finance_trading_alerts,
+    fetch_v1_news,
+    finance_disabled_response,
+    forward_v1_coding_prompt,
+    require_bridge_auth,
+    run_v1_routine,
+    trigger_v1_agora_cycle,
+    trigger_v1_finance_sync,
+)
 from .api_v1_local_store import (
     _BOOKMARKS_FILE,
     _NOTES_FILE,
@@ -26,7 +39,6 @@ from .beleg_ocr_bridge import run_beleg_ocr_for_document
 from .config import HASS_URL, PUBLIC_URL
 from .hmas.integrations.jules_adapter import jules_adapter
 from .jarvis_commute_buffer import calculate_commute_buffer, get_db_delay, get_rain_probability
-from .scrum_service import get_scrum_store
 
 try:
     from . import tax_classifier as _tax_classifier
@@ -39,7 +51,20 @@ log = logging.getLogger("hub.api_v1")
 api_v1_routes = web.RouteTableDef()
 
 
+async def _read_json_dict(request: web.Request) -> dict[str, Any]:
+    if not request.can_read_body:
+        return {}
+    try:
+        body = await request.json()
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise web.HTTPBadRequest(text=json.dumps({"error": "invalid json"}), content_type="application/json") from exc
+    if not isinstance(body, dict):
+        raise web.HTTPBadRequest(text=json.dumps({"error": "json object required"}), content_type="application/json")
+    return body
+
+
 @api_v1_routes.get("/api/v1/fleet/status")
+@require_bridge_auth
 async def v1_fleet_status(_request: web.Request) -> web.Response:
     from .hmas.routes import get_hmas_instances
 
@@ -59,6 +84,7 @@ async def v1_fleet_status(_request: web.Request) -> web.Response:
 
 
 @api_v1_routes.post("/api/v1/fleet/services/{service_id}/{action}")
+@require_bridge_auth
 async def v1_fleet_service_action(request: web.Request) -> web.Response:
     sid = request.match_info["service_id"]
     action = request.match_info["action"]
@@ -71,6 +97,7 @@ async def v1_fleet_service_action(request: web.Request) -> web.Response:
 
 @api_v1_routes.get("/api/agy/overview")
 @api_v1_routes.get("/api/v1/agy/overview")
+@require_bridge_auth
 async def v1_agy_overview(_request: web.Request) -> web.Response:
     from .agy_routes import build_agy_overview
 
@@ -85,6 +112,7 @@ async def v1_agy_overview(_request: web.Request) -> web.Response:
 
 
 @api_v1_routes.get("/api/v1/routines")
+@require_bridge_auth
 async def v1_get_routines(_request: web.Request) -> web.Response:
     from .routines_routes import load_all_routines
 
@@ -97,37 +125,22 @@ async def v1_get_routines(_request: web.Request) -> web.Response:
 
 
 @api_v1_routes.post("/api/v1/routines/{routine_id}/run")
+@require_bridge_auth
 async def v1_run_routine(request: web.Request) -> web.Response:
-    rid = request.match_info["routine_id"]
-    receipt = record_receipt("routine.run", f"Executed routine {rid}", actor="routines", parameters={"routine_id": rid})
-    return web.json_response({"ok": True, "routine_id": rid, "receipt": receipt})
+    uid = str(request["bridge_user_id"])
+    payload, status = await run_v1_routine(request.match_info["routine_id"], uid)
+    return web.json_response(payload, status=status)
 
 
 @api_v1_routes.get("/api/v1/news")
+@require_bridge_auth
 async def v1_get_news(request: web.Request) -> web.Response:
-    category = request.query.get("category", "").strip().lower()
-    bms = _read_json(_BOOKMARKS_FILE, {})
-    articles = [
-        {**bm, "source": "Bookmark", "category": "saved"}
-        for bm in (bms.values() if isinstance(bms, dict) else [])
-        if not category or category in ("all", "saved")
-    ]
-    return web.json_response({"articles": articles, "bookmarks": list(bms.keys()) if isinstance(bms, dict) else []})
-
-
-async def _read_json_dict(request: web.Request) -> dict[str, Any]:
-    if not request.can_read_body:
-        return {}
-    try:
-        body = await request.json()
-    except (ValueError, UnicodeDecodeError) as exc:
-        raise web.HTTPBadRequest(text=json.dumps({"error": "invalid json"}), content_type="application/json") from exc
-    if not isinstance(body, dict):
-        raise web.HTTPBadRequest(text=json.dumps({"error": "json object required"}), content_type="application/json")
-    return body
+    uid = str(request["bridge_user_id"])
+    return web.json_response(await fetch_v1_news(request.query.get("category", ""), uid, _BOOKMARKS_FILE))
 
 
 @api_v1_routes.post("/api/v1/news/bookmarks")
+@require_bridge_auth
 async def v1_set_news_bookmark(request: web.Request) -> web.Response:
     body = await _read_json_dict(request)
     aid = str(body.get("article_id", "")).strip()
@@ -141,12 +154,14 @@ async def v1_set_news_bookmark(request: web.Request) -> web.Response:
 
 @api_v1_routes.get("/api/v1/paseo/sessions")
 @api_v1_routes.get("/api/v1/coding/sessions")
+@require_bridge_auth
 async def v1_coding_sessions(_request: web.Request) -> web.Response:
     jules_list = await jules_adapter.list_sessions()
     return web.json_response({"sessions": jules_list, "pull_requests": []})
 
 
 @api_v1_routes.post("/api/v1/coding/dispatch")
+@require_bridge_auth
 async def v1_coding_dispatch(request: web.Request) -> web.Response:
     body = await _read_json_dict(request)
     prompt = str(body.get("prompt", "")).strip()
@@ -166,42 +181,37 @@ async def v1_coding_dispatch(request: web.Request) -> web.Response:
 
 
 @api_v1_routes.post("/api/v1/coding/sessions/{session_id}/cancel")
+@require_bridge_auth
 async def v1_coding_cancel(request: web.Request) -> web.Response:
-    sid = request.match_info["session_id"]
-    res = await jules_adapter.cancel_session(sid)
-    return web.json_response(res)
+    return web.json_response(await jules_adapter.cancel_session(request.match_info["session_id"]))
 
 
 @api_v1_routes.post("/api/v1/paseo/sessions/{session_id}/prompt")
 @api_v1_routes.post("/api/v1/coding/sessions/{session_id}/prompt")
+@require_bridge_auth
 async def v1_coding_prompt(request: web.Request) -> web.Response:
-    sid = request.match_info["session_id"]
     body = await _read_json_dict(request)
-    receipt = record_receipt(
-        "coding.prompt", f"Sent follow-up prompt to {sid}", actor="coding", parameters={"session_id": sid}
-    )
-    return web.json_response(
-        {"ok": True, "session_id": sid, "prompt": str(body.get("prompt", ""))[:200], "receipt": receipt}
-    )
+    res = await forward_v1_coding_prompt(request.match_info["session_id"], str(body.get("prompt", "")))
+    return web.json_response(res)
 
 
 @api_v1_routes.get("/api/v1/agora/threads")
+@require_bridge_auth
 async def v1_agora_threads(_request: web.Request) -> web.Response:
-    tasks = get_scrum_store().list_tasks(limit=200)
-    return web.json_response({"specialists": [], "threads": [], "tasks": tasks})
+    return web.json_response(await fetch_v1_agora_threads())
 
 
 @api_v1_routes.post("/api/v1/agora/cycles")
+@require_bridge_auth
 async def v1_agora_cycle(request: web.Request) -> web.Response:
     body = await _read_json_dict(request)
     topic = str(body.get("topic", "General review")).strip()
-    receipt = record_receipt(
-        "agora.cycle", f"Started Agora council cycle: {topic}", actor="agora", parameters={"topic": topic}
-    )
-    return web.json_response({"ok": True, "topic": topic, "receipt": receipt})
+    project = str(body.get("project", "")).strip()
+    return web.json_response(await trigger_v1_agora_cycle(topic, project=project))
 
 
 @api_v1_routes.post("/api/v1/memory/search")
+@require_bridge_auth
 async def v1_memory_search(request: web.Request) -> web.Response:
     body = await _read_json_dict(request)
     q = str(body.get("query", "")).strip().lower()
@@ -216,6 +226,7 @@ async def v1_memory_search(request: web.Request) -> web.Response:
 
 
 @api_v1_routes.post("/api/v1/memory/notes")
+@require_bridge_auth
 async def v1_memory_add_note(request: web.Request) -> web.Response:
     body = await _read_json_dict(request)
     content = str(body.get("content", "")).strip()
@@ -231,6 +242,7 @@ async def v1_memory_add_note(request: web.Request) -> web.Response:
 
 
 @api_v1_routes.post("/api/v1/memory/notes/{note_id}/pin")
+@require_bridge_auth
 async def v1_memory_pin_note(request: web.Request) -> web.Response:
     nid = request.match_info["note_id"]
     body = await _read_json_dict(request)
@@ -241,12 +253,13 @@ async def v1_memory_pin_note(request: web.Request) -> web.Response:
 
 
 @api_v1_routes.get("/api/v1/receipts")
+@require_bridge_auth
 async def v1_list_receipts(_request: web.Request) -> web.Response:
-    receipts = list(reversed(_load_receipts_from_disk()[-100:]))
-    return web.json_response({"receipts": receipts})
+    return web.json_response({"receipts": list(reversed(_load_receipts_from_disk()[-100:]))})
 
 
 @api_v1_routes.post("/api/v1/receipts/{receipt_id}/rollback")
+@require_bridge_auth
 async def v1_rollback_receipt(request: web.Request) -> web.Response:
     from .action_receipts import execute_rollback
 
@@ -260,27 +273,26 @@ async def v1_rollback_receipt(request: web.Request) -> web.Response:
 
 
 @api_v1_routes.get("/api/v1/finance/summary")
+@require_bridge_auth
 async def v1_finance_summary(_request: web.Request) -> web.Response:
-    return web.json_response(
-        {
-            "net_worth_eur": 0.0,
-            "monthly_cashflow_eur": 0.0,
-            "savings_rate_percent": 0.0,
-            "monthly_delta_percent": 0.0,
-            "allocations": [],
-            "accounts": [],
-        }
-    )
+    if (disabled := finance_disabled_response()) is not None:
+        return disabled
+    return web.json_response(await fetch_v1_finance_summary())
 
 
 @api_v1_routes.post("/api/v1/finance/sync")
+@require_bridge_auth
 async def v1_finance_sync(_request: web.Request) -> web.Response:
-    receipt = record_receipt("finance.sync", "Triggered finance sync", actor="finance")
-    return web.json_response({"ok": True, "receipt": receipt})
+    if (disabled := finance_disabled_response()) is not None:
+        return disabled
+    return web.json_response(await trigger_v1_finance_sync())
 
 
 @api_v1_routes.post("/api/v1/finance/ocr-ingest")
+@require_bridge_auth
 async def v1_finance_ocr_ingest(request: web.Request) -> web.Response:
+    if (disabled := finance_disabled_response()) is not None:
+        return disabled
     body = await _read_json_dict(request)
     doc_id = body.get("document_id")
     if doc_id is None:
@@ -316,16 +328,23 @@ async def v1_finance_ocr_ingest(request: web.Request) -> web.Response:
 
 
 @api_v1_routes.get("/api/v1/finance/tax-summary")
+@require_bridge_auth
 async def v1_finance_tax_summary(_request: web.Request) -> web.Response:
-    return web.json_response({"categories": []})
+    if (disabled := finance_disabled_response()) is not None:
+        return disabled
+    return web.json_response(await fetch_v1_finance_tax_summary())
 
 
 @api_v1_routes.get("/api/v1/finance/trading-alerts")
+@require_bridge_auth
 async def v1_finance_trading_alerts(_request: web.Request) -> web.Response:
-    return web.json_response({"alerts": []})
+    if (disabled := finance_disabled_response()) is not None:
+        return disabled
+    return web.json_response(await fetch_v1_finance_trading_alerts())
 
 
 @api_v1_routes.get("/api/v1/transit/commute-buffer")
+@require_bridge_auth
 async def v1_commute_buffer(_request: web.Request) -> web.Response:
     delay = await get_db_delay()
     rain = await get_rain_probability()
@@ -344,11 +363,13 @@ async def v1_commute_buffer(_request: web.Request) -> web.Response:
 
 
 @api_v1_routes.get("/api/v1/omnidesk/state")
+@require_bridge_auth
 async def v1_omnidesk_state(_request: web.Request) -> web.Response:
     return web.json_response(save_omnidesk_state_local({}))
 
 
 @api_v1_routes.post("/api/v1/omnidesk/command")
+@require_bridge_auth
 async def v1_omnidesk_command(request: web.Request) -> web.Response:
     body = await _read_json_dict(request)
     state = save_omnidesk_state_local(body if isinstance(body, dict) else {})
@@ -356,11 +377,13 @@ async def v1_omnidesk_command(request: web.Request) -> web.Response:
 
 
 @api_v1_routes.get("/api/v1/cron/jobs")
+@require_bridge_auth
 async def v1_cron_jobs(_request: web.Request) -> web.Response:
     return web.json_response({"jobs": []})
 
 
 @api_v1_routes.post("/api/v1/cron/jobs/{job_id}/{action}")
+@require_bridge_auth
 async def v1_cron_action(request: web.Request) -> web.Response:
     jid, action = request.match_info["job_id"], request.match_info["action"]
     receipt = record_receipt(f"cron.{action}", f"Cron job {jid}: {action}", actor="cron", parameters={"job_id": jid})
@@ -368,11 +391,13 @@ async def v1_cron_action(request: web.Request) -> web.Response:
 
 
 @api_v1_routes.get("/api/v1/ha/automations")
+@require_bridge_auth
 async def v1_ha_automations(_request: web.Request) -> web.Response:
     return web.json_response({"automations": []})
 
 
 @api_v1_routes.post("/api/v1/ha/automations/{action}")
+@require_bridge_auth
 async def v1_ha_automation_action(request: web.Request) -> web.Response:
     action = request.match_info["action"]
     body = await _read_json_dict(request)
@@ -389,11 +414,13 @@ async def v1_ha_automation_action(request: web.Request) -> web.Response:
 
 
 @api_v1_routes.get("/api/v1/windows/automations")
+@require_bridge_auth
 async def v1_windows_automations(_request: web.Request) -> web.Response:
     return web.json_response({"rules": [], "paired": False})
 
 
 @api_v1_routes.post("/api/v1/windows/automations/{action}")
+@require_bridge_auth
 async def v1_windows_automation_action(request: web.Request) -> web.Response:
     body = await _read_json_dict(request)
     return web.json_response(
@@ -402,6 +429,7 @@ async def v1_windows_automation_action(request: web.Request) -> web.Response:
 
 
 @api_v1_routes.post("/api/v1/automations/import-xml")
+@require_bridge_auth
 async def v1_import_xml(request: web.Request) -> web.Response:
     body = await _read_json_dict(request)
     receipt = record_receipt(
@@ -443,6 +471,7 @@ async def v1_discovery_bootstrap(_request: web.Request) -> web.Response:
 
 
 @api_v1_routes.get("/api/v1/events/stream")
+@require_bridge_auth
 async def v1_events_stream(request: web.Request) -> web.StreamResponse:
     from server.common.aiohttp_bridge import create_stream_response
 
