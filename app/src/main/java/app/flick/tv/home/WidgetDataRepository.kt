@@ -31,6 +31,7 @@ internal data class WidgetBoardState(
     val hasLoadedOnce: Boolean = false,
     val lastRefreshEpochMs: Long = 0L,
     val actionFeedback: String = "",
+    val actionFeedbackIsError: Boolean = false,
 )
 
 /**
@@ -258,6 +259,10 @@ internal object WidgetDataRepository {
         }
     }
 
+    fun clearActionFeedback() {
+        _state.update { if (it.actionFeedback.isEmpty()) it else it.copy(actionFeedback = "", actionFeedbackIsError = false) }
+    }
+
     suspend fun executeQuickAction(
         context: Context,
         widgetId: SmartWidgetId,
@@ -265,15 +270,31 @@ internal object WidgetDataRepository {
         german: Boolean,
     ): String {
         val appCtx = context.applicationContext
+        var isError = false
         val feedback = runCatching {
             when {
                 widgetId == SmartWidgetId.PRIVATE_DNS && actionId == "cycle_dns" -> {
-                    PrivateDnsTileController.create(appCtx).toggleNext()
-                    if (german) "Private DNS gewechselt" else "Private DNS cycled"
+                    when (val res = PrivateDnsTileController.create(appCtx).toggleNext()) {
+                        is de.faserf.privatedns.PrivateDnsApplyResult.Success ->
+                            if (german) "Private DNS: ${res.state.displayLabel()}" else "Private DNS: ${res.state.displayLabel()}"
+                        is de.faserf.privatedns.PrivateDnsApplyResult.ElevationRequired -> {
+                            isError = true
+                            res.reason
+                        }
+                        is de.faserf.privatedns.PrivateDnsApplyResult.Failure -> {
+                            isError = true
+                            res.error
+                        }
+                    }
                 }
                 widgetId == SmartWidgetId.TAILSCALE && actionId == "toggle" -> {
-                    TailscaleMonitor(appCtx).toggle()
-                    if (german) "Tailscale umgeschaltet" else "Tailscale toggled"
+                    TailscaleMonitor(appCtx).toggle().fold(
+                        onSuccess = { if (german) "Tailscale umgeschaltet" else "Tailscale toggled" },
+                        onFailure = { err ->
+                            isError = true
+                            err.message ?: (if (german) "Tailscale fehlgeschlagen" else "Tailscale toggle failed")
+                        },
+                    )
                 }
                 widgetId == SmartWidgetId.DBF_DEPARTURES && actionId == "refresh" -> {
                     refresh(appCtx, german, force = true)
@@ -291,13 +312,19 @@ internal object WidgetDataRepository {
                     } ?: return@runCatching ""
                     val registry = IntegrationsRegistryFactory.build(appCtx, EcosystemConfigStore.get(appCtx))
                     val conn = registry.get(integrationId) ?: return@runCatching ""
-                    conn.executeQuickAction(actionId).getOrElse { it.message.orEmpty() }
+                    conn.executeQuickAction(actionId).getOrElse {
+                        isError = true
+                        it.message.orEmpty()
+                    }
                 }
             }
-        }.getOrElse { err -> err.message ?: (if (german) "Aktion fehlgeschlagen" else "Action failed") }
+        }.getOrElse { err ->
+            isError = true
+            err.message ?: (if (german) "Aktion fehlgeschlagen" else "Action failed")
+        }
 
         if (feedback.isNotBlank()) {
-            _state.update { it.copy(actionFeedback = feedback) }
+            _state.update { it.copy(actionFeedback = feedback, actionFeedbackIsError = isError) }
         }
         refresh(appCtx, german, force = true)
         return feedback

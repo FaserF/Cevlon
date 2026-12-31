@@ -123,7 +123,13 @@ fun UniversalWidgetsGrid(
         }
     }
 
-    val ecoCfg = remember(context) { EcosystemConfigStore.get(context).current }
+    val ecoCfg by remember(context) { EcosystemConfigStore.get(context).state }.collectAsState()
+    LaunchedEffect(board.actionFeedback) {
+        if (board.actionFeedback.isNotBlank()) {
+            delay(4_000L)
+            WidgetDataRepository.clearActionFeedback()
+        }
+    }
     val stationEntry = remember(ecoCfg.dbfFavoriteStations, ecoCfg.dbfWalkTimeMinutes) {
         TransitLocationResolver.parseStationConfigs(ecoCfg.dbfFavoriteStations, ecoCfg.dbfWalkTimeMinutes).firstOrNull()
     }
@@ -147,8 +153,8 @@ fun UniversalWidgetsGrid(
         }
     }
 
-    val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
-    val dateLabel = remember(context) { OsDateTimeFormat.formatFullDate(context, Date()) }
+    val hour = remember(board.lastRefreshEpochMs) { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
+    val dateLabel = remember(context, board.lastRefreshEpochMs) { OsDateTimeFormat.formatFullDate(context, Date()) }
     val greeting = when (greetingResKey(hour)) {
         "morning" -> stringResource(R.string.greeting_morning)
         "afternoon" -> stringResource(R.string.greeting_afternoon)
@@ -180,12 +186,17 @@ fun UniversalWidgetsGrid(
     }
 
     fun moveWidget(id: SmartWidgetId, delta: Int) {
+        val active = partitioned.active
+        val activeIdx = active.indexOf(id)
+        val activeTarget = activeIdx + delta
+        if (activeIdx < 0 || activeTarget !in active.indices) return
+        val swapWith = active[activeTarget]
         val current = orderedIds.toMutableList()
-        val idx = current.indexOf(id)
-        val target = idx + delta
-        if (idx < 0 || target !in current.indices) return
-        current[idx] = current[target]
-        current[target] = id
+        val idxA = current.indexOf(id)
+        val idxB = current.indexOf(swapWith)
+        if (idxA < 0 || idxB < 0) return
+        current[idxA] = swapWith
+        current[idxB] = id
         updatePrefs(prefs.copy(manualOrder = current))
     }
 
@@ -270,7 +281,7 @@ fun UniversalWidgetsGrid(
                             if (board.actionFeedback.isNotBlank()) {
                                 Text(
                                     text = board.actionFeedback,
-                                    color = FaserfDarkColors.Ok,
+                                    color = if (board.actionFeedbackIsError) M3Theme.colorScheme.error else FaserfDarkColors.Ok,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                 )
@@ -440,6 +451,16 @@ fun UniversalWidgetsGrid(
                                     items = partitioned.unconfigured,
                                     key = { _, id -> "avail_${id.name}" },
                                 ) { _, id ->
+                                    val openSetupTarget: () -> Unit = {
+                                        when (id) {
+                                            SmartWidgetId.TAILSCALE -> openOverlayOr(EcosystemOverlay.Tailscale, onOpenHa)
+                                            SmartWidgetId.DBF_DEPARTURES -> openOverlayOr(EcosystemOverlay.DbfDepartures, onOpenHa)
+                                            SmartWidgetId.FLEET_STATUS -> openOverlayOr(EcosystemOverlay.Agents(), onOpenRemote)
+                                            SmartWidgetId.HERMES_AI -> onOpenHermes()
+                                            SmartWidgetId.JELLYFIN_PICKS -> onOpenMedia()
+                                            else -> openOverlayOr(EcosystemOverlay.IntegrationsHub, onOpenHa)
+                                        }
+                                    }
                                     IntegrationBentoWidgetCard(
                                         title = widgetFallbackTitle(id, german),
                                         subtitle = widgetFallbackSubtitle(id, german),
@@ -447,16 +468,7 @@ fun UniversalWidgetsGrid(
                                         accent = M3Theme.colorScheme.outline,
                                         icon = widgetIconFor(id),
                                         isPhone = isPhone,
-                                        onClick = {
-                                            when (id) {
-                                                SmartWidgetId.TAILSCALE -> openOverlayOr(EcosystemOverlay.Tailscale, onOpenHa)
-                                                SmartWidgetId.DBF_DEPARTURES -> openOverlayOr(EcosystemOverlay.DbfDepartures, onOpenHa)
-                                                SmartWidgetId.FLEET_STATUS -> openOverlayOr(EcosystemOverlay.Agents(), onOpenRemote)
-                                                SmartWidgetId.HERMES_AI -> onOpenHermes()
-                                                SmartWidgetId.JELLYFIN_PICKS -> onOpenMedia()
-                                                else -> openOverlayOr(EcosystemOverlay.IntegrationsHub, onOpenHa)
-                                            }
-                                        },
+                                        onClick = openSetupTarget,
                                         actions = listOf(
                                             de.faserf.common.widgets.WidgetActionSpec(
                                                 id = "setup",
@@ -464,7 +476,7 @@ fun UniversalWidgetsGrid(
                                                 isPrimary = false,
                                             ),
                                         ),
-                                        onAction = { openOverlayOr(EcosystemOverlay.IntegrationsHub, onOpenHa) },
+                                        onAction = { openSetupTarget() },
                                         german = german,
                                     )
                                 }

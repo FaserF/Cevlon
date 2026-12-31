@@ -37,6 +37,7 @@
     <string name="widget_media_idle_title">Ready to play</string>
     <string name="widget_media_idle_subtitle">Resume your music, podcasts, or IPTV anytime.</string>
     <string name="widget_media_open_hub">Media</string>
+    <string name="widget_media_prev">Previous</string>
     <string name="widget_media_play_pause">Play / Pause</string>
     <string name="widget_media_next">Next</string>
     <string name="widget_actions_badge">QUICK ACTIONS</string>

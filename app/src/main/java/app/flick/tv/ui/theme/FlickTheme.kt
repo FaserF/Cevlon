@@ -175,6 +175,7 @@ fun FlickTheme(
             runCatching { context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) }.getOrDefault(false)
     }
     val isDark = resolveFlickDarkTheme(styleCfg.themeMode, systemDark, isTv)
+    val effectiveIsDark = if (!useDynamicColor) true else isDark
     val (colors, m3Colors) = remember(appearance, useDynamicColor, styleCfg, context, isDark) {
         if (!useDynamicColor) {
             val palette = ThemeCatalog.resolve(appearance).colors
@@ -198,7 +199,7 @@ fun FlickTheme(
             monet.toTvColorScheme() to monet.toM3ColorScheme(darkTheme = isDark)
         }
     }
-    val isOled = isDark && m3Colors.background == Color.Black
+    val isOled = effectiveIsDark && m3Colors.background == Color.Black
     val m3Typography = remember(largeText) { faserfTypography(largeText = largeText) }
     val tvTypography = remember(m3Typography) { m3Typography.toTvTypography() }
     MaterialTheme(colorScheme = colors, typography = tvTypography) {
@@ -210,11 +211,11 @@ fun FlickTheme(
             CompositionLocalProvider(
                 LocalContentColor provides m3Colors.onBackground,
                 M3LocalContentColor provides m3Colors.onBackground,
-                LocalFaserfIsDark provides isDark,
+                LocalFaserfIsDark provides effectiveIsDark,
                 LocalFaserfIsOled provides isOled,
                 LocalFaserfEco provides FaserfEco.APP,
                 LocalMaterialYouConfig provides styleCfg,
-                LocalMaterialYouIsDark provides isDark,
+                LocalMaterialYouIsDark provides effectiveIsDark,
                 content = content,
             )
         }

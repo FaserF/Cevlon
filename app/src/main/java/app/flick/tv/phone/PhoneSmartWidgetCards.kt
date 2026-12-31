@@ -91,7 +91,7 @@ fun SmartWidgetM3Card(
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     val german = LocalConfiguration.current.locales.get(0)?.language == "de"
-    val eco = EcosystemConfigStore.get(context).current
+    val eco by remember(context) { EcosystemConfigStore.get(context).state }.collectAsState()
     val board by WidgetDataRepository.state.collectAsState()
     val cs = MaterialTheme.colorScheme
 
@@ -359,10 +359,13 @@ private fun NowPlayingWidgetContent(
     german: Boolean,
     onOpenHub: () -> Unit,
 ) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val cs = MaterialTheme.colorScheme
     val bus by NowPlayingDreamBus.state.collectAsState()
     val systemMedia by de.faserf.hamqtt.LauncherNotificationListenerService.media.collectAsState()
     val uiState = controller?.uiState?.collectAsState()?.value
+    val hasInternalTrack = uiState?.track?.title?.isNotBlank() == true
+    val hasExternalSystemMedia = !hasInternalTrack && bus?.title?.isBlank() != false && systemMedia.title.isNotBlank()
     val title = uiState?.track?.title?.takeIf { it.isNotBlank() }
         ?: bus?.title?.takeIf { it.isNotBlank() }
         ?: systemMedia.title.takeIf { it.isNotBlank() }.orEmpty()
@@ -409,21 +412,40 @@ private fun NowPlayingWidgetContent(
             Text(title, color = cs.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (artist.isNotBlank()) Text(artist, color = cs.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (controller != null && tile.spanX >= 3) {
-            IconButton(onClick = { if (!isResizing) controller.skipPrevious() }, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Rounded.SkipPrevious, null, tint = cs.onSurface, modifier = Modifier.size(20.dp))
+        val runPrev: () -> Unit = {
+            if (!isResizing) {
+                if (hasExternalSystemMedia) de.faserf.hamqtt.LauncherNotificationListenerService.sendTransportCommand(ctx, "previous")
+                else controller?.skipPrevious()
             }
         }
-        if (controller != null) {
-            FilledTonalIconButton(
-                onClick = { if (!isResizing) controller.togglePlayPause() },
-                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = cs.primaryContainer, contentColor = cs.onPrimaryContainer),
-                modifier = Modifier.size(38.dp),
-            ) { Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, modifier = Modifier.size(20.dp)) }
+        val runPlayPause: () -> Unit = {
+            if (!isResizing) {
+                if (hasExternalSystemMedia) de.faserf.hamqtt.LauncherNotificationListenerService.sendTransportCommand(ctx, "play_pause")
+                else controller?.togglePlayPause()
+            }
         }
-        if (controller != null && tile.spanX >= 3) {
-            IconButton(onClick = { if (!isResizing) controller.skipNext() }, modifier = Modifier.size(34.dp)) {
-                Icon(Icons.Rounded.SkipNext, null, tint = cs.onSurface, modifier = Modifier.size(20.dp))
+        val runNext: () -> Unit = {
+            if (!isResizing) {
+                if (hasExternalSystemMedia) de.faserf.hamqtt.LauncherNotificationListenerService.sendTransportCommand(ctx, "next")
+                else controller?.skipNext()
+            }
+        }
+        val canControl = controller != null || hasExternalSystemMedia
+        if (canControl && tile.spanX >= 3) {
+            IconButton(onClick = runPrev, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.Rounded.SkipPrevious, if (german) "Vorheriger Titel" else "Previous track", tint = cs.onSurface, modifier = Modifier.size(20.dp))
+            }
+        }
+        if (canControl) {
+            FilledTonalIconButton(
+                onClick = runPlayPause,
+                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = cs.primaryContainer, contentColor = cs.onPrimaryContainer),
+                modifier = Modifier.size(48.dp),
+            ) { Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (isPlaying) (if (german) "Pause" else "Pause") else (if (german) "Abspielen" else "Play"), modifier = Modifier.size(22.dp)) }
+        }
+        if (canControl && tile.spanX >= 3) {
+            IconButton(onClick = runNext, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.Rounded.SkipNext, if (german) "Nächster Titel" else "Next track", tint = cs.onSurface, modifier = Modifier.size(20.dp))
             }
         }
         }

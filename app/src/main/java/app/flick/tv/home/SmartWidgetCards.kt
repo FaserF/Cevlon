@@ -357,7 +357,7 @@ internal fun MediaSmartWidget(
                 WidgetMiniBar(mediaCard.liveProgressPercent ?: 0, accent)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WidgetActionChip("", accent, Icons.Rounded.SkipPrevious, isPhone, onPrevMedia)
+                WidgetActionChip(stringResource(R.string.widget_media_prev), accent, Icons.Rounded.SkipPrevious, isPhone, onPrevMedia)
                 WidgetActionChip(
                     label = stringResource(R.string.widget_media_play_pause),
                     accent = accent,
