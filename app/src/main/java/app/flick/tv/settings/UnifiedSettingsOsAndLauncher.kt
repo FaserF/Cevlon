@@ -35,30 +35,31 @@ internal fun buildOsAndLauncherSections(
     onOpenUpdates: () -> Unit = {},
     onOpenPrivateDns: () -> Unit = {
         (context.applicationContext as? app.flick.tv.FlickApplication)
-            ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.PrivateDns)
+            ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.PrivateDns, pushToBackStack = true)
     },
     onOpenNotificationBlocker: () -> Unit = {
         (context.applicationContext as? app.flick.tv.FlickApplication)
-            ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.NotificationBlocker)
+            ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.NotificationBlocker, pushToBackStack = true)
     },
     onOpenNotificationChannels: () -> Unit = {
         (context.applicationContext as? app.flick.tv.FlickApplication)
-            ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.NotificationChannels)
+            ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.NotificationChannels, pushToBackStack = true)
     },
     onOpenTailscale: () -> Unit = {
         (context.applicationContext as? app.flick.tv.FlickApplication)
-            ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.Tailscale)
+            ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.Tailscale, pushToBackStack = true)
     },
     onOpenDbf: () -> Unit = {
         (context.applicationContext as? app.flick.tv.FlickApplication)
-            ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.DbfDepartures)
+            ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.DbfDepartures, pushToBackStack = true)
     },
     onOpenIssueReporter: () -> Unit = {
         (context.applicationContext as? app.flick.tv.FlickApplication)
-            ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.IssueReporter)
+            ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.IssueReporter, pushToBackStack = true)
     },
     onRefreshOsStatus: () -> Unit = {},
     onMessage: (String) -> Unit = {},
+    onLocalPrefMutated: () -> Unit = {},
 ): List<SettingsSection> {
     val cfg = configStore.current
     val tuning = tuningStore.current
@@ -200,7 +201,7 @@ internal fun buildOsAndLauncherSections(
         order = 0,
         keywords = listOf("wallpaper", "seerr", "theme", "material", "layout", "profiles", "pin", "backup", "clock", "pwa", "dns", "notification"),
         groups = listOf(
-            buildDefaultLauncherGuardGroup(context),
+            buildDefaultLauncherGuardGroup(context, onLocalPrefMutated = onLocalPrefMutated),
             SettingsCardGroup(
                 id = "launcher_appearance",
                 title = "Appearance & Layout",
@@ -294,7 +295,7 @@ internal fun buildOsAndLauncherSections(
                         keywords = listOf("channels", "categories", "rows", "reorder", "hide", "projectivy", "custom", "layout"),
                         onClick = {
                             (context.applicationContext as? app.flick.tv.FlickApplication)
-                                ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.HomeChannelsManager())
+                                ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.HomeChannelsManager(), pushToBackStack = true)
                         },
                     ),
                     SettingsEntry.Action(
@@ -314,7 +315,7 @@ internal fun buildOsAndLauncherSections(
                                 }
                             } else {
                                 (context.applicationContext as? app.flick.tv.FlickApplication)
-                                    ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.HomeChannelsManager())
+                                    ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.HomeChannelsManager(), pushToBackStack = true)
                             }
                         },
                     ),

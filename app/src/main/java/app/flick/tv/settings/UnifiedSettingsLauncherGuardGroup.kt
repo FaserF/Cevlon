@@ -24,6 +24,7 @@ import de.faserf.settingsui.SettingsTone
 internal fun buildDefaultLauncherGuardGroup(
     context: Context,
     visibleOn: Set<SettingsFormFactor> = SettingsEntry.ALL_FORM_FACTORS,
+    onLocalPrefMutated: () -> Unit = {},
 ): SettingsCardGroup {
     val isTv = DeviceModeHelper.isTvHardware(context)
     val isDefault = AliasIconManager.isDefaultHomeLauncher(context)
@@ -82,6 +83,7 @@ internal fun buildDefaultLauncherGuardGroup(
                         context,
                         app.flick.tv.platform.PerformanceMode.fromWire(id),
                     )
+                    onLocalPrefMutated()
                 },
             ),
             SettingsEntry.Action(
@@ -123,7 +125,10 @@ internal fun buildDefaultLauncherGuardGroup(
                 },
                 checked = overrideEnabled,
                 visibleOn = visibleOn,
-                onCheckedChange = { v -> LauncherAccessibilityService.setOverrideStockLauncherEnabled(context, v) },
+                onCheckedChange = { v ->
+                    LauncherAccessibilityService.setOverrideStockLauncherEnabled(context, v)
+                    onLocalPrefMutated()
+                },
             ),
             SettingsEntry.Action(
                 id = "override_guard_pause",
@@ -145,6 +150,7 @@ internal fun buildDefaultLauncherGuardGroup(
                             DefaultHomeOverridePolicy.SYSTEM_LAUNCHER_BYPASS_MS,
                         )
                     }
+                    onLocalPrefMutated()
                 },
             ),
             SettingsEntry.Action(
@@ -197,7 +203,10 @@ internal fun buildDefaultLauncherGuardGroup(
                 },
                 checked = shakeOptIn,
                 visibleOn = visibleOn,
-                onCheckedChange = { v -> AutomationSensorMonitor.setShakeOptInEnabled(context, v) },
+                onCheckedChange = { v ->
+                    AutomationSensorMonitor.setShakeOptInEnabled(context, v)
+                    onLocalPrefMutated()
+                },
             ),
             SettingsEntry.Action(
                 id = "open_sensor_routine_studio",
@@ -209,7 +218,7 @@ internal fun buildDefaultLauncherGuardGroup(
                 keywords = listOf("shake", "schütteln", "sensor", "face down", "proximity", "routine", "automation"),
                 onClick = {
                     (context.applicationContext as? FlickApplication)
-                        ?.ecosystem?.openOverlay(EcosystemOverlay.RoutineStudio)
+                        ?.ecosystem?.openOverlay(EcosystemOverlay.RoutineStudio, pushToBackStack = true)
                 },
             ),
         ),

@@ -48,7 +48,7 @@ internal fun buildHaAppBuilderEntry(
     keywords = listOf("ingress", "ha", "finance hub", "antigravity", "drillisch", "wikijs", "paperless", "komodo", "omniroute", "panel"),
     onClick = {
         (context.applicationContext as? FlickApplication)
-            ?.ecosystem?.openOverlay(EcosystemOverlay.HaAppBuilder)
+            ?.ecosystem?.openOverlay(EcosystemOverlay.HaAppBuilder, pushToBackStack = true)
     },
 )
 
@@ -66,7 +66,7 @@ internal fun buildNotificationBlockerEntry(
     keywords = listOf("notification", "blocker", "hide", "ongoing", "mute"),
     onClick = {
         (context.applicationContext as? FlickApplication)
-            ?.ecosystem?.openOverlay(EcosystemOverlay.NotificationBlocker)
+            ?.ecosystem?.openOverlay(EcosystemOverlay.NotificationBlocker, pushToBackStack = true)
     },
 )
 
@@ -84,7 +84,7 @@ internal fun buildPrivateDnsEntry(
     keywords = listOf("dns", "private dns", "dot", "quick tile", "adblock"),
     onClick = {
         (context.applicationContext as? FlickApplication)
-            ?.ecosystem?.openOverlay(EcosystemOverlay.PrivateDns)
+            ?.ecosystem?.openOverlay(EcosystemOverlay.PrivateDns, pushToBackStack = true)
     },
 )
 
