@@ -24,8 +24,11 @@ import de.faserf.common.SeerrWallpaperEngine
 import de.faserf.common.UnifiedWallpaperStore
 import de.faserf.common.WallpaperSourceMode
 import de.faserf.control.ControlDispatcher
+import de.faserf.ecosystem.hermes.sendDuplexVoiceQuery
 import de.faserf.hamqtt.HaMqttBridgeService
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -310,14 +313,32 @@ internal object AndroidControlBridge {
                 Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER),
                 0,
             ).map { it.loadLabel(context.packageManager).toString() to it.activityInfo.packageName }.distinctBy { it.second }
+            val continuePairs = host.unifiedContinueRepo.entries.value
+                .filter { it.title.isNotBlank() }
+                .map { it.title to it.deepLinkUri.ifBlank { it.id } }
             val res = de.faserf.hermesjarvis.HermesCommandRouter.routeLocalCommand(
                 rawQuery = query,
                 installedApps = apps,
-                continueItems = emptyList(),
+                continueItems = continuePairs,
                 ambilightEnabled = host.tuning.current.ambilightEnabled,
             )
-            return if (res != null) {
-                JSONObject().put("ok", true).put("badge", res.badge).put("title", res.title).put("autoExecuted", res.autoExecuted)
+            if (res != null) {
+                return JSONObject().put("ok", true).put("badge", res.badge).put("title", res.title).put("autoExecuted", res.autoExecuted)
+            }
+            val liveReply = runCatching {
+                runBlocking {
+                    withTimeoutOrNull(4_000L) {
+                        host.hermesDomainClient.sendDuplexVoiceQuery(query.trim(), surface = "control")
+                    }
+                }
+            }.getOrNull()
+            return if (liveReply != null && liveReply.replyText.isNotBlank()) {
+                JSONObject()
+                    .put("ok", true)
+                    .put("badge", "HERMES_LIVE")
+                    .put("title", liveReply.replyText)
+                    .put("spoken", liveReply.spokenText)
+                    .put("autoExecuted", liveReply.actionId != null)
             } else {
                 JSONObject().put("ok", true).put("badge", "LLM_FALLBACK").put("title", "No local match")
             }

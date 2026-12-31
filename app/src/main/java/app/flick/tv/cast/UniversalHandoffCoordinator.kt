@@ -189,6 +189,7 @@ class UniversalHandoffCoordinator(
         dlnaDiscoveryJob = null
         liveActivityPollJob?.cancel()
         liveActivityPollJob = null
+        dispatcher.streamRelay.stop()
         googleCastBridge.stop()
         serverClient.disconnectWebSocket()
         clipboardService.stop()

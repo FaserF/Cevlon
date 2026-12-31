@@ -10,6 +10,7 @@ import de.faserf.cast.model.CastCommand
 import de.faserf.cast.model.CastItem
 import de.faserf.cast.model.CastServerAccess
 import de.faserf.cast.model.CastServerKind
+import de.faserf.cast.relay.RelayStreamHandle
 import de.faserf.cast.transport.CastSenderClient
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.FaserfLogger
@@ -37,6 +38,18 @@ internal class UniversalHandoffDispatcher(
 ) {
     private val http = FaserfHttpPool.client(connectTimeoutMs = 4_000L, readTimeoutMs = 6_000L)
     private val senderPool = ConcurrentHashMap<String, CastSenderClient>()
+    val streamRelay = PhoneStreamRelayBridge(
+        advertisedHostProvider = { app.flick.tv.EcosystemGlueHelpers.resolveCastAdvertiseIpv4() },
+    )
+
+    fun registerAuthenticatedRelay(
+        payload: UniversalHandoffPayload,
+        extraHeaders: Map<String, String> = emptyMap(),
+    ): RelayStreamHandle? = streamRelay.relayPayloadIfNeeded(
+        payload = payload,
+        cfg = configStore.current,
+        extraHeaders = extraHeaders,
+    )?.handle
 
     fun hubFingerprint(): String? {
         val token = configStore.current.mediaHubToken.ifBlank { configStore.current.haToken }
@@ -54,6 +67,7 @@ internal class UniversalHandoffDispatcher(
     }
 
     fun closeAll() {
+        streamRelay.stop()
         senderPool.values.forEach { client -> runCatching { client.close() } }
         senderPool.clear()
     }
@@ -76,7 +90,11 @@ internal class UniversalHandoffDispatcher(
     ): UniversalHandoffOutcome = withContext(Dispatchers.IO) {
         val peer = faserfDiscovery.peers.value.firstOrNull { it.id == target.id }
             ?: return@withContext UniversalHandoffOutcome(false, "Peer ${target.name} offline", target)
-        val castItem = buildCastItem(payload)
+        val relayed = streamRelay.relayPayloadIfNeeded(payload, configStore.current)
+        val safePayload = relayed?.sanitizedPayload ?: payload.copy(
+            streamUrl = streamRelay.stripSensitiveQueryParams(payload.streamUrl),
+        )
+        val castItem = buildCastItem(safePayload)
         val cfg = configStore.current
         val serverAccess = CastServerAccess(
             kind = CastServerKind.JELLYFIN,
