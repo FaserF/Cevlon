@@ -181,6 +181,50 @@ class MediaCoreCapabilitiesHost(
         )
     }
 
+    /**
+     * Evaluates an enabled QuickJS audio extension operation (`search`, `resolveStream`, `status`)
+     * with scoped `mediahub.settings` and `mediahub.storage` bindings.
+     */
+    suspend fun executeAudioExtensionQuery(
+        extensionId: String,
+        version: String,
+        script: String,
+        operation: String,
+        payloadJson: String = "{}",
+        settings: Map<String, String> = emptyMap(),
+        expectedSha256: String? = null,
+    ): Result<String> {
+        val runtime = quickJsRuntime ?: QuickJsExtensionRuntime().also { quickJsRuntime = it }
+        if (!runtime.verifySha256(script, expectedSha256)) {
+            return Result.failure(SecurityException("SHA-256 mismatch for extension '$extensionId'"))
+        }
+        val safeOp = operation.trim().takeIf { it in SUPPORTED_EXT_OPS } ?: "status"
+        val safePayload = runCatching { JSONObject(payloadJson).toString() }.getOrDefault("{}")
+        val settingsJson = JSONObject(settings).toString()
+        val wrapped = buildString {
+            append("(function(){\n")
+            append("var _s = ").append(settingsJson).append(";\n")
+            append("var _kv = {};\n")
+            append("globalThis.mediahub = globalThis.mediahub || {\n")
+            append("  settings: { get: function(k){ return Object.prototype.hasOwnProperty.call(_s, k) ? _s[k] : ''; } },\n")
+            append("  storage: { get: function(k){ return _kv[k] || ''; }, set: function(k,v){ _kv[k] = String(v); } },\n")
+            append("  provide: function(){}\n")
+            append("};\n")
+            append(script).append("\n")
+            append("var ext = globalThis.extension;\n")
+            append("if (!ext || typeof ext['").append(safeOp).append("'] !== 'function') return '{}';\n")
+            append("var out = ext['").append(safeOp).append("'](").append(safePayload).append(", globalThis.mediahub);\n")
+            append("return JSON.stringify(out || {});\n")
+            append("})();")
+        }
+        return evaluateExtensionScript(
+            extensionId = extensionId,
+            version = version,
+            script = wrapped,
+            expectedSha256 = null,
+        )
+    }
+
     /** Probes TV 16 IAMF/Eclipsa, Spatializer, HDMI Atmos/DTS-HD, or DSP virtual spatial fallback. */
     fun probeSpatialAudio(preferredDspFallbackId: String = "wide_stereo"): SpatialAudioProbeResult =
         TvSpatialAudioBridge.probe(appContext, preferredDspFallbackId)
@@ -188,5 +232,9 @@ class MediaCoreCapabilitiesHost(
     fun close() {
         quickJsRuntime?.close()
         quickJsRuntime = null
+    }
+
+    companion object {
+        private val SUPPORTED_EXT_OPS = setOf("search", "resolveStream", "status", "describe")
     }
 }

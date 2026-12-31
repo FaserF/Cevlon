@@ -6,10 +6,10 @@
   var MANIFEST = Object.freeze({
     id: 'soundcloud-bridge',
     provider: 'soundcloud',
-    version: '1.0.0',
+    version: '1.1.0',
     api_version: 1,
     capabilities: ['search', 'playlists', 'range-stream'],
-    host_route: '/api/v1/search?source=soundcloud',
+    host_route: '/api/v1/music?source=soundcloud',
   });
 
   function _hostApi(apiArg) {
@@ -72,7 +72,7 @@
       track_id: tid,
       delegated_to_host: true,
       range_stream: true,
-      route: '/api/v1/playback/stream?source=soundcloud&track_id=' + encodeURIComponent(tid),
+      route: '/api/v1/music?source=soundcloud&track_id=' + encodeURIComponent(tid),
     };
   }
 

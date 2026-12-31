@@ -31,7 +31,13 @@
       "maintainer": "FaserF",
       "description": "Native YouTube Music search, playlists, radio mixes, and optional SponsorBlock segment skipping via Media Hub.",
       "repository": "https://github.com/FaserF/Cevlon",
-      "capabilities": ["search", "playlists", "radio", "sponsorblock"]
+      "capabilities": ["search", "playlists", "radio", "sponsorblock"],
+      "options": {
+        "instance_url": ""
+      },
+      "schema": {
+        "instance_url": "str"
+      }
     },
     {
       "id": "soundcloud-bridge",
@@ -46,7 +52,13 @@
       "maintainer": "FaserF",
       "description": "Streams public tracks, sets, and discovery feeds natively through Media Hub.",
       "repository": "https://github.com/FaserF/Cevlon",
-      "capabilities": ["search", "playlists", "range-stream"]
+      "capabilities": ["search", "playlists", "range-stream"],
+      "options": {
+        "client_id": ""
+      },
+      "schema": {
+        "client_id": "str"
+      }
     },
     {
       "id": "radio-browser-bridge",
