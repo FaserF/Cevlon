@@ -353,7 +353,7 @@ def mount_aiohttp_handler(
     app_state: dict[str, Any],
     middlewares: Iterable[Callable[[Any, Any], Any]] = (),
     is_ws: bool = False,
-    feature_guard: Callable[[], dict[str, Any] | None] | None = None,
+    feature_guard: Callable[[], dict[str, Any] | tuple[dict[str, Any], int] | None] | None = None,
 ) -> None:
     """Mount a single aiohttp handler onto a FastAPI APIRouter."""
     fast_path = aiohttp_path_to_fastapi(path)
@@ -383,6 +383,9 @@ def mount_aiohttp_handler(
         if feature_guard is not None:
             blocked = feature_guard()
             if blocked is not None:
+                if isinstance(blocked, tuple):
+                    payload, status_code = blocked
+                    return JSONResponse(payload, status_code=status_code)
                 return JSONResponse(blocked, status_code=200)
         req = AiohttpRequestAdapter(request, app_state=app_state, is_ws=False)
         return await _run_http_adapter(req, wrapped)
@@ -398,7 +401,7 @@ def mount_route_table(
     middlewares: Iterable[Callable[[Any, Any], Any]] = (),
     ws_paths: frozenset[str] = frozenset(),
     skip: frozenset[tuple[str, str]] = frozenset(),
-    feature_guard: Callable[[], dict[str, Any] | None] | None = None,
+    feature_guard: Callable[[], dict[str, Any] | tuple[dict[str, Any], int] | None] | None = None,
 ) -> None:
     """Mount all RouteDef entries of an aiohttp RouteTableDef onto a FastAPI APIRouter."""
     for item in table:

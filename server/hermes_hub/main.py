@@ -34,9 +34,12 @@ BOT = {"username": ""}
 
 
 async def on_startup(_app: Any) -> None:
+    from server.config import get_feature_flags
+
     await init_pg_state()
-    await init_finance_db()
-    await init_finance_market_db()
+    if get_feature_flags()["finance"]:
+        await init_finance_db()
+        await init_finance_market_db()
     await upstream.start()
     await start_paseo_bridge(_app)
     asyncio.create_task(sync_ha_entities_from_mcp())
