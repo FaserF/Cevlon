@@ -12,6 +12,8 @@ from typing import Any
 
 from aiohttp import web
 
+from server.security_utils import sanitize_filename_segment
+
 from .auth import request_user
 from .config import ALLOWED_USER_ID, DATA_DIR
 
@@ -38,12 +40,15 @@ def list_all_pages(limit: int = 50) -> list[dict[str, Any]]:
     _ensure_pages_dir()
     items: list[dict[str, Any]] = []
     try:
+        base_abs = os.path.normpath(os.path.realpath(PAGES_DIR))
         for fname in os.listdir(PAGES_DIR):
-            if not fname.endswith(".json"):
+            if not fname.endswith(".json") or "/" in fname or "\\" in fname or ".." in fname:
                 continue
-            fpath = os.path.join(PAGES_DIR, fname)
+            fpath_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, fname)))
+            if not fpath_abs.startswith(base_abs + os.sep):
+                continue
             try:
-                with open(fpath, encoding="utf-8") as f:
+                with open(fpath_abs, encoding="utf-8") as f:
                     data = json.load(f)
                 items.append(
                     {
@@ -69,22 +74,22 @@ def list_all_pages(limit: int = 50) -> list[dict[str, Any]]:
 
 
 def get_page_by_slug(slug: str) -> dict[str, Any] | None:
-    from server.security_utils import safe_resolve_under
-
     clean = (slug or "").strip().lower()
     if not SAFE_SLUG_RE.match(clean):
         return None
     try:
-        fpath = safe_resolve_under(PAGES_DIR, f"{clean}.json")
+        safe_slug = sanitize_filename_segment(clean)
     except ValueError:
         return None
-    if not fpath.is_file():
+    base_abs = os.path.normpath(os.path.realpath(PAGES_DIR))
+    fpath_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{safe_slug}.json")))
+    if not fpath_abs.startswith(base_abs + os.sep) or not os.path.isfile(fpath_abs):
         return None
     try:
-        with open(fpath, encoding="utf-8") as f:
+        with open(fpath_abs, encoding="utf-8") as f:
             return json.load(f)
     except (OSError, ValueError) as exc:
-        log.warning("Failed reading page %s: %s", clean, exc)
+        log.warning("Failed reading page %s: %s", safe_slug, exc)
         return None
 
 
@@ -116,28 +121,32 @@ def save_page(payload: dict[str, Any]) -> dict[str, Any]:
         "url": f"/p/{slug}",
     }
 
-    from server.security_utils import safe_resolve_under
-
-    fpath = str(safe_resolve_under(PAGES_DIR, f"{slug}.json"))
-    tmp_path = str(safe_resolve_under(PAGES_DIR, f"{slug}.json.tmp"))
-    with open(tmp_path, "w", encoding="utf-8") as f:
+    safe_slug = sanitize_filename_segment(slug)
+    base_abs = os.path.normpath(os.path.realpath(PAGES_DIR))
+    fpath_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{safe_slug}.json")))
+    tmp_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{safe_slug}.json.tmp")))
+    if not fpath_abs.startswith(base_abs + os.sep) or not tmp_abs.startswith(base_abs + os.sep):
+        raise ValueError("Path escapes base directory")
+    with open(tmp_abs, "w", encoding="utf-8") as f:
         json.dump(doc, f, indent=2, ensure_ascii=False)
-    os.replace(tmp_path, fpath)
+    os.replace(tmp_abs, fpath_abs)
     return doc
 
 
 def delete_page_by_slug(slug: str) -> bool:
-    from server.security_utils import safe_resolve_under
-
     clean = (slug or "").strip().lower()
     if not SAFE_SLUG_RE.match(clean):
         return False
     try:
-        fpath = safe_resolve_under(PAGES_DIR, f"{clean}.json")
+        safe_slug = sanitize_filename_segment(clean)
     except ValueError:
         return False
-    if fpath.is_file():
-        fpath.unlink()
+    base_abs = os.path.normpath(os.path.realpath(PAGES_DIR))
+    fpath_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{safe_slug}.json")))
+    if not fpath_abs.startswith(base_abs + os.sep):
+        return False
+    if os.path.isfile(fpath_abs):
+        os.unlink(fpath_abs)
         return True
     return False
 

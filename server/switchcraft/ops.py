@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import logging
+import os
 import re
 import socket
 import tempfile
@@ -107,10 +108,16 @@ def list_artifacts(state: Any = None) -> list[dict[str, Any]]:
 
 def delete_artifact(artifact_id: str, state: Any = None) -> bool:
     """Delete a stored ``.intunewin`` artifact by ID."""
-    path = resolve_artifact_path(artifact_id, state)
-    if path is None:
+    if not _ARTIFACT_ID_RE.fullmatch(artifact_id) or artifact_id.startswith("-"):
         return False
-    path.unlink(missing_ok=True)
+    base_abs = os.path.normpath(os.path.realpath(os.fspath(_artifacts_dir(state))))
+    raw_path = os.path.join(base_abs, f"{artifact_id}.intunewin")
+    if os.path.islink(raw_path):
+        return False
+    target_abs = os.path.normpath(os.path.realpath(raw_path))
+    if not target_abs.startswith(base_abs + os.sep) or not os.path.isfile(target_abs):
+        return False
+    Path(target_abs).unlink(missing_ok=True)
     return True
 
 
@@ -160,17 +167,16 @@ def download_url_limited(raw_url: str, dest_path: Path, max_bytes: int) -> str:
 
 def resolve_artifact_path(artifact_id: str, state: Any = None) -> Path | None:
     """Validate ``artifact_id`` strictly and resolve its ``.intunewin`` file path."""
-    from server.security_utils import safe_resolve_under
-
-    if not _ARTIFACT_ID_RE.fullmatch(artifact_id):
+    if not _ARTIFACT_ID_RE.fullmatch(artifact_id) or artifact_id.startswith("-"):
         return None
-    try:
-        candidate = safe_resolve_under(_artifacts_dir(state), f"{artifact_id}.intunewin")
-    except ValueError:
+    base_abs = os.path.normpath(os.path.realpath(os.fspath(_artifacts_dir(state))))
+    raw_path = os.path.join(base_abs, f"{artifact_id}.intunewin")
+    if os.path.islink(raw_path):
         return None
-    if candidate.is_symlink() or not candidate.is_file():
+    candidate_abs = os.path.normpath(os.path.realpath(raw_path))
+    if not candidate_abs.startswith(base_abs + os.sep) or not os.path.isfile(candidate_abs):
         return None
-    return candidate
+    return Path(candidate_abs)
 
 
 def _derive_security_statuses(sec_dict: dict[str, Any] | None) -> tuple[str, str]:

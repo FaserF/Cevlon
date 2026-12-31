@@ -125,20 +125,19 @@ class RelayStatusHandler(http.server.BaseHTTPRequestHandler):
 
         if path.startswith("/relay/"):
             key = path[len("/relay/") :]
-            if not SAFE_KEY_RE.fullmatch(key):
+            if not SAFE_KEY_RE.fullmatch(key) or ".." in key or "/" in key or "\\" in key or "\x00" in key:
                 self._send_json(400, {"error": "invalid_session_key"})
                 return
-            relay_file = (RELAYS_DIR / f"{key.lower()}.json").resolve()
-            try:
-                relay_file.relative_to(RELAYS_DIR.resolve())
-            except ValueError:
+            base_abs = os.path.normpath(os.path.realpath(os.fspath(RELAYS_DIR)))
+            relay_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{key.lower()}.json")))
+            if not relay_abs.startswith(base_abs + os.sep):
                 self._send_json(400, {"error": "invalid_path"})
                 return
-            if not relay_file.is_file():
+            if not os.path.isfile(relay_abs):
                 self._send_json(200, {"relay_enabled": False})
                 return
             try:
-                raw_doc = json.loads(relay_file.read_text(encoding="utf-8"))
+                raw_doc = json.loads(Path(relay_abs).read_text(encoding="utf-8"))
                 if not isinstance(raw_doc, dict):
                     raw_doc = {}
             except (OSError, json.JSONDecodeError):

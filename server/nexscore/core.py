@@ -139,18 +139,24 @@ def get_decks_dir() -> Path:
 
 
 def _find_deck_files(decks_dir: Path, deck_id: str) -> list[Path]:
-    from server.security_utils import safe_resolve_under
+    from server.security_utils import sanitize_filename_segment
 
     try:
-        single = safe_resolve_under(decks_dir, f"{deck_id}.json")
+        safe_deck = sanitize_filename_segment(deck_id)
     except ValueError:
         return []
-    if single.is_file():
-        return [single]
-    parts = sorted(decks_dir.glob(f"{deck_id}_part*.json"))
-    if parts:
-        return parts
-    return []
+    base_abs = os.path.normpath(os.path.realpath(os.fspath(decks_dir)))
+    single_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{safe_deck}.json")))
+    if not single_abs.startswith(base_abs + os.sep):
+        return []
+    if os.path.isfile(single_abs):
+        return [Path(single_abs)]
+    parts: list[Path] = []
+    for p in sorted(decks_dir.glob(f"{safe_deck}_part*.json")):
+        p_abs = os.path.normpath(os.path.realpath(os.fspath(p)))
+        if p_abs.startswith(base_abs + os.sep) and os.path.isfile(p_abs):
+            parts.append(Path(p_abs))
+    return parts
 
 
 def _is_adult_card(card: dict[str, Any]) -> bool:

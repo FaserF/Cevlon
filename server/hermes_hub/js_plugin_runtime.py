@@ -18,6 +18,8 @@ from typing import Any
 
 import yaml
 
+from server.security_utils import sanitize_filename_segment
+
 try:
     import quickjs  # type: ignore[import-not-found]
 except ImportError:
@@ -151,20 +153,27 @@ def _load_manifest_and_source(slug: str) -> tuple[dict[str, Any], str] | None:
     safe = _safe_slug(slug)
     if not safe:
         return None
-    plugin_dir = plugins_dir() / safe
-    js_path = plugin_dir / "plugin.js"
-    if not js_path.is_file():
+    try:
+        safe = sanitize_filename_segment(safe)
+    except ValueError:
         return None
-    cfg_path = plugin_dir / "config.yaml"
+    base_abs = os.path.normpath(os.path.realpath(os.fspath(plugins_dir())))
+    plugin_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, safe)))
+    if not plugin_abs.startswith(base_abs + os.sep):
+        return None
+    js_abs = os.path.normpath(os.path.realpath(os.path.join(plugin_abs, "plugin.js")))
+    if not js_abs.startswith(plugin_abs + os.sep) or not os.path.isfile(js_abs):
+        return None
+    cfg_abs = os.path.normpath(os.path.realpath(os.path.join(plugin_abs, "config.yaml")))
     manifest: dict[str, Any] = {"slug": safe}
-    if cfg_path.is_file():
+    if cfg_abs.startswith(plugin_abs + os.sep) and os.path.isfile(cfg_abs):
         try:
-            loaded = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+            loaded = yaml.safe_load(Path(cfg_abs).read_text(encoding="utf-8"))
             if isinstance(loaded, dict):
                 manifest = loaded
         except (OSError, yaml.YAMLError) as exc:
             log.warning("Failed parsing manifest for %s: %s", safe, exc)
-    source = js_path.read_text(encoding="utf-8")
+    source = Path(js_abs).read_text(encoding="utf-8")
     return manifest, source
 
 
@@ -172,7 +181,15 @@ def is_js_plugin(slug: str) -> bool:
     safe = _safe_slug(slug)
     if not safe:
         return False
-    return (plugins_dir() / safe / "plugin.js").is_file()
+    try:
+        safe = sanitize_filename_segment(safe)
+    except ValueError:
+        return False
+    base_abs = os.path.normpath(os.path.realpath(os.fspath(plugins_dir())))
+    js_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, safe, "plugin.js")))
+    if not js_abs.startswith(base_abs + os.sep):
+        return False
+    return os.path.isfile(js_abs)
 
 
 def list_js_plugins() -> list[dict[str, Any]]:

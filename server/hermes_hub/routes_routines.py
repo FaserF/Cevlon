@@ -16,6 +16,7 @@ from typing import Any
 import aiohttp
 from aiohttp import web
 
+from server.security_utils import sanitize_filename_segment
 from server.shared_omniroute import normalize_omniroute_base_url, omniroute_chat_json
 
 from .auth import request_user
@@ -34,8 +35,8 @@ KEY_ALLOW_HEADER_UID = web.AppKey("routines_allow_header_uid", bool)
 
 
 def _sanitize_user_id(raw_uid: str) -> str:
-    cleaned = _SAFE_USER_RE.sub("_", (raw_uid or "").strip())[:64].strip("._")
-    return cleaned or "default"
+    cleaned = _SAFE_USER_RE.sub("_", (raw_uid or "").strip()).replace("..", "_")[:64].strip("._-")
+    return sanitize_filename_segment(cleaned, fallback="default")
 
 
 def _resolve_uid(request: web.Request) -> str:
@@ -58,14 +59,22 @@ def _sync_base_dir(app: web.Application | None = None) -> Path:
 
 
 def _user_envelope_path(uid: str, app: web.Application | None = None) -> Path:
-    from server.security_utils import safe_resolve_under
-
-    return safe_resolve_under(_sync_base_dir(app), f"{_sanitize_user_id(uid)}.json")
+    base_abs = os.path.normpath(os.path.realpath(os.fspath(_sync_base_dir(app))))
+    safe_uid = _sanitize_user_id(uid)
+    target = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{safe_uid}.json")))
+    if not target.startswith(base_abs + os.sep):
+        raise ValueError("Path escapes base directory")
+    return Path(target)
 
 
 def load_user_routine_envelope(uid: str, app: web.Application | None = None) -> dict[str, Any]:
     """Load a user's isolated encrypted fleet routine envelope."""
-    path = _user_envelope_path(uid, app)
+    base_abs = os.path.normpath(os.path.realpath(os.fspath(_sync_base_dir(app))))
+    safe_uid = _sanitize_user_id(uid)
+    target = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{safe_uid}.json")))
+    if not target.startswith(base_abs + os.sep):
+        raise ValueError("Path escapes base directory")
+    path = Path(target)
     if path.is_file():
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
@@ -90,10 +99,14 @@ def load_user_routine_envelope(uid: str, app: web.Application | None = None) -> 
 
 
 def save_user_routine_envelope(uid: str, state: dict[str, Any], app: web.Application | None = None) -> dict[str, Any]:
-    path = _user_envelope_path(uid, app)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, path)
+    base_abs = os.path.normpath(os.path.realpath(os.fspath(_sync_base_dir(app))))
+    safe_uid = _sanitize_user_id(uid)
+    target = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{safe_uid}.json")))
+    tmp_target = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{safe_uid}.tmp")))
+    if not target.startswith(base_abs + os.sep) or not tmp_target.startswith(base_abs + os.sep):
+        raise ValueError("Path escapes base directory")
+    Path(tmp_target).write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp_target, target)
     return state
 
 

@@ -11,6 +11,8 @@ from typing import Any
 
 from aiohttp import web
 
+from server.security_utils import sanitize_filename_segment
+
 from .auth import request_user
 from .company import (
     STAFF_DIRS,
@@ -61,18 +63,20 @@ def export_staff_recipe(staff_id: str) -> dict[str, Any] | None:
     mem_content = mem_info.get("content", "")
 
     if not staff_item and not mem_content:
-        from server.security_utils import safe_resolve_under
-
         try:
-            saved_path = safe_resolve_under(TEMPLATES_DIR, f"{clean_id}.json")
+            safe_id = sanitize_filename_segment(clean_id)
         except ValueError:
             return None
-        if saved_path.is_file():
+        base_abs = os.path.normpath(os.path.realpath(TEMPLATES_DIR))
+        saved_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{safe_id}.json")))
+        if not saved_abs.startswith(base_abs + os.sep):
+            return None
+        if os.path.isfile(saved_abs):
             try:
-                with open(saved_path, encoding="utf-8") as f:
+                with open(saved_abs, encoding="utf-8") as f:
                     return json.load(f)
             except (OSError, ValueError) as exc:
-                log.debug("Failed reading saved template %s: %s", clean_id, exc)
+                log.debug("Failed reading saved template %s: %s", safe_id, exc)
         return None
 
     if not staff_item:
@@ -124,12 +128,15 @@ def list_saved_templates() -> list[dict[str, Any]]:
                 templates[sid] = recipe
 
     try:
+        base_abs = os.path.normpath(os.path.realpath(TEMPLATES_DIR))
         for fname in os.listdir(TEMPLATES_DIR):
-            if not fname.endswith(".json"):
+            if not fname.endswith(".json") or "/" in fname or "\\" in fname or ".." in fname:
                 continue
-            fpath = os.path.join(TEMPLATES_DIR, fname)
+            fpath_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, fname)))
+            if not fpath_abs.startswith(base_abs + os.sep):
+                continue
             try:
-                with open(fpath, encoding="utf-8") as f:
+                with open(fpath_abs, encoding="utf-8") as f:
                     data = json.load(f)
                 slug = str(data.get("slug") or fname[:-5]).lower()
                 templates[slug] = data
@@ -171,22 +178,31 @@ def import_bot_recipe(recipe: dict[str, Any]) -> tuple[bool, str, dict[str, Any]
         "imported_at": time.time(),
     }
 
-    from server.security_utils import safe_resolve_under
+    try:
+        safe_slug = sanitize_filename_segment(slug)
+    except ValueError:
+        return False, "Invalid template slug", {}
 
     os.makedirs(TEMPLATES_DIR, exist_ok=True)
-    tpath = str(safe_resolve_under(TEMPLATES_DIR, f"{slug}.json"))
-    tmp_path = str(safe_resolve_under(TEMPLATES_DIR, f"{slug}.json.tmp"))
-    with open(tmp_path, "w", encoding="utf-8") as f:
+    base_abs = os.path.normpath(os.path.realpath(TEMPLATES_DIR))
+    tpath_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{safe_slug}.json")))
+    tmp_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{safe_slug}.json.tmp")))
+    if not tpath_abs.startswith(base_abs + os.sep) or not tmp_abs.startswith(base_abs + os.sep):
+        return False, "Invalid template path", {}
+    with open(tmp_abs, "w", encoding="utf-8") as f:
         json.dump(normalized, f, indent=2, ensure_ascii=False)
-    os.replace(tmp_path, tpath)
+    os.replace(tmp_abs, tpath_abs)
 
     # Also seed a staff memory markdown file if none exists yet
     target_staff_dir = STAFF_DIRS[0]
     try:
         os.makedirs(target_staff_dir, exist_ok=True)
-        md_path = str(safe_resolve_under(target_staff_dir, f"{slug}.md"))
-        if not os.path.isfile(md_path) and instructions:
-            with open(md_path, "w", encoding="utf-8") as f:
+        staff_base = os.path.normpath(os.path.realpath(target_staff_dir))
+        md_abs = os.path.normpath(os.path.realpath(os.path.join(staff_base, f"{safe_slug}.md")))
+        if not md_abs.startswith(staff_base + os.sep):
+            raise ValueError("Path escapes base directory")
+        if not os.path.isfile(md_abs) and instructions:
+            with open(md_abs, "w", encoding="utf-8") as f:
                 f.write(f"# {title} ({department})\n\n{instructions}\n")
     except (OSError, ValueError) as exc:
         log.debug("Optional staff memory seed skipped: %s", exc)

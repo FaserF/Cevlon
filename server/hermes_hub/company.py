@@ -6,8 +6,11 @@ import json
 import logging
 import os
 import re
+from pathlib import Path
 
 from aiohttp import web
+
+from server.security_utils import sanitize_filename_segment
 
 log = logging.getLogger("hub.company")
 company_routes = web.RouteTableDef()
@@ -75,27 +78,26 @@ def load_raw_registry() -> list[dict]:
 
 
 def read_staff_memory(staff_id: str) -> dict:
-    from server.security_utils import safe_resolve_under
-
-    clean_id = (staff_id or "").strip()
-    if not clean_id:
+    try:
+        clean_id = sanitize_filename_segment(staff_id)
+    except ValueError:
         return {"content": "", "mtime": 0, "size_chars": 0}
     for sdir in STAFF_DIRS:
-        try:
-            fpath = safe_resolve_under(sdir, f"{clean_id}.md")
-        except ValueError:
+        base_abs = os.path.normpath(os.path.realpath(sdir))
+        fpath_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{clean_id}.md")))
+        if not fpath_abs.startswith(base_abs + os.sep):
             continue
-        if fpath.is_file():
+        if os.path.isfile(fpath_abs):
             try:
-                content = fpath.read_text(encoding="utf-8")
-                mtime = fpath.stat().st_mtime
+                content = Path(fpath_abs).read_text(encoding="utf-8")
+                mtime = os.stat(fpath_abs).st_mtime
                 return {
                     "content": content,
                     "mtime": mtime,
                     "size_chars": len(content),
                 }
             except Exception as exc:
-                log.warning("Failed reading memory for %s: %s", staff_id, exc)
+                log.warning("Failed reading memory for %s: %s", clean_id, exc)
     return {"content": "", "mtime": 0, "size_chars": 0}
 
 
@@ -334,18 +336,25 @@ def _approve_proposal_sync(pid: str) -> None:
 
         for sdir in STAFF_DIRS:
             if os.path.isdir(sdir):
-                mem_file = os.path.join(sdir, f"{pid}.md")
-                if not os.path.exists(mem_file):
+                try:
+                    safe_pid = sanitize_filename_segment(pid)
+                except ValueError:
+                    continue
+                base_abs = os.path.normpath(os.path.realpath(sdir))
+                mem_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{safe_pid}.md")))
+                if not mem_abs.startswith(base_abs + os.sep):
+                    continue
+                if not os.path.exists(mem_abs):
                     try:
-                        with open(mem_file, "w", encoding="utf-8") as f:
+                        with open(mem_abs, "w", encoding="utf-8") as f:
                             f.write(
-                                f"# {found_p.get('title', pid)} Memory\n"
+                                f"# {found_p.get('title', safe_pid)} Memory\n"
                                 f"- Department: {found_p.get('department', 'Special Operations')}\n"
                                 f"- Role: {found_p.get('reason', '')}\n"
                                 f"- Tools: {', '.join(found_p.get('suggested_mcp', []))}\n"
                             )
                     except Exception as exc:
-                        log.warning("Could not write initial memory %s: %s", mem_file, exc)
+                        log.warning("Could not write initial memory %s: %s", mem_abs, exc)
 
         remaining = [p for p in proposals if p.get("id") != pid]
         if target_prop_path:
@@ -381,8 +390,11 @@ async def get_hiring_proposals(_request: web.Request) -> web.Response:
 @company_routes.post("/api/company/proposals/{pid}/approve")
 async def approve_hiring_proposal(request: web.Request) -> web.Response:
     raw_pid = request.match_info.get("pid", "")
-    pid = os.path.basename(raw_pid).strip()
-    if not pid or pid != raw_pid or "/" in raw_pid or "\\" in raw_pid:
+    try:
+        pid = sanitize_filename_segment(raw_pid)
+    except ValueError:
+        return web.json_response({"error": "Invalid proposal ID"}, status=400)
+    if pid != raw_pid or ".." in raw_pid:
         return web.json_response({"error": "Invalid proposal ID"}, status=400)
     await asyncio.to_thread(_approve_proposal_sync, pid)
     return web.json_response(
@@ -396,8 +408,11 @@ async def approve_hiring_proposal(request: web.Request) -> web.Response:
 @company_routes.post("/api/company/proposals/{pid}/reject")
 async def reject_hiring_proposal(request: web.Request) -> web.Response:
     raw_pid = request.match_info.get("pid", "")
-    pid = os.path.basename(raw_pid).strip()
-    if not pid or pid != raw_pid or "/" in raw_pid or "\\" in raw_pid:
+    try:
+        pid = sanitize_filename_segment(raw_pid)
+    except ValueError:
+        return web.json_response({"error": "Invalid proposal ID"}, status=400)
+    if pid != raw_pid or ".." in raw_pid:
         return web.json_response({"error": "Invalid proposal ID"}, status=400)
     ok, err = await asyncio.to_thread(_reject_proposal_sync, pid)
     if not ok:

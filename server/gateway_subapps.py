@@ -4,13 +4,13 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
-from server.security_utils import safe_resolve_under
 from server.subapps import (
     build_public_subapp_config,
     build_subapp_manifest,
@@ -100,12 +100,13 @@ def register_subapp_routes(
         if rel == "api" or rel.startswith("api/"):
             return JSONResponse({"error": "not_found"}, status_code=404)
         if rel and rel != "index.html":
-            try:
-                candidate = safe_resolve_under(static_root, rel)
-            except ValueError:
-                candidate = None
-            if candidate is not None and candidate.is_file():
-                return FileResponse(str(candidate))
+            norm_rel = rel.replace("\\", "/")
+            if "\x00" in norm_rel or os.path.isabs(norm_rel) or ".." in norm_rel.split("/"):
+                return JSONResponse({"error": "not_found"}, status_code=404)
+            base_abs = os.path.normpath(os.path.realpath(os.fspath(static_root)))
+            candidate_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, norm_rel)))
+            if candidate_abs.startswith(base_abs + os.sep) and os.path.isfile(candidate_abs):
+                return FileResponse(candidate_abs)
         index = resolved_static / "index.html"
         if index.is_file():
             cfg, active = _active_subapp(request)
