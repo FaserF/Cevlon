@@ -273,6 +273,7 @@ internal fun MainActivityRootContent(
                                     cameraPipFlow = HaCameraPipBus.alert,
                                     onDismissCameraPip = { HaCameraPipBus.dismiss() },
                                     heroBrowse = heroBrowse,
+                                    activeEnvelope = activeEnvelope,
                                 )
                             }
                         }

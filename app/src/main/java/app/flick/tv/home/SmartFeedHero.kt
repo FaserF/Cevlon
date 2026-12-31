@@ -119,7 +119,6 @@ fun SmartFeedHeroRow(
     val renderCards = if (displayedCards.isNotEmpty()) displayedCards else cards
     val safeIndex = resolveActiveSmartFeedIndex(renderCards.map { it.id }, activeCardId)
     val activeCard = renderCards[safeIndex]
-    val progressAnim = remember { Animatable(0f) }
     val rowState = rememberLazyListState()
     val powerSave = remember(context) {
         (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true
@@ -137,15 +136,11 @@ fun SmartFeedHeroRow(
 
     val shouldRotate = rotateSeconds > 0 && renderCards.size > 1 && !rowFocused && !isIdle && !powerSave && isRowProminent
     LaunchedEffect(lifecycleOwner, shouldRotate, activeCard.id, rotateSeconds, renderCards.size) {
-        progressAnim.snapTo(0f)
         if (!shouldRotate) return@LaunchedEffect
         val dwellMultiplier = if (activeCard.id == "ha_alert" || activeCard.iconKey == "alert" || activeCard.dwellMultiplier > 1f) 2 else 1
-        val durationMs = rotateSeconds.coerceIn(5, 120) * 1_000 * dwellMultiplier
+        val durationMs = rotateSeconds.coerceIn(5, 120) * 1_000L * dwellMultiplier
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            progressAnim.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = durationMs, easing = LinearEasing),
-            )
+            kotlinx.coroutines.delay(durationMs)
             activeCardId = renderCards[(safeIndex + 1) % renderCards.size].id
         }
     }

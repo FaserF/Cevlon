@@ -43,6 +43,8 @@ import app.flick.tv.apps.AndroidCatalogue
 import app.flick.tv.apps.ContinueItem
 import app.flick.tv.ui.components.TvFocusSurface
 import coil.compose.AsyncImage
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import de.faserf.cinemaproto.api.ContinueArtworkResolver
 import de.faserf.common.FaserfLogger
 import de.faserf.common.JellyfinLibraryBadgeMapper
@@ -113,12 +115,17 @@ internal fun ContinueCard(
     }
     val ecoCfg = ecoConfigStore?.state?.collectAsState()?.value
     var focused by remember { mutableStateOf(false) }
-    val previewCoordinator = LocalTvInlinePreviewCoordinator.current ?: rememberTvInlinePreviewCoordinator(isTv = true)
-    val previewState by previewCoordinator.state.collectAsState()
     val isCinemaCard = item.sourceKind == "cinema" || item.intentUri.startsWith("faserf-app://cinema")
     val previewItemId: String = remember(item.id, item.intentUri) {
         runCatching { android.net.Uri.parse(item.intentUri).getQueryParameter("id") }.getOrNull().orEmpty().ifBlank { item.id.toString() }
     }
+    val previewCoordinator = LocalTvInlinePreviewCoordinator.current ?: rememberTvInlinePreviewCoordinator(isTv = true)
+    val previewStateFlow = remember(previewCoordinator, previewItemId) {
+        previewCoordinator.state.map { st ->
+            if (st.activeItemId == previewItemId) st else de.faserf.tvui.preview.TvActivePreviewState()
+        }.distinctUntilChanged()
+    }
+    val previewState by previewStateFlow.collectAsState(initial = de.faserf.tvui.preview.TvActivePreviewState())
     LaunchedEffect(focused, previewItemId, ecoCfg?.tvInlinePreviewEnabled, ecoCfg?.tvInlinePreviewMaxHeight) {
         if (focused && ecoCfg?.tvInlinePreviewEnabled == true && isCinemaCard) {
             previewCoordinator.onItemFocused(previewItemId, TvPreviewSurfaceKind.SHELF_COVER) {

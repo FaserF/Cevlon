@@ -63,13 +63,10 @@ def hash_password(password: str, salt: str | None = None) -> tuple[str, str]:
 
 
 def verify_password(password: str, salt: str, expected_digest: str) -> bool:
-    if not salt or not expected_digest:
+    if not salt or not expected_digest or not expected_digest.startswith("scrypt$"):
         return False
-    if expected_digest.startswith("scrypt$"):
-        _, actual = hash_password(password, salt=salt)
-        return hmac.compare_digest(actual, expected_digest)
-    legacy = hashlib.sha256(f"{salt}:{password}".encode()).hexdigest()
-    return hmac.compare_digest(legacy, expected_digest)
+    _, actual = hash_password(password, salt=salt)
+    return hmac.compare_digest(actual, expected_digest)
 
 
 @dataclass

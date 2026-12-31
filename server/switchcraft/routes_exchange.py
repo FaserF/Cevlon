@@ -170,6 +170,6 @@ def register_exchange_routes(
                 return JSONResponse(env, status_code=status_code)
             result = env.get("result") if isinstance(env.get("result"), dict) else env
             return {"ok": bool(result.get("ok", True)), "cmdlet": cmdlet, "result": result}
-        except Exception as exc:
-            _LOGGER.warning("Exchange on-prem relay failed: %s", exc)
-            return JSONResponse({"error": "relay_error", "message": str(exc)}, status_code=502)
+        except Exception:
+            _LOGGER.exception("Exchange on-prem relay failed")
+            return JSONResponse({"error": "relay_error", "message": "Exchange relay request failed"}, status_code=502)

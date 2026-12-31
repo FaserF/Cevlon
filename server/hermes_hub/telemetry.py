@@ -115,21 +115,20 @@ def record_upstream_call(service: str, target: str, status: int, duration_ms: fl
     emit_omni_hud_traffic(service, target, status, duration_ms, error)
 
     if lvl >= logging.WARNING:
-        from server.security_utils import redact_for_log
-
-        safe_target = redact_for_log(mask_secrets(target))
-        safe_error = redact_for_log(mask_secrets(error), max_len=180)
+        target_len = len(target) if target else 0
+        has_error = bool(error)
+        error_len = len(error) if error else 0
         logging.getLogger(f"hub.upstream.{service}").log(
             lvl,
-            "upstream %s %s -> %s (%.0fms) %s",
+            "upstream %s -> %d (%.0fms) target_len=%d has_error=%s error_len=%d",
             service,
-            safe_target,
             status,
             duration_ms,
-            safe_error,
+            target_len,
+            has_error,
+            error_len,
             extra={
                 "upstream": service,
-                "path": safe_target,
                 "status": status,
                 "duration_ms": round(duration_ms, 1),
             },
@@ -170,19 +169,16 @@ def record_client_telemetry(user_id: str, payload: dict, user_agent: str = "") -
 
     _client_errors.append(entry)
     _ring_logs.append(entry)
-    from server.security_utils import redact_for_log
-
-    safe_log_msg = redact_for_log(msg)
-    safe_log_url = redact_for_log(url, max_len=200)
+    safe_kind = "".join(ch for ch in kind if ch.isalnum() or ch in "_-.") or "client_error"
     log_lvl = logging.ERROR if lvl_str == "ERROR" else logging.WARNING
-    logging.getLogger(f"hub.client.{kind}").log(
+    logging.getLogger(f"hub.client.{safe_kind}").log(
         log_lvl,
-        "[CLIENT:%s] user=%s %s | url=%s",
-        kind,
-        redact_for_log(user_id, max_len=64),
-        safe_log_msg,
-        safe_log_url,
-        extra={"user_id": user_id, "path": safe_log_url},
+        "[CLIENT:%s] user_present=%s msg_len=%d has_url=%s has_stack=%s",
+        safe_kind,
+        bool(user_id),
+        len(msg),
+        bool(url),
+        bool(stack),
     )
     return entry
 

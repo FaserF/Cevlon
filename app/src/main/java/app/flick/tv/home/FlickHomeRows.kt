@@ -133,14 +133,20 @@ internal fun LazyListScope.renderFlickHomeRows(
         @androidx.compose.runtime.Composable
         fun WrapChannel(itemKey: String, body: @androidx.compose.runtime.Composable (Dp) -> Unit) {
             val isRowActive = rememberRowActive()
-            val rowStyle = computeEffectiveRowAlpha(rowKey, isRowActive, ctx.isIdle, ctx.state.settings.compactTiles, ctx.fontScale)
-            val baseAlpha = animatedRowAlpha(rowStyle.alpha, "rowAlpha_$itemKey")
+            val useHeaderFade = ctx.headerBottomPx > 0
+            val modifier = if (useHeaderFade) {
+                val rowStyle = computeEffectiveRowAlpha(rowKey, isRowActive, ctx.isIdle, ctx.state.settings.compactTiles, ctx.fontScale)
+                val baseAlpha = animatedRowAlpha(rowStyle.alpha, "rowAlpha_$itemKey")
+                Modifier.fadeBehindHeader(ctx.homeListState, itemKey, ctx.headerBottomPx, baseAlpha, isRowActive)
+            } else {
+                Modifier
+            }
             TvChannelRowShell(
                 channel = ch, isReordering = isReorderingThis, showGutter = showGutter, enabled = ctx.backgroundEnabled, isRowActive = isRowActive,
                 onStartReorder = { ctx.onStartReorder(ch.id) }, onMoveDelta = { delta -> ctx.onMoveChannelDelta(ch.id, delta) }, onFinishReorder = ctx.onFinishReorder,
                 onEditChannel = { ctx.onOpenChannelManager(ch.id) }, onHideChannel = { ctx.onHideChannel(ch.id) },
                 onRowFocused = { if (!(rowKey == "jellyfin_recs" && ctx.focusState.activeRowKey == JELLYFIN_CHIPS_ROW_KEY)) ctx.onActiveRowChange(rowKey) },
-                onGutterFocusChanged = ctx.onGutterFocusChanged, modifier = Modifier.fadeBehindHeader(ctx.homeListState, itemKey, ctx.headerBottomPx, baseAlpha, isRowActive), content = body,
+                onGutterFocusChanged = ctx.onGutterFocusChanged, modifier = modifier, content = body,
             )
         }
         when {

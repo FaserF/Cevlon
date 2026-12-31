@@ -97,7 +97,8 @@ async def create_ticket(
             return {"ok": True, "provider": "otobo", "ticket_id": data.get("TicketNumber") or data.get("TicketID"), "raw": data}
     except httpx.HTTPError as exc:
         _LOGGER.warning("Create ticket (%s) failed: %s", prov, exc)
-        return {"ok": False, "error": str(exc), "status_code": 502}
+        _LOGGER.exception("Ticketing provider create_ticket failed")
+        return {"ok": False, "error": "Ticketing request failed", "status_code": 502}
 
 
 def register_ticketing_routes(router: APIRouter, state: Any, auth_deps: list[Any]) -> None:
@@ -134,9 +135,9 @@ def register_ticketing_routes(router: APIRouter, state: Any, auth_deps: list[Any
                 if res.status_code >= 400:
                     return JSONResponse({"error": "otobo_error", "status": res.status_code}, status_code=502)
                 return {"ok": True, "provider": "otobo", "tickets": res.json().get("TicketID", [])}
-        except httpx.HTTPError as exc:
-            _LOGGER.warning("List tickets (%s) failed: %s", prov, exc)
-            return JSONResponse({"error": "ticketing_error", "message": str(exc)}, status_code=502)
+        except httpx.HTTPError:
+            _LOGGER.exception("List tickets (%s) failed", prov)
+            return JSONResponse({"error": "ticketing_error", "message": "Ticketing request failed"}, status_code=502)
 
     @router.post("/tickets", dependencies=auth_deps)
     async def api_create_ticket(request: Request) -> Any:
@@ -184,9 +185,9 @@ def register_ticketing_routes(router: APIRouter, state: Any, auth_deps: list[Any
             if res.status_code >= 400:
                 return JSONResponse({"error": f"{prov}_error", "status": res.status_code}, status_code=502)
             return {"ok": True, "provider": prov, "ticket_id": ticket_id}
-        except httpx.HTTPError as exc:
-            _LOGGER.warning("Comment ticket failed: %s", exc)
-            return JSONResponse({"error": "ticketing_error", "message": str(exc)}, status_code=502)
+        except httpx.HTTPError:
+            _LOGGER.exception("Comment ticket failed")
+            return JSONResponse({"error": "ticketing_error", "message": "Ticketing request failed"}, status_code=502)
 
     @router.patch("/tickets/{ticket_id}/status", dependencies=auth_deps)
     async def update_ticket_status(ticket_id: str, request: Request) -> Any:
@@ -217,6 +218,6 @@ def register_ticketing_routes(router: APIRouter, state: Any, auth_deps: list[Any
             if res.status_code >= 400:
                 return JSONResponse({"error": f"{prov}_error", "status": res.status_code}, status_code=502)
             return {"ok": True, "provider": prov, "ticket_id": ticket_id, "status": status}
-        except httpx.HTTPError as exc:
-            _LOGGER.warning("Update ticket status failed: %s", exc)
-            return JSONResponse({"error": "ticketing_error", "message": str(exc)}, status_code=502)
+        except httpx.HTTPError:
+            _LOGGER.exception("Update ticket status failed")
+            return JSONResponse({"error": "ticketing_error", "message": "Ticketing request failed"}, status_code=502)

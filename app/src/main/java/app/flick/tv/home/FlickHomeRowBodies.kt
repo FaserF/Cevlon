@@ -439,12 +439,13 @@ internal fun PluginShelfChannelRowBody(
                     onClick = { item.deepLink?.takeIf(String::isNotBlank)?.let(ctx.onOpenPluginLink) },
                 ) {
                     if (!item.imageUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = item.imageUrl,
-                            contentDescription = item.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                        val pluginCtx = androidx.compose.ui.platform.LocalContext.current
+                        val reqW = if (resolvedRatio < 0.8f) 280 else 420
+                        val reqH = (reqW / resolvedRatio).toInt().coerceIn(160, 520)
+                        val pluginReq = remember(item.imageUrl, reqW, reqH, pluginCtx) {
+                            coil.request.ImageRequest.Builder(pluginCtx).data(item.imageUrl).size(reqW, reqH).allowHardware(true).allowRgb565(true).build()
+                        }
+                        AsyncImage(model = pluginReq, contentDescription = item.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     } else if (shelf.id.startsWith("nexscore:")) {
                         NexScoreChannelBanner(item = item)
                     } else {

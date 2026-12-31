@@ -97,6 +97,7 @@ internal fun TvShellCoordinator(
     onDismissCameraPip: () -> Unit = {},
     onRunCameraPipAction: (TvCameraPipAlert) -> Unit = {},
     heroBrowse: app.flick.tv.home.HeroWallpaperController? = null,
+    activeEnvelope: de.faserf.designsystem.media.NowPlayingEnvelope = de.faserf.designsystem.media.NowPlayingEnvelope.Empty,
 ) {
     val context = LocalContext.current
     val tvTier = LocalFaserfTvGraphicsTier.current
@@ -307,7 +308,6 @@ internal fun TvShellCoordinator(
     }
     var nowPlayingBarVisible by remember { mutableStateOf(false) }
     var homePanelOpen by remember { mutableStateOf(false) }
-    val activeEnvelope = if (playbackReady) app.flick.tv.media.rememberActiveNowPlayingEnvelope(ecosystem) else de.faserf.designsystem.media.NowPlayingEnvelope.Empty
     val unifiedMediaActions = if (playbackReady) app.flick.tv.media.rememberUnifiedMediaActions(ecosystem, activeEnvelope) else null
     val heroVisibleOnStart = selectedTab == LauncherTab.ForYou && !ecoCfg.appsOnlyMode && heroBrowse != null && heroBrowse.items.isNotEmpty()
     val continueVisibleOnStart = selectedTab == LauncherTab.ForYou && !ecoCfg.appsOnlyMode && state.settings.showContinue && effectiveChannels.any { it.id == "continue_watching" && it.visible }

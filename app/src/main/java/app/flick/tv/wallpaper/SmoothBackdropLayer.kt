@@ -120,7 +120,7 @@ fun SmoothBackdropLayer(
             return@LaunchedEffect
         }
         ActiveHomeBackdropHolder.peek(holderKey)?.let { cached ->
-            if (settledBitmap == null) {
+            if (settledBitmap == null || settledBitmap === cached) {
                 settledBitmap = cached
                 incomingBitmap = null
                 progress.snapTo(1f)
@@ -263,7 +263,9 @@ private suspend fun decodeWithRetry(
             val bmp = (result?.drawable as? BitmapDrawable)?.bitmap
             if (bmp != null) {
                 if (tvScrimMode > 0) {
-                    bakeTvBackdropBitmap(bmp, tvScrimMode, dimAmount, cornerSpotlight, fallbackColor).asImageBitmap()
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                        bakeTvBackdropBitmap(bmp, tvScrimMode, dimAmount, cornerSpotlight, fallbackColor).asImageBitmap()
+                    }
                 } else {
                     bmp.asImageBitmap()
                 }

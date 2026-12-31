@@ -41,6 +41,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import de.faserf.designsystem.dpad.rememberIsReducedMotion
 import de.faserf.designsystem.tv.LocalFaserfTvGraphicsTier
 import de.faserf.designsystem.tv.TvGraphicsCapabilityTier
@@ -112,7 +114,13 @@ fun HeroCarouselRow(
     val badgeSpec = ecoCfg.jellyfinLibraryBadgeMappings
     var isFocused by remember { mutableStateOf(false) }
     val previewCoordinator = LocalTvInlinePreviewCoordinator.current ?: rememberTvInlinePreviewCoordinator(isTv = true)
-    val previewState by previewCoordinator.state.collectAsStateWithLifecycle()
+    val heroTargetId = activeItem.jellyfinItemId.ifBlank { activeItem.id }
+    val previewStateFlow = remember(previewCoordinator, heroTargetId) {
+        previewCoordinator.state.map { st ->
+            if (st.activeItemId == heroTargetId) st else de.faserf.tvui.preview.TvActivePreviewState()
+        }.distinctUntilChanged()
+    }
+    val previewState by previewStateFlow.collectAsStateWithLifecycle(initialValue = de.faserf.tvui.preview.TvActivePreviewState())
     LaunchedEffect(isFocused, activeItem.id, activeItem.jellyfinItemId, activeItem.trailerUrl, activeItem.previewStreamUrl, ecoCfg.tvInlinePreviewEnabled) {
         val targetId = activeItem.jellyfinItemId.ifBlank { activeItem.id }
         val hasPreviewSource = activeItem.jellyfinItemId.isNotBlank() || activeItem.trailerUrl.isNotBlank() || activeItem.previewStreamUrl.isNotBlank()
@@ -157,7 +165,7 @@ fun HeroCarouselRow(
         animationSpec = tween(180),
         label = "heroStageScale",
     )
-    val allowAmbientZoom = !reducedMotion && !isIdle && isFocused && tvTier != TvGraphicsCapabilityTier.TIER_1_STICK_60FPS
+    val allowAmbientZoom = !reducedMotion && !isIdle && isFocused && tvTier.supportsBackdropDrift
     val accent = remember(activeItem.source) { heroSourceAccent(activeItem.source) }
     val horizontalScrim = remember {
         Brush.horizontalGradient(
@@ -304,8 +312,18 @@ fun HeroCarouselRow(
                                 }
                             }
                             if (current.logoUrl.isNotBlank()) {
+                                val logoReq = remember(current.logoUrl, context) {
+                                    ImageRequest.Builder(context)
+                                        .data(current.logoUrl)
+                                        .size(420, 120)
+                                        .allowHardware(true)
+                                        .allowRgb565(true)
+                                        .memoryCachePolicy(CachePolicy.ENABLED)
+                                        .diskCachePolicy(CachePolicy.ENABLED)
+                                        .build()
+                                }
                                 AsyncImage(
-                                    model = current.logoUrl,
+                                    model = logoReq,
                                     contentDescription = current.title,
                                     contentScale = ContentScale.Fit,
                                     alignment = Alignment.CenterStart,

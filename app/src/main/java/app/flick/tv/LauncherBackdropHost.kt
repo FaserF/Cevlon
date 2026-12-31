@@ -126,7 +126,10 @@ internal fun LauncherBackdropHost(
         )
     }
     val leaveTransparent = isPhoneMode && activeUrl.isNullOrBlank()
-    val blurModifier = if (!isPhoneMode && debouncedDynamic == null && blurAmount > 0.01f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val blurModifier = if (!isPhoneMode && debouncedDynamic == null && blurAmount > 0.01f &&
+        tvTier.supportsRenderEffectBlur && !isLowRamTv && !isOledZeroBlur &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    ) {
         Modifier.blur((blurAmount.coerceIn(0f, 1f) * 24f).dp)
     } else if (isPhoneMode && blurAmount > 0.01f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         Modifier.blur((blurAmount.coerceIn(0f, 1f) * 24f).dp)

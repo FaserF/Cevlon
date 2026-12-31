@@ -78,9 +78,10 @@ internal fun TvSplitHeroStage(
     val ecoCfg by remember(context) { EcosystemConfigStore.get(context).state }.collectAsStateWithLifecycle()
     val systemMedia by LauncherNotificationListenerService.media.collectAsStateWithLifecycle()
     val resolvedArtwork = rememberSmartMediaArtwork(envelope, ecoCfg, systemMedia.artworkBitmap)
-    val livePosMs = rememberLivePlaybackPositionMs(envelope)
     val fallbackAccent = remember(envelope.source, envelope.packageName) { mediaAccentColor(envelope) }
     val accent = remember(resolvedArtwork.accentArgb, fallbackAccent) { resolvedArtwork.accentColorOrDefault(fallbackAccent) }
+    val tvTier = de.faserf.designsystem.tv.LocalFaserfTvGraphicsTier.current
+    val allowCardBlur = tvTier.supportsRenderEffectBlur && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
     val mediaPlayRequester = remember { FocusRequester() }
     val heroCardRequester = remember { FocusRequester() }
     LaunchedEffect(showMedia) {
@@ -99,6 +100,7 @@ internal fun TvSplitHeroStage(
             modifier = if (showMedia) Modifier.weight(0.36f) else Modifier,
         ) {
             if (mediaActions != null) {
+                val livePosMs = rememberLivePlaybackPositionMs(envelope)
                 FaserfHeroNowPlayingCard(
                     envelope = envelope,
                     onOpenPlayer = mediaActions.onOpenPlayer,
@@ -114,7 +116,7 @@ internal fun TvSplitHeroStage(
                     compact = false,
                     accentColor = accent,
                     livePositionMs = livePosMs,
-                    backdropSlot = heroCardBackdropSlot(resolvedArtwork),
+                    backdropSlot = heroCardBackdropSlot(resolvedArtwork, allowCardBlur),
                     artworkSlot = heroCardArtworkSlot(resolvedArtwork, envelope.title),
                     playFocusModifier = mediaCardPlayFocusModifier.focusRequester(mediaPlayRequester),
                     rightEscapeFocusRequester = heroCardRequester,
@@ -158,6 +160,8 @@ internal fun TvInlineContinueMediaCard(
     val livePosMs = rememberLivePlaybackPositionMs(envelope)
     val fallbackAccent = remember(envelope.source, envelope.packageName) { mediaAccentColor(envelope) }
     val accent = remember(resolvedArtwork.accentArgb, fallbackAccent) { resolvedArtwork.accentColorOrDefault(fallbackAccent) }
+    val tvTier = de.faserf.designsystem.tv.LocalFaserfTvGraphicsTier.current
+    val allowCardBlur = tvTier.supportsRenderEffectBlur && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
     FaserfHeroNowPlayingCard(
         envelope = envelope,
         onOpenPlayer = mediaActions.onOpenPlayer,
@@ -173,7 +177,7 @@ internal fun TvInlineContinueMediaCard(
         compact = true,
         accentColor = accent,
         livePositionMs = livePosMs,
-        backdropSlot = heroCardBackdropSlot(resolvedArtwork),
+        backdropSlot = heroCardBackdropSlot(resolvedArtwork, allowCardBlur),
         artworkSlot = heroCardArtworkSlot(resolvedArtwork, envelope.title),
         playFocusModifier = modifier,
         modifier = Modifier.width((cardWidth * 1.32f).coerceAtLeast(228.dp)),
@@ -205,7 +209,7 @@ private fun rememberLivePlaybackPositionMs(envelope: NowPlayingEnvelope): Long {
     return livePosMs
 }
 
-private fun heroCardBackdropSlot(artwork: ResolvedMediaArtwork): (@Composable () -> Unit)? {
+private fun heroCardBackdropSlot(artwork: ResolvedMediaArtwork, allowBlur: Boolean = true): (@Composable () -> Unit)? {
     if (!artwork.hasArtwork) return null
     return {
         SmartMediaArtworkImage(
@@ -215,7 +219,7 @@ private fun heroCardBackdropSlot(artwork: ResolvedMediaArtwork): (@Composable ()
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = 0.72f }
-                .blur(10.dp),
+                .let { if (allowBlur) it.blur(10.dp) else it },
         )
     }
 }

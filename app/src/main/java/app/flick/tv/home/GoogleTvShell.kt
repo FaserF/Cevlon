@@ -184,7 +184,7 @@ fun GoogleTvTopTabs(
     onNowPlayingVisibleChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val tvTier = rememberTvGraphicsCapabilityTier()
+    val tvTier = LocalFaserfTvGraphicsTier.current
     // Keep header at full opacity during idle; the full-screen pure-black idle scrim darkens cleanly without ModulateAlpha washout.
     val navAlpha = 1f
     val downGuard = remember { de.faserf.designsystem.dpad.DpadNavigationGuard(de.faserf.designsystem.dpad.DpadNavigationGuard.HEADER_DOWN_COOLDOWN_MS) }
@@ -405,7 +405,7 @@ fun GoogleTvTopTabs(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (onOpenTvInputs != null && effectiveHeaderFocused) {
+                if (onOpenTvInputs != null) {
                     MinimalIconButton(
                         icon = Icons.AutoMirrored.Filled.Input,
                         desc = "HDMI / TV Inputs",

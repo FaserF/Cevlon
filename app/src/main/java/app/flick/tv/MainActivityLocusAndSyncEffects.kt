@@ -61,18 +61,7 @@ internal fun MainActivityLocusAndSyncEffects(
     }
     LaunchedEffect(isTvIdle) { wallpapers.setIdle(isTvIdle) }
     if (playbackReady) {
-        val playerUi by ecosystem.playbackController.uiState.collectAsStateWithLifecycle()
-        app.flick.tv.ambilight.UnifiedCoverAmbilightEffect(
-            enabled = ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubCoverAmbilightEnabled,
-            envelope = activeEnvelope,
-            musicUi = playerUi,
-            ambilight = ecosystem.ambilight,
-        )
-        DreamNowPlayingPublisherEffect(
-            ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubScreensaverLyricsEnabled,
-            playerUi,
-            ecosystem.playbackController,
-        )
+        PlaybackAmbilightAndDreamBridge(ecosystem = ecosystem, ecoCfg = ecoCfg, activeEnvelope = activeEnvelope)
     }
     OmniRouteSyncEffect(ecoCfg = ecoCfg)
     app.flick.tv.updates.LauncherStartupLifecycleEffect(
@@ -130,4 +119,24 @@ internal fun MainActivityLocusAndSyncEffects(
     LaunchedEffect(ecoCfg.launcherSoundscapesEnabled, ecoCfg.launcherSoundscapeProfile, ecoCfg.launcherSoundscapeVolumePct) {
         app.flick.tv.ui.components.LauncherSoundscapeHost.syncFromConfig(activity, ecoCfg)
     }
+}
+
+@Composable
+private fun PlaybackAmbilightAndDreamBridge(
+    ecosystem: FaserfEcosystemHost,
+    ecoCfg: FaserfRuntimeConfig,
+    activeEnvelope: NowPlayingEnvelope,
+) {
+    val playerUi by ecosystem.playbackController.uiState.collectAsStateWithLifecycle()
+    app.flick.tv.ambilight.UnifiedCoverAmbilightEffect(
+        enabled = ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubCoverAmbilightEnabled,
+        envelope = activeEnvelope,
+        musicUi = playerUi,
+        ambilight = ecosystem.ambilight,
+    )
+    DreamNowPlayingPublisherEffect(
+        ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubScreensaverLyricsEnabled,
+        playerUi,
+        ecosystem.playbackController,
+    )
 }

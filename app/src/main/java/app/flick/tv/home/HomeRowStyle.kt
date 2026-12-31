@@ -31,13 +31,9 @@ internal fun resolveRowVisualStyle(
 ): RowVisualStyle {
     val activeAwake = isActive && !isIdle
     return RowVisualStyle(
-        // Keep rows at full opacity during idle; the full-screen pure-black idle scrim handles dimming
-        // without ModulateAlpha washing out Continue Watching / For You artwork over white focus surfaces.
-        alpha = when {
-            isIdle -> 1.0f
-            isActive -> 1.0f
-            else -> 0.72f
-        },
+        // Steady-state rows stay at full opacity so Skia OpenGL ES avoids allocating ModulateAlpha
+        // scratch FBOs for every inactive channel row; visual hierarchy uses headerAlpha + focus scale.
+        alpha = 1.0f,
         headerSizeSp = 15.5f * fontScale,
         headerAlpha = if (activeAwake) 1.0f else 0.68f,
         appTileWidthDp = if (compactTiles) 120 else 142,

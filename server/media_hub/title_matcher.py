@@ -31,20 +31,83 @@ VERSION_TAGS: tuple[str, ...] = (
     "mashup",
 )
 
-_NOISE_PAREN_RE = re.compile(
-    r"[\(\[](?:official\s+)?(?:music\s+)?(?:video|audio|lyric(?:s)?|visualizer|hd|4k|remaster(?:ed)?(?:\s+\d{4})?|explicit|clean|feat\.?\s+[^\)\]]+|ft\.?\s+[^\)\]]+|radio\s+edit|single\s+version)[\)\]]",
+_NOISE_EXACT_RE = re.compile(
+    r"^(?:official )?(?:music )?(?:video|audio|lyrics?|visualizer|hd|4k|remaster(?:ed)?(?: \d{4})?|explicit|clean|radio edit|single version)$",
     re.IGNORECASE,
 )
-_TRAILING_VERSION_SUFFIX_RE = re.compile(
-    r"\s+-\s+(?:(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?|radio\s+edit|single\s+version|explicit|clean)$",
+_TRAILING_VERSION_RE = re.compile(
+    r"^(?:(?:\d{4} )?remaster(?:ed)?(?: \d{4})?|radio edit|single version|explicit|clean)$",
     re.IGNORECASE,
 )
 _NON_ALNUM_RE = re.compile(r"[^\w\s]+", re.UNICODE)
 _WHITESPACE_RE = re.compile(r"\s+")
-_ARTIST_SPLIT_RE = re.compile(
-    r"(?:[ \t]*[,;&/][ \t]*|[ \t]+(?:and|x|feat\.?|ft\.?)[ \t]+)",
-    re.IGNORECASE,
-)
+_ARTIST_JOINERS = frozenset({"and", "x", "feat", "feat.", "ft", "ft."})
+_ARTIST_PUNCT_TRANS = str.maketrans({",": "\x00", ";": "\x00", "&": "\x00", "/": "\x00"})
+
+
+def _is_noise_tag(inner: str) -> bool:
+    if not inner:
+        return False
+    low = inner.lower()
+    if low.startswith("feat"):
+        rest = low[4:]
+        if rest.startswith("."):
+            rest = rest[1:]
+        return len(rest) >= 2 and rest[0].isspace()
+    if low.startswith("ft"):
+        rest = low[2:]
+        if rest.startswith("."):
+            rest = rest[1:]
+        return len(rest) >= 2 and rest[0].isspace()
+    if inner[0].isspace() or inner[-1].isspace():
+        return False
+    return bool(_NOISE_EXACT_RE.fullmatch(_WHITESPACE_RE.sub(" ", low)))
+
+
+def _strip_noise_parens(text: str) -> str:
+    """Linear-time stack-based removal of parenthetical/bracketed noise tags."""
+    if "(" not in text and "[" not in text:
+        return text
+    chars = list(text)
+    skip_ranges: list[tuple[int, int]] = []
+    stack: list[tuple[str, int]] = []
+    for idx, ch in enumerate(chars):
+        if ch in "([":
+            stack.append((ch, idx))
+        elif ch in ")]" and stack:
+            expected = "(" if ch == ")" else "["
+            if stack[-1][0] == expected:
+                _, start = stack.pop()
+                if _is_noise_tag(text[start + 1 : idx]):
+                    skip_ranges.append((start, idx))
+    if not skip_ranges:
+        return text
+    skip_ranges.sort()
+    out: list[str] = []
+    cursor = 0
+    for start, end in skip_ranges:
+        if start < cursor:
+            continue
+        out.append(text[cursor:start])
+        out.append(" ")
+        cursor = end + 1
+    out.append(text[cursor:])
+    return "".join(out)
+
+
+def _strip_trailing_version_suffix(text: str) -> str:
+    """Linear-time removal of trailing ' - <version>' suffixes without backtracking."""
+    sep_idx = text.rfind("-")
+    if sep_idx <= 0 or sep_idx >= len(text) - 1:
+        return text
+    before = text[:sep_idx]
+    after = text[sep_idx + 1 :]
+    if not before[-1].isspace() or not after[0].isspace() or after[-1].isspace():
+        return text
+    suffix = _WHITESPACE_RE.sub(" ", after.strip())
+    if _TRAILING_VERSION_RE.fullmatch(suffix):
+        return before.rstrip()
+    return text
 
 
 @dataclass(slots=True)
@@ -57,8 +120,8 @@ class TitleMatchVerdict:
 
 
 def normalize(raw: str) -> str:
-    stripped = _NOISE_PAREN_RE.sub(" ", raw or "")
-    stripped = _TRAILING_VERSION_SUFFIX_RE.sub("", stripped).lower()
+    stripped = _strip_noise_parens((raw or "").strip()).strip()
+    stripped = _strip_trailing_version_suffix(stripped).lower()
     cleaned = _NON_ALNUM_RE.sub(" ", stripped)
     return _WHITESPACE_RE.sub(" ", cleaned).strip()
 
@@ -76,10 +139,23 @@ def title_segments(raw: str) -> list[str]:
 
 def split_artists(raw: str) -> list[str]:
     seen: list[str] = []
-    for part in _ARTIST_SPLIT_RE.split(raw or ""):
-        norm = normalize(part)
-        if norm and norm not in seen:
-            seen.append(norm)
+    text = raw or ""
+    for seg in text.translate(_ARTIST_PUNCT_TRANS).split("\x00"):
+        words = seg.split()
+        has_trailing_ws = bool(seg) and seg[-1].isspace()
+        current: list[str] = []
+        for idx, word in enumerate(words):
+            if word.lower() in _ARTIST_JOINERS and current and (idx < len(words) - 1 or has_trailing_ws):
+                norm = normalize(" ".join(current))
+                if norm and norm not in seen:
+                    seen.append(norm)
+                current = []
+            else:
+                current.append(word)
+        if current:
+            norm = normalize(" ".join(current))
+            if norm and norm not in seen:
+                seen.append(norm)
     return seen
 
 
