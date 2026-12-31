@@ -119,10 +119,14 @@ def register_directory_routes(
         if not cfg["url"] or ldap3 is None:
             return JSONResponse({"error": "directory_unavailable", "message": "No LDAP config/ldap3 or ad_query Windows agent online."}, status_code=503)
         try:
+            from ldap3.utils.conv import escape_filter_chars  # type: ignore[import-untyped]
+
+            safe_user_q = escape_filter_chars(search.strip())
+            ldap3_filter = f"(&(objectClass=user)(objectCategory=person)(|(sAMAccountName=*{safe_user_q}*)(displayName=*{safe_user_q}*)(mail=*{safe_user_q}*)))" if safe_user_q else "(&(objectClass=user)(objectCategory=person))"
             server = ldap3.Server(cfg["url"], connect_timeout=5)
             safe_base_dn = _sanitize_ldap_dn(cfg["base_dn"])
             with ldap3.Connection(server, user=cfg["bind_dn"] or None, password=cfg["bind_password"] or None, auto_bind=True) as conn:
-                conn.search(safe_base_dn, ldap_filter, attributes=["sAMAccountName", "displayName", "mail", "userAccountControl"], size_limit=max(1, min(limit, 200)))
+                conn.search(safe_base_dn, ldap3_filter, attributes=["sAMAccountName", "displayName", "mail", "userAccountControl"], size_limit=max(1, min(limit, 200)))
                 users = [{"dn": str(e.entry_dn), "attrs": e.entry_attributes_as_dict} for e in conn.entries]
             return {"ok": True, "mode": "ldap3", "filter": ldap_filter, "users": users}
         except Exception:
@@ -151,10 +155,14 @@ def register_directory_routes(
         if not cfg["url"] or ldap3 is None:
             return JSONResponse({"error": "directory_unavailable", "message": "No LDAP config/ldap3 or ad_query Windows agent online."}, status_code=503)
         try:
+            from ldap3.utils.conv import escape_filter_chars  # type: ignore[import-untyped]
+
+            safe_grp_q = escape_filter_chars(search.strip())
+            ldap3_filter = f"(&(objectClass=group)(cn=*{safe_grp_q}*))" if safe_grp_q else "(objectClass=group)"
             server = ldap3.Server(cfg["url"], connect_timeout=5)
             safe_base_dn = _sanitize_ldap_dn(cfg["base_dn"])
             with ldap3.Connection(server, user=cfg["bind_dn"] or None, password=cfg["bind_password"] or None, auto_bind=True) as conn:
-                conn.search(safe_base_dn, ldap_filter, attributes=["cn", "description", "distinguishedName"], size_limit=max(1, min(limit, 200)))
+                conn.search(safe_base_dn, ldap3_filter, attributes=["cn", "description", "distinguishedName"], size_limit=max(1, min(limit, 200)))
                 groups = [{"dn": str(e.entry_dn), "attrs": e.entry_attributes_as_dict} for e in conn.entries]
             return {"ok": True, "mode": "ldap3", "filter": ldap_filter, "groups": groups}
         except Exception:

@@ -325,10 +325,12 @@ def build_switchcraft_router(state: Any = None, get_user: Any | None = None) -> 
         if not re.fullmatch(r"[a-f0-9-]+", artifact_id) or artifact_id.startswith("-"):
             return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
         base_abs = os.path.normpath(os.path.realpath(os.fspath(get_switchcraft_data_dir(state) / "artifacts")))
-        raw_path = os.path.join(base_abs, f"{artifact_id}.intunewin")
-        if os.path.islink(raw_path):
+        joined = os.path.normpath(os.path.join(base_abs, f"{artifact_id}.intunewin"))
+        if not joined.startswith(base_abs + os.sep):
             return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
-        path_abs = os.path.normpath(os.path.realpath(raw_path))
+        if os.path.islink(joined):
+            return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
+        path_abs = os.path.normpath(os.path.realpath(joined))
         if not path_abs.startswith(base_abs + os.sep) or not os.path.isfile(path_abs):
             return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
         return FileResponse(path=path_abs, filename=f"{artifact_id}.intunewin", media_type="application/octet-stream")

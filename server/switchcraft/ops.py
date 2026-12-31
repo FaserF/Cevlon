@@ -111,13 +111,15 @@ def delete_artifact(artifact_id: str, state: Any = None) -> bool:
     if not _ARTIFACT_ID_RE.fullmatch(artifact_id) or artifact_id.startswith("-"):
         return False
     base_abs = os.path.normpath(os.path.realpath(os.fspath(_artifacts_dir(state))))
-    raw_path = os.path.join(base_abs, f"{artifact_id}.intunewin")
-    if os.path.islink(raw_path):
+    target_abs = os.path.normpath(os.path.join(base_abs, f"{artifact_id}.intunewin"))
+    if not target_abs.startswith(base_abs + os.sep):
         return False
-    target_abs = os.path.normpath(os.path.realpath(raw_path))
-    if not target_abs.startswith(base_abs + os.sep) or not os.path.isfile(target_abs):
+    if os.path.islink(target_abs):
         return False
-    Path(target_abs).unlink(missing_ok=True)
+    resolved_abs = os.path.normpath(os.path.realpath(target_abs))
+    if not resolved_abs.startswith(base_abs + os.sep) or not os.path.isfile(resolved_abs):
+        return False
+    Path(resolved_abs).unlink(missing_ok=True)
     return True
 
 
@@ -170,10 +172,12 @@ def resolve_artifact_path(artifact_id: str, state: Any = None) -> Path | None:
     if not _ARTIFACT_ID_RE.fullmatch(artifact_id) or artifact_id.startswith("-"):
         return None
     base_abs = os.path.normpath(os.path.realpath(os.fspath(_artifacts_dir(state))))
-    raw_path = os.path.join(base_abs, f"{artifact_id}.intunewin")
-    if os.path.islink(raw_path):
+    target_abs = os.path.normpath(os.path.join(base_abs, f"{artifact_id}.intunewin"))
+    if not target_abs.startswith(base_abs + os.sep):
         return None
-    candidate_abs = os.path.normpath(os.path.realpath(raw_path))
+    if os.path.islink(target_abs):
+        return None
+    candidate_abs = os.path.normpath(os.path.realpath(target_abs))
     if not candidate_abs.startswith(base_abs + os.sep) or not os.path.isfile(candidate_abs):
         return None
     return Path(candidate_abs)

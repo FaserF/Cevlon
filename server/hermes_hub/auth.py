@@ -189,15 +189,8 @@ def set_session_cookie(resp: web.Response, user_id: str, request: web.Request | 
         ):
             is_iframe = True
     samesite_val = "None" if (is_iframe and not is_local_http) else "Lax"
-    resp.set_cookie(
-        COOKIE,
-        sanitize_cookie_value(make_session(user_id)),
-        max_age=SESSION_TTL,
-        httponly=True,
-        secure=not is_local_http,
-        samesite=samesite_val,
-        path="/",
-    )
+    safe_token = quote(sanitize_cookie_value(make_session(user_id)), safe="-._~+/=")
+    resp.set_cookie(COOKIE, safe_token, max_age=SESSION_TTL, httponly=True, secure=not is_local_http, samesite=samesite_val, path="/")
 
 
 def extract_init_data_profile(init_data: str) -> dict:
@@ -371,7 +364,8 @@ async def login_telegram_native_page(request: web.Request) -> web.Response:
                 )
 
     html_doc = render_telegram_widget_html(
-        public_url=PUBLIC_URL, bot_user=get_bot_username(), is_native=is_native, dev_id=dev_id, redirect_to=redirect_to
+        public_url=html.escape(PUBLIC_URL, quote=True), bot_user=html.escape(get_bot_username(), quote=True),
+        is_native=is_native, dev_id=html.escape(dev_id, quote=True), redirect_to=html.escape(redirect_to, quote=True),
     )
     return web.Response(text=html_doc, content_type="text/html")
 
