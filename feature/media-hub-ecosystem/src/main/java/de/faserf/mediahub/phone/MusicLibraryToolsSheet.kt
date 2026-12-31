@@ -269,7 +269,11 @@ fun MusicLibraryToolsDialog(
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     OfflineStoragePolicy.BUDGET_PRESETS_MB.forEach { mb ->
                                         val bytes = mb.toLong() * 1024L * 1024L
-                                        val label = if (mb >= 1024) "${mb / 1024} GB" else "$mb MB"
+                                        val label = when {
+                                            mb <= 0 -> "Unlimited"
+                                            mb >= 1024 -> "${mb / 1024} GB"
+                                            else -> "$mb MB"
+                                        }
                                         FilterChip(
                                             selected = (snap?.budgetBytes ?: MusicOfflineCacheProvider.getCacheBudgetBytes()) == bytes,
                                             onClick = {
@@ -296,8 +300,10 @@ fun MusicLibraryToolsDialog(
                                 ) { Text(stringResource(R.string.mediahub_clear_unpinned_cache), fontSize = 12.sp) }
                             }
                         }
+                        item { PreloadAndPlaybackPrefsCard() }
                     }
                     MusicToolTab.BACKUP -> {
+                        item { PortabilityAndDiagnosticsCard(controller = controller, onStatus = { status = it }) }
                         item {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(

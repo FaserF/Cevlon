@@ -49,6 +49,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
     private val standbyPlayerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             standbyController?.notifyPlaybackState(isPlaying)
+            SpeakerKeepAlive.set(isPlaying)
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -323,7 +324,20 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         }
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (!PlaybackCachePreferences.isKeepPlayingWhenClosed(this)) {
+            dualDeck?.activePlayer?.let { p ->
+                p.volume = 0f
+                p.pause()
+            }
+            SpeakerKeepAlive.stopImmediately()
+            stopSelf()
+        }
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
+        SpeakerKeepAlive.stopImmediately()
         diagnosticsJob?.cancel()
         diagnosticsJob = null
         clearDiagnostics(this)

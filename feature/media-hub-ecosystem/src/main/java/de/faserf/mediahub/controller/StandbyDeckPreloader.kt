@@ -12,6 +12,7 @@ import de.faserf.ecosystem.http.FaserfHttpPool
 import de.faserf.mediacore.cache.TrackCacheKeyPolicy
 import de.faserf.mediacore.sync.PlaybackTrack
 import de.faserf.mediahub.service.MusicOfflineCacheProvider
+import de.faserf.mediahub.service.PlaybackCachePreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -106,15 +107,21 @@ object StandbyDeckPreloader {
         val immediate = targets.firstOrNull { it.tier == PrefetchTier.NEXT_QUEUE }
         standbyUrl = immediate?.url
         val appCtx = context?.applicationContext ?: return
+        if (!PlaybackCachePreferences.isPreloadingEnabled(appCtx)) return
+        val desiredCount = PlaybackCachePreferences.getPreloadCount(appCtx)
+        val targets = planPrefetchQueue(queue, currentIndex, maxUpcoming = desiredCount, bitrateKbps = bitrateKbps)
+        val immediate = targets.firstOrNull { it.tier == PrefetchTier.NEXT_QUEUE }
+        standbyUrl = immediate?.url
 
         debounceJob?.cancel()
         debounceJob = scope.launch {
             delay(RAPID_SKIP_DEBOUNCE_MS)
+            if (isDataSaverActive(appCtx)) return@launch
             val isMetered = isMeteredNetwork(appCtx)
             val plan = if (isMetered) {
                 targets.filter { it.tier == PrefetchTier.NEXT_QUEUE }.take(1)
             } else {
-                targets.filter { it.tier == PrefetchTier.NEXT_QUEUE || it.tier == PrefetchTier.UPCOMING_QUEUE }.take(3)
+                targets.filter { it.tier == PrefetchTier.NEXT_QUEUE || it.tier == PrefetchTier.UPCOMING_QUEUE }.take(desiredCount)
             }
             for (target in plan) {
                 if (MusicOfflineCacheProvider.isKeyCachedFast(target.cacheKey)) continue
@@ -151,6 +158,11 @@ object StandbyDeckPreloader {
     private fun isMeteredNetwork(context: Context): Boolean {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
         return cm.isActiveNetworkMetered
+    }
+
+    private fun isDataSaverActive(context: Context): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        return cm.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
     }
 
     @UnstableApi

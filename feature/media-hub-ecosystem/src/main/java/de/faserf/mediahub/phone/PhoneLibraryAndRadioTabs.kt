@@ -37,6 +37,8 @@ import de.faserf.common.M3ExpressiveTokens
 import de.faserf.designsystem.tokens.FaserfDarkColors
 import de.faserf.mediacore.sync.PlaybackTrack
 import de.faserf.mediahub.controller.FaserfPlaybackController
+import de.faserf.mediahub.controller.LibraryOrderStore
+import de.faserf.mediahub.controller.LibrarySort
 import de.faserf.mediahub.controller.refreshLocalAudio
 import de.faserf.mediahub.controller.refreshRadioTop
 import de.faserf.mediahub.controller.searchCatalog
@@ -92,10 +94,30 @@ fun PhoneLibraryTab(
     }
 
     var sectionFilter by remember { mutableStateOf("all") }
+    var findQuery by remember { mutableStateOf("") }
+    var sortMode by remember { mutableStateOf(LibraryOrderStore.loadSort(context)) }
+    var pinnedIds by remember { mutableStateOf(LibraryOrderStore.loadPinned(context)) }
     val showPlaylists = sectionFilter == "all" || sectionFilter == "playlists"
     val showLiked = sectionFilter == "all" || sectionFilter == "liked"
     val showAlbums = sectionFilter == "all" || sectionFilter == "albums"
     val showLocal = sectionFilter == "all" || sectionFilter == "local"
+
+    val filteredLiked = LibraryOrderStore.arrange(
+        entries = likedTracks.filter { matchesFindInList(findQuery, it.title, it.artist, it.album) },
+        idOf = { it.id }, titleOf = { it.title }, creatorOf = { it.artist },
+        sort = sortMode, pinnedIds = pinnedIds,
+    )
+    val filteredLocal = LibraryOrderStore.arrange(
+        entries = localTracks.filter { matchesFindInList(findQuery, it.title, it.artist, it.album) },
+        idOf = { it.id }, titleOf = { it.title }, creatorOf = { it.artist },
+        sort = sortMode, pinnedIds = pinnedIds,
+    )
+    val filteredPlaylists = LibraryOrderStore.arrange(
+        entries = ui.directPlaylists.distinctBy { "${it.provider}:${it.id}" }
+            .filter { matchesFindInList(findQuery, it.title, it.provider) },
+        idOf = { "dpl:${it.provider}:${it.id}" }, titleOf = { it.title }, creatorOf = { it.provider },
+        sort = sortMode, pinnedIds = pinnedIds,
+    )
 
     LazyColumn(
         modifier = modifier,
@@ -107,6 +129,35 @@ fun PhoneLibraryTab(
             "${visibleAlbums.size}/${ui.serverMusic.albums.size}"
         } else {
             "${visibleAlbums.size}"
+        }
+        item { OfflineModeBanner() }
+        item {
+            FindInListBar(
+                query = findQuery,
+                onQueryChange = { findQuery = it },
+                placeholder = "Find in library…",
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
+        }
+        item {
+            de.faserf.designsystem.components.FaserfScrollableChipBar(
+                horizontalPadding = 0.dp,
+                verticalPadding = 2.dp,
+                spacing = 6.dp,
+            ) {
+                LibrarySort.entries.forEach { mode ->
+                    item("sort_${mode.name}") {
+                        de.faserf.designsystem.components.FaserfSingleLineFilterChip(
+                            label = mode.label,
+                            selected = sortMode == mode,
+                            onClick = {
+                                sortMode = mode
+                                LibraryOrderStore.saveSort(context, mode)
+                            },
+                        )
+                    }
+                }
+            }
         }
         item {
             Row(
@@ -140,8 +191,13 @@ fun PhoneLibraryTab(
                 }
             }
         }
-        if (showPlaylists && ui.directPlaylists.isNotEmpty()) {
-            items(ui.directPlaylists.distinctBy { "${it.provider}:${it.id}" }, key = { "dpl:${it.provider}:${it.id}" }) { pl ->
+        if (showPlaylists && filteredPlaylists.isNotEmpty()) {
+            items(filteredPlaylists, key = { "dpl:${it.provider}:${it.id}" }) { pl ->
+                val pinKey = "dpl:${pl.provider}:${pl.id}"
+                SwipeToPinLibraryRow(
+                    pinned = pinKey in pinnedIds,
+                    onTogglePin = { pinnedIds = LibraryOrderStore.togglePinned(context, pinKey) },
+                ) {
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -154,11 +210,12 @@ fun PhoneLibraryTab(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Icon(Icons.Default.Album, "Playlist", tint = M3ExpressiveTokens.AccentPrimary)
+                    Icon(Icons.Default.Album, "Playlist", tint = if (pinKey in pinnedIds) FaserfDarkColors.Ok else M3ExpressiveTokens.AccentPrimary)
                     Column(Modifier.weight(1f)) {
                         Text(pl.title, color = FaserfDarkColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${de.faserf.mediahub.controller.providerBadgeLabel(pl.provider)} · ${pl.trackCount} tracks", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp, maxLines = 1)
                     }
+                }
                 }
             }
         }
@@ -224,13 +281,14 @@ fun PhoneLibraryTab(
                 }
             }
         }
-        if (showLiked) items(likedTracks.distinctBy { it.id }, key = { "lk:${it.id}" }) { t ->
+        if (showLiked) items(filteredLiked.distinctBy { it.id }, key = { "lk:${it.id}" }) { t ->
+            SwipeToQueueRow(onQueue = { controller.addToQueue(t) }) {
             Row(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(M3ExpressiveTokens.SurfaceContainerHigh)
-                    .clickable { controller.playTrack(t, likedTracks) }
+                    .clickable { controller.playTrack(t, filteredLiked) }
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -240,14 +298,16 @@ fun PhoneLibraryTab(
                 }
                 Icon(Icons.Default.PlayArrow, "Play", tint = FaserfDarkColors.Ok)
             }
+            }
         }
-        if (showLocal) items(localTracks.distinctBy { it.id }, key = { "loc:${it.id}" }) { loc ->
+        if (showLocal) items(filteredLocal.distinctBy { it.id }, key = { "loc:${it.id}" }) { loc ->
+            SwipeToQueueRow(onQueue = { controller.addToQueue(loc) }) {
             Row(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(M3ExpressiveTokens.SurfaceContainer)
-                    .clickable { controller.playTrack(loc, localTracks) }
+                    .clickable { controller.playTrack(loc, filteredLocal) }
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -256,6 +316,7 @@ fun PhoneLibraryTab(
                     Text("${loc.artist} • Local", color = FaserfDarkColors.TextSubtle, fontSize = 11.sp, maxLines = 1)
                 }
                 Icon(Icons.Default.PlayArrow, "Play", tint = M3ExpressiveTokens.AccentPrimary)
+            }
             }
         }
     }

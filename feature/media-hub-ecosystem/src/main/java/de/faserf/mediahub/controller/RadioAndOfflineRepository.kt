@@ -27,7 +27,47 @@ data class LocalAudioItem(
     val artist: String,
     val uri: String,
     val durationMs: Long,
+    val folder: String = "",
 )
+
+/** Default-excludes messaging/voice-note/system audio folders until explicitly enabled by the user. */
+object LocalFolderExclusions {
+    private const val PREFS_NAME = "cevlon_local_folder_exclusions"
+    private const val KEY_HIDDEN = "hidden_folders"
+    private const val KEY_SEEN = "seen_folders"
+    private val AUTO_HIDE_RE = Regex(
+        "(?i)(?:whatsapp|telegram|signal|messenger|recordings?|voice|notifications|ringtones|alarms|call)",
+    )
+
+    fun isDefaultHidden(folderName: String): Boolean =
+        folderName.isNotBlank() && AUTO_HIDE_RE.containsMatchIn(folderName)
+
+    fun shouldExclude(context: Context, folderName: String): Boolean {
+        val norm = folderName.trim()
+        if (norm.isEmpty()) return false
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val seen = prefs.getStringSet(KEY_SEEN, emptySet())?.toMutableSet() ?: mutableSetOf()
+        val hidden = prefs.getStringSet(KEY_HIDDEN, emptySet())?.toMutableSet() ?: mutableSetOf()
+        if (seen.add(norm)) {
+            if (isDefaultHidden(norm)) hidden.add(norm)
+            prefs.edit().putStringSet(KEY_SEEN, seen).putStringSet(KEY_HIDDEN, hidden).apply()
+        }
+        return norm in hidden
+    }
+
+    fun listHidden(context: Context): Set<String> =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getStringSet(KEY_HIDDEN, emptySet())
+            ?.toSet().orEmpty()
+
+    fun setHidden(context: Context, folderName: String, hide: Boolean) {
+        val norm = folderName.trim()
+        if (norm.isEmpty()) return
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val hidden = prefs.getStringSet(KEY_HIDDEN, emptySet())?.toMutableSet() ?: mutableSetOf()
+        if (hide) hidden.add(norm) else hidden.remove(norm)
+        prefs.edit().putStringSet(KEY_HIDDEN, hidden).apply()
+    }
+}
 
 /**
  * Provides HTTPS-only Radio Browser lookup, local offline cache tracking, and MediaStore audio scan.
@@ -104,19 +144,31 @@ class RadioAndOfflineRepository(
         }.getOrDefault("")
     }
 
-    suspend fun scanLocalAudio(): List<LocalAudioItem> = withContext(Dispatchers.IO) {
+    suspend fun scanLocalAudio(includeExcluded: Boolean = false): List<LocalAudioItem> = withContext(Dispatchers.IO) {
         val out = mutableListOf<LocalAudioItem>()
         runCatching {
-            val projection = arrayOf(
-                MediaStore.Audio.Media._ID,
-                MediaStore.Audio.Media.TITLE,
-                MediaStore.Audio.Media.ARTIST,
-                MediaStore.Audio.Media.DURATION,
-            )
+            val api29 = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
+            val projection = buildList {
+                add(MediaStore.Audio.Media._ID)
+                add(MediaStore.Audio.Media.TITLE)
+                add(MediaStore.Audio.Media.ARTIST)
+                add(MediaStore.Audio.Media.DURATION)
+                if (api29) add(MediaStore.Audio.Media.RELATIVE_PATH)
+            }.toTypedArray()
+            val selection = if (api29) {
+                "(${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= 30000) OR " +
+                    "(${MediaStore.Audio.Media.DURATION} >= 20000 AND " +
+                    "${MediaStore.Audio.Media.RELATIVE_PATH} NOT LIKE 'Ringtones/%' AND " +
+                    "${MediaStore.Audio.Media.RELATIVE_PATH} NOT LIKE 'Notifications/%' AND " +
+                    "${MediaStore.Audio.Media.RELATIVE_PATH} NOT LIKE 'Alarms/%' AND " +
+                    "${MediaStore.Audio.Media.RELATIVE_PATH} NOT LIKE 'Android/%')"
+            } else {
+                "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= 20000"
+            }
             context.contentResolver.query(
                 MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 projection,
-                "${MediaStore.Audio.Media.IS_MUSIC} != 0",
+                selection,
                 null,
                 "${MediaStore.Audio.Media.DATE_ADDED} DESC",
             )?.use { cursor ->
@@ -124,10 +176,17 @@ class RadioAndOfflineRepository(
                 val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
                 val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
                 val durCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
-                while (cursor.moveToNext() && out.size < 200) {
+                val pathCol = if (api29) cursor.getColumnIndex(MediaStore.Audio.Media.RELATIVE_PATH) else -1
+                while (cursor.moveToNext() && out.size < 400) {
                     val id = cursor.getLong(idCol)
                     val durMs = cursor.getLong(durCol)
-                    if (durMs in 1L..14_999L) continue
+                    if (durMs in 1L..19_999L) continue
+                    val folder = if (pathCol >= 0) {
+                        cursor.getString(pathCol).orEmpty().trim('/').substringAfterLast('/', "").ifBlank {
+                            cursor.getString(pathCol).orEmpty().trim('/')
+                        }
+                    } else ""
+                    if (!includeExcluded && LocalFolderExclusions.shouldExclude(context, folder)) continue
                     val rawArtist = cursor.getString(artistCol).orEmpty().trim()
                     val cleanArtist = if (rawArtist.isBlank() || rawArtist.equals(MediaStore.UNKNOWN_STRING, ignoreCase = true) || rawArtist.equals("<unknown>", ignoreCase = true)) {
                         "Local Audio"
@@ -144,6 +203,7 @@ class RadioAndOfflineRepository(
                         artist = cleanArtist,
                         uri = "${MediaStore.Audio.Media.EXTERNAL_CONTENT_URI}/$id",
                         durationMs = durMs,
+                        folder = folder,
                     )
                 }
             }

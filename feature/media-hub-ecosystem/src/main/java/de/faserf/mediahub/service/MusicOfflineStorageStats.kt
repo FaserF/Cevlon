@@ -16,8 +16,13 @@ data class OfflineStorageSnapshot(
 
     companion object {
         fun formatMb(bytes: Long): String {
-            val mb = bytes.coerceAtLeast(0L).toDouble() / (1024.0 * 1024.0)
-            return String.format(Locale.US, "%.1f MB", mb)
+            if (bytes <= 0L) return "Unlimited"
+            val mb = bytes.toDouble() / (1024.0 * 1024.0)
+            return if (mb >= 1024.0) {
+                String.format(Locale.US, "%.1f GB", mb / 1024.0)
+            } else {
+                String.format(Locale.US, "%.1f MB", mb)
+            }
         }
     }
 }
@@ -25,12 +30,15 @@ data class OfflineStorageSnapshot(
 /** Pure-JVM cache budget clamping and summary policy for offline music storage management. */
 object OfflineStoragePolicy {
     private const val MB = 1024L * 1024L
-    const val MIN_BUDGET_BYTES = 64L * MB
-    const val MAX_BUDGET_BYTES = 4096L * MB
-    val BUDGET_PRESETS_MB: List<Int> = listOf(128, 256, 512, 1024, 2048)
+    const val MIN_BUDGET_BYTES = 256L * MB
+    const val DEFAULT_BUDGET_BYTES = 1024L * MB
+    const val MAX_BUDGET_BYTES = 5120L * MB
+    const val UNLIMITED_BUDGET_BYTES = 0L
+    val BUDGET_PRESETS_MB: List<Int> = listOf(256, 512, 1024, 2048, 5120, 0)
 
     fun clampBudgetBytes(requestedBytes: Long): Long =
-        requestedBytes.coerceIn(MIN_BUDGET_BYTES, MAX_BUDGET_BYTES)
+        if (requestedBytes <= 0L) UNLIMITED_BUDGET_BYTES
+        else requestedBytes.coerceIn(MIN_BUDGET_BYTES, MAX_BUDGET_BYTES)
 
     fun summarizeEntries(
         entries: List<Pair<String, Long>>,

@@ -180,23 +180,15 @@ fun ImmersivePlayerOverlay(
                 beatEnergy = ui.beatEnergy,
                 isTv = false,
             )
-            if (ui.visualMode == PlayerVisualMode.CANVAS && !ui.track?.artworkUrl.isNullOrBlank()) {
-                val artUrl = ui.track?.artworkUrl.orEmpty()
-                AsyncImage(
-                    model = remember(artUrl, context) {
-                        ImageRequest.Builder(context).data(artUrl).crossfade(true).size(720, 720).build()
-                    },
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            val s = if (ui.isPlaying) canvasBreath else 1.10f
-                            scaleX = s
-                            scaleY = s
-                            alpha = 0.58f
-                        }
-                        .blur(26.dp),
+            if (ui.visualMode == PlayerVisualMode.CANVAS && ui.track != null) {
+                CanvasVideoBackdrop(
+                    trackId = ui.track?.id.orEmpty(),
+                    title = ui.track?.title.orEmpty(),
+                    artist = ui.track?.artist.orEmpty(),
+                    provider = ui.track?.source.orEmpty(),
+                    artworkUrl = ui.track?.artworkUrl.orEmpty(),
+                    isPlaying = ui.isPlaying,
+                    canvasBreath = canvasBreath,
                 )
             }
             ArtworkContrastScrim(
@@ -290,6 +282,10 @@ fun ImmersivePlayerOverlay(
                             }
                         }
                     }
+                }
+                if (activeSheet != ActivePlayerSheet.LYRICS && ui.visualMode == PlayerVisualMode.AUDIO) {
+                    val posMs by controller.positionMsFlow.collectAsState()
+                    LiveMiniLyricLine(ui.lyrics, posMs, { activeSheet = ActivePlayerSheet.LYRICS })
                 }
 
                 // Track Info + Scrubber + Transport + 5-icon Dock
