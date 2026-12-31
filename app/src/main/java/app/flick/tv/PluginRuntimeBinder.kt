@@ -476,10 +476,12 @@ internal class PluginRuntimeBinder(
         triggerPluginSync()
     }
 
-    private suspend fun observeGoogleHomeConfig() = ecosystem.configStore.state.collectLatest { cfg ->
-        googleHomeRelayDriver.setSourceMode(GoogleHomeSourceMode.fromWire(cfg.googleHomeSourceMode))
-        googleHomeRelayDriver.setGeminiVoiceEnabled(cfg.googleHomeGeminiVoiceEnabled)
-        if (!cfg.googleHomeGeminiVoiceEnabled) geminiForHomeController.stopVoiceRecognition()
+    private suspend fun observeGoogleHomeConfig() {
+        ecosystem.configStore.state.collectLatest { cfg ->
+            googleHomeRelayDriver.setSourceMode(GoogleHomeSourceMode.fromWire(cfg.googleHomeSourceMode))
+            googleHomeRelayDriver.setGeminiVoiceEnabled(cfg.googleHomeGeminiVoiceEnabled)
+            if (!cfg.googleHomeGeminiVoiceEnabled) geminiForHomeController.stopVoiceRecognition()
+        }
     }
 
     private companion object {
