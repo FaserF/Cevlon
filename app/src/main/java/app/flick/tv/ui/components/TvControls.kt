@@ -121,7 +121,6 @@ fun TvFocusSurface(
         .semantics { role = Role.Button }
         .let { m -> if (enabled) m.tvRemoteInput(interactions, onClick, onLongClick) else m }
         .clickable(enabled = enabled, interactionSource = interactions, indication = null, onClick = onClick)
-        .focusable(enabled = enabled, interactionSource = interactions)
 
     Box(modifier = focusMod) {
         CompositionLocalProvider(LocalContentColor provides contentColor) {

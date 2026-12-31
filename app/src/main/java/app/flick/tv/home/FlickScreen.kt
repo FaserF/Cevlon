@@ -314,9 +314,14 @@ fun FlickScreen(
         val req = requesters[target.focusKey.takeIf { it in requesters } ?: startKey]
         val immediateOk = isRowVisible && req?.let { r -> runCatching { val res: Any? = r.requestFocus(); (res as? Boolean) ?: true }.getOrDefault(false) } == true
         if (immediateOk) return true
+        verticalDpadPacer.beginTransition()
         verticalFocusJob = shortcutScope.launch {
-            if (rowScroll != null && target.focusKey == startKey) runCatching { rowScroll.animateScrollToItem(0) }
-            scrollAndFocusRowTarget(target, visibleRowKeys, headerItemsCount, homeListState, requesters, ::rowStartKey, lazyIndexByRowKey)
+            try {
+                if (rowScroll != null && target.focusKey == startKey) runCatching { rowScroll.animateScrollToItem(0) }
+                scrollAndFocusRowTarget(target, visibleRowKeys, headerItemsCount, homeListState, requesters, ::rowStartKey, lazyIndexByRowKey)
+            } finally {
+                verticalDpadPacer.endTransition()
+            }
         }
         return true
     }
@@ -423,7 +428,7 @@ fun FlickScreen(
             tvInputs = resolvedTvInputs, appsScroll = appsScroll, tvInputsScroll = tvInputsScroll, continueScroll = continueScroll, jellyfinRecsScroll = jellyfinRecsScroll, seerrHomeScroll = seerrHomeScroll, videoSubsScroll = videoSubsScroll, videoRecsScroll = videoRecsScroll, musicContinueScroll = musicContinueScroll, channelScroll = channelScroll,
             homeListState = homeListState, headerBottomPx = 0, channels = effectiveChannels,
             reorderingChannelId = reorderingChannelId, heroBrowse = heroBrowse, customAppsByChannel = customAppsByChannel,
-            homeFocus = homeFocus, onActiveRowChange = { focusState.commitActiveRow(it, visibleRowKeys) }, onOpenPanel = ::openPanel,
+            homeFocus = homeFocus, onActiveRowChange = { if (verticalFocusJob?.isActive != true) focusState.commitActiveRow(it, visibleRowKeys) }, onOpenPanel = ::openPanel,
             onSaveMove = { actions.reorderApps(profile.id, moveOrder); moving = null },
             onSmartFeedClick = onSmartFeedClick, onSmartFeedLongPressQr = onSmartFeedLongPressQr, onSmartFeedQuickAction = onSmartFeedQuickAction,
             onContinueFocus = onContinueFocus, onJellyfinRecClick = onJellyfinRecClick, onSeerrItemClick = onSeerrItemClick,

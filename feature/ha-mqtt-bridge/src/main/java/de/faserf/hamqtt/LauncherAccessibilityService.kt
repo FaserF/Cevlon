@@ -41,7 +41,8 @@ class LauncherAccessibilityService : AccessibilityService() {
         if (event == null) return
         when (event.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
-                event.packageName?.toString()?.let { pkg ->
+                val pkg = event.packageName?.toString()
+                if (pkg != null) {
                     foregroundPackage = pkg
                     onForegroundChanged?.invoke(pkg)
                     val cls = event.className?.toString().orEmpty()
@@ -49,9 +50,12 @@ class LauncherAccessibilityService : AccessibilityService() {
                     AutomationRuntimeBridge.dispatchForegroundApp(pkg)
                     if (pkg != packageName && pkg != "android" && pkg != "com.android.systemui") {
                         AutomationRuntimeBridge.notifyUserInteraction("app:$pkg")
-                    }
-                    if (!maybeInterceptOemButton(pkg)) {
-                        maybeOverrideStockLauncher(pkg, cls, event.isFullScreen)
+                        if (!maybeInterceptOemButton(pkg)) {
+                            maybeOverrideStockLauncher(pkg, cls, event.isFullScreen)
+                        }
+                    } else if (pkg == packageName) {
+                        clearSelfInputFocusIfNeeded()
+                        return
                     }
                 }
                 checkInputFocusState()
@@ -59,18 +63,38 @@ class LauncherAccessibilityService : AccessibilityService() {
             AccessibilityEvent.TYPE_VIEW_FOCUSED,
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
             -> {
-                val now = SystemClock.uptimeMillis()
-                event.packageName?.toString()?.let { pkg ->
-                    if (pkg != lastInterceptedWindowPkg && pkg != packageName && pkg != "android" && pkg != "com.android.systemui") {
-                        lastInterceptedWindowPkg = pkg
-                        maybeInterceptOemButton(pkg)
+                val pkg = event.packageName?.toString()
+                // Never traverse our own Compose semantics tree on Home content updates (prevents GC/log storms).
+                if (pkg == packageName) {
+                    if (event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED) {
+                        val cls = event.className?.toString().orEmpty()
+                        if (cls.contains("EditText", ignoreCase = true) || cls.contains("TextField", ignoreCase = true)) {
+                            checkInputFocusState()
+                        } else {
+                            clearSelfInputFocusIfNeeded()
+                        }
                     }
+                    return
+                }
+                val now = SystemClock.uptimeMillis()
+                if (pkg != null && pkg != lastInterceptedWindowPkg && pkg != "android" && pkg != "com.android.systemui") {
+                    lastInterceptedWindowPkg = pkg
+                    maybeInterceptOemButton(pkg)
                 }
                 if (event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED || now - lastFocusCheckUptimeMs >= 150L) {
                     checkInputFocusState()
                 }
                 maybeInspectBrowserUrl(event)
             }
+        }
+    }
+
+    private fun clearSelfInputFocusIfNeeded() {
+        if (lastInputFocused || lastInputHint.isNotEmpty()) {
+            lastInputFocused = false
+            isInputFocused = false
+            lastInputHint = ""
+            onInputFocusChanged?.invoke(false, "")
         }
     }
 
@@ -96,6 +120,14 @@ class LauncherAccessibilityService : AccessibilityService() {
         if (!buttonMapperEngine.isRecording && de.faserf.hamqtt.companion.VolumeInputDebouncer
                 .shouldConsumeHardwareKey(event.keyCode, event.action == KeyEvent.ACTION_DOWN, event.repeatCount)
         ) return true
+        if (!buttonMapperEngine.isRecording && isTvDeviceCached() && de.faserf.hamqtt.companion.DpadInputDebouncer
+                .shouldConsumeHardwareKey(
+                    keyCode = event.keyCode,
+                    isDown = event.action == KeyEvent.ACTION_DOWN,
+                    repeatCount = event.repeatCount,
+                    eventTimeMs = event.eventTime,
+                )
+        ) return true
         val cfg = ButtonMapperStore.load(this)
         if (!cfg.enabled && !buttonMapperEngine.isRecording) return false
         val isDown = event.action == KeyEvent.ACTION_DOWN
@@ -120,9 +152,15 @@ class LauncherAccessibilityService : AccessibilityService() {
         return decision.consume
     }
 
-    private fun buildEvalContext(): ButtonEvalContext {
+    private fun isTvDeviceCached(): Boolean {
+        cachedIsTv?.let { return it }
         val uiMode = getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
-        val isTv = uiMode?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+        return (uiMode?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION || DeviceModeHelper.isTvHardware(this))
+            .also { cachedIsTv = it }
+    }
+
+    private fun buildEvalContext(): ButtonEvalContext {
+        val isTv = isTvDeviceCached()
         val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
         val screenOn = pm?.isInteractive ?: true
         return ButtonEvalContext(
@@ -340,19 +378,13 @@ class LauncherAccessibilityService : AccessibilityService() {
     }
 
     private fun resolveKnownHomeClasses(pkg: String, nowMs: Long): Set<String> {
-        if (nowMs - lastHomeClassesFetchMs < 60_000L && cachedHomeClasses.isNotEmpty()) {
-            return cachedHomeClasses[pkg].orEmpty()
-        }
+        if (nowMs - lastHomeClassesFetchMs < 60_000L && cachedHomeClasses.isNotEmpty()) return cachedHomeClasses[pkg].orEmpty()
         lastHomeClassesFetchMs = nowMs
-        val resolved = runCatching {
-            val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            packageManager.queryIntentActivities(query, PackageManager.MATCH_DEFAULT_ONLY)
-                .mapNotNull { it.activityInfo }
-                .groupBy({ it.packageName }, { it.name })
-                .mapValues { (_, names) -> names.toSet() }
+        cachedHomeClasses = runCatching {
+            packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
+                .mapNotNull { it.activityInfo }.groupBy({ it.packageName }, { it.name }).mapValues { (_, n) -> n.toSet() }
         }.getOrDefault(emptyMap())
-        cachedHomeClasses = resolved
-        return resolved[pkg].orEmpty()
+        return cachedHomeClasses[pkg].orEmpty()
     }
 
     companion object {
@@ -388,6 +420,9 @@ class LauncherAccessibilityService : AccessibilityService() {
 
         @Volatile
         private var cachedHomeClasses: Map<String, Set<String>> = emptyMap()
+
+        @Volatile
+        private var cachedIsTv: Boolean? = null
 
         fun isOverrideStockLauncherEnabled(context: Context): Boolean {
             val appCtx = context.applicationContext

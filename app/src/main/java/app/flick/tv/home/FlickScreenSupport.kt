@@ -149,32 +149,65 @@ internal fun BoxScope.FlickPanelAndOverlayLayer(
 
 /**
  * Controlled vertical D-Pad pacer:
- * - Taps (`repeatCount == 0`) enforce [tapCooldownMs] anti-bounce.
- * - Held repeats (`repeatCount > 0`) allow exactly 1 row step every [repeatIntervalMs]
- *   and consume all intermediate repeats so Compose 2D search never skips rows.
+ * - Taps (`repeatCount == 0`) enforce [tapCooldownMs] anti-bounce (220ms default matching hardware debouncer).
+ * - Held repeats (`repeatCount > 0`) allow 1 row step every [repeatIntervalMs] (200ms default).
+ * - Tracks BOTH wall-clock [nowMs] and hardware `eventTimeMs` deltas, plus a single-flight transition
+ *   lock bounded by [transitionLockMaxMs] so mid-scroll bounces never skip rows.
  */
 internal class TvVerticalDpadPacer(
-    private val tapCooldownMs: Long = 115L,
-    private val repeatIntervalMs: Long = 160L,
+    private val tapCooldownMs: Long = 220L,
+    private val repeatIntervalMs: Long = 200L,
+    private val transitionLockMaxMs: Long = 450L,
     private val nowMs: () -> Long = { android.os.SystemClock.uptimeMillis() },
 ) {
     private var lastAcceptedMs: Long = Long.MIN_VALUE
+    private var lastAcceptedEventTimeMs: Long = Long.MIN_VALUE
+    private var transitionStartedMs: Long = Long.MIN_VALUE
+    private var transitionInFlight: Boolean = false
 
-    fun evaluate(key: Key, isKeyDown: Boolean, repeatCount: Int): de.faserf.designsystem.dpad.DpadKeyDecision {
+    fun evaluate(
+        key: Key,
+        isKeyDown: Boolean,
+        repeatCount: Int,
+        eventTimeMs: Long = 0L,
+    ): de.faserf.designsystem.dpad.DpadKeyDecision {
         if (!isKeyDown || (key != Key.DirectionUp && key != Key.DirectionDown)) {
             return de.faserf.designsystem.dpad.DpadKeyDecision.IGNORE
         }
         val now = nowMs()
+        if (transitionInFlight) {
+            if (transitionStartedMs != Long.MIN_VALUE && (now - transitionStartedMs) in 0 until transitionLockMaxMs) {
+                return de.faserf.designsystem.dpad.DpadKeyDecision.CONSUME_SUPPRESSED
+            }
+            transitionInFlight = false
+        }
         val requiredGap = if (repeatCount > 0) repeatIntervalMs else tapCooldownMs
-        if (lastAcceptedMs != Long.MIN_VALUE && (now - lastAcceptedMs) in 0 until requiredGap) {
+        val tooSoonWall = lastAcceptedMs != Long.MIN_VALUE && (now - lastAcceptedMs) in 0 until requiredGap
+        val tooSoonHw = eventTimeMs > 0L && lastAcceptedEventTimeMs != Long.MIN_VALUE &&
+            (eventTimeMs - lastAcceptedEventTimeMs) in 0 until requiredGap
+        if (tooSoonWall || tooSoonHw) {
             return de.faserf.designsystem.dpad.DpadKeyDecision.CONSUME_SUPPRESSED
         }
         lastAcceptedMs = now
+        if (eventTimeMs > 0L) lastAcceptedEventTimeMs = eventTimeMs
         return de.faserf.designsystem.dpad.DpadKeyDecision.ALLOW
     }
 
-    fun markTransition() {
+    fun markTransition(eventTimeMs: Long = 0L) {
         lastAcceptedMs = nowMs()
+        if (eventTimeMs > 0L) lastAcceptedEventTimeMs = eventTimeMs
+    }
+
+    fun beginTransition() {
+        val now = nowMs()
+        lastAcceptedMs = now
+        transitionStartedMs = now
+        transitionInFlight = true
+    }
+
+    fun endTransition() {
+        transitionInFlight = false
+        transitionStartedMs = Long.MIN_VALUE
     }
 }
 
@@ -209,11 +242,15 @@ internal fun handleFlickHomeKeyEvent(
         if (event.type == KeyEventType.KeyDown && !child) onOpenSettings()
         return true
     }
-    if (!suppressVerticalRowJump && event.type == KeyEventType.KeyDown && panel == null && moving == null && backgroundEnabled &&
+    if (!suppressVerticalRowJump && panel == null && moving == null && backgroundEnabled &&
         (event.key == Key.DirectionUp || event.key == Key.DirectionDown)
     ) {
+        if (event.key == Key.DirectionUp && suppressVerticalUp) return false
+        if (event.key == Key.DirectionDown && suppressVerticalDown) return false
+        if (event.type == KeyEventType.KeyUp) return true
+        if (event.type != KeyEventType.KeyDown) return false
         if (verticalDpadPacer != null) {
-            val decision = verticalDpadPacer.evaluate(event.key, true, event.nativeKeyEvent.repeatCount)
+            val decision = verticalDpadPacer.evaluate(event.key, true, event.nativeKeyEvent.repeatCount, event.nativeKeyEvent.eventTime)
             if (decision == de.faserf.designsystem.dpad.DpadKeyDecision.CONSUME_SUPPRESSED) return true
         } else {
             // Fallback for callers using DpadNavigationGuard directly.
@@ -229,7 +266,6 @@ internal fun handleFlickHomeKeyEvent(
             }
         }
         if (event.key == Key.DirectionUp) {
-            if (suppressVerticalUp) return false
             if (onFocusUp()) return true
             val atTopRow = activeRowKey == visibleRowKeys.firstOrNull() ||
                 (activeRowKey == JELLYFIN_CHIPS_ROW_KEY && visibleRowKeys.firstOrNull() == "jellyfin_recs")
@@ -239,7 +275,6 @@ internal fun handleFlickHomeKeyEvent(
             // Always consume at vertical boundary so Compose 2D search never jumps unexpectedly.
             return true
         }
-        if (suppressVerticalDown) return false
         onFocusDown()
         // Always consume at bottom boundary so Compose 2D search never escapes.
         return true
