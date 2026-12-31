@@ -4,19 +4,15 @@ from __future__ import annotations
 
 import logging
 import os
-import sys
 from pathlib import Path
 
 from aiohttp import web
 
 from .auth import is_allowed, request_user
+from .memory_graph_store import delete_memory_entity, query_entities, upsert_memory_entity
 
 log = logging.getLogger("hub.memory")
 memory_routes = web.RouteTableDef()
-
-_SCRIPTS_DIR = str(Path(__file__).resolve().parent.parent / "personal" / "hermes" / "scripts")
-if _SCRIPTS_DIR not in sys.path:
-    sys.path.insert(0, _SCRIPTS_DIR)
 
 
 def _require_auth(request: web.Request) -> None:
@@ -53,26 +49,7 @@ async def list_memories(request: web.Request) -> web.Response:
     q = (request.query.get("q") or "").strip().replace("'", "")
     limit = min(int(request.query.get("limit") or 50), 200)
 
-    graph_facts = []
-    try:
-        from graph_memory import query_knowledge_graph
-
-        if q:
-            cypher = (
-                f"MATCH (n) WHERE toLower(n.name) CONTAINS toLower('{q}') "
-                f"OR toLower(coalesce(n.summary, '')) CONTAINS toLower('{q}') "
-                f"RETURN labels(n)[0] AS label, n.name AS name, coalesce(n.summary, n.role, n.rule, n.host, '') AS summary, "
-                f"coalesce(n.source, 'graph') AS source, coalesce(n.valid_from, 0) AS valid_from LIMIT {limit}"
-            )
-        else:
-            cypher = (
-                f"MATCH (n) RETURN labels(n)[0] AS label, n.name AS name, "
-                f"coalesce(n.summary, n.role, n.rule, n.host, '') AS summary, "
-                f"coalesce(n.source, 'graph') AS source, coalesce(n.valid_from, 0) AS valid_from LIMIT {limit}"
-            )
-        graph_facts = query_knowledge_graph(cypher)
-    except Exception as exc:
-        log.warning("Graph memory query failed: %s", exc)
+    graph_facts = query_entities(q, limit=limit)
 
     core_facts = _read_core_memory_lines(limit=30)
     if q:
@@ -104,9 +81,7 @@ async def upsert_memory_item(request: web.Request) -> web.Response:
     if not name:
         return web.json_response({"error": "name is required"}, status=400)
 
-    from graph_memory import upsert_entity
-
-    ok = upsert_entity(label, name, {"summary": summary, "source": source})
+    ok = upsert_memory_entity(label, name, {"summary": summary, "source": source})
     return web.json_response({"ok": ok, "name": name, "label": label, "summary": summary})
 
 
@@ -118,7 +93,5 @@ async def delete_memory_item(request: web.Request) -> web.Response:
     if not name:
         return web.json_response({"error": "name required"}, status=400)
 
-    from graph_memory import delete_entity
-
-    ok = delete_entity(name)
+    ok = delete_memory_entity(name)
     return web.json_response({"ok": ok, "deleted": name})

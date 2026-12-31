@@ -8,21 +8,16 @@ import json
 import logging
 import os
 import re
-import sys
 import time
-from pathlib import Path
 from typing import Any
 
 import aiohttp
 
+from .memory_graph_store import delete_memory_entity, query_entities, upsert_memory_entity
 from .pg_state import get_pg_pool
 from .upstream import upstream
 
 log = logging.getLogger("hub.hermes_mcp_memory")
-
-_SCRIPTS_DIR = str(Path(__file__).resolve().parent.parent / "personal" / "hermes" / "scripts")
-if _SCRIPTS_DIR not in sys.path:
-    sys.path.insert(0, _SCRIPTS_DIR)
 
 _SECRET_MASK_RE = re.compile(
     r"(?i)(?:-----BEGIN[ A-Z0-9_-]+PRIVATE KEY-----|bot\d{6,12}:[A-Za-z0-9_-]{20,}|"
@@ -56,29 +51,8 @@ async def _fetch_query_embedding(text: str) -> list[float] | None:
 
 
 def _query_falkor_sync(query: str, limit: int = 6) -> list[dict[str, Any]]:
-    try:
-        from graph_memory import query_knowledge_graph
-
-        q_esc = re.sub(r"[^A-Za-z0-9äöüÄÖÜß _.-]", " ", query or "").strip()[:80].replace("'", "")
-        if not q_esc:
-            cypher = (
-                f"MATCH (n) RETURN labels(n)[0] AS label, n.name AS name, "
-                f"coalesce(n.summary, n.role, n.rule, '') AS summary LIMIT {int(limit)}"
-            )
-        else:
-            tokens = [t for t in q_esc.split() if len(t) >= 3][:3] or [q_esc]
-            conds = " OR ".join(
-                f"toLower(n.name) CONTAINS toLower('{t}') OR toLower(coalesce(n.summary,'')) CONTAINS toLower('{t}')"
-                for t in tokens
-            )
-            cypher = (
-                f"MATCH (n) WHERE {conds} RETURN labels(n)[0] AS label, n.name AS name, "
-                f"coalesce(n.summary, n.role, n.rule, '') AS summary LIMIT {int(limit)}"
-            )
-        return query_knowledge_graph(cypher)
-    except Exception as exc:
-        log.debug("FalkorDB query skipped: %s", exc)
-        return []
+    q_esc = re.sub(r"[^A-Za-z0-9äöüÄÖÜß _.-]", " ", query or "").strip()[:80]
+    return query_entities(q_esc, limit=int(limit))
 
 
 async def rag_hybrid_search(query: str, source_type: str = "", limit: int = 8) -> dict[str, Any]:
@@ -290,14 +264,8 @@ async def memory_remember(
             log.warning("memory_remember PG18 failed: %s", exc)
 
     def _upsert_graph() -> bool:
-        try:
-            from graph_memory import upsert_entity
-
-            lbl = "Preference" if cat == "general" else "Fact"
-            return bool(upsert_entity(lbl, norm_key, {"summary": clean, "category": cat, "source": "gemini_app"}))
-        except Exception as exc:
-            log.debug("FalkorDB upsert skipped: %s", exc)
-            return False
+        lbl = "Preference" if cat == "general" else "Fact"
+        return upsert_memory_entity(lbl, norm_key, {"summary": clean, "category": cat, "source": "gemini_app"})
 
     graph_ok = await asyncio.to_thread(_upsert_graph)
     return {"ok": True, "key": norm_key, "category": cat, "pg_saved": pg_ok, "graph_saved": graph_ok}
@@ -320,13 +288,7 @@ async def memory_forget(identifier: str) -> dict[str, Any]:
             log.warning("memory_forget PG18 failed: %s", exc)
 
     def _del_graph() -> bool:
-        try:
-            from graph_memory import delete_entity
-
-            return bool(delete_entity(ident))
-        except Exception as exc:
-            log.debug("FalkorDB delete skipped: %s", exc)
-            return False
+        return delete_memory_entity(ident)
 
     graph_ok = await asyncio.to_thread(_del_graph)
     return {"ok": True, "identifier": ident, "pg_deleted": pg_deleted, "graph_deleted": graph_ok}
