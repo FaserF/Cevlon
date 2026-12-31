@@ -351,10 +351,14 @@ class MainActivity : FragmentActivity() {
         }
     }
     private var lastUpdatesRefreshAtMs = 0L
+    private var lastStoppedAtMs = 0L
+    private var bgTeardownJob: kotlinx.coroutines.Job? = null
     private var resumeRefreshJob: kotlinx.coroutines.Job? = null
     override fun onStart() {
         super.onStart()
         isActivityStarted = true
+        bgTeardownJob?.cancel(); bgTeardownJob = null
+        val wasWarmReturn = TvWarmReturnPolicy.isWarmReturn(lastStoppedAtMs, android.os.SystemClock.elapsedRealtime())
         if (!profileReceiverRegistered) {
             val filter = IntentFilter().apply {
                 addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
@@ -364,12 +368,8 @@ class MainActivity : FragmentActivity() {
                     addAction(Intent.ACTION_PROFILE_UNAVAILABLE)
                 }
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(profileAvailabilityReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-            } else {
-                @Suppress("DEPRECATION")
-                registerReceiver(profileAvailabilityReceiver, filter)
-            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) registerReceiver(profileAvailabilityReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            else @Suppress("DEPRECATION") registerReceiver(profileAvailabilityReceiver, filter)
             profileReceiverRegistered = true
         }
         if (::model.isInitialized) {
@@ -384,21 +384,25 @@ class MainActivity : FragmentActivity() {
             resumeRefreshJob = lifecycleScope.launch {
                 val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this@MainActivity, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
                 // Stage 1: Keep Frame 1 and the Home/Recents shell transition free of binder/IPC stalls.
-                delay(if (isPhone) 320L else 450L)
+                delay(if (isPhone) 320L else if (wasWarmReturn) 800L else 450L)
                 kotlinx.coroutines.withContext(app.flick.tv.platform.TvBackgroundDispatcher.dispatcher) {
-                    runCatching { ecosystem.configStore.awaitSecureLoaded() }
-                    runCatching { ecosystem.prewarmer.scheduleDiskHydration() }
-                    runCatching { runtime.resume() }
-                    runCatching { runtime.homeAssistant.resume() }
-                    runCatching { runtime.bridge.resume() }
-                    runCatching { ecosystem.onForegroundChanged(true) }
-                    runCatching { ecosystem.refreshContinueWatchingOnReturn() }
+                    if (!wasWarmReturn) {
+                        runCatching { ecosystem.configStore.awaitSecureLoaded() }
+                        runCatching { ecosystem.prewarmer.scheduleDiskHydration() }
+                        runCatching { runtime.resume() }
+                        runCatching { runtime.homeAssistant.resume() }
+                        runCatching { runtime.bridge.resume() }
+                        runCatching { ecosystem.onForegroundChanged(true) }
+                        runCatching { ecosystem.refreshContinueWatchingOnReturn() }
+                    }
                     delay(if (isPhone) 1_200L else 2_000L)
                     app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(this@MainActivity, 1_500L)
                     app.flick.tv.platform.TvIdlePowerController.awaitActive()
-                    runCatching { ecosystem.startBridge() }
-                    runCatching { ecosystem.ensureBridgeRunning() }
-                    runCatching { ecosystem.resumeLanDiscovery() }
+                    if (!wasWarmReturn) {
+                        runCatching { ecosystem.startBridge() }
+                        runCatching { ecosystem.ensureBridgeRunning() }
+                        runCatching { ecosystem.resumeLanDiscovery() }
+                    }
                     val nowMs = System.currentTimeMillis()
                     if (lastUpdatesRefreshAtMs <= 0L || (nowMs - lastUpdatesRefreshAtMs) !in 0L until UPDATES_REFRESH_COOLDOWN_MS) {
                         lastUpdatesRefreshAtMs = nowMs
@@ -420,9 +424,10 @@ class MainActivity : FragmentActivity() {
         }
         scheduleAliasSync()
     }
-    override fun onPause() { if (::model.isInitialized) runtime.notifications.closeLauncherCamera(); super.onPause() }
+    override fun onPause() { if (::model.isInitialized) runtime.notifications.closeLauncherCamera(); if (ecosystem.isShortsInitialized.value) ecosystem.shortsHubController.pauseActivePlayback(); super.onPause() }
     override fun onStop() {
         isActivityStarted = false
+        lastStoppedAtMs = android.os.SystemClock.elapsedRealtime()
         if (profileReceiverRegistered) {
             runCatching { unregisterReceiver(profileAvailabilityReceiver) }
                 .onFailure { FaserfLogger.d("MainActivity", "Profile receiver unregister skipped: ${it.message}") }
@@ -431,10 +436,19 @@ class MainActivity : FragmentActivity() {
         resumeRefreshJob?.cancel()
         app.flick.tv.platform.TvIdlePowerController.setIdle(false)
         if (ecosystem.isEyeCareInitialized.value) runCatching { ecosystem.eyeCare.setLauncherForeground(false) }
-        if (::model.isInitialized) { model.setActive(false); runtime.pause(); runtime.homeAssistant.pause(); runtime.bridge.pause() }
-        ecosystem.onForegroundChanged(false)
-        if (!runCatching { DeviceModeHelper.isTvHardware(this) }.getOrDefault(false)) {
-            ecosystem.pauseLanDiscovery()
+        val isTv = BuildConfig.TV_ONLY || runCatching { DeviceModeHelper.isTvHardware(this) }.getOrDefault(false)
+        val isInteractive = (getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive != false
+        val delayMs = TvWarmReturnPolicy.teardownDelayMs(isTv, isInteractive)
+        bgTeardownJob?.cancel()
+        val performTeardown: () -> Unit = {
+            if (::model.isInitialized) { model.setActive(false); runtime.pause(); runtime.homeAssistant.pause(); runtime.bridge.pause() }
+            ecosystem.onForegroundChanged(false)
+            if (!isTv) ecosystem.pauseLanDiscovery()
+        }
+        if (delayMs > 0L) {
+            bgTeardownJob = lifecycleScope.launch { delay(delayMs); if (!isActivityStarted) performTeardown() }
+        } else {
+            performTeardown()
         }
         scheduleAliasSync()
         super.onStop()
@@ -468,12 +482,8 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun launchProfilePhotoPicker() {
-        runCatching {
-            photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-        }.onFailure {
-            runCatching { photoDocumentFallback.launch(arrayOf("image/*")) }
-                .onFailure { model.message("No photo picker is installed") }
-        }
+        runCatching { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+            .onFailure { runCatching { photoDocumentFallback.launch(arrayOf("image/*")) }.onFailure { model.message("No photo picker is installed") } }
     }
 
     private fun chooseProfilePhoto(profile: Profile) {

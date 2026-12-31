@@ -94,6 +94,10 @@ internal fun MainActivityLocusAndSyncEffects(
         ecoCfg.jellyfinApiKey, ecoCfg.seerrUrl, ecoCfg.seerrApiKey,
     ) {
         if (ecoCfg.mediaHubUrl.isNotBlank() || ecoCfg.jellyfinUrl.isNotBlank() || ecoCfg.seerrUrl.isNotBlank()) {
+            if (!isPhoneDevice) {
+                kotlinx.coroutines.delay(2_500L)
+                app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(activity, 1_500L)
+            }
             ecosystem.syncCinemaVault()
         }
     }

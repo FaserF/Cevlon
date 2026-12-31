@@ -99,9 +99,11 @@ class FaserfEcosystemHost(internal val context: Context) {
         _isVideoHubInitialized.value = true
         VideoHubController(gateway = de.faserf.videohub.NativeVideoHubGateway(context.applicationContext, configStore, ComponentName(context.applicationContext, LauncherNotificationListenerService::class.java), { configStore.current.mediaHubUrl }, { configStore.current.mediaHubToken }), initialPreferredBackend = configStore.current.videoBackendPreference)
     }
-    @Volatile private var shortsInitializedFlag = false
+    private val _isShortsInitialized = MutableStateFlow(false)
+    val isShortsInitialized: StateFlow<Boolean> = _isShortsInitialized.asStateFlow()
+    private val shortsInitializedFlag: Boolean get() = _isShortsInitialized.value
     val shortsHubController: de.faserf.shortshub.ShortsHubController by lazy {
-        shortsInitializedFlag = true
+        _isShortsInitialized.value = true
         val appCtx = context.applicationContext
         val vault = de.faserf.videoengine.auth.VideoAuthVault(de.faserf.videoengine.auth.SharedPrefsVideoKeyValueStore.createEncrypted(appCtx, "faserf_video_oauth_vault"))
         val library = de.faserf.videoengine.auth.LocalVideoLibraryStore(de.faserf.videoengine.auth.SharedPrefsVideoKeyValueStore.createEncrypted(appCtx, "faserf_video_library"))

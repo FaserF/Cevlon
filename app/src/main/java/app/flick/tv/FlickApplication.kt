@@ -83,9 +83,8 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
             val memCache = runCatching { imageLoader.memoryCache }.getOrNull() ?: return@registerEvictor
             when (severity) {
                 MemoryTrimSeverity.CRITICAL -> memCache.clear()
-                MemoryTrimSeverity.MODERATE,
-                MemoryTrimSeverity.SOFT_BACKGROUND,
-                -> memCache.trimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
+                MemoryTrimSeverity.MODERATE -> memCache.trimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
+                MemoryTrimSeverity.SOFT_BACKGROUND -> Unit // Keep pinned Home icons & active backdrop hot on app switches.
             }
         }
         // Defer non-critical background initialization past the first rendered frame.
@@ -454,7 +453,8 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE) {
+        val isTv = BuildConfig.TV_ONLY || packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+        if (TvWarmReturnPolicy.shouldClearActiveBackdropOnTrim(isTv, level, ComponentCallbacks2.TRIM_MEMORY_COMPLETE)) {
             app.flick.tv.wallpaper.ActiveHomeBackdropHolder.clear()
         }
         FaserfMemoryPressureGovernor.dispatchTrim(level)
