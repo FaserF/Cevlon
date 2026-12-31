@@ -18,6 +18,7 @@ import de.faserf.plugin.PluginHealthStatus
 import de.faserf.plugin.PluginHook
 import de.faserf.plugin.PluginManifest
 import de.faserf.plugin.PluginSearchHit
+import de.faserf.plugin.optionsReader
 import de.faserf.plugin.PluginSecretVault
 import de.faserf.plugin.PluginSettingsProvider
 import de.faserf.plugin.PluginShelf
@@ -44,23 +45,31 @@ internal object DesktopPluginRuntimeSupport {
         secretVault: PluginSecretVault,
         persistence: DesktopPluginPersistence,
         sandbox: SandboxedPluginRuntime,
+        bundledSourceOverride: String? = null,
     ): LauncherPlugin = object : LauncherPlugin {
         override val manifest: PluginManifest = manifest
 
-        private fun isJsBacked(): Boolean =
-            manifest.engine.startsWith("js:", ignoreCase = true) || !manifest.builtin
+        private fun resolveSource(): String? =
+            persistence.loadSourceJs(manifest.slug)?.takeIf { it.isNotBlank() }
+                ?: bundledSourceOverride?.takeIf { it.isNotBlank() }
 
-        private fun buildContext(): JSONObject {
-            val opts = configStore.load(manifest).options
-            return JSONObject().put("slug", manifest.slug).put("options", JSONObject(opts))
-        }
+        private fun isJsBacked(): Boolean =
+            manifest.engine.startsWith("js:", ignoreCase = true) ||
+                !manifest.builtin ||
+                !resolveSource().isNullOrBlank()
+
+        private fun buildContext(): JSONObject = JSONObject()
+            .put("slug", manifest.slug)
+            .put("version", manifest.version)
+            .put("enabled", configStore.load(manifest).enabled)
+            .put("options", configStore.optionsReader(manifest).toTypedJson(includeSecrets = true))
 
         override suspend fun checkHealth(): PluginHealthReport {
             val cfg = configStore.load(manifest)
             if (!cfg.enabled) {
                 return PluginHealthReport(manifest.slug, PluginHealthStatus.DISABLED, "Disabled")
             }
-            if (isJsBacked() && persistence.loadSourceJs(manifest.slug).isNullOrBlank()) {
+            if (isJsBacked() && resolveSource().isNullOrBlank()) {
                 return PluginHealthReport(manifest.slug, PluginHealthStatus.DEGRADED, "Missing plugin.js")
             }
             return evaluateConfigHealth(manifest, cfg, secretVault)
@@ -68,7 +77,7 @@ internal object DesktopPluginRuntimeSupport {
 
         override suspend fun homeShelves(): List<PluginShelf> {
             if (!isJsBacked()) return emptyList()
-            val source = persistence.loadSourceJs(manifest.slug) ?: return emptyList()
+            val source = resolveSource() ?: return emptyList()
             val out = sandbox.executeHook(manifest, source, PluginHook.ON_HOME_SHELVES, buildContext()).getOrNull()
                 ?: return emptyList()
             return parseShelves(out, manifest.slug)
@@ -76,7 +85,7 @@ internal object DesktopPluginRuntimeSupport {
 
         override suspend fun search(query: String): List<PluginSearchHit> {
             if (!isJsBacked()) return emptyList()
-            val source = persistence.loadSourceJs(manifest.slug) ?: return emptyList()
+            val source = resolveSource() ?: return emptyList()
             val ctx = buildContext().put("query", query)
             val out = sandbox.executeHook(manifest, source, PluginHook.ON_SEARCH, ctx).getOrNull() ?: return emptyList()
             return parseSearchHits(out, manifest.slug)
@@ -86,7 +95,7 @@ internal object DesktopPluginRuntimeSupport {
             manifest = manifest,
             sandbox = sandbox,
             isEnabled = { configStore.load(manifest).enabled },
-            sourceProvider = { if (isJsBacked()) persistence.loadSourceJs(manifest.slug) else null },
+            sourceProvider = { if (isJsBacked()) resolveSource() else null },
             contextProvider = ::buildContext,
             actionExecutor = ::executeAction,
         )
@@ -105,7 +114,7 @@ internal object DesktopPluginRuntimeSupport {
 
         override suspend fun executeAction(actionId: String, params: Map<String, Any?>): PluginActionResult {
             if (!isJsBacked()) return super.executeAction(actionId, params)
-            val source = persistence.loadSourceJs(manifest.slug)
+            val source = resolveSource()
                 ?: return PluginActionResult(false, "Missing plugin.js for '${manifest.slug}'")
             val ctx = buildContext().put("actionId", actionId).put("params", JSONObject(params))
             val initial = sandbox.executeHook(manifest, source, PluginHook.ON_ACTION, ctx)

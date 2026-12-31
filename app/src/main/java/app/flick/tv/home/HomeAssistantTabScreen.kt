@@ -235,6 +235,10 @@ fun HomeAssistantTabScreen(
             de.faserf.googlehome.GoogleHomeScreen(
                 driver = ecosystemHost.pluginRuntime.googleHomeRelayDriver,
                 controller = ecosystemHost.pluginRuntime.geminiForHomeController,
+                geminiVoiceEnabled = cfg.googleHomeGeminiVoiceEnabled,
+                onSourceModeSelected = { mode ->
+                    configStore.update { it.copy(googleHomeSourceMode = mode.toConfigValue()) }
+                },
                 onBack = { showGoogleHomeSource = false },
                 isTv = true,
             )

@@ -422,7 +422,11 @@ def check_builtin_plugin_schema_parity(root: pathlib.Path) -> list[str]:
     for key in sorted(schema):
         if key in PLUGIN_SCHEMA_ALLOWLIST:
             continue
-        if f'options["{key}"]' not in block:
+        mapped = (
+            f'options["{key}"]' in block
+            or re.search(rf'reader\.\w+\("{re.escape(key)}"', block) is not None
+        )
+        if not mapped:
             errors.append(
                 f"plugins/antigravity/config.yaml:1: [PLUGIN_SCHEMA_PARITY] "
                 f"Schema key '{key}' is not mapped in BuiltinPluginConfigMappings.kt SLUG_ANTIGRAVITY"

@@ -23,6 +23,9 @@ configuration:
   enable_matter_commissioning:
     name: Matter-Einrichtung
     description: Zeigt den Button „Gerät hinzufügen“ über Google Play Services Matter Commissioning.
+  source_mode:
+    name: Smart-Home-Datenquelle
+    description: Wählt zwischen zusammengeführten Google-Home- und Home-Assistant-Geräten, nur Google Home oder nur Home Assistant.
 secrets:
   google_oauth_client_id:
     name: Google OAuth-2.0-Client-ID

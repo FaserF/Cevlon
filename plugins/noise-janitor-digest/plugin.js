@@ -5,6 +5,9 @@ var PROTECTED_CATEGORY_RE = /^(call|alarm|msg|security|navigation|transport)$/;
 var PROMO_NOISE_RE = /\b(sale|discount|promo|promotion|deal|offer|newsletter|digest|marketing|coupon|voucher|rabatt|angebot|werbung|gutschein|neuigkeit)\b/i;
 
 function _opts(ctx) {
+  if (typeof options !== 'undefined' && options && typeof options.all === 'function') {
+    return options.all(ctx);
+  }
   return (ctx && ctx.options) ? ctx.options : {};
 }
 

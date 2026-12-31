@@ -32,6 +32,7 @@ import de.faserf.plugin.SandboxedPluginRuntime
 import de.faserf.plugin.SmartHomeInterfaceProvider
 import de.faserf.plugin.UpdateSourceProvider
 import de.faserf.plugin.VirtualAppContribution
+import de.faserf.plugin.optionsReader
 import de.faserf.plugin.sync.PluginSyncKind
 import org.json.JSONArray
 import org.json.JSONObject
@@ -130,8 +131,9 @@ internal object PluginStoreRemoteAndAi {
         PluginBundlePersistence.loadAll(storageDir).associate { it.manifest.slug to it.meta }
 
     /**
-     * Wraps a third-party/AI JS plugin bundle so lifecycle hooks execute inside [sandboxRuntime]
-     * (Mozilla Rhino ES6 interpreted mode with allowlisted `http.fetch` and scoped storage).
+     * Wraps a bundled, third-party, or AI JS plugin bundle in [SandboxedLauncherPlugin] so all
+     * declared facets and lifecycle hooks execute inside [sandboxRuntime] (Mozilla Rhino ES6
+     * interpreted mode with allowlisted `http.fetch`, scoped storage, and typed options).
      */
     fun createSandboxedPlugin(
         manifest: PluginManifest,
@@ -146,9 +148,7 @@ internal object PluginStoreRemoteAndAi {
             put("slug", manifest.slug)
             put("version", manifest.version)
             put("enabled", cfg.enabled)
-            put("options", JSONObject().apply {
-                configStore.getResolvedOptions(manifest).forEach { (k, v) -> put(k, v ?: JSONObject.NULL) }
-            })
+            put("options", configStore.optionsReader(manifest).toTypedJson(includeSecrets = true))
         }
 
         override suspend fun checkHealth(): PluginHealthReport {

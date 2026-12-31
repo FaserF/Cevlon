@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import time
 from pathlib import Path
@@ -19,6 +18,7 @@ from .plugin_hub_bridge import (
     build_unified_plugins_payload,
     get_plugin_hub,
 )
+from .routes_plugins_js import register_js_plugin_routes
 from .routes_extensions import _read_ext_manifest_meta, download_extension_zip_bytes
 from .routes_plugin_sync import (
     PluginSyncLedgerPayload,
@@ -457,6 +457,8 @@ def build_unified_plugins_router(state: Any, get_user: Any, get_admin: Any, data
             {"reason": "plugin_toggle", "slug": clean_slug, "enabled": enabled, "user_id": principal.user_id},
         )
         return {"ok": True, "slug": clean_slug, "enabled": enabled, "updatedAtMs": now_ms}
+
+    register_js_plugin_routes(router, user_auth, _hub)
 
     @router.delete("/api/v1/plugins/{slug}", dependencies=admin_auth)
     async def uninstall_plugin(slug: str, soft: bool = Query(True)) -> dict[str, Any]:

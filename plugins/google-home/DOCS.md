@@ -57,6 +57,7 @@ Google's **Home APIs SDK** (`play-services-home`) runs on Android phones and tab
 | `enable_gemini_automations` | `bool` | `true` | Build validated automation drafts from natural-language prompts in EN and DE. |
 | `enable_camera_brief` | `bool` | `true` | Display summarized camera events and natural-language event search. |
 | `enable_matter_commissioning` | `bool` | `true` | Expose the Add Device button using Google Play Services Matter commissioning. |
+| `source_mode` | `list` | `merged` | Smart home source filter: `merged`, `google_home`, or `home_assistant`. |
 
 ## Secrets
 

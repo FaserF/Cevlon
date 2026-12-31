@@ -62,10 +62,18 @@ class AndroidGoogleHomeSdkDriver(
         onStateChanged(snapshot)
     }
 
+    fun setGeminiVoiceEnabled(enabled: Boolean) {
+        if (_capabilities.value.geminiVoiceEnabled == enabled) return
+        _capabilities.value = _capabilities.value.copy(geminiVoiceEnabled = enabled)
+    }
+
     override suspend fun executeCommand(command: GoogleHomeCommand): GoogleHomeCommandResult {
         val adapterResult = sdkAdapter?.takeIf { it.isAvailable }?.dispatchCommand(command)
+        if (adapterResult != null) {
+            if (adapterResult.success) applyCommandLocally(command)
+            return adapterResult
+        }
         val updated = applyCommandLocally(command)
-        if (adapterResult != null) return adapterResult
         return if (updated) {
             GoogleHomeCommandResult(true, "Applied locally", command.deviceId, command.requestId)
         } else {

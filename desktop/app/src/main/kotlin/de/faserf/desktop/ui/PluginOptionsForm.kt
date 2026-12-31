@@ -113,14 +113,15 @@ fun PluginOptionsForm(
                 Text(validationMsg, color = DesktopColors.AccentSecondary, style = MaterialTheme.typography.labelSmall)
             }
             Button(onClick = {
+                val reader = manifest.optionsReader(drafts.toMap())
                 val typed = LinkedHashMap<String, Any?>()
                 manifest.schema.forEach { (k, spec) ->
                     if (spec.isSecret) return@forEach
                     val raw = drafts[k].orEmpty()
                     typed[k] = when (spec.type) {
-                        PluginOptionType.BOOL -> raw.toBooleanStrictOrNull() ?: false
-                        PluginOptionType.INT -> raw.toIntOrNull() ?: spec.defaultValue ?: 0
-                        PluginOptionType.FLOAT -> raw.toDoubleOrNull() ?: spec.defaultValue ?: 0.0
+                        PluginOptionType.BOOL -> reader.bool(k)
+                        PluginOptionType.INT -> reader.int(k, default = (spec.defaultValue as? Number)?.toInt() ?: 0)
+                        PluginOptionType.FLOAT -> reader.float(k, default = (spec.defaultValue as? Number)?.toDouble() ?: 0.0)
                         PluginOptionType.LIST -> raw.trim()
                         else -> raw
                     }

@@ -17,6 +17,7 @@ import de.faserf.plugin.PluginHealthStatus
 import de.faserf.plugin.PluginManifest
 import de.faserf.plugin.PluginOptionSpec
 import de.faserf.plugin.PluginOptionType
+import de.faserf.plugin.PluginOptionsReader
 import de.faserf.plugin.PluginPermission
 import de.faserf.plugin.PluginSearchHit
 import de.faserf.plugin.PluginShelf
@@ -61,19 +62,22 @@ data class MessagingHubOptions(
             options: Map<String, Any?>,
             isKidsProfileActive: Boolean = false,
             isTvDevice: Boolean = false,
-        ): MessagingHubOptions = MessagingHubOptions(
-            enabled = options["enabled"] as? Boolean ?: true,
-            enableWhatsapp = options["enable_whatsapp"] as? Boolean ?: true,
-            enableTelegram = options["enable_telegram"] as? Boolean ?: true,
-            enableInlineReply = options["enable_inline_reply"] as? Boolean ?: true,
-            enableCrossDeviceRelay = options["enable_cross_device_relay"] as? Boolean ?: false,
-            tvPrivacyMode = options["tv_privacy_mode"] as? Boolean ?: true,
-            blockInKidsProfile = options["block_in_kids_profile"] as? Boolean ?: true,
-            enableTdlibStandalone = options["enable_tdlib_standalone"] as? Boolean ?: false,
-            allowedRelayDevices = (options["allowed_relay_devices"] as? String).orEmpty(),
-            isKidsProfileActive = isKidsProfileActive,
-            isTvDevice = isTvDevice,
-        )
+        ): MessagingHubOptions {
+            val reader = PluginOptionsReader.fromMap(options)
+            return MessagingHubOptions(
+                enabled = reader.bool("enabled", default = true),
+                enableWhatsapp = reader.bool("enable_whatsapp", default = true),
+                enableTelegram = reader.bool("enable_telegram", default = true),
+                enableInlineReply = reader.bool("enable_inline_reply", default = true),
+                enableCrossDeviceRelay = reader.bool("enable_cross_device_relay", default = false),
+                tvPrivacyMode = reader.bool("tv_privacy_mode", default = true),
+                blockInKidsProfile = reader.bool("block_in_kids_profile", default = true),
+                enableTdlibStandalone = reader.bool("enable_tdlib_standalone", default = false),
+                allowedRelayDevices = reader.string("allowed_relay_devices"),
+                isKidsProfileActive = isKidsProfileActive,
+                isTvDevice = isTvDevice,
+            )
+        }
     }
 }
 

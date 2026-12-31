@@ -48,16 +48,19 @@ data class NexScorePluginOptions(
 ) {
     companion object {
         fun fromMap(opts: Map<String, Any?>, fallbackHubUrl: String = ""): NexScorePluginOptions {
-            val langRaw = (opts["default_language"] as? String).orEmpty().trim().lowercase()
-            val lang = if (langRaw == "de") DeckLanguage.DE else DeckLanguage.EN
-            val wsRaw = (opts["hub_ws_url"] as? String).orEmpty().trim()
+            val reader = de.faserf.plugin.PluginOptionsReader.fromMap(opts)
+            val lang = if (reader.choice("default_language", "en", listOf("en", "de")).equals("de", ignoreCase = true)) {
+                DeckLanguage.DE
+            } else {
+                DeckLanguage.EN
+            }
             return NexScorePluginOptions(
-                adultModeEnabled = opts["adult_mode_enabled"] as? Boolean ?: false,
+                adultModeEnabled = reader.bool("adult_mode_enabled", default = false),
                 defaultLanguage = lang,
-                enableTts = opts["enable_tts"] as? Boolean ?: true,
-                enableMultiplayerSync = opts["enable_multiplayer_sync"] as? Boolean ?: true,
-                hubWsUrl = wsRaw.ifBlank { fallbackHubUrl.trim() },
-                gamificationEnabled = opts["gamification_enabled"] as? Boolean ?: true,
+                enableTts = reader.bool("enable_tts", default = true),
+                enableMultiplayerSync = reader.bool("enable_multiplayer_sync", default = true),
+                hubWsUrl = reader.string("hub_ws_url", default = fallbackHubUrl.trim()),
+                gamificationEnabled = reader.bool("gamification_enabled", default = true),
             )
         }
     }

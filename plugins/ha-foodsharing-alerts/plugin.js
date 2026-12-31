@@ -6,6 +6,9 @@ var PICKUP_RE = /\b(pickup|pick-?up|abholung|slot|betrieb|store\s*pickup)\b/i;
 var BELL_RE = /\b(bell|glocke|alert|message|nachricht|notification)\b/i;
 
 function _opts(ctx) {
+  if (typeof options !== 'undefined' && options && typeof options.all === 'function') {
+    return options.all(ctx);
+  }
   return (ctx && ctx.options) ? ctx.options : {};
 }
 

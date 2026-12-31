@@ -4,6 +4,9 @@
 var CRITICAL_RE = /\b(critical|alarm|smoke|water\s*leak|fire|security|intrusion|sirene|rauchmelder|wasseralarm|einbruch)\b/i;
 
 function _opts(ctx) {
+  if (typeof options !== 'undefined' && options && typeof options.all === 'function') {
+    return options.all(ctx);
+  }
   return (ctx && ctx.options) ? ctx.options : {};
 }
 

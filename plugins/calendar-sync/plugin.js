@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 function _opt(ctx, payload, key, fallback) {
+  if (typeof options !== 'undefined' && options && typeof options.get === 'function') {
+    var fromHost = options.get(ctx, key, undefined);
+    if (fromHost !== undefined) return fromHost;
+    var fromPayload = options.get(payload, key, undefined);
+    if (fromPayload !== undefined) return fromPayload;
+  }
   if (ctx && ctx.options && ctx.options[key] !== undefined && ctx.options[key] !== null && String(ctx.options[key]).trim() !== '') {
     return ctx.options[key];
   }
