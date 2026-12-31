@@ -260,6 +260,61 @@ async def scrum_dispatch(request: web.Request) -> web.Response:
     return web.json_response(res)
 
 
+@scrum_routes.post("/api/scrum/tasks/{key_or_id}/prompt")
+async def scrum_followup_prompt(request: web.Request) -> web.Response:
+    """Record an operator follow-up prompt on a task and forward to the executor queue."""
+    if not is_scrum_authorized(request):
+        return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
+    body = await _json_dict(request)
+    prompt = str((body or {}).get("prompt") or "").strip()
+    if not prompt:
+        return web.json_response({"ok": False, "error": "empty_prompt"}, status=400)
+    store = get_scrum_store()
+    key = request.match_info["key_or_id"]
+    task = store.get_task(key)
+    if task is None:
+        return web.json_response({"ok": False, "error": "task_not_found"}, status=404)
+    author = str(request_user(request) or (body or {}).get("author") or "operator")
+    cmt = store.add_comment(str(task["task_id"]), prompt, author=author, visibility="internal", kind="followup")
+    store.upsert_task({"task_id": task["task_id"], "last_heartbeat_at": time.time(), "progress_summary": prompt[:200]})
+    broadcast_scrum_update("prompt", str(task.get("issue_key") or key))
+    return web.json_response({"ok": True, "comment": cmt, "task_id": task["task_id"]}, status=201)
+
+
+@scrum_routes.post("/api/scrum/tasks/{key_or_id}/sandbox")
+async def scrum_run_sandbox(request: web.Request) -> web.Response:
+    """Record and queue a bounded sandbox verification check for a task."""
+    if not is_scrum_authorized(request):
+        return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
+    store = get_scrum_store()
+    key = request.match_info["key_or_id"]
+    task = store.get_task(key)
+    if task is None:
+        return web.json_response({"ok": False, "error": "task_not_found"}, status=404)
+    body = (await _json_dict(request)) or {}
+    target = str(body.get("target") or (task.get("sandbox_evidence") or {}).get("target") or "auto")
+    now = time.time()
+    evidence = {
+        "target": target,
+        "status": "queued",
+        "requested_at": now,
+        "url": str(task.get("sandbox_url") or ""),
+        "log_tail": f"[{time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(now))}Z] Sandbox verification queued (target={target}).",
+    }
+    store.upsert_task(
+        {"task_id": task["task_id"], "sandbox_status": "queued", "sandbox_evidence": evidence, "last_heartbeat_at": now}
+    )
+    cmt = store.add_comment(
+        str(task["task_id"]),
+        evidence["log_tail"],
+        author=str(request_user(request) or "sandbox"),
+        visibility="internal",
+        kind="sandbox",
+    )
+    broadcast_scrum_update("sandbox", str(task.get("issue_key") or key))
+    return web.json_response({"ok": True, "sandbox": evidence, "comment": cmt}, status=202)
+
+
 @scrum_routes.post("/api/scrum/issues/report")
 async def scrum_report_issue(request: web.Request) -> web.Response:
     if not is_scrum_authorized(request):

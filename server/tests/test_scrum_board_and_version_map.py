@@ -240,3 +240,40 @@ async def test_scrum_proposal_create_and_approve_route(tmp_path, monkeypatch):
             json={"dispatch": False},
         )
         assert r_again.status == 409
+
+
+@pytest.mark.asyncio
+async def test_scrum_task_prompt_and_sandbox_routes(tmp_path, monkeypatch):
+    app = _make_app(tmp_path, monkeypatch)
+    headers = {"Authorization": "Bearer test-scrum-secret"}
+    async with TestClient(TestServer(app)) as client:
+        created = await client.post(
+            "/api/scrum/tasks",
+            headers=headers,
+            json={"title": "Wire modal endpoints", "repo_full_name": "FaserF/Cevlon"},
+        )
+        assert created.status == 200
+        key = (await created.json())["task"]["issue_key"]
+
+        bad_prompt = await client.post(f"/api/scrum/tasks/{key}/prompt", headers=headers, json={"prompt": "   "})
+        assert bad_prompt.status == 400
+
+        r_prompt = await client.post(
+            f"/api/scrum/tasks/{key}/prompt",
+            headers=headers,
+            json={"prompt": "Check edge case with empty payload"},
+        )
+        assert r_prompt.status == 201
+        assert (await r_prompt.json())["comment"]["kind"] == "followup"
+
+        r_sbx = await client.post(f"/api/scrum/tasks/{key}/sandbox", headers=headers, json={"target": "ci"})
+        assert r_sbx.status == 202
+        sbx_body = await r_sbx.json()
+        assert sbx_body["sandbox"]["status"] == "queued"
+        assert sbx_body["comment"]["kind"] == "sandbox"
+
+        task = (await (await client.get(f"/api/scrum/tasks/{key}", headers=headers)).json())["task"]
+        assert task["sandbox_status"] == "queued"
+        assert any(c["kind"] == "followup" for c in task["comments"])
+        assert any(c["kind"] == "sandbox" for c in task["comments"])
+
