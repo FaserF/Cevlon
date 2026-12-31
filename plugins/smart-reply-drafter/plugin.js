@@ -8,6 +8,9 @@ var QUESTION_RE = /\?|\b(can you|could you|would you|did you|have you|what do yo
 var REQUEST_RE = /\b(please|send|share|check|review|confirm|bitte|schick|prüf|bestätig)\b/i;
 
 function _opts(ctx) {
+  if (typeof options !== 'undefined' && options && typeof options.all === 'function') {
+    return options.all(ctx);
+  }
   return (ctx && ctx.options) ? ctx.options : {};
 }
 

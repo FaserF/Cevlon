@@ -28,7 +28,9 @@ import de.faserf.plugin.PluginSecretVault
 import de.faserf.plugin.PluginUiDocument
 import de.faserf.plugin.PluginUiDslCodec
 import de.faserf.plugin.PluginYamlParser
+import de.faserf.plugin.optionsReader
 import de.faserf.plugin.RemotePluginPackage
+import de.faserf.plugin.SandboxedLauncherPlugin
 import de.faserf.plugin.SandboxedPluginRuntime
 import de.faserf.plugin.StoredPluginConfig
 import de.faserf.plugin.sync.PluginFleetSyncEngine
@@ -87,6 +89,7 @@ class DesktopPluginHost(
     private val persistence = DesktopPluginPersistence(dataDir)
     private val syncHelper = DesktopPluginSyncHelper(syncEngine)
     private val sourceUrls = LinkedHashMap<String, String>()
+    private val bundledSources = LinkedHashMap<String, String>()
     private val tombstonesFile: Path = dataDir.resolve("plugin-tombstones.json")
     private val tombstones = LinkedHashMap<String, Long>()
 
@@ -124,17 +127,20 @@ class DesktopPluginHost(
                     DesktopLog.w(TAG, e) { "Could not parse manifest for '$slug'" }
                     continue
                 }
-                registerBuiltinPlugin(manifest, preferences)
+                val jsFile = root.resolve(slug).resolve("plugin.js")
+                val sourceJs = if (Files.isRegularFile(jsFile)) Files.readString(jsFile) else null
+                if (!sourceJs.isNullOrBlank()) bundledSources[slug] = sourceJs
+                registerBuiltinPlugin(manifest, preferences, sourceJs)
             }
         } else {
             DesktopLog.w(TAG) { "Bundled plugins/ directory not found" }
         }
         if (registry.get("nexscore") == null) {
-            registerBuiltinPlugin(DesktopPluginV2Support.defaultNexScoreManifest(), preferences)
+            registerBuiltinPlugin(DesktopPluginV2Support.defaultNexScoreManifest(), preferences, null)
         }
         // Reload persisted third-party & AI-generated plugins from disk.
         for (bundle in persistence.loadAll()) {
-            registerDynamicPlugin(bundle.manifest, bundle.sourceRepoUrl)
+            registerDynamicPlugin(bundle.manifest, bundle.sourceRepoUrl, bundle.sourceJs)
             if (bundle.uiDocument != null && _state.value.previewDoc == null) {
                 _state.value = _state.value.copy(previewDoc = bundle.uiDocument)
             }
@@ -160,20 +166,27 @@ class DesktopPluginHost(
         miniOsKernel.boot()
     }
 
-    private fun registerBuiltinPlugin(manifest: PluginManifest, preferences: DesktopPreferences) {
-        registry.register(
+    private fun buildHookContext(manifest: PluginManifest): JSONObject = JSONObject()
+        .put("slug", manifest.slug)
+        .put("version", manifest.version)
+        .put("enabled", configStore.load(manifest).enabled)
+        .put("options", configStore.optionsReader(manifest).toTypedJson(includeSecrets = true))
+
+    private fun createLauncherPlugin(manifest: PluginManifest, sourceJs: String?, activeMsg: String): LauncherPlugin =
+        if (!sourceJs.isNullOrBlank()) {
+            SandboxedLauncherPlugin(manifest, sourceJs, sandbox, { buildHookContext(manifest) }, { configStore.load(manifest).enabled })
+        } else {
             object : LauncherPlugin {
                 override val manifest: PluginManifest = manifest
                 override suspend fun checkHealth(): PluginHealthReport {
                     val enabled = configStore.load(manifest).enabled
-                    return PluginHealthReport(
-                        slug = manifest.slug,
-                        status = if (enabled) PluginHealthStatus.HEALTHY else PluginHealthStatus.DISABLED,
-                        message = if (enabled) "Active" else "Disabled",
-                    )
+                    return PluginHealthReport(manifest.slug, if (enabled) PluginHealthStatus.HEALTHY else PluginHealthStatus.DISABLED, if (enabled) activeMsg else "Disabled")
                 }
-            },
-        )
+            }
+        }
+
+    private fun registerBuiltinPlugin(manifest: PluginManifest, preferences: DesktopPreferences, sourceJs: String? = null) {
+        registry.register(createLauncherPlugin(manifest, sourceJs, "Active"))
         val legacyOptions = when (manifest.slug) {
             "media-hub" -> mapOf("server_url" to preferences.mediaHubBaseUrl)
             "jellyfin" -> mapOf(
@@ -185,21 +198,9 @@ class DesktopPluginHost(
         configStore.migrateLegacyCredentials(manifest, legacyOptions, emptyMap())
     }
 
-    private fun registerDynamicPlugin(manifest: PluginManifest, repoUrl: String) {
+    private fun registerDynamicPlugin(manifest: PluginManifest, repoUrl: String, sourceJs: String? = null) {
         if (repoUrl.isNotBlank()) sourceUrls[manifest.slug] = repoUrl
-        registry.register(
-            object : LauncherPlugin {
-                override val manifest: PluginManifest = manifest
-                override suspend fun checkHealth(): PluginHealthReport {
-                    val enabled = configStore.load(manifest).enabled
-                    return PluginHealthReport(
-                        slug = manifest.slug,
-                        status = if (enabled) PluginHealthStatus.HEALTHY else PluginHealthStatus.DISABLED,
-                        message = if (enabled) "Installed" else "Disabled",
-                    )
-                }
-            },
-        )
+        registry.register(createLauncherPlugin(manifest, sourceJs, "Installed"))
     }
 
     fun selectTab(tab: String) { _state.value = _state.value.copy(activeTab = tab) }
@@ -331,7 +332,7 @@ class DesktopPluginHost(
         pkg.pluginJs?.let(SandboxedPluginRuntime::validateSource)
         tombstones.remove(manifest.slug)
         saveTombstones()
-        registerDynamicPlugin(manifest, pkg.repo.htmlUrl)
+        registerDynamicPlugin(manifest, pkg.repo.htmlUrl, pkg.pluginJs)
         val yaml = serializeManifestYaml(manifest)
         val uiJson = pkg.uiDocument?.let { PluginUiDslCodec.toJson(it) }
         persistence.save(manifest, yaml, pkg.pluginJs, uiJson, pkg.repo.htmlUrl, kind = "github")
@@ -351,7 +352,7 @@ class DesktopPluginHost(
         val manifest = PluginYamlParser.parseManifest(bundle.configYaml, defaultSlug = bundle.slug)
         tombstones.remove(manifest.slug)
         saveTombstones()
-        registerDynamicPlugin(manifest, repoUrl = "ai-studio")
+        registerDynamicPlugin(manifest, repoUrl = "ai-studio", sourceJs = bundle.pluginJs)
         val uiJson = bundle.uiJson.ifBlank { PluginUiDslCodec.toJson(bundle.uiDocument) }
         persistence.save(manifest, bundle.configYaml, bundle.pluginJs, uiJson, "ai-studio", kind = "ai_bundle")
         configStore.save(manifest, true, manifest.options, null, legacyMigrated = true)
@@ -363,12 +364,15 @@ class DesktopPluginHost(
         manifest
     }
 
-    /** Executes a real Rhino JS sandboxed hook for an installed plugin slug. */
+    /** Executes a real Rhino JS sandboxed hook for an installed plugin slug with typed options in context. */
     suspend fun runPluginHook(slug: String, hook: PluginHook, context: JSONObject = JSONObject()): Result<JSONObject> {
         val manifest = registry.get(slug)?.manifest ?: return Result.failure(IllegalArgumentException("Unknown plugin '$slug'"))
-        val source = persistence.loadSourceJs(slug)
+        val source = sourceCodeFor(slug)
             ?: return Result.failure(IllegalStateException("Plugin '$slug' has no plugin.js"))
-        val res = sandbox.executeHook(manifest, source, hook, context)
+        val enriched = buildHookContext(manifest).apply {
+            for (k in context.keys()) put(k, context.opt(k))
+        }
+        val res = sandbox.executeHook(manifest, source, hook, enriched)
         _state.value = _state.value.copy(
             lastHookOutput = res.fold(
                 onSuccess = { it.toString(2) },
@@ -377,6 +381,10 @@ class DesktopPluginHost(
         )
         return res
     }
+
+    /** Returns a schema-aware typed option reader for [slug]. */
+    fun optionsReader(slug: String): de.faserf.plugin.PluginOptionsReader? =
+        registry.get(slug)?.manifest?.let { configStore.optionsReader(it) }
 
     suspend fun generateWithAi(endpointUrl: String, apiKey: String, model: String, prompt: String): Result<GeneratedPluginBundle> =
         runCatching {
@@ -437,7 +445,7 @@ class DesktopPluginHost(
     }
 
     fun clearStatus() { _state.value = _state.value.copy(statusMessage = null) }
-    fun sourceCodeFor(slug: String): String? = persistence.loadSourceJs(slug)
+    fun sourceCodeFor(slug: String): String? = persistence.loadSourceJs(slug) ?: bundledSources[slug]
 
     private fun refreshState(
         audioExtensions: List<AudioExtensionCatalogEntry> = _state.value.audioExtensions,

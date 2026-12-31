@@ -23,6 +23,21 @@ enum class GoogleHomeSourceMode {
     MERGED,
     GOOGLE_HOME_ONLY,
     HOME_ASSISTANT_ONLY,
+    ;
+
+    fun toConfigValue(): String = when (this) {
+        MERGED -> "merged"
+        GOOGLE_HOME_ONLY -> "google_home"
+        HOME_ASSISTANT_ONLY -> "home_assistant"
+    }
+
+    companion object {
+        fun fromConfigValue(raw: String?): GoogleHomeSourceMode = when (raw?.trim()?.lowercase()) {
+            "google_home", "google_home_only", "google", "sdk" -> GOOGLE_HOME_ONLY
+            "home_assistant", "home_assistant_only", "ha" -> HOME_ASSISTANT_ONLY
+            else -> MERGED
+        }
+    }
 }
 
 /**
@@ -54,6 +69,9 @@ class GoogleHomeRelayDriver(
     private val _sourceMode = MutableStateFlow(initialSourceMode)
     val sourceModeFlow: StateFlow<GoogleHomeSourceMode> = _sourceMode.asStateFlow()
 
+    private val _geminiVoiceEnabled = MutableStateFlow(localDriver?.capabilities?.value?.geminiVoiceEnabled ?: true)
+    val geminiVoiceEnabledFlow: StateFlow<Boolean> = _geminiVoiceEnabled.asStateFlow()
+
     @Volatile private var googleHomeStructures: List<GoogleHomeStructure> = emptyList()
     @Volatile private var haStructures: List<GoogleHomeStructure> = emptyList()
 
@@ -66,6 +84,7 @@ class GoogleHomeRelayDriver(
             relayConnected = false,
             haFallbackAvailable = haFallback?.isAvailable == true,
             matterCommissioningSupported = localDriver?.capabilities?.value?.matterCommissioningSupported == true,
+            geminiVoiceEnabled = _geminiVoiceEnabled.value,
             driverKind = if (isRelayHost) "relay_host" else "relay_client",
         ),
     )
@@ -84,6 +103,12 @@ class GoogleHomeRelayDriver(
         if (_sourceMode.value == mode) return
         _sourceMode.value = mode
         recomputeStructures()
+    }
+
+    fun setGeminiVoiceEnabled(enabled: Boolean) {
+        if (_geminiVoiceEnabled.value == enabled) return
+        _geminiVoiceEnabled.value = enabled
+        _capabilities.value = _capabilities.value.copy(geminiVoiceEnabled = enabled)
     }
 
     fun start() {
@@ -216,42 +241,17 @@ class GoogleHomeRelayDriver(
                 decodeAutomationDraft(payload).onSuccess { (draft, requestId) ->
                     scope.launch {
                         val driver = localDriver
-                        val result = if (driver == null) {
-                            GoogleHomeCommandResult(false, "No local Home driver on host", requestId = requestId)
-                        } else {
-                            driver.createAutomation(draft).fold(
-                                onSuccess = { created ->
-                                    GoogleHomeCommandResult(
-                                        success = true,
-                                        message = "Created automation: ${created.name}",
-                                        deviceId = created.id,
-                                        requestId = requestId,
-                                    )
-                                },
-                                onFailure = { err ->
-                                    GoogleHomeCommandResult(
-                                        success = false,
-                                        message = err.message ?: "Failed to create automation",
-                                        requestId = requestId,
-                                    )
-                                },
-                            )
-                        }
-                        PluginRelayRouter.publish(
-                            GoogleHomeRelayProtocol.NAMESPACE,
-                            GoogleHomeRelayProtocol.SUBTOPIC_COMMAND_ACK,
-                            GoogleHomeRelayProtocol.encodeCommandResult(result),
-                        )
+                        val result = driver?.createAutomation(draft)?.fold(
+                            onSuccess = { GoogleHomeCommandResult(true, "Created automation: ${it.name}", it.id, requestId) },
+                            onFailure = { GoogleHomeCommandResult(false, it.message ?: "Failed to create automation", requestId = requestId) },
+                        ) ?: GoogleHomeCommandResult(false, "No local Home driver on host", requestId = requestId)
+                        PluginRelayRouter.publish(GoogleHomeRelayProtocol.NAMESPACE, GoogleHomeRelayProtocol.SUBTOPIC_COMMAND_ACK, GoogleHomeRelayProtocol.encodeCommandResult(result))
                     }
                 }.onFailure { err ->
                     FaserfLogger.w("GoogleHomeRelay", "Invalid automation_create_req payload", err)
                     scope.launch {
                         val ack = GoogleHomeCommandResult(false, "Invalid automation draft payload")
-                        PluginRelayRouter.publish(
-                            GoogleHomeRelayProtocol.NAMESPACE,
-                            GoogleHomeRelayProtocol.SUBTOPIC_COMMAND_ACK,
-                            GoogleHomeRelayProtocol.encodeCommandResult(ack),
-                        )
+                        PluginRelayRouter.publish(GoogleHomeRelayProtocol.NAMESPACE, GoogleHomeRelayProtocol.SUBTOPIC_COMMAND_ACK, GoogleHomeRelayProtocol.encodeCommandResult(ack))
                     }
                 }
             }
@@ -271,24 +271,32 @@ class GoogleHomeRelayDriver(
         }
     }
 
+    private fun isHaOnlyDevice(deviceId: String): Boolean {
+        val inGh = googleHomeStructures.any { s -> s.rooms.any { r -> r.devices.any { it.id == deviceId } } }
+        if (inGh) return false
+        return haStructures.any { s -> s.rooms.any { r -> r.devices.any { it.id == deviceId } } }
+    }
+
     override suspend fun executeCommand(command: GoogleHomeCommand): GoogleHomeCommandResult {
-        if (isRelayHost && localDriver != null) return localDriver.executeCommand(command)
         val req = if (command.requestId.isBlank()) command.copy(requestId = UUID.randomUUID().toString().take(8)) else command
-        if (_sourceMode.value == GoogleHomeSourceMode.HOME_ASSISTANT_ONLY) {
+        val mode = _sourceMode.value
+        if (mode == GoogleHomeSourceMode.HOME_ASSISTANT_ONLY || (mode == GoogleHomeSourceMode.MERGED && isHaOnlyDevice(req.deviceId))) {
             val ha = haFallback?.takeIf { it.isAvailable }
-            return ha?.executeCommand(req)
-                ?: GoogleHomeCommandResult(false, "Home Assistant adapter unavailable", req.deviceId, req.requestId)
+            return ha?.executeCommand(req) ?: GoogleHomeCommandResult(false, "Home Assistant adapter unavailable", req.deviceId, req.requestId)
         }
+        if (isRelayHost && localDriver != null) return localDriver.executeCommand(req)
         val sent = PluginRelayRouter.publish(
             GoogleHomeRelayProtocol.NAMESPACE,
             GoogleHomeRelayProtocol.SUBTOPIC_COMMAND_REQ,
             GoogleHomeRelayProtocol.encodeCommand(req, deviceId),
         )
         if (sent) return GoogleHomeCommandResult(true, "Dispatched to paired Phone", req.deviceId, req.requestId)
-        val fallback = haFallback?.takeIf { it.isAvailable }
-        if (fallback != null) {
-            FaserfLogger.i("GoogleHomeRelay", "Relay unavailable; routing ${req.deviceId} via Home Assistant fallback")
-            return fallback.executeCommand(req)
+        if (mode != GoogleHomeSourceMode.GOOGLE_HOME_ONLY) {
+            val fallback = haFallback?.takeIf { it.isAvailable }
+            if (fallback != null) {
+                FaserfLogger.i("GoogleHomeRelay", "Relay unavailable; routing ${req.deviceId} via Home Assistant fallback")
+                return fallback.executeCommand(req)
+            }
         }
         return GoogleHomeCommandResult(false, "Phone relay offline and no Home Assistant fallback", req.deviceId, req.requestId)
     }

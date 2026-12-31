@@ -421,6 +421,10 @@ internal fun PluginOverlayScreenRouter(
                 locale = locale,
                 initialFocusId = target.initialFocusId,
                 initialKind = target.initialKind,
+                geminiVoiceEnabled = ecoCfg.googleHomeGeminiVoiceEnabled,
+                onSourceModeSelected = { mode ->
+                    ecosystem.configStore.update { it.copy(googleHomeSourceMode = mode.toConfigValue()) }
+                },
                 onBack = onBack,
             )
         }

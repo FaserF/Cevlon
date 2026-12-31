@@ -4,6 +4,7 @@ package app.flick.tv.settings
 import de.faserf.plugin.PluginConfigStore
 import de.faserf.plugin.PluginOptionType
 import de.faserf.plugin.PluginRegistry
+import de.faserf.plugin.optionsReader
 import de.faserf.remotesettings.RemoteSettingsChoiceOption
 import de.faserf.remotesettings.RemoteSettingsEntry
 import de.faserf.remotesettings.RemoteSettingsEntryKind
@@ -47,18 +48,18 @@ internal object AndroidRemoteSettingsPlugins {
         val store = pluginConfigStore ?: return emptyList()
         return reg.activePlugins(store, null).mapNotNull { plugin ->
             val m = plugin.manifest
-            val opts = store.getResolvedOptions(m)
+            val reader = store.optionsReader(m)
             val entries = m.schema.values.mapNotNull { spec ->
                 val id = "plugin:${m.slug}:${spec.key}"
                 val title = spec.key.replace('_', ' ').replaceFirstChar { it.uppercaseChar() }
                 when {
                     spec.type == PluginOptionType.BOOL -> RemoteSettingsEntry(
                         id, RemoteSettingsEntryKind.TOGGLE, title,
-                        checked = (opts[spec.key] as? Boolean) ?: (spec.defaultValue as? Boolean) ?: false,
+                        checked = reader.bool(spec.key, default = (spec.defaultValue as? Boolean) ?: false),
                     )
                     spec.type == PluginOptionType.LIST && spec.choices.isNotEmpty() -> RemoteSettingsEntry(
                         id, RemoteSettingsEntryKind.SINGLE_CHOICE, title,
-                        selectedId = opts[spec.key]?.toString() ?: spec.defaultValue?.toString().orEmpty(),
+                        selectedId = reader.choice(spec.key, default = spec.defaultValue?.toString().orEmpty(), allowed = spec.choices),
                         options = spec.choices.map { RemoteSettingsChoiceOption(it, it) },
                     )
                     else -> null

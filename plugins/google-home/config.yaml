@@ -53,6 +53,7 @@ options:
   enable_gemini_automations: true
   enable_camera_brief: true
   enable_matter_commissioning: true
+  source_mode: merged
 schema:
   enabled: bool
   enable_native_sdk: bool
@@ -62,6 +63,7 @@ schema:
   enable_gemini_automations: bool
   enable_camera_brief: bool
   enable_matter_commissioning: bool
+  source_mode: "list(merged|google_home|home_assistant)"
 secrets:
   - google_oauth_client_id
   - gemini_llm_api_key

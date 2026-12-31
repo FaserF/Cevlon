@@ -11,6 +11,7 @@ import de.faserf.googlehome.GeminiLlmConfig
 import de.faserf.googlehome.GoogleHomePlugin
 import de.faserf.googlehome.GoogleHomeRelayDriver
 import de.faserf.googlehome.GoogleHomeSdkDriverFactory
+import de.faserf.googlehome.GoogleHomeSourceMode
 import de.faserf.messaginghub.MessagingHubOptions
 import de.faserf.messaginghub.MessagingHubPlugin
 import de.faserf.messaginghub.MessagingRelayDriver
@@ -200,12 +201,17 @@ internal class PluginRuntimeBinder(
     }
 
     val googleHomeRelayDriver: GoogleHomeRelayDriver by lazy {
+        val cfg = ecosystem.configStore.current
         GoogleHomeRelayDriver(
             isRelayHost = !isTv,
-            deviceId = ecosystem.configStore.current.deviceId.ifBlank { if (isTv) "tv" else "phone" },
+            deviceId = cfg.deviceId.ifBlank { if (isTv) "tv" else "phone" },
             localDriver = googleHomeSdkDriver,
             haFallback = haFallbackAdapter,
-        )
+            initialSourceMode = GoogleHomeSourceMode.fromConfigValue(cfg.googleHomeSourceMode),
+        ).also { relay ->
+            relay.setGeminiVoiceEnabled(cfg.googleHomeGeminiVoiceEnabled)
+            googleHomeSdkDriver.setGeminiVoiceEnabled(cfg.googleHomeGeminiVoiceEnabled)
+        }
     }
 
     val geminiForHomeController: GeminiForHomeController by lazy {
@@ -230,6 +236,7 @@ internal class PluginRuntimeBinder(
                     else -> GeminiLlmConfig()
                 }
             },
+            voiceEnabledProvider = { ecosystem.configStore.current.googleHomeGeminiVoiceEnabled },
         )
     }
 
@@ -340,14 +347,13 @@ internal class PluginRuntimeBinder(
     }
 
     fun bindProviderBridge() {
-        val kernel = ecosystem.pluginStoreController.kernel
+        val k = ecosystem.pluginStoreController.kernel
         de.faserf.common.minios.MiniOsProviderBridge.bind(
-            isPluginActive = ::isPluginActive,
-            mediaCatalogs = kernel::mediaCatalogs,
-            audioSources = kernel::audioSources,
-            smartHomeInterfaces = kernel::smartHomeInterfaces,
-            connectorInterfaces = kernel::connectorInterfaces,
-            automationProviders = kernel::automationProviders,
+            isPluginActive = ::isPluginActive, mediaCatalogs = k::mediaCatalogs, audioSources = k::audioSources,
+            smartHomeInterfaces = k::smartHomeInterfaces, connectorInterfaces = k::connectorInterfaces,
+            automationProviders = k::automationProviders, virtualApps = k::virtualApps,
+            notificationAssistants = k::notificationAssistants, notificationSources = k::notificationSources,
+            updateSources = k::updateSources, settingsProviders = k::settingsProviders, inlinePreviews = k::inlinePreviewProviders,
         )
     }
 
@@ -394,6 +400,14 @@ internal class PluginRuntimeBinder(
             store.refreshPluginCards()
             messagingRelayDriver.start()
             googleHomeRelayDriver.start()
+            scope.launch {
+                ecosystem.configStore.state.collectLatest { cfg ->
+                    val targetMode = GoogleHomeSourceMode.fromConfigValue(cfg.googleHomeSourceMode)
+                    googleHomeRelayDriver.setSourceMode(targetMode)
+                    googleHomeRelayDriver.setGeminiVoiceEnabled(cfg.googleHomeGeminiVoiceEnabled)
+                    googleHomeSdkDriver.setGeminiVoiceEnabled(cfg.googleHomeGeminiVoiceEnabled)
+                }
+            }
             appStorePlugin.registerRelayHandler()
             if (!isTv) {
                 scope.launch {

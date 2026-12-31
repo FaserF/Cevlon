@@ -5,6 +5,9 @@ var TEMP_RE = /(-?\d{1,5})\s*(?:°|deg(?:rees)?)/i;
 var FREEBIE_RE = /\b(freebie|free|kostenlos|gratis|0(?:[.,]00)?\s*€)\b/i;
 
 function _opts(ctx) {
+  if (typeof options !== 'undefined' && options && typeof options.all === 'function') {
+    return options.all(ctx);
+  }
   return (ctx && ctx.options) ? ctx.options : {};
 }
 

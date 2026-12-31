@@ -18,6 +18,9 @@ var SAFE_ROUTINE_ALLOWLIST = {
 };
 
 function _opts(ctx) {
+  if (typeof options !== 'undefined' && options && typeof options.all === 'function') {
+    return options.all(ctx);
+  }
   return (ctx && ctx.options) ? ctx.options : {};
 }
 

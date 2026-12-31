@@ -12,15 +12,66 @@ from faserf_hub_core.plugin_hub import PluginHubService
 
 from .plugin_catalog_service import _resolve_plugins_dir, load_plugin_catalog
 from .plugin_hub_db_store import PluginHubDbStorage, PluginHubVaultAdapter
+from .plugin_js_runtime import PluginJsRegistry
 from .routes_extensions import _enriched_extensions_summary
 
 _LOGGER = logging.getLogger("media_hub.plugin_hub_bridge")
 _DEFAULT_HUB: PluginHubService | None = None
 _DEFAULT_HUB_KEY: tuple[str, str] | None = None
+_DEFAULT_JS_REGISTRY: PluginJsRegistry | None = None
+_DEFAULT_JS_KEY: str | None = None
 
 
 def _default_data_dir() -> Path:
     return Path(os.getenv("DATA_DIR", "/data"))
+
+
+def get_plugin_js_registry(plugins_dir: Path | None = None) -> PluginJsRegistry:
+    """Return the shared server-side JS plugin runtime registry for `plugins/*/plugin.js`."""
+    global _DEFAULT_JS_REGISTRY, _DEFAULT_JS_KEY
+    resolved = plugins_dir if plugins_dir is not None else _resolve_plugins_dir()
+    key = str(resolved or "")
+    if _DEFAULT_JS_REGISTRY is None or _DEFAULT_JS_KEY != key:
+        _DEFAULT_JS_REGISTRY = PluginJsRegistry(plugins_dir=resolved)
+        _DEFAULT_JS_KEY = key
+    return _DEFAULT_JS_REGISTRY
+
+
+def _options_with_secrets(hub: PluginHubService, slug: str) -> dict[str, Any]:
+    settings = hub.get_settings(slug)
+    merged = dict(settings.get("options") or {})
+    for secret_key in settings.get("configured_secrets") or []:
+        val = hub.get_secret(slug, str(secret_key))
+        if val:
+            merged[str(secret_key)] = val
+    return merged
+
+
+def _attach_js_plugin_handlers(hub: PluginHubService, plugins_dir: Path | None = None) -> None:
+    js_reg = get_plugin_js_registry(plugins_dir)
+    for slug in js_reg.slugs():
+        if slug in getattr(hub, "_system_handlers", {}):
+            continue
+
+        def _make_handler(target_slug: str) -> Any:
+            def _handler(action: str, payload: dict[str, Any], _state: dict[str, Any]) -> dict[str, Any]:
+                opts = _options_with_secrets(hub, target_slug)
+                res = js_reg.invoke_hook(
+                    target_slug,
+                    "onAction",
+                    context={"actionId": action, "params": payload},
+                    options=opts,
+                )
+                if not res.get("ok"):
+                    return {"ok": False, "error": res.get("error", "js_hook_failed")}
+                inner = res.get("result")
+                if isinstance(inner, dict):
+                    return {"ok": bool(inner.get("ok", True)), **inner}
+                return {"ok": True, "result": inner}
+
+            return _handler
+
+        hub.register_system_handler(slug, _make_handler(slug))
 
 
 def _attach_system_handlers(hub: PluginHubService) -> None:
@@ -68,6 +119,7 @@ def create_plugin_hub(
         secret_vault=secret_vault,
     )
     _attach_system_handlers(hub)
+    _attach_js_plugin_handlers(hub, resolved_plugins)
     return hub
 
 
@@ -224,4 +276,5 @@ __all__ = [
     "create_plugin_hub",
     "get_default_plugin_hub",
     "get_plugin_hub",
+    "get_plugin_js_registry",
 ]

@@ -187,6 +187,13 @@ class AndroidRemoteSettingsProvider(
             "messaging_tv_privacy_mode" -> { configStore.update { it.copy(messagingTvPrivacyMode = req.boolValue ?: it.messagingTvPrivacyMode) }; null }
             "app_store_enabled" -> { configStore.update { it.copy(appStoreEnabled = req.boolValue ?: it.appStoreEnabled) }; null }
             "google_home_enabled" -> { configStore.update { it.copy(googleHomeEnabled = req.boolValue ?: it.googleHomeEnabled) }; null }
+            "google_home_gemini_voice_enabled" -> { configStore.update { it.copy(googleHomeGeminiVoiceEnabled = req.boolValue ?: it.googleHomeGeminiVoiceEnabled) }; null }
+            "google_home_source_mode" -> {
+                val raw = req.stringValue?.trim()?.lowercase()
+                if (raw !in setOf("merged", "google_home", "home_assistant")) return "Invalid source mode"
+                configStore.update { it.copy(googleHomeSourceMode = raw!!) }
+                null
+            }
             "hermes_hub_enabled" -> { configStore.update { it.copy(hermesHubEnabled = req.boolValue ?: it.hermesHubEnabled) }; null }
             "allowed_calendars_csv" -> { configStore.update { it.copy(allowedCalendarsCsv = req.stringValue?.trim().orEmpty()) }; null }
             "plugin_auto_sync_enabled" -> { configStore.update { it.copy(pluginAutoSyncEnabled = req.boolValue ?: it.pluginAutoSyncEnabled) }; null }
@@ -396,6 +403,12 @@ class AndroidRemoteSettingsProvider(
                     RemoteSettingsEntry("messaging_tv_privacy_mode", RemoteSettingsEntryKind.TOGGLE, "TV Chat Privacy Mode", checked = cfg.messagingTvPrivacyMode),
                     RemoteSettingsEntry("app_store_enabled", RemoteSettingsEntryKind.TOGGLE, "App Store", checked = cfg.appStoreEnabled),
                     RemoteSettingsEntry("google_home_enabled", RemoteSettingsEntryKind.TOGGLE, "Google Home", checked = cfg.googleHomeEnabled),
+                    RemoteSettingsEntry("google_home_gemini_voice_enabled", RemoteSettingsEntryKind.TOGGLE, "Gemini Voice Input", checked = cfg.googleHomeGeminiVoiceEnabled),
+                    RemoteSettingsEntry(
+                        "google_home_source_mode", RemoteSettingsEntryKind.SINGLE_CHOICE, "Smart Home Source",
+                        selectedId = de.faserf.googlehome.GoogleHomeSourceMode.fromConfigValue(cfg.googleHomeSourceMode).toConfigValue(),
+                        options = listOf(RemoteSettingsChoiceOption("merged", "Merged"), RemoteSettingsChoiceOption("google_home", "Google Home"), RemoteSettingsChoiceOption("home_assistant", "Home Assistant")),
+                    ),
                     RemoteSettingsEntry("hermes_hub_enabled", RemoteSettingsEntryKind.TOGGLE, "Hermes Hub", checked = cfg.hermesHubEnabled),
                 ),
             ),

@@ -15,9 +15,11 @@ from pydantic import BaseModel
 
 from .auth import AuthPrincipal
 from .plugin_hub_bridge import (
+    _options_with_secrets,
     build_unified_catalog_payload,
     build_unified_plugins_payload,
     get_plugin_hub,
+    get_plugin_js_registry,
 )
 from .routes_extensions import _read_ext_manifest_meta, download_extension_zip_bytes
 from .routes_plugin_sync import (
@@ -390,6 +392,44 @@ def build_unified_plugins_router(state: Any, get_user: Any, get_admin: Any, data
             {"reason": "plugin_toggle", "slug": clean_slug, "enabled": enabled, "user_id": principal.user_id},
         )
         return {"ok": True, "slug": clean_slug, "enabled": enabled, "updatedAtMs": now_ms}
+
+    @router.post("/api/v1/plugins/{slug}/hooks/{hook}", dependencies=user_auth)
+    async def invoke_plugin_js_hook(
+        slug: str,
+        hook: str,
+        body: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        clean = slug.strip().lower()
+        js_reg = get_plugin_js_registry()
+        if js_reg.get(clean) is None:
+            raise HTTPException(status_code=404, detail=f"js_plugin_not_found: {clean}")
+        opts = _options_with_secrets(_hub(), clean)
+        res = await asyncio.to_thread(js_reg.invoke_hook, clean, hook, dict(body or {}), opts)
+        if not res.get("ok"):
+            raise HTTPException(status_code=400, detail=str(res.get("error") or "hook_failed"))
+        return res
+
+    @router.post("/api/v1/plugins/facets/{facet}", dependencies=user_auth)
+    async def dispatch_plugin_facet(
+        facet: str,
+        body: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        payload = dict(body or {})
+        operation = str(payload.pop("operation", "") or "").strip() or None
+        target_slug = str(payload.pop("slug", "") or "").strip().lower() or None
+        hub = _hub()
+        js_reg = get_plugin_js_registry()
+        res = await asyncio.to_thread(
+            js_reg.dispatch_facet,
+            facet,
+            operation=operation,
+            payload=payload,
+            slug=target_slug,
+            options_provider=lambda s: _options_with_secrets(hub, s),
+        )
+        if not res.get("ok"):
+            raise HTTPException(status_code=400, detail=str(res.get("error") or "facet_dispatch_failed"))
+        return res
 
     @router.delete("/api/v1/plugins/{slug}", dependencies=admin_auth)
     async def uninstall_plugin(slug: str, soft: bool = Query(True)) -> dict[str, Any]:
