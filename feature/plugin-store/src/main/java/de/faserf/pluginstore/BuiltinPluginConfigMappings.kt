@@ -248,9 +248,9 @@ object BuiltinPluginConfigMappings {
                 wolMac = reader.stringOrNull("wol_mac") ?: current.wolMac,
             )
             SLUG_MQTT_BRIDGE -> current.copy(
-                mqttHost = cleanStr(options["broker_host"]) ?: current.mqttHost,
-                mqttPort = (options["broker_port"] as? Number)?.toInt()?.coerceIn(1, 65535) ?: current.mqttPort,
-                mqttPassword = secrets["mqtt_password"] ?: current.mqttPassword,
+                mqttHost = reader.stringOrNull("broker_host") ?: current.mqttHost,
+                mqttPort = reader.int("broker_port", default = current.mqttPort, min = 1, max = 65535),
+                mqttPassword = reader.secretOrNull("mqtt_password") ?: current.mqttPassword,
             )
             SLUG_OMNIROUTE -> current.copy(
                 omniRouteUrl = reader.urlOrNull("endpoint_url") ?: current.omniRouteUrl,
