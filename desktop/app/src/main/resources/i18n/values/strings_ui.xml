@@ -225,4 +225,13 @@
     <string name="desk_ui_join_together_jam">Join Hybrid Jam &amp; Together Room</string>
     <string name="desk_ui_open_together_panel">Open Together Panel</string>
     <string name="desk_ui_queue">Queue</string>
+    <string name="desk_ui_portability_diag_title">Playlist Portability &amp; Diagnostics</string>
+    <string name="desk_ui_paste_csv_json">Paste CSV or JSON to check duplicates</string>
+    <string name="desk_ui_check_merge">Check Merge</string>
+    <string name="desk_ui_diagnostics">Diagnostics</string>
+    <string name="desk_ui_find_in_library">Find in library…</string>
+    <string name="desk_ui_csv_m3u">CSV/M3U</string>
+    <string name="desk_ui_preload_minus">- Preload</string>
+    <string name="desk_ui_preload_plus">+ Preload</string>
+    <string name="desk_ui_portability_diag">Portability &amp; Diagnostics</string>
 </resources>

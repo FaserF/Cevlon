@@ -169,11 +169,11 @@ fun MusicLibraryPanel(
             OutlinedTextField(
                 value = findQuery,
                 onValueChange = { findQuery = it },
-                label = { Text("Find in library…") },
+                label = { Text(tr("desk_ui_find_in_library")) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
-            OutlinedButton(onClick = { showPortability = true }) { Text("CSV/M3U") }
+            OutlinedButton(onClick = { showPortability = true }) { Text(tr("desk_ui_csv_m3u")) }
         }
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             DesktopLibrarySort.entries.forEach { mode ->

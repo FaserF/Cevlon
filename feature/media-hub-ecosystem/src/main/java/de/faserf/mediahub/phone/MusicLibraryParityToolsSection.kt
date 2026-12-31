@@ -28,10 +28,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.faserf.mediahub.R
 import de.faserf.mediahub.controller.DiagnosticDigest
 import de.faserf.mediahub.controller.FaserfPlaybackController
 import de.faserf.mediahub.controller.PlaylistMerge
@@ -56,9 +58,9 @@ fun PreloadAndPlaybackPrefsCard(modifier: Modifier = Modifier) {
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Preloading & Playback", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.media_preloading_playback), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Preload upcoming tracks", color = Color(0xFFE2E8F0), fontSize = 12.sp)
+            Text(stringResource(R.string.media_preload_upcoming), color = Color(0xFFE2E8F0), fontSize = 12.sp)
             Switch(checked = preloadEnabled, onCheckedChange = {
                 preloadEnabled = it
                 PlaybackCachePreferences.setPreloadingEnabled(ctx, it)
@@ -80,14 +82,14 @@ fun PreloadAndPlaybackPrefsCard(modifier: Modifier = Modifier) {
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Purge played cache after 15s", color = Color(0xFFE2E8F0), fontSize = 12.sp)
+            Text(stringResource(R.string.media_purge_played_cache), color = Color(0xFFE2E8F0), fontSize = 12.sp)
             Switch(checked = purgeEnabled, onCheckedChange = {
                 purgeEnabled = it
                 PlaybackCachePreferences.setPostPlayPurgeEnabled(ctx, it)
             })
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Stop playback when app closes", color = Color(0xFFE2E8F0), fontSize = 12.sp)
+            Text(stringResource(R.string.media_stop_on_close), color = Color(0xFFE2E8F0), fontSize = 12.sp)
             Switch(checked = !keepPlaying, onCheckedChange = { stopOnClose ->
                 keepPlaying = !stopOnClose
                 PlaybackCachePreferences.setKeepPlayingWhenClosed(ctx, !stopOnClose)
@@ -128,23 +130,23 @@ fun PortabilityAndDiagnosticsCard(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Playlist Portability", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.media_playlist_portability), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Button(onClick = {
                 val csv = PlaylistPortability.exportCsv(tracks)
                 clipboard.setText(AnnotatedString(csv))
                 onStatus("Exported ${tracks.size} track(s) as Exportify CSV")
-            }) { Text("CSV Export", fontSize = 11.sp) }
+            }) { Text(stringResource(R.string.media_csv_export), fontSize = 11.sp) }
             OutlinedButton(onClick = {
                 val m3u = PlaylistPortability.exportM3u(tracks)
                 clipboard.setText(AnnotatedString(m3u))
                 onStatus("Exported ${tracks.size} track(s) as M3U")
-            }) { Text("M3U Export", fontSize = 11.sp) }
+            }) { Text(stringResource(R.string.media_m3u_export), fontSize = 11.sp) }
             OutlinedButton(onClick = {
                 val json = PlaylistPortability.exportJson("Cevlon Queue", tracks)
                 clipboard.setText(AnnotatedString(json))
                 onStatus("Exported ${tracks.size} track(s) as JSON")
-            }) { Text("JSON Export", fontSize = 11.sp) }
+            }) { Text(stringResource(R.string.media_json_export), fontSize = 11.sp) }
             OutlinedButton(onClick = {
                 val raw = clipboard.getText()?.text.orEmpty()
                 val parsed = PlaylistPortability.parseExportifyCsv(raw)
@@ -153,7 +155,7 @@ fun PortabilityAndDiagnosticsCard(
                     incoming = parsed.map { it.uri.ifBlank { it.title } },
                 )
                 onStatus("Parsed ${parsed.size} CSV track(s): ${plan.fresh.size} new, ${plan.duplicateCount} duplicate(s)")
-            }) { Text("CSV Check", fontSize = 11.sp) }
+            }) { Text(stringResource(R.string.media_csv_check), fontSize = 11.sp) }
         }
         OutlinedButton(onClick = {
             val diagLines = ui.diagnosticsRows.map { "${it.first}: ${it.second}" } +
@@ -171,6 +173,6 @@ fun PortabilityAndDiagnosticsCard(
             }
             ctx.startActivity(Intent.createChooser(send, "Share Diagnostic Report"))
             onStatus("Prepared masked diagnostic report (${report.length} chars)")
-        }) { Text("Export Diagnostic Report", fontSize = 11.sp) }
+        }) { Text(stringResource(R.string.media_export_diagnostic_report), fontSize = 11.sp) }
     }
 }

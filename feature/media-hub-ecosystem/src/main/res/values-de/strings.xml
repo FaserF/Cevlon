@@ -75,4 +75,15 @@
     <string name="media_free_tier_safe">Free-Tarif-sicher</string>
     <string name="media_podcast_feed_hint">https://.../feed.xml</string>
     <string name="media_tv_emergency_web_hint">Problem beim nativen Stream? Öffne den Notfall-Webplayer mit deinem gespeicherten Login.</string>
+    <string name="media_preloading_playback">Vorladen &amp; Wiedergabe</string>
+    <string name="media_preload_upcoming">Kommende Titel vorladen</string>
+    <string name="media_purge_played_cache">Abgespielten Cache nach 15 s leeren</string>
+    <string name="media_stop_on_close">Wiedergabe beim Schließen stoppen</string>
+    <string name="media_playlist_portability">Playlist-Portabilität</string>
+    <string name="media_csv_export">CSV-Export</string>
+    <string name="media_m3u_export">M3U-Export</string>
+    <string name="media_json_export">JSON-Export</string>
+    <string name="media_csv_check">CSV prüfen</string>
+    <string name="media_export_diagnostic_report">Diagnosebericht exportieren</string>
+    <string name="media_you_are_offline">Du bist offline</string>
 </resources>

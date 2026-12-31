@@ -225,4 +225,13 @@
     <string name="desk_ui_join_together_jam">Hybrid-Jam &amp; Together-Raum beitreten</string>
     <string name="desk_ui_open_together_panel">Together-Bereich öffnen</string>
     <string name="desk_ui_queue">Warteschlange</string>
+    <string name="desk_ui_portability_diag_title">Playlist-Portabilität &amp; Diagnose</string>
+    <string name="desk_ui_paste_csv_json">CSV oder JSON einfügen, um Duplikate zu prüfen</string>
+    <string name="desk_ui_check_merge">Zusammenführung prüfen</string>
+    <string name="desk_ui_diagnostics">Diagnose</string>
+    <string name="desk_ui_find_in_library">In Mediathek suchen…</string>
+    <string name="desk_ui_csv_m3u">CSV/M3U</string>
+    <string name="desk_ui_preload_minus">- Vorladen</string>
+    <string name="desk_ui_preload_plus">+ Vorladen</string>
+    <string name="desk_ui_portability_diag">Portabilität &amp; Diagnose</string>
 </resources>

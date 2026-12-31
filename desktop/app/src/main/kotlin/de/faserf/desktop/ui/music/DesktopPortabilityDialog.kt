@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import de.faserf.desktop.i18n.tr
 import de.faserf.desktop.state.DesktopMiniBarTrack
 import de.faserf.desktop.state.DesktopMusicParityEnhancements
 
@@ -35,7 +36,7 @@ fun DesktopPortabilityDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Playlist Portability & Diagnostics") },
+        title = { Text(tr("desk_ui_portability_diag_title")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -58,7 +59,7 @@ fun DesktopPortabilityDialog(
                 OutlinedTextField(
                     value = importText,
                     onValueChange = { importText = it },
-                    label = { Text("Paste CSV or JSON to check duplicates") },
+                    label = { Text(tr("desk_ui_paste_csv_json")) },
                     maxLines = 4,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -73,18 +74,18 @@ fun DesktopPortabilityDialog(
                             parsed.map { it.uri.ifBlank { it.title } },
                         )
                         status = "Parsed ${parsed.size} item(s): ${plan.fresh.size} new, ${plan.duplicateCount} duplicate(s)"
-                    }) { Text("Check Merge") }
+                    }) { Text(tr("desk_ui_check_merge")) }
                     OutlinedButton(onClick = {
                         val masked = DesktopMusicParityEnhancements.maskDiagnostics(
                             "playlist=$playlistName tracks=${tracks.size}\n$importText",
                         )
                         clipboard.setText(AnnotatedString(masked))
                         status = "Copied masked diagnostic digest (${DesktopMusicParityEnhancements.utf8Size(masked)} B)"
-                    }) { Text("Diagnostics") }
+                    }) { Text(tr("desk_ui_diagnostics")) }
                 }
                 if (status.isNotBlank()) Text(status)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("desk_ui_close")) } },
     )
 }

@@ -190,9 +190,9 @@ private fun DesktopPreloadAndPortabilityCard(musicCtl: DesktopMusicController) {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(onClick = { preloadCount = (preloadCount - 1).coerceAtLeast(1) }) { Text("- Preload") }
-                OutlinedButton(onClick = { preloadCount = (preloadCount + 1).coerceAtMost(10) }) { Text("+ Preload") }
-                Button(onClick = { showDialog = true }) { Text("Portability & Diagnostics") }
+                OutlinedButton(onClick = { preloadCount = (preloadCount - 1).coerceAtLeast(1) }) { Text(tr("desk_ui_preload_minus")) }
+                OutlinedButton(onClick = { preloadCount = (preloadCount + 1).coerceAtMost(10) }) { Text(tr("desk_ui_preload_plus")) }
+                Button(onClick = { showDialog = true }) { Text(tr("desk_ui_portability_diag")) }
             }
         }
     }
