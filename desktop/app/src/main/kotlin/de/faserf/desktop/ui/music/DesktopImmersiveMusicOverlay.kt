@@ -175,6 +175,17 @@ fun DesktopImmersiveMusicOverlay(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    val activeMiniLyric = st.prefetchedLyrics.lastOrNull { it.timeMs <= (st.positionSec * 1000.0).toLong() }?.text?.trim().orEmpty()
+                    if (activeMiniLyric.isNotBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = activeMiniLyric,
+                            color = DesktopColors.TextPrimary.copy(alpha = 0.88f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     Spacer(Modifier.height(16.dp))
                     if (st.durationSec > 0.0) {
                         FaserfDesktopWaveformBar(

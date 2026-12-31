@@ -34,8 +34,10 @@ import de.faserf.desktop.shell.FaserfScrollableLazyColumn
 import de.faserf.desktop.shell.LocalFaserfPalette
 import de.faserf.desktop.shell.faserfPointerHand
 import de.faserf.desktop.state.DesktopAppController
+import de.faserf.desktop.state.DesktopLibrarySort
 import de.faserf.desktop.state.DesktopMiniBarTrack
 import de.faserf.desktop.state.DesktopMusicController
+import de.faserf.desktop.state.DesktopMusicParityEnhancements
 import de.faserf.desktop.state.DesktopMusicUiState
 import de.faserf.desktop.state.DesktopUiState
 import de.faserf.desktop.ui.DesktopColors
@@ -121,6 +123,10 @@ fun MusicLibraryPanel(
 ) {
     val palette = LocalFaserfPalette.current
     var subTab by remember { mutableStateOf("liked") }
+    var findQuery by remember { mutableStateOf("") }
+    var sortMode by remember { mutableStateOf(DesktopLibrarySort.CUSTOM) }
+    var pinnedIds by remember { mutableStateOf(emptySet<String>()) }
+    var showPortability by remember { mutableStateOf(false) }
     var folderInput by remember { mutableStateOf(System.getProperty("user.home").orEmpty() + "/Music") }
     var scanNotice by remember { mutableStateOf("") }
 
@@ -159,7 +165,23 @@ fun MusicLibraryPanel(
             if (scanNotice.isNotBlank()) Text(scanNotice, color = DesktopColors.AccentSecondary, style = MaterialTheme.typography.labelSmall)
         }
 
-        val itemsToShow: List<DesktopMiniBarTrack> = when (subTab) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = findQuery,
+                onValueChange = { findQuery = it },
+                label = { Text("Find in library…") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(onClick = { showPortability = true }) { Text("CSV/M3U") }
+        }
+        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            DesktopLibrarySort.entries.forEach { mode ->
+                ProviderPill(mode.label, sortMode == mode) { sortMode = mode }
+            }
+        }
+
+        val rawItemsToShow: List<DesktopMiniBarTrack> = when (subTab) {
             "liked" -> likedTracks
             "local" -> musicState.localTracks
             else -> musicState.queue.ifEmpty {
@@ -167,6 +189,15 @@ fun MusicLibraryPanel(
                     DesktopMiniBarTrack(t.id, t.title, t.artist, t.album, t.streamUrl.orEmpty(), t.artworkUrl.orEmpty(), t.durationMs / 1000.0, t.provider.wire)
                 }
             }
+        }
+        val itemsToShow = DesktopMusicParityEnhancements.arrange(
+            items = rawItemsToShow.filter { DesktopMusicParityEnhancements.matchesFindInList(findQuery, it.title, it.artist, it.album) },
+            sort = sortMode,
+            pinnedIds = pinnedIds,
+        )
+
+        if (showPortability) {
+            DesktopPortabilityDialog(tracks = itemsToShow, onDismiss = { showPortability = false })
         }
 
         if (itemsToShow.isEmpty()) {
@@ -182,7 +213,12 @@ fun MusicLibraryPanel(
                                 Text(trk.title, color = palette.text, fontWeight = FontWeight.Medium)
                                 Text("${trk.artist}${if (trk.album.isNotBlank()) " · ${trk.album}" else ""}", color = palette.textMuted, style = MaterialTheme.typography.labelSmall)
                             }
-                            Button(onClick = { musicCtl.playTrack(trk) }) { Text(tr("desk_play")) }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedButton(onClick = {
+                                    pinnedIds = if (trk.id in pinnedIds) pinnedIds - trk.id else pinnedIds + trk.id
+                                }) { Text(if (trk.id in pinnedIds) "Pinned" else "Pin") }
+                                Button(onClick = { musicCtl.playTrack(trk) }) { Text(tr("desk_play")) }
+                            }
                         }
                     }
                 }

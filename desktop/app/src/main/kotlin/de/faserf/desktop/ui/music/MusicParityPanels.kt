@@ -171,5 +171,32 @@ fun MusicPodcastsPanel(baseUrl: String, musicCtl: DesktopMusicController) {
                 }
             }
         }
+        DesktopPreloadAndPortabilityCard(musicCtl)
+    }
+}
+
+@Composable
+private fun DesktopPreloadAndPortabilityCard(musicCtl: DesktopMusicController) {
+    val palette = LocalFaserfPalette.current
+    var showDialog by remember { mutableStateOf(false) }
+    var capMb by remember { mutableStateOf(1024) }
+    var preloadCount by remember { mutableStateOf(2) }
+    FaserfGlassCard(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Preload & Cache Policy (Count: $preloadCount, Cap: ${de.faserf.desktop.state.DesktopMusicParityEnhancements.formatBytesLabel(capMb)})", color = palette.text, style = MaterialTheme.typography.labelLarge)
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                de.faserf.desktop.state.DesktopMusicParityEnhancements.CAP_PRESETS_MB.forEach { preset ->
+                    ProviderPill(de.faserf.desktop.state.DesktopMusicParityEnhancements.formatBytesLabel(preset), capMb == preset) { capMb = preset }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { preloadCount = (preloadCount - 1).coerceAtLeast(1) }) { Text("- Preload") }
+                OutlinedButton(onClick = { preloadCount = (preloadCount + 1).coerceAtMost(10) }) { Text("+ Preload") }
+                Button(onClick = { showDialog = true }) { Text("Portability & Diagnostics") }
+            }
+        }
+    }
+    if (showDialog) {
+        DesktopPortabilityDialog(tracks = musicCtl.state.value.queue, onDismiss = { showDialog = false })
     }
 }
