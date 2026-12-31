@@ -38,6 +38,7 @@ import de.faserf.tvui.LocalTvPlatformBridge
 import de.faserf.tvui.TvAmbientPill
 import de.faserf.tvui.TvAmbientState
 import de.faserf.tvui.TvZeroTouchSetupState
+import kotlinx.coroutines.launch
 
 /** Shared runtime holder linking Linux TV OS runner with Compose `DesktopTvShellHost`. */
 internal object LinuxTvHostWiring {
