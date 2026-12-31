@@ -65,9 +65,21 @@ def _attach_js_plugin_handlers(hub: PluginHubService, plugins_dir: Path | None =
                 if not res.get("ok"):
                     return {"ok": False, "error": res.get("error", "js_hook_failed")}
                 inner = res.get("result")
-                if isinstance(inner, dict):
-                    return {"ok": bool(inner.get("ok", True)), **inner}
-                return {"ok": True, "result": inner}
+                if (
+                    "." in action
+                    and isinstance(inner, dict)
+                    and str(inner.get("error") or "").startswith("Unsupported action")
+                ):
+                    short_action = action.rsplit(".", 1)[-1]
+                    retry = js_reg.invoke_hook(
+                        target_slug,
+                        "onAction",
+                        context={"actionId": short_action, "params": payload},
+                        options=opts,
+                    )
+                    if retry.get("ok"):
+                        inner = retry.get("result")
+                return {"ok": True, "slug": target_slug, "action": action, "result": inner}
 
             return _handler
 

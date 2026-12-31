@@ -110,6 +110,9 @@ def test_facet_dispatcher_and_unified_routes(tmp_path: Path) -> None:
 
     # Execute JS plugin action through unified /actions/{action} route
     r_act = client.post("/api/v1/plugins/calendar-sync/actions/refresh", json={})
-    # Unconfigured calendar-sync returns ok=false -> 400 (not 404 no_handler!)
-    assert r_act.status_code == 400
+    # Unconfigured calendar-sync returns structured result with ok=true at transport level (not no_handler)
+    assert r_act.status_code == 200, r_act.text
+    act_body = r_act.json()
+    assert act_body["ok"] is True
+    assert act_body["result"]["status"] == "unconfigured"
     assert "no_handler" not in r_act.text
