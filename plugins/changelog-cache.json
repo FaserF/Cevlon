@@ -1,17 +1,25 @@
 {
   "schema_version": "2.1",
   "repo_url": "https://github.com/FaserF/Cevlon",
-  "site_url": "",
+  "site_url": "https://faserf.github.io/Cevlon",
   "app_scheme": "faserf-app",
   "plugins": {
     "action-loop-assistant": {
       "slug": "action-loop-assistant",
       "version": "1.0.0",
       "path": "action-loop-assistant",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -45,21 +53,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/action-loop-assistant/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/action-loop-assistant/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/action-loop-assistant",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20action-loop-assistant%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=action-loop-assistant",
       "app_link": "faserf-app://store/plugin/action-loop-assistant"
     },
     "aegisbot": {
       "slug": "aegisbot",
       "version": "1.0.0",
       "path": "aegisbot",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -93,21 +109,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/aegisbot/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/aegisbot/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/aegisbot",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20aegisbot%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=aegisbot",
       "app_link": "faserf-app://store/plugin/aegisbot"
     },
     "ambilight-spatial": {
       "slug": "ambilight-spatial",
       "version": "1.0.0",
       "path": "ambilight-spatial",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -141,11 +165,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/ambilight-spatial/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/ambilight-spatial/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/ambilight-spatial",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20ambilight-spatial%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=ambilight-spatial",
       "app_link": "faserf-app://store/plugin/ambilight-spatial"
     },
     "antigravity": {
@@ -245,11 +269,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/8a1130038d8e294ae504c2c11e28ff6fa406da69"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/antigravity/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/antigravity/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/antigravity",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20antigravity%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=antigravity",
       "app_link": "faserf-app://store/plugin/antigravity"
     },
     "app-store": {
@@ -301,21 +325,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/fe7de155111ed6321561f41894ec67ac6c5b3069"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/app-store/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/app-store/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/app-store",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20app-store%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=app-store",
       "app_link": "faserf-app://store/plugin/app-store"
     },
     "backup": {
       "slug": "backup",
       "version": "1.0.0",
       "path": "backup",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-28",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -325,11 +357,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/backup/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/backup/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/backup",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20backup%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=backup",
       "app_link": "faserf-app://store/plugin/backup"
     },
     "bahnvorhersage": {
@@ -338,17 +370,56 @@
       "path": "bahnvorhersage",
       "updated_at": "2026-12-29",
       "created_at": "2026-12-29",
-      "commit_count": 0,
-      "changelog": []
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "06ca7c16accdf6bac98a4b3d9498eb1fcd197e29",
+          "short_sha": "06ca7c16",
+          "subject": "feat(transit): add DBF + Bahn-Vorhersage plugins, unified Transit Virtual App, Google Maps deep-links & credits",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/06ca7c16accdf6bac98a4b3d9498eb1fcd197e29"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/bahnvorhersage/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/bahnvorhersage/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/bahnvorhersage",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20bahnvorhersage%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=bahnvorhersage",
+      "app_link": "faserf-app://store/plugin/bahnvorhersage"
     },
     "calendar-sync": {
       "slug": "calendar-sync",
       "version": "1.0.0",
       "path": "calendar-sync",
-      "updated_at": "2026-12-29",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-29",
-      "commit_count": 1,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "83eb684974272981bc1cf2f49c4757be3ff721f4",
+          "short_sha": "83eb6849",
+          "subject": "feat(hub,plugins,desktop): real connector plugins, system handlers, and desktop/rust wiring",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/83eb684974272981bc1cf2f49c4757be3ff721f4"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-29",
           "sha": "bde0386f9825a6c17dfe106064f90ffb3635d3e1",
@@ -358,21 +429,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/bde0386f9825a6c17dfe106064f90ffb3635d3e1"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/calendar-sync/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/calendar-sync/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/calendar-sync",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20calendar-sync%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=calendar-sync",
       "app_link": "faserf-app://store/plugin/calendar-sync"
     },
     "cast-handoff": {
       "slug": "cast-handoff",
       "version": "1.0.0",
       "path": "cast-handoff",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -406,11 +485,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/cast-handoff/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/cast-handoff/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/cast-handoff",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20cast-handoff%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=cast-handoff",
       "app_link": "faserf-app://store/plugin/cast-handoff"
     },
     "chat-webhooks": {
@@ -419,8 +498,16 @@
       "path": "chat-webhooks",
       "updated_at": "2026-12-29",
       "created_at": "2026-12-29",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-29",
           "sha": "bde0386f9825a6c17dfe106064f90ffb3635d3e1",
@@ -430,11 +517,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/bde0386f9825a6c17dfe106064f90ffb3635d3e1"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/chat-webhooks/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/chat-webhooks/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/chat-webhooks",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20chat-webhooks%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=chat-webhooks",
       "app_link": "faserf-app://store/plugin/chat-webhooks"
     },
     "cloudflare": {
@@ -443,8 +530,16 @@
       "path": "cloudflare",
       "updated_at": "2026-12-29",
       "created_at": "2026-12-29",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-29",
           "sha": "bde0386f9825a6c17dfe106064f90ffb3635d3e1",
@@ -454,36 +549,61 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/bde0386f9825a6c17dfe106064f90ffb3635d3e1"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/cloudflare/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/cloudflare/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/cloudflare",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20cloudflare%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=cloudflare",
       "app_link": "faserf-app://store/plugin/cloudflare"
     },
     "companion-adb": {
       "slug": "companion-adb",
       "version": "1.0.0",
       "path": "companion-adb",
-      "updated_at": "",
-      "created_at": "",
-      "commit_count": 0,
-      "changelog": [],
-      "store_url": "",
-      "docs_url": "",
+      "updated_at": "2026-12-29",
+      "created_at": "2026-12-29",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/companion-adb/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/companion-adb/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/companion-adb",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20companion-adb%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=companion-adb",
       "app_link": "faserf-app://store/plugin/companion-adb"
     },
     "dbf-transit": {
       "slug": "dbf-transit",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "path": "dbf-transit",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 6,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "06ca7c16accdf6bac98a4b3d9498eb1fcd197e29",
+          "short_sha": "06ca7c16",
+          "subject": "feat(transit): add DBF + Bahn-Vorhersage plugins, unified Transit Virtual App, Google Maps deep-links & credits",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/06ca7c16accdf6bac98a4b3d9498eb1fcd197e29"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -517,36 +637,61 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/dbf-transit/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/dbf-transit/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/dbf-transit",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20dbf-transit%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=dbf-transit",
       "app_link": "faserf-app://store/plugin/dbf-transit"
     },
     "device-mesh": {
       "slug": "device-mesh",
       "version": "1.0.0",
       "path": "device-mesh",
-      "updated_at": "",
-      "created_at": "",
-      "commit_count": 0,
-      "changelog": [],
-      "store_url": "",
-      "docs_url": "",
+      "updated_at": "2026-12-29",
+      "created_at": "2026-12-29",
+      "commit_count": 2,
+      "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "299c089dbb68ae359e2f4017eb56bb8d440f2206",
+          "short_sha": "299c089d",
+          "subject": "feat(hub,plugins): wire Focus/DND, 20:00 smart digest, continuity bus & focus-dnd plugin",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/299c089dbb68ae359e2f4017eb56bb8d440f2206"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/device-mesh/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/device-mesh/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/device-mesh",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20device-mesh%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=device-mesh",
       "app_link": "faserf-app://store/plugin/device-mesh"
     },
     "diagnostics": {
       "slug": "diagnostics",
       "version": "1.0.0",
       "path": "diagnostics",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-28",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -556,11 +701,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/diagnostics/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/diagnostics/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/diagnostics",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20diagnostics%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=diagnostics",
       "app_link": "faserf-app://store/plugin/diagnostics"
     },
     "docker-host": {
@@ -569,8 +714,16 @@
       "path": "docker-host",
       "updated_at": "2026-12-29",
       "created_at": "2026-12-29",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-29",
           "sha": "bde0386f9825a6c17dfe106064f90ffb3635d3e1",
@@ -580,21 +733,85 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/bde0386f9825a6c17dfe106064f90ffb3635d3e1"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/docker-host/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/docker-host/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/docker-host",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20docker-host%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=docker-host",
       "app_link": "faserf-app://store/plugin/docker-host"
     },
     "eye-care-wellbeing": {
       "slug": "eye-care-wellbeing",
       "version": "1.0.0",
       "path": "eye-care-wellbeing",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 12,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "3f22356e6f63788291d9272194552da9101f7014",
+          "short_sha": "3f22356e",
+          "subject": "fix(i18n): add matching German translations for eye-care-wellbeing",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/3f22356e6f63788291d9272194552da9101f7014"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "3a81e49daa71e463bcd50724a84da52b44335e3a",
+          "short_sha": "3a81e49d",
+          "subject": "fix(plugins): add opt_in preset_defaults and translations for eye-care-wellbeing",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/3a81e49daa71e463bcd50724a84da52b44335e3a"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "69b4f48f4e0cccd8a8ff917d172db0ebe42e0312",
+          "short_sha": "69b4f48f",
+          "subject": "feat(wellbeing): checkpoint cross-system eye care and wellbeing v2 WIP",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/69b4f48f4e0cccd8a8ff917d172db0ebe42e0312"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "4464dcb663371e2bd9041cdef2a7a54480beb33c",
+          "short_sha": "4464dcb6",
+          "subject": "fix(i18n): add matching German translations for eye-care-wellbeing",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/4464dcb663371e2bd9041cdef2a7a54480beb33c"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "c3df4c67a081b513fb60a67bfddf37d95602ec8c",
+          "short_sha": "c3df4c67",
+          "subject": "fix(plugins): add opt_in preset_defaults and translations for eye-care-wellbeing",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/c3df4c67a081b513fb60a67bfddf37d95602ec8c"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "b533061c1524b308d559dcb2e3698af75ffbcad0",
+          "short_sha": "b533061c",
+          "subject": "feat(wellbeing): checkpoint cross-system eye care and wellbeing v2 WIP",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/b533061c1524b308d559dcb2e3698af75ffbcad0"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "299c089dbb68ae359e2f4017eb56bb8d440f2206",
+          "short_sha": "299c089d",
+          "subject": "feat(hub,plugins): wire Focus/DND, 20:00 smart digest, continuity bus & focus-dnd plugin",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/299c089dbb68ae359e2f4017eb56bb8d440f2206"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -628,21 +845,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/eye-care-wellbeing/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/eye-care-wellbeing/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/eye-care-wellbeing",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20eye-care-wellbeing%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=eye-care-wellbeing",
       "app_link": "faserf-app://store/plugin/eye-care-wellbeing"
     },
     "finance-hub": {
       "slug": "finance-hub",
       "version": "1.0.0",
       "path": "finance-hub",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -676,11 +901,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/finance-hub/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/finance-hub/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/finance-hub",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20finance-hub%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=finance-hub",
       "app_link": "faserf-app://store/plugin/finance-hub"
     },
     "focus-dnd": {
@@ -690,12 +915,21 @@
       "updated_at": "2026-12-29",
       "created_at": "2026-12-29",
       "commit_count": 1,
-      "changelog": [],
-      "store_url": "",
-      "docs_url": "",
+      "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "299c089dbb68ae359e2f4017eb56bb8d440f2206",
+          "short_sha": "299c089d",
+          "subject": "feat(hub,plugins): wire Focus/DND, 20:00 smart digest, continuity bus & focus-dnd plugin",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/299c089dbb68ae359e2f4017eb56bb8d440f2206"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/focus-dnd/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/focus-dnd/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/focus-dnd",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20focus-dnd%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=focus-dnd",
       "app_link": "faserf-app://store/plugin/focus-dnd"
     },
     "google-home": {
@@ -755,21 +989,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/fe7de155111ed6321561f41894ec67ac6c5b3069"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/google-home/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/google-home/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/google-home",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20google-home%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=google-home",
       "app_link": "faserf-app://store/plugin/google-home"
     },
     "ha-foodsharing-alerts": {
       "slug": "ha-foodsharing-alerts",
       "version": "1.0.0",
       "path": "ha-foodsharing-alerts",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -795,21 +1037,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/ha-foodsharing-alerts/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/ha-foodsharing-alerts/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/ha-foodsharing-alerts",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20ha-foodsharing-alerts%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=ha-foodsharing-alerts",
       "app_link": "faserf-app://store/plugin/ha-foodsharing-alerts"
     },
     "ha-kadermanager-events": {
       "slug": "ha-kadermanager-events",
       "version": "1.0.0",
       "path": "ha-kadermanager-events",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -843,21 +1093,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/ha-kadermanager-events/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/ha-kadermanager-events/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/ha-kadermanager-events",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20ha-kadermanager-events%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=ha-kadermanager-events",
       "app_link": "faserf-app://store/plugin/ha-kadermanager-events"
     },
     "ha-mail-hub-notify": {
       "slug": "ha-mail-hub-notify",
       "version": "1.0.0",
       "path": "ha-mail-hub-notify",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -883,21 +1141,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/ha-mail-hub-notify/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/ha-mail-hub-notify/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/ha-mail-hub-notify",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20ha-mail-hub-notify%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=ha-mail-hub-notify",
       "app_link": "faserf-app://store/plugin/ha-mail-hub-notify"
     },
     "ha-mydealz-deals": {
       "slug": "ha-mydealz-deals",
       "version": "1.0.0",
       "path": "ha-mydealz-deals",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -923,21 +1189,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/ha-mydealz-deals/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/ha-mydealz-deals/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/ha-mydealz-deals",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20ha-mydealz-deals%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=ha-mydealz-deals",
       "app_link": "faserf-app://store/plugin/ha-mydealz-deals"
     },
     "hermes-ai": {
       "slug": "hermes-ai",
       "version": "1.0.0",
       "path": "hermes-ai",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -971,11 +1245,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/hermes-ai/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/hermes-ai/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/hermes-ai",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20hermes-ai%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=hermes-ai",
       "app_link": "faserf-app://store/plugin/hermes-ai"
     },
     "homeassistant": {
@@ -1027,21 +1301,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/4631743ed67e6d44f0cc90d07555216bc9e14a5a"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/homeassistant/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/homeassistant/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/homeassistant",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20homeassistant%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=homeassistant",
       "app_link": "faserf-app://store/plugin/homeassistant"
     },
     "integrations-hub": {
       "slug": "integrations-hub",
       "version": "1.0.0",
       "path": "integrations-hub",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -1075,21 +1357,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/integrations-hub/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/integrations-hub/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/integrations-hub",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20integrations-hub%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=integrations-hub",
       "app_link": "faserf-app://store/plugin/integrations-hub"
     },
     "jellyfin": {
       "slug": "jellyfin",
       "version": "1.0.0",
       "path": "jellyfin",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-23",
-      "commit_count": 5,
+      "commit_count": 6,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "75a544e5c3754106dd669eadd0e8f73052d9b47c",
+          "short_sha": "75a544e5",
+          "subject": "feat: adopt unified plugins/updates hub, 3-tier plugin settings, and TV inline previews",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/75a544e5c3754106dd669eadd0e8f73052d9b47c"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -1131,21 +1421,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/4631743ed67e6d44f0cc90d07555216bc9e14a5a"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/jellyfin/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/jellyfin/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/jellyfin",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20jellyfin%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=jellyfin",
       "app_link": "faserf-app://store/plugin/jellyfin"
     },
     "kids-profiles": {
       "slug": "kids-profiles",
       "version": "1.0.0",
       "path": "kids-profiles",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -1179,11 +1477,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/kids-profiles/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/kids-profiles/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/kids-profiles",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20kids-profiles%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=kids-profiles",
       "app_link": "faserf-app://store/plugin/kids-profiles"
     },
     "media-hub": {
@@ -1259,11 +1557,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/4631743ed67e6d44f0cc90d07555216bc9e14a5a"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/media-hub/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/media-hub/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/media-hub",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20media-hub%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=media-hub",
       "app_link": "faserf-app://store/plugin/media-hub"
     },
     "messaging-hub": {
@@ -1315,11 +1613,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/fe7de155111ed6321561f41894ec67ac6c5b3069"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/messaging-hub/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/messaging-hub/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/messaging-hub",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20messaging-hub%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=messaging-hub",
       "app_link": "faserf-app://store/plugin/messaging-hub"
     },
     "morphe": {
@@ -1363,21 +1661,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/morphe/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/morphe/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/morphe",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20morphe%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=morphe",
       "app_link": "faserf-app://store/plugin/morphe"
     },
     "mqtt-bridge": {
       "slug": "mqtt-bridge",
       "version": "1.0.0",
       "path": "mqtt-bridge",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -1411,11 +1717,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/mqtt-bridge/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/mqtt-bridge/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/mqtt-bridge",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20mqtt-bridge%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=mqtt-bridge",
       "app_link": "faserf-app://store/plugin/mqtt-bridge"
     },
     "nexscore": {
@@ -1475,11 +1781,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/0d5556f6660cf8dc00778094c1b37a7e9f51bd2a"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/nexscore/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/nexscore/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/nexscore",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20nexscore%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=nexscore",
       "app_link": "faserf-app://store/plugin/nexscore"
     },
     "nextcloud": {
@@ -1488,8 +1794,24 @@
       "path": "nextcloud",
       "updated_at": "2026-12-29",
       "created_at": "2026-12-29",
-      "commit_count": 1,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "83eb684974272981bc1cf2f49c4757be3ff721f4",
+          "short_sha": "83eb6849",
+          "subject": "feat(hub,plugins,desktop): real connector plugins, system handlers, and desktop/rust wiring",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/83eb684974272981bc1cf2f49c4757be3ff721f4"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-29",
           "sha": "bde0386f9825a6c17dfe106064f90ffb3635d3e1",
@@ -1499,21 +1821,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/bde0386f9825a6c17dfe106064f90ffb3635d3e1"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/nextcloud/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/nextcloud/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/nextcloud",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20nextcloud%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=nextcloud",
       "app_link": "faserf-app://store/plugin/nextcloud"
     },
     "noise-janitor-digest": {
       "slug": "noise-janitor-digest",
       "version": "1.0.0",
       "path": "noise-janitor-digest",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -1547,21 +1877,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/noise-janitor-digest/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/noise-janitor-digest/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/noise-janitor-digest",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20noise-janitor-digest%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=noise-janitor-digest",
       "app_link": "faserf-app://store/plugin/noise-janitor-digest"
     },
     "notification-blocker": {
       "slug": "notification-blocker",
       "version": "1.0.0",
       "path": "notification-blocker",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -1595,21 +1933,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/notification-blocker/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/notification-blocker/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/notification-blocker",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20notification-blocker%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=notification-blocker",
       "app_link": "faserf-app://store/plugin/notification-blocker"
     },
     "oidc-account-sync": {
       "slug": "oidc-account-sync",
       "version": "1.0.0",
       "path": "oidc-account-sync",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-28",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-28",
           "sha": "2d9f64ec2906c845c62900d54f8966f10564ee81",
@@ -1619,21 +1965,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/2d9f64ec2906c845c62900d54f8966f10564ee81"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/oidc-account-sync/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/oidc-account-sync/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/oidc-account-sync",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20oidc-account-sync%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=oidc-account-sync",
       "app_link": "faserf-app://store/plugin/oidc-account-sync"
     },
     "omnidesk-peripherals": {
       "slug": "omnidesk-peripherals",
       "version": "1.0.0",
       "path": "omnidesk-peripherals",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -1667,21 +2021,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/omnidesk-peripherals/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/omnidesk-peripherals/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/omnidesk-peripherals",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20omnidesk-peripherals%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=omnidesk-peripherals",
       "app_link": "faserf-app://store/plugin/omnidesk-peripherals"
     },
     "omniroute": {
       "slug": "omniroute",
       "version": "1.0.0",
       "path": "omniroute",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -1715,21 +2077,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/omniroute/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/omniroute/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/omniroute",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20omniroute%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=omniroute",
       "app_link": "faserf-app://store/plugin/omniroute"
     },
     "openwrt": {
       "slug": "openwrt",
       "version": "1.0.0",
       "path": "openwrt",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -1763,21 +2133,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/openwrt/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/openwrt/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/openwrt",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20openwrt%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=openwrt",
       "app_link": "faserf-app://store/plugin/openwrt"
     },
     "otp-parcel-extractor": {
       "slug": "otp-parcel-extractor",
       "version": "1.0.0",
       "path": "otp-parcel-extractor",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -1811,21 +2189,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/otp-parcel-extractor/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/otp-parcel-extractor/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/otp-parcel-extractor",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20otp-parcel-extractor%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=otp-parcel-extractor",
       "app_link": "faserf-app://store/plugin/otp-parcel-extractor"
     },
     "paperless": {
       "slug": "paperless",
       "version": "1.0.0",
       "path": "paperless",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -1859,21 +2245,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/paperless/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/paperless/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/paperless",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20paperless%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=paperless",
       "app_link": "faserf-app://store/plugin/paperless"
     },
     "phone-link": {
       "slug": "phone-link",
       "version": "1.0.0",
       "path": "phone-link",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-28",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-28",
           "sha": "2d9f64ec2906c845c62900d54f8966f10564ee81",
@@ -1883,21 +2277,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/2d9f64ec2906c845c62900d54f8966f10564ee81"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/phone-link/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/phone-link/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/phone-link",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20phone-link%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=phone-link",
       "app_link": "faserf-app://store/plugin/phone-link"
     },
     "private-dns": {
       "slug": "private-dns",
       "version": "1.0.0",
       "path": "private-dns",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -1931,21 +2333,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/private-dns/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/private-dns/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/private-dns",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20private-dns%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=private-dns",
       "app_link": "faserf-app://store/plugin/private-dns"
     },
     "profiles": {
       "slug": "profiles",
       "version": "1.0.0",
       "path": "profiles",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-28",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-28",
           "sha": "2d9f64ec2906c845c62900d54f8966f10564ee81",
@@ -1955,21 +2365,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/2d9f64ec2906c845c62900d54f8966f10564ee81"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/profiles/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/profiles/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/profiles",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20profiles%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=profiles",
       "app_link": "faserf-app://store/plugin/profiles"
     },
     "pwa-apps": {
       "slug": "pwa-apps",
       "version": "1.0.0",
       "path": "pwa-apps",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2003,36 +2421,53 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/pwa-apps/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/pwa-apps/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/pwa-apps",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20pwa-apps%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=pwa-apps",
       "app_link": "faserf-app://store/plugin/pwa-apps"
     },
     "radio-lyrics": {
       "slug": "radio-lyrics",
       "version": "1.0.0",
       "path": "radio-lyrics",
-      "updated_at": "",
-      "created_at": "",
-      "commit_count": 0,
-      "changelog": [],
-      "store_url": "",
-      "docs_url": "",
+      "updated_at": "2026-12-29",
+      "created_at": "2026-12-29",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/radio-lyrics/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/radio-lyrics/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/radio-lyrics",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20radio-lyrics%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=radio-lyrics",
       "app_link": "faserf-app://store/plugin/radio-lyrics"
     },
     "routines": {
       "slug": "routines",
       "version": "1.0.0",
       "path": "routines",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2066,27 +2501,228 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/routines/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/routines/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/routines",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20routines%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=routines",
       "app_link": "faserf-app://store/plugin/routines"
     },
     "scrum-board": {
       "slug": "scrum-board",
       "version": "1.0.0",
       "path": "scrum-board",
-      "updated_at": "",
-      "created_at": "",
-      "commit_count": 0,
-      "changelog": [],
-      "store_url": "",
-      "docs_url": "",
+      "updated_at": "2026-12-29",
+      "created_at": "2026-12-29",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/scrum-board/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/scrum-board/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/scrum-board",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20scrum-board%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=scrum-board",
       "app_link": "faserf-app://store/plugin/scrum-board"
+    },
+    "search-source-google": {
+      "slug": "search-source-google",
+      "version": "1.0.0",
+      "path": "search-source-google",
+      "updated_at": "2026-12-29",
+      "created_at": "2026-12-29",
+      "commit_count": 6,
+      "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "be94f024e0d8e7750ae18de28fdcc323ee36d74f",
+          "short_sha": "be94f024",
+          "subject": "fix(tv): force dark M3 theme on Android TV, align All Apps backdrop, and complete search-source plugin bundles",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/be94f024e0d8e7750ae18de28fdcc323ee36d74f"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "c1cccefa8081c68cc7d3ab812fecb4609b6f714a",
+          "short_sha": "c1cccefa",
+          "subject": "chore(search): register search-source plugins and add translations",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/c1cccefa8081c68cc7d3ab812fecb4609b6f714a"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "eafe26d364bb996fcf8e2740fa8ae74a4fb45129",
+          "short_sha": "eafe26d3",
+          "subject": "feat(search): unify Pixel-grade self-learning universal search and system plugins across all platforms",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/eafe26d364bb996fcf8e2740fa8ae74a4fb45129"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "105bca0d2c2efbabfab3a3b3aa83888811dca85b",
+          "short_sha": "105bca0d",
+          "subject": "fix(tv): force dark M3 theme on Android TV, align All Apps backdrop, and complete search-source plugin bundles",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/105bca0d2c2efbabfab3a3b3aa83888811dca85b"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "e2e4e153685550980b2c0eaf34b3c96f95c5e4ec",
+          "short_sha": "e2e4e153",
+          "subject": "chore(search): register search-source plugins and add translations",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/e2e4e153685550980b2c0eaf34b3c96f95c5e4ec"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "cd873705463e2754d0f3dfccd9db65b6354b6ec8",
+          "short_sha": "cd873705",
+          "subject": "feat(search): unify Pixel-grade self-learning universal search and system plugins across all platforms",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/cd873705463e2754d0f3dfccd9db65b6354b6ec8"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/search-source-google/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/search-source-google/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/search-source-google",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20search-source-google%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=search-source-google",
+      "app_link": "faserf-app://store/plugin/search-source-google"
+    },
+    "search-source-instant-answers": {
+      "slug": "search-source-instant-answers",
+      "version": "1.0.0",
+      "path": "search-source-instant-answers",
+      "updated_at": "2026-12-29",
+      "created_at": "2026-12-29",
+      "commit_count": 6,
+      "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "be94f024e0d8e7750ae18de28fdcc323ee36d74f",
+          "short_sha": "be94f024",
+          "subject": "fix(tv): force dark M3 theme on Android TV, align All Apps backdrop, and complete search-source plugin bundles",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/be94f024e0d8e7750ae18de28fdcc323ee36d74f"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "c1cccefa8081c68cc7d3ab812fecb4609b6f714a",
+          "short_sha": "c1cccefa",
+          "subject": "chore(search): register search-source plugins and add translations",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/c1cccefa8081c68cc7d3ab812fecb4609b6f714a"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "eafe26d364bb996fcf8e2740fa8ae74a4fb45129",
+          "short_sha": "eafe26d3",
+          "subject": "feat(search): unify Pixel-grade self-learning universal search and system plugins across all platforms",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/eafe26d364bb996fcf8e2740fa8ae74a4fb45129"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "105bca0d2c2efbabfab3a3b3aa83888811dca85b",
+          "short_sha": "105bca0d",
+          "subject": "fix(tv): force dark M3 theme on Android TV, align All Apps backdrop, and complete search-source plugin bundles",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/105bca0d2c2efbabfab3a3b3aa83888811dca85b"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "e2e4e153685550980b2c0eaf34b3c96f95c5e4ec",
+          "short_sha": "e2e4e153",
+          "subject": "chore(search): register search-source plugins and add translations",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/e2e4e153685550980b2c0eaf34b3c96f95c5e4ec"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "cd873705463e2754d0f3dfccd9db65b6354b6ec8",
+          "short_sha": "cd873705",
+          "subject": "feat(search): unify Pixel-grade self-learning universal search and system plugins across all platforms",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/cd873705463e2754d0f3dfccd9db65b6354b6ec8"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/search-source-instant-answers/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/search-source-instant-answers/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/search-source-instant-answers",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20search-source-instant-answers%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=search-source-instant-answers",
+      "app_link": "faserf-app://store/plugin/search-source-instant-answers"
+    },
+    "search-source-local-files": {
+      "slug": "search-source-local-files",
+      "version": "1.0.0",
+      "path": "search-source-local-files",
+      "updated_at": "2026-12-29",
+      "created_at": "2026-12-29",
+      "commit_count": 6,
+      "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "be94f024e0d8e7750ae18de28fdcc323ee36d74f",
+          "short_sha": "be94f024",
+          "subject": "fix(tv): force dark M3 theme on Android TV, align All Apps backdrop, and complete search-source plugin bundles",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/be94f024e0d8e7750ae18de28fdcc323ee36d74f"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "c1cccefa8081c68cc7d3ab812fecb4609b6f714a",
+          "short_sha": "c1cccefa",
+          "subject": "chore(search): register search-source plugins and add translations",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/c1cccefa8081c68cc7d3ab812fecb4609b6f714a"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "eafe26d364bb996fcf8e2740fa8ae74a4fb45129",
+          "short_sha": "eafe26d3",
+          "subject": "feat(search): unify Pixel-grade self-learning universal search and system plugins across all platforms",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/eafe26d364bb996fcf8e2740fa8ae74a4fb45129"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "105bca0d2c2efbabfab3a3b3aa83888811dca85b",
+          "short_sha": "105bca0d",
+          "subject": "fix(tv): force dark M3 theme on Android TV, align All Apps backdrop, and complete search-source plugin bundles",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/105bca0d2c2efbabfab3a3b3aa83888811dca85b"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "e2e4e153685550980b2c0eaf34b3c96f95c5e4ec",
+          "short_sha": "e2e4e153",
+          "subject": "chore(search): register search-source plugins and add translations",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/e2e4e153685550980b2c0eaf34b3c96f95c5e4ec"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "cd873705463e2754d0f3dfccd9db65b6354b6ec8",
+          "short_sha": "cd873705",
+          "subject": "feat(search): unify Pixel-grade self-learning universal search and system plugins across all platforms",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/cd873705463e2754d0f3dfccd9db65b6354b6ec8"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/search-source-local-files/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/search-source-local-files/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/search-source-local-files",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20search-source-local-files%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=search-source-local-files",
+      "app_link": "faserf-app://store/plugin/search-source-local-files"
     },
     "seerr": {
       "slug": "seerr",
@@ -2137,36 +2773,53 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/4631743ed67e6d44f0cc90d07555216bc9e14a5a"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/seerr/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/seerr/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/seerr",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20seerr%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=seerr",
       "app_link": "faserf-app://store/plugin/seerr"
     },
     "shared-sessions": {
       "slug": "shared-sessions",
       "version": "1.0.0",
       "path": "shared-sessions",
-      "updated_at": "",
-      "created_at": "",
-      "commit_count": 0,
-      "changelog": [],
-      "store_url": "",
-      "docs_url": "",
+      "updated_at": "2026-12-29",
+      "created_at": "2026-12-29",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/shared-sessions/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/shared-sessions/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/shared-sessions",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20shared-sessions%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=shared-sessions",
       "app_link": "faserf-app://store/plugin/shared-sessions"
     },
     "shielddns": {
       "slug": "shielddns",
       "version": "1.0.0",
       "path": "shielddns",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2200,21 +2853,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/shielddns/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/shielddns/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/shielddns",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20shielddns%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=shielddns",
       "app_link": "faserf-app://store/plugin/shielddns"
     },
     "shorts-hub": {
       "slug": "shorts-hub",
       "version": "1.0.0",
       "path": "shorts-hub",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2248,21 +2909,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/shorts-hub/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/shorts-hub/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/shorts-hub",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20shorts-hub%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=shorts-hub",
       "app_link": "faserf-app://store/plugin/shorts-hub"
     },
     "smart-reply-drafter": {
       "slug": "smart-reply-drafter",
       "version": "1.0.0",
       "path": "smart-reply-drafter",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2296,11 +2965,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/smart-reply-drafter/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/smart-reply-drafter/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/smart-reply-drafter",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20smart-reply-drafter%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=smart-reply-drafter",
       "app_link": "faserf-app://store/plugin/smart-reply-drafter"
     },
     "smtp-outbound": {
@@ -2309,8 +2978,16 @@
       "path": "smtp-outbound",
       "updated_at": "2026-12-29",
       "created_at": "2026-12-29",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-29",
           "sha": "bde0386f9825a6c17dfe106064f90ffb3635d3e1",
@@ -2320,21 +2997,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/bde0386f9825a6c17dfe106064f90ffb3635d3e1"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/smtp-outbound/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/smtp-outbound/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/smtp-outbound",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20smtp-outbound%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=smtp-outbound",
       "app_link": "faserf-app://store/plugin/smtp-outbound"
     },
     "soundscapes": {
       "slug": "soundscapes",
       "version": "1.0.0",
       "path": "soundscapes",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2368,21 +3053,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/soundscapes/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/soundscapes/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/soundscapes",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20soundscapes%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=soundscapes",
       "app_link": "faserf-app://store/plugin/soundscapes"
     },
     "source-android-os": {
       "slug": "source-android-os",
       "version": "1.0.0",
       "path": "source-android-os",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2408,21 +3101,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/source-android-os/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/source-android-os/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-android-os",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-android-os%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=source-android-os",
       "app_link": "faserf-app://store/plugin/source-android-os"
     },
     "source-ha-notifications": {
       "slug": "source-ha-notifications",
       "version": "1.0.0",
       "path": "source-ha-notifications",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2448,21 +3149,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/source-ha-notifications/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/source-ha-notifications/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-ha-notifications",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-ha-notifications%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=source-ha-notifications",
       "app_link": "faserf-app://store/plugin/source-ha-notifications"
     },
     "source-redroid": {
       "slug": "source-redroid",
       "version": "1.0.0",
       "path": "source-redroid",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2488,21 +3197,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/source-redroid/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/source-redroid/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-redroid",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-redroid%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=source-redroid",
       "app_link": "faserf-app://store/plugin/source-redroid"
     },
     "source-system-live": {
       "slug": "source-system-live",
       "version": "1.0.0",
       "path": "source-system-live",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2528,21 +3245,53 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/source-system-live/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/source-system-live/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-system-live",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-system-live%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=source-system-live",
       "app_link": "faserf-app://store/plugin/source-system-live"
     },
     "source-wellbeing": {
       "slug": "source-wellbeing",
       "version": "1.0.0",
       "path": "source-wellbeing",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 7,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-31",
+          "sha": "3a18857515085c921144102ca355d7d55eb936c5",
+          "short_sha": "3a188575",
+          "subject": "feat(notify): enable AOD ProgressStyle live updates and human-readable wellbeing durations",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/3a18857515085c921144102ca355d7d55eb936c5"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "69b4f48f4e0cccd8a8ff917d172db0ebe42e0312",
+          "short_sha": "69b4f48f",
+          "subject": "feat(wellbeing): checkpoint cross-system eye care and wellbeing v2 WIP",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/69b4f48f4e0cccd8a8ff917d172db0ebe42e0312"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "b533061c1524b308d559dcb2e3698af75ffbcad0",
+          "short_sha": "b533061c",
+          "subject": "feat(wellbeing): checkpoint cross-system eye care and wellbeing v2 WIP",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/b533061c1524b308d559dcb2e3698af75ffbcad0"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2568,21 +3317,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/source-wellbeing/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/source-wellbeing/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-wellbeing",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-wellbeing%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=source-wellbeing",
       "app_link": "faserf-app://store/plugin/source-wellbeing"
     },
     "source-windows-os": {
       "slug": "source-windows-os",
       "version": "1.0.0",
       "path": "source-windows-os",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2608,11 +3365,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/source-windows-os/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/source-windows-os/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-windows-os",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-windows-os%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=source-windows-os",
       "app_link": "faserf-app://store/plugin/source-windows-os"
     },
     "streaming-hub": {
@@ -2664,11 +3421,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/fe7de155111ed6321561f41894ec67ac6c5b3069"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/streaming-hub/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/streaming-hub/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/streaming-hub",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20streaming-hub%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=streaming-hub",
       "app_link": "faserf-app://store/plugin/streaming-hub"
     },
     "switchcraft": {
@@ -2720,21 +3477,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/f60b387823912d264ced565d544c900d4f06ad74"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/switchcraft/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/switchcraft/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/switchcraft",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20switchcraft%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=switchcraft",
       "app_link": "faserf-app://store/plugin/switchcraft"
     },
     "tailscale": {
       "slug": "tailscale",
       "version": "1.0.0",
       "path": "tailscale",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2768,21 +3533,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/tailscale/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/tailscale/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/tailscale",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20tailscale%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=tailscale",
       "app_link": "faserf-app://store/plugin/tailscale"
     },
     "themes": {
       "slug": "themes",
       "version": "1.0.0",
       "path": "themes",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-28",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2792,36 +3565,53 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/themes/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/themes/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/themes",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20themes%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=themes",
       "app_link": "faserf-app://store/plugin/themes"
     },
     "timers-alarms": {
       "slug": "timers-alarms",
       "version": "1.0.0",
       "path": "timers-alarms",
-      "updated_at": "",
-      "created_at": "",
-      "commit_count": 0,
-      "changelog": [],
-      "store_url": "",
-      "docs_url": "",
+      "updated_at": "2026-12-29",
+      "created_at": "2026-12-29",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/timers-alarms/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/timers-alarms/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/timers-alarms",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20timers-alarms%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=timers-alarms",
       "app_link": "faserf-app://store/plugin/timers-alarms"
     },
     "tv-remote": {
       "slug": "tv-remote",
       "version": "1.0.0",
       "path": "tv-remote",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2855,21 +3645,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/tv-remote/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/tv-remote/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/tv-remote",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20tv-remote%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=tv-remote",
       "app_link": "faserf-app://store/plugin/tv-remote"
     },
     "tv-studio": {
       "slug": "tv-studio",
       "version": "1.0.0",
       "path": "tv-studio",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-28",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-28",
           "sha": "2d9f64ec2906c845c62900d54f8966f10564ee81",
@@ -2879,21 +3677,69 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/2d9f64ec2906c845c62900d54f8966f10564ee81"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/tv-studio/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/tv-studio/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/tv-studio",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20tv-studio%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=tv-studio",
       "app_link": "faserf-app://store/plugin/tv-studio"
     },
     "universal-search": {
       "slug": "universal-search",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "path": "universal-search",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-31",
       "created_at": "2026-12-28",
-      "commit_count": 1,
+      "commit_count": 7,
       "changelog": [
+        {
+          "date": "2026-12-31",
+          "sha": "9d127f27a852b2acf62584a9d34e82215b1e4bb5",
+          "short_sha": "9d127f27",
+          "subject": "feat(plugins): unify typed runtime option reading across all 89 config.yaml schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9d127f27a852b2acf62584a9d34e82215b1e4bb5"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "c1cccefa8081c68cc7d3ab812fecb4609b6f714a",
+          "short_sha": "c1cccefa",
+          "subject": "chore(search): register search-source plugins and add translations",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/c1cccefa8081c68cc7d3ab812fecb4609b6f714a"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "eafe26d364bb996fcf8e2740fa8ae74a4fb45129",
+          "short_sha": "eafe26d3",
+          "subject": "feat(search): unify Pixel-grade self-learning universal search and system plugins across all platforms",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/eafe26d364bb996fcf8e2740fa8ae74a4fb45129"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "e2e4e153685550980b2c0eaf34b3c96f95c5e4ec",
+          "short_sha": "e2e4e153",
+          "subject": "chore(search): register search-source plugins and add translations",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/e2e4e153685550980b2c0eaf34b3c96f95c5e4ec"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "cd873705463e2754d0f3dfccd9db65b6354b6ec8",
+          "short_sha": "cd873705",
+          "subject": "feat(search): unify Pixel-grade self-learning universal search and system plugins across all platforms",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/cd873705463e2754d0f3dfccd9db65b6354b6ec8"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -2903,11 +3749,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/universal-search/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/universal-search/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/universal-search",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20universal-search%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=universal-search",
       "app_link": "faserf-app://store/plugin/universal-search"
     },
     "update-source-android-system": {
@@ -2943,11 +3789,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/update-source-android-system/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/update-source-android-system/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-android-system",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-android-system%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=update-source-android-system",
       "app_link": "faserf-app://store/plugin/update-source-android-system"
     },
     "update-source-apps": {
@@ -2983,11 +3829,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/update-source-apps/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/update-source-apps/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-apps",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-apps%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=update-source-apps",
       "app_link": "faserf-app://store/plugin/update-source-apps"
     },
     "update-source-homeassistant": {
@@ -3031,11 +3877,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/update-source-homeassistant/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/update-source-homeassistant/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-homeassistant",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-homeassistant%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=update-source-homeassistant",
       "app_link": "faserf-app://store/plugin/update-source-homeassistant"
     },
     "update-source-jellyfin": {
@@ -3063,11 +3909,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/210cfd56f6c2a85d24031e54543669a753323977"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/update-source-jellyfin/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/update-source-jellyfin/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-jellyfin",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-jellyfin%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=update-source-jellyfin",
       "app_link": "faserf-app://store/plugin/update-source-jellyfin"
     },
     "update-source-launcher-ota": {
@@ -3119,11 +3965,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/update-source-launcher-ota/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/update-source-launcher-ota/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-launcher-ota",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-launcher-ota%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=update-source-launcher-ota",
       "app_link": "faserf-app://store/plugin/update-source-launcher-ota"
     },
     "update-source-launcher-plugins": {
@@ -3159,11 +4005,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/update-source-launcher-plugins/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/update-source-launcher-plugins/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-launcher-plugins",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-launcher-plugins%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=update-source-launcher-plugins",
       "app_link": "faserf-app://store/plugin/update-source-launcher-plugins"
     },
     "update-source-morphe": {
@@ -3199,21 +4045,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/update-source-morphe/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/update-source-morphe/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-morphe",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-morphe%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=update-source-morphe",
       "app_link": "faserf-app://store/plugin/update-source-morphe"
     },
     "updates-hub": {
       "slug": "updates-hub",
       "version": "1.0.0",
       "path": "updates-hub",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -3247,11 +4101,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/updates-hub/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/updates-hub/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/updates-hub",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20updates-hub%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=updates-hub",
       "app_link": "faserf-app://store/plugin/updates-hub"
     },
     "vaultwarden": {
@@ -3260,8 +4114,24 @@
       "path": "vaultwarden",
       "updated_at": "2026-12-29",
       "created_at": "2026-12-29",
-      "commit_count": 1,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "83eb684974272981bc1cf2f49c4757be3ff721f4",
+          "short_sha": "83eb6849",
+          "subject": "feat(hub,plugins,desktop): real connector plugins, system handlers, and desktop/rust wiring",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/83eb684974272981bc1cf2f49c4757be3ff721f4"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-29",
           "sha": "bde0386f9825a6c17dfe106064f90ffb3635d3e1",
@@ -3271,21 +4141,37 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/bde0386f9825a6c17dfe106064f90ffb3635d3e1"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/vaultwarden/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/vaultwarden/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/vaultwarden",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20vaultwarden%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=vaultwarden",
       "app_link": "faserf-app://store/plugin/vaultwarden"
     },
     "video-hub": {
       "slug": "video-hub",
       "version": "1.0.0",
       "path": "video-hub",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 6,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "75a544e5c3754106dd669eadd0e8f73052d9b47c",
+          "short_sha": "75a544e5",
+          "subject": "feat: adopt unified plugins/updates hub, 3-tier plugin settings, and TV inline previews",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/75a544e5c3754106dd669eadd0e8f73052d9b47c"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -3319,21 +4205,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/video-hub/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/video-hub/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/video-hub",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20video-hub%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=video-hub",
       "app_link": "faserf-app://store/plugin/video-hub"
     },
     "virtual-android": {
       "slug": "virtual-android",
       "version": "1.0.0",
       "path": "virtual-android",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "d6163359896cbe7c8b49d208f2ab568685533018",
+          "short_sha": "d6163359",
+          "subject": "fix(i18n): use informal German Du in plugin de.yaml translations",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d6163359896cbe7c8b49d208f2ab568685533018"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -3367,21 +4261,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/virtual-android/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/virtual-android/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/virtual-android",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20virtual-android%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=virtual-android",
       "app_link": "faserf-app://store/plugin/virtual-android"
     },
     "wallpaper-screensaver": {
       "slug": "wallpaper-screensaver",
       "version": "1.0.0",
       "path": "wallpaper-screensaver",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-28",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -3391,21 +4293,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/wallpaper-screensaver/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/wallpaper-screensaver/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/wallpaper-screensaver",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20wallpaper-screensaver%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=wallpaper-screensaver",
       "app_link": "faserf-app://store/plugin/wallpaper-screensaver"
     },
     "weather": {
       "slug": "weather",
       "version": "1.0.0",
       "path": "weather",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-28",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-28",
           "sha": "2d9f64ec2906c845c62900d54f8966f10564ee81",
@@ -3415,11 +4325,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/2d9f64ec2906c845c62900d54f8966f10564ee81"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/weather/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/weather/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/weather",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20weather%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=weather",
       "app_link": "faserf-app://store/plugin/weather"
     },
     "webhook-generic": {
@@ -3428,8 +4338,16 @@
       "path": "webhook-generic",
       "updated_at": "2026-12-29",
       "created_at": "2026-12-29",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-29",
           "sha": "bde0386f9825a6c17dfe106064f90ffb3635d3e1",
@@ -3439,11 +4357,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/bde0386f9825a6c17dfe106064f90ffb3635d3e1"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/webhook-generic/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/webhook-generic/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/webhook-generic",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20webhook-generic%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=webhook-generic",
       "app_link": "faserf-app://store/plugin/webhook-generic"
     },
     "wiki-js": {
@@ -3452,8 +4370,24 @@
       "path": "wiki-js",
       "updated_at": "2026-12-29",
       "created_at": "2026-12-29",
-      "commit_count": 1,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "83eb684974272981bc1cf2f49c4757be3ff721f4",
+          "short_sha": "83eb6849",
+          "subject": "feat(hub,plugins,desktop): real connector plugins, system handlers, and desktop/rust wiring",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/83eb684974272981bc1cf2f49c4757be3ff721f4"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "9f0aca348ebbcfcf9d83210dc8b3f10bc6263620",
+          "short_sha": "9f0aca34",
+          "subject": "feat(plugins): standardize internal system plugins and add 6 core_system plugins",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9f0aca348ebbcfcf9d83210dc8b3f10bc6263620"
+        },
         {
           "date": "2026-12-29",
           "sha": "bde0386f9825a6c17dfe106064f90ffb3635d3e1",
@@ -3463,42 +4397,12 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/bde0386f9825a6c17dfe106064f90ffb3635d3e1"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/wiki-js/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/wiki-js/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/wiki-js",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20wiki-js%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=wiki-js",
       "app_link": "faserf-app://store/plugin/wiki-js"
-    },
-    "search-source-google": {
-      "latest_version": "1.0.0",
-      "changelog": [
-        {
-          "version": "1.0.0",
-          "date": "2026-12-29",
-          "notes": "Initial release: Google Search & In-App Deep Search"
-        }
-      ]
-    },
-    "search-source-instant-answers": {
-      "latest_version": "1.0.0",
-      "changelog": [
-        {
-          "version": "1.0.0",
-          "date": "2026-12-29",
-          "notes": "Initial release: Instant Answers & Converters"
-        }
-      ]
-    },
-    "search-source-local-files": {
-      "latest_version": "1.0.0",
-      "changelog": [
-        {
-          "version": "1.0.0",
-          "date": "2026-12-29",
-          "notes": "Initial release: Local Files, Calendar & System Settings"
-        }
-      ]
     }
   },
   "audio_extensions": {
@@ -3506,10 +4410,18 @@
       "id": "radio-browser-bridge",
       "version": "1.0.0",
       "script_path": "scripts/radio-browser-bridge.js",
-      "updated_at": "2026-12-25",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-25",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "83eb684974272981bc1cf2f49c4757be3ff721f4",
+          "short_sha": "83eb6849",
+          "subject": "feat(hub,plugins,desktop): real connector plugins, system handlers, and desktop/rust wiring",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/83eb684974272981bc1cf2f49c4757be3ff721f4"
+        },
         {
           "date": "2026-12-25",
           "sha": "ce5995ef4f23d557d9730d55a639bf12a39e778d",
@@ -3519,21 +4431,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=radio-browser-bridge",
+      "docs_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=radio-browser-bridge",
       "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/radio-browser-bridge.js",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20radio-browser-bridge%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=audio&id=radio-browser-bridge",
       "app_link": "faserf-app://store/audio/radio-browser-bridge"
     },
     "soundcloud-bridge": {
       "id": "soundcloud-bridge",
       "version": "1.0.0",
       "script_path": "scripts/soundcloud-bridge.js",
-      "updated_at": "2026-12-25",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-25",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "83eb684974272981bc1cf2f49c4757be3ff721f4",
+          "short_sha": "83eb6849",
+          "subject": "feat(hub,plugins,desktop): real connector plugins, system handlers, and desktop/rust wiring",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/83eb684974272981bc1cf2f49c4757be3ff721f4"
+        },
         {
           "date": "2026-12-25",
           "sha": "ce5995ef4f23d557d9730d55a639bf12a39e778d",
@@ -3543,21 +4463,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=soundcloud-bridge",
+      "docs_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=soundcloud-bridge",
       "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/soundcloud-bridge.js",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20soundcloud-bridge%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=audio&id=soundcloud-bridge",
       "app_link": "faserf-app://store/audio/soundcloud-bridge"
     },
     "sponsorblock-audio-skipper": {
       "id": "sponsorblock-audio-skipper",
       "version": "1.0.0",
       "script_path": "scripts/sponsorblock-audio-skipper.js",
-      "updated_at": "2026-12-25",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-25",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "83eb684974272981bc1cf2f49c4757be3ff721f4",
+          "short_sha": "83eb6849",
+          "subject": "feat(hub,plugins,desktop): real connector plugins, system handlers, and desktop/rust wiring",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/83eb684974272981bc1cf2f49c4757be3ff721f4"
+        },
         {
           "date": "2026-12-25",
           "sha": "ce5995ef4f23d557d9730d55a639bf12a39e778d",
@@ -3567,21 +4495,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=sponsorblock-audio-skipper",
+      "docs_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=sponsorblock-audio-skipper",
       "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/sponsorblock-audio-skipper.js",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20sponsorblock-audio-skipper%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=audio&id=sponsorblock-audio-skipper",
       "app_link": "faserf-app://store/audio/sponsorblock-audio-skipper"
     },
     "spotify-bridge": {
       "id": "spotify-bridge",
       "version": "1.0.0",
       "script_path": "scripts/spotify-bridge.js",
-      "updated_at": "2026-12-25",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-25",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "83eb684974272981bc1cf2f49c4757be3ff721f4",
+          "short_sha": "83eb6849",
+          "subject": "feat(hub,plugins,desktop): real connector plugins, system handlers, and desktop/rust wiring",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/83eb684974272981bc1cf2f49c4757be3ff721f4"
+        },
         {
           "date": "2026-12-25",
           "sha": "ce5995ef4f23d557d9730d55a639bf12a39e778d",
@@ -3591,21 +4527,29 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=spotify-bridge",
+      "docs_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=spotify-bridge",
       "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/spotify-bridge.js",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20spotify-bridge%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=audio&id=spotify-bridge",
       "app_link": "faserf-app://store/audio/spotify-bridge"
     },
     "synced-lyrics-provider": {
       "id": "synced-lyrics-provider",
       "version": "1.0.0",
       "script_path": "scripts/synced-lyrics-provider.js",
-      "updated_at": "2026-12-25",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-25",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "83eb684974272981bc1cf2f49c4757be3ff721f4",
+          "short_sha": "83eb6849",
+          "subject": "feat(hub,plugins,desktop): real connector plugins, system handlers, and desktop/rust wiring",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/83eb684974272981bc1cf2f49c4757be3ff721f4"
+        },
         {
           "date": "2026-12-25",
           "sha": "ce5995ef4f23d557d9730d55a639bf12a39e778d",
@@ -3615,21 +4559,37 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=synced-lyrics-provider",
+      "docs_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=synced-lyrics-provider",
       "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/synced-lyrics-provider.js",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20synced-lyrics-provider%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=audio&id=synced-lyrics-provider",
       "app_link": "faserf-app://store/audio/synced-lyrics-provider"
     },
     "youtube-music-bridge": {
       "id": "youtube-music-bridge",
       "version": "1.0.0",
       "script_path": "scripts/youtube-music-bridge.js",
-      "updated_at": "2026-12-25",
+      "updated_at": "2026-12-30",
       "created_at": "2026-12-25",
-      "commit_count": 1,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-30",
+          "sha": "34b7a62cf2c05b1bac37e442698a46b9bf53ffd5",
+          "short_sha": "34b7a62c",
+          "subject": "fix(media): sync InnerTube config, harden visitor cache/audioTrack, Spotify embed and YTM bridge",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/34b7a62cf2c05b1bac37e442698a46b9bf53ffd5"
+        },
+        {
+          "date": "2026-12-29",
+          "sha": "83eb684974272981bc1cf2f49c4757be3ff721f4",
+          "short_sha": "83eb6849",
+          "subject": "feat(hub,plugins,desktop): real connector plugins, system handlers, and desktop/rust wiring",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/83eb684974272981bc1cf2f49c4757be3ff721f4"
+        },
         {
           "date": "2026-12-25",
           "sha": "ce5995ef4f23d557d9730d55a639bf12a39e778d",
@@ -3639,11 +4599,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
-      "store_url": "",
-      "docs_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=youtube-music-bridge",
+      "docs_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=youtube-music-bridge",
       "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/youtube-music-bridge.js",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20youtube-music-bridge%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=audio&id=youtube-music-bridge",
       "app_link": "faserf-app://store/audio/youtube-music-bridge"
     }
   },
@@ -3680,20 +4640,28 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=examples&q=custom-audio-provider",
       "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-audio-provider",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-audio-provider",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%20Example%3A%20custom-audio-provider%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=store&tab=examples",
       "app_link": "faserf-app://store?tab=official"
     },
     "custom-media-connector": {
       "slug": "custom-media-connector",
       "path": "examples/custom-media-connector",
-      "updated_at": "2026-12-28",
+      "updated_at": "2026-12-29",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-29",
+          "sha": "fb3c641adc9ec514f9e0d397f093cbfdb3e2f12c",
+          "short_sha": "fb3c641a",
+          "subject": "chore(cleanup): update leftover Open Cinema strings and cevlon/ MQTT test fixtures",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/fb3c641adc9ec514f9e0d397f093cbfdb3e2f12c"
+        },
         {
           "date": "2026-12-28",
           "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
@@ -3719,11 +4687,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=examples&q=custom-media-connector",
       "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-media-connector",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-media-connector",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%20Example%3A%20custom-media-connector%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=store&tab=examples",
       "app_link": "faserf-app://store?tab=official"
     },
     "custom-rest-interface": {
@@ -3758,11 +4726,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=examples&q=custom-rest-interface",
       "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-rest-interface",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-rest-interface",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%20Example%3A%20custom-rest-interface%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=store&tab=examples",
       "app_link": "faserf-app://store?tab=official"
     },
     "hello-virtual-app": {
@@ -3797,11 +4765,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=examples&q=hello-virtual-app",
       "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/hello-virtual-app",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/hello-virtual-app",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%20Example%3A%20hello-virtual-app%5D%20&labels=plugin",
-      "my_url": "",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=store&tab=examples",
       "app_link": "faserf-app://store?tab=official"
     }
   }
