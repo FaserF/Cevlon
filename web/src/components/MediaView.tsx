@@ -98,7 +98,9 @@ export function MediaView({
 
   const handleCast = async (dev: CastDevice) => {
     try {
-      await castToTarget(dev, trackTitle || t("app.title"));
+      const rawUrl = mediaCtx?.currentTrack?.stream_url;
+      const absUrl = rawUrl && /^https?:\/\//i.test(rawUrl) ? rawUrl : undefined;
+      await castToTarget(dev, trackTitle || t("app.title"), absUrl);
       setNotice(t("media.cast_sent", { name: dev.name }));
     } catch {
       setNotice(t("common.error"));

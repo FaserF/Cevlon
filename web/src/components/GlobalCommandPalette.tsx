@@ -248,12 +248,13 @@ export function GlobalCommandPalette({
         }
       }
       if (scrumRes.status === "fulfilled") {
-        const tasks = (scrumRes.value as { tasks?: Array<{ id?: string; title?: string; status?: string; sprint?: string }> }).tasks ?? [];
+        const tasks = (scrumRes.value as { tasks?: Array<{ id?: string; task_id?: string; issue_key?: string; title?: string; status?: string; sprint?: string; repo_full_name?: string; priority?: string }> }).tasks ?? [];
         for (const t of tasks.slice(0, 5)) {
-          if (!t.id || !t.title) continue;
-          const sc = q ? scoreCusmMatch(q, t.title, `${t.status ?? ""} ${t.sprint ?? ""}`) : 75;
+          const key = t.issue_key || t.task_id || t.id;
+          if (!key || !t.title) continue;
+          const sc = q ? scoreCusmMatch(q, t.title, `${t.status ?? ""} ${t.repo_full_name ?? ""} ${t.priority ?? ""} ${t.sprint ?? ""}`) : 75;
           if (sc <= 0) continue;
-          out.push({ id: `scrum:${t.id}`, title: t.title, subtitle: [t.status, t.sprint].filter(Boolean).join(" · "), group: "Scrum", kind: "scrum", score: sc, onSelect: () => { window.location.hash = "#/scrum"; } });
+          out.push({ id: `scrum:${key}`, title: t.title, subtitle: [t.status, t.repo_full_name || t.priority || t.sprint].filter(Boolean).join(" · "), group: "Scrum", kind: "scrum", score: sc, onSelect: () => { window.location.hash = `#/scrum/${encodeURIComponent(key)}`; } });
         }
       }
       if (semRes.status === "fulfilled") {

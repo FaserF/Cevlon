@@ -23,6 +23,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useI18n } from "../i18n";
+import { apiFetch } from "../lib/api";
 
 type RemoteTab = "control" | "pointer" | "apps" | "debloat" | "vitals" | "tweaks" | "shell";
 
@@ -63,19 +64,18 @@ export function TvRemoteCard({
   const dragStart = useRef<{ x: number; y: number } | null>(null);
 
   async function companionFetch(path: string, method = "GET", body?: Record<string, unknown>) {
-    if (!companionBaseUrl) {
-      setPanelStatus("Configure Companion URL or use HA proxy.");
-      return null;
-    }
     const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (companionToken) headers.Authorization = `Bearer ${companionToken}`;
+    if (companionBaseUrl && companionToken) headers.Authorization = `Bearer ${companionToken}`;
+    const init: RequestInit = {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    };
     try {
-      const resp = await fetch(`${companionBaseUrl.replace(/\/$/, "")}${path}`, {
-        method,
-        headers,
-        body: body ? JSON.stringify(body) : undefined,
-      });
-      const json = await resp.json();
+      const resp = companionBaseUrl
+        ? await fetch(`${companionBaseUrl.replace(/\/$/, "")}${path}`, init)
+        : await apiFetch(path, init);
+      const json = await resp.json().catch(() => ({}));
       if (!resp.ok) setPanelStatus(String(json.error ?? `HTTP ${resp.status}`));
       else setPanelStatus("");
       return json;
@@ -249,7 +249,7 @@ export function TvRemoteCard({
             type="button"
             onClick={async () => {
               const res = await companionFetch("/api/v1/apps");
-              if (res?.apps) setApps(res.apps);
+              if (Array.isArray(res?.apps)) setApps(res.apps);
             }}
             className="rounded-xl border border-border bg-bg/70 px-3 py-1.5 text-xs text-text hover:bg-surface-2"
           >
@@ -274,7 +274,7 @@ export function TvRemoteCard({
             type="button"
             onClick={async () => {
               const res = await companionFetch("/api/v1/debloat");
-              if (res?.packages) setDebloatList(res.packages);
+              if (Array.isArray(res?.packages)) setDebloatList(res.packages);
             }}
             className="rounded-xl border border-border bg-bg/70 px-3 py-1.5 text-xs text-text hover:bg-surface-2"
           >

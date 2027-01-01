@@ -105,7 +105,7 @@ export function WellbeingSettingsSection() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5">
           {PRESETS.map((p) => (
-            <button key={p.id} type="button" aria-pressed={cfg.preset === p.id} onClick={() => void applyPreset(p.id === "custom" ? "relaxed" : p.id)} className={`rounded-full px-3 py-1 text-xs font-semibold transition ${cfg.preset === p.id ? "bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)]" : "border border-[var(--faserf-border)] bg-[var(--faserf-surface)] text-[var(--faserf-text-muted)]"}`}>
+            <button key={p.id} type="button" aria-pressed={cfg.preset === p.id} onClick={() => void (p.id === "custom" ? patchConfig({ preset: "custom", enabled: true }) : applyPreset(p.id))} className={`rounded-full px-3 py-1 text-xs font-semibold transition ${cfg.preset === p.id ? "bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)]" : "border border-[var(--faserf-border)] bg-[var(--faserf-surface)] text-[var(--faserf-text-muted)]"}`}>
               {p.label}
             </button>
           ))}

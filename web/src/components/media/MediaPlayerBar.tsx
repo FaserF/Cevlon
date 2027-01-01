@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Cast, Heart, ListMusic, PlaySquare, Sliders, Tv, Volume2, VolumeX } from "lucide-react";
 import { FloatingMiniPlayer } from "@faserf/addon-ui";
 import { useMediaPlaybackTime, useMediaPlayer } from "../../media/MediaPlayerContext";
-import { apiFetch } from "../../lib/api";
+import { sendTvRemoteCommand } from "../../lib/ecosystemApi";
 import { FloatingRemoteDrawer } from "../remote/FloatingRemoteDrawer";
 
 export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" }) {
@@ -122,11 +122,7 @@ export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" 
       tvEntity={tvEntity}
       onChangeTvEntity={setTvEntity}
       onTvCommand={(command) => {
-        void apiFetch("./api/v1/remote/command", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ entity_id: tvEntity, command }),
-        }).catch(() => undefined);
+        void sendTvRemoteCommand(command, tvEntity).catch(() => undefined);
       }}
     />
     </motion.div>

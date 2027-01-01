@@ -379,11 +379,16 @@ export async function fetchCastDevices(refresh = false): Promise<CastDevice[]> {
   return res.devices ?? [];
 }
 
-export async function castToTarget(device: CastDevice, title = APP_IDENTITY.displayName): Promise<{ ok?: boolean }> {
+export async function castToTarget(
+  device: CastDevice,
+  title = APP_IDENTITY.displayName,
+  trackUrl?: string,
+): Promise<{ ok?: boolean }> {
+  const urlField = trackUrl ? { track_url: trackUrl } : {};
   if (device.kind === "home_assistant") {
     return apiJson<{ ok?: boolean }>("/api/v1/cast/ha-play", {
       method: "POST",
-      body: JSON.stringify({ entity_id: device.id, title }),
+      body: JSON.stringify({ entity_id: device.id, title, ...urlField }),
     });
   }
   return apiJson<{ ok?: boolean }>("/api/v1/cast/play", {
