@@ -440,7 +440,7 @@ class FaserfEcosystemHost(internal val context: Context) {
             if (shortsInitializedFlag) shortsHubController.pauseActivePlayback()
             if (playbackInitializedFlag) playbackController.pauseSocket()
             runCatching { castDiscovery.stop() }
-            runCatching { universalHandoff.stopDiscovery() }
+            if (!isTv) runCatching { universalHandoff.stopDiscovery() }
             if (configStore.current.agyPluginEnabled) runCatching { agyController.wsClient.close() }
         }
     }

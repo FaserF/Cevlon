@@ -53,16 +53,12 @@ class ServerHandoffClient(
     private val _events = MutableSharedFlow<ServerHandoffEvent>(extraBufferCapacity = 64)
     val events: SharedFlow<ServerHandoffEvent> = _events.asSharedFlow()
 
-    private fun baseUrl(): String = configStore.current.mediaHubUrl.trimEnd('/')
-    private fun token(): String = configStore.current.mediaHubToken
+    private fun baseUrl(): String = configStore.current.mediaHubUrl.ifBlank { configStore.current.hermesHubUrl }.trimEnd('/')
+    private fun token(): String = configStore.current.mediaHubToken.ifBlank { configStore.current.hermesToken }
 
     fun isWebSocketConnected(): Boolean = connected.get() && socket != null
 
     fun connectWebSocket() {
-        if (de.faserf.hamqtt.HaMqttBridgeService.isMqttConnected()) {
-            FaserfLogger.d(TAG, "Skipping /api/ws/playback; unified MQTT control plane is active")
-            return
-        }
         val base = baseUrl()
         val authToken = token()
         val now = System.currentTimeMillis()

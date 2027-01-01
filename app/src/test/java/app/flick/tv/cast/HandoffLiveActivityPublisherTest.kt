@@ -120,4 +120,37 @@ class HandoffLiveActivityPublisherTest {
         assertFalse(mqttCalled)
         assertTrue(posted.isEmpty())
     }
+
+    @Test
+    fun fallsBackToHermesHubUrlAndTokenWhenMediaHubBlank() = runBlocking {
+        val posted = mutableListOf<JSONObject>()
+        val cfg = FaserfRuntimeConfig(
+            deviceId = "tv-living",
+            deviceName = "Wohnzimmer TV",
+            mediaHubUrl = "",
+            mediaHubToken = "",
+            hermesHubUrl = "https://hermes.example.test",
+            hermesToken = "hermes-tok-1",
+        )
+        val pub = HandoffLiveActivityPublisher(
+            configProvider = { cfg },
+            isTvDevice = true,
+            localEnvelopeFlow = emptyFlow(),
+            postLiveActivityFn = { posted += it; true },
+            mqttOverridePublisher = { _, _, _, _, _, _, _, _, _ -> true },
+        )
+        pub.publishEnvelope(
+            NowPlayingEnvelope(
+                source = NowPlayingSource.SYSTEM_MEDIA,
+                title = "KonoSuba",
+                packageName = "com.edde746.plezy",
+                appLabel = "Plezy",
+                isPlaying = true,
+                controlKind = MediaControlKind.MOVIE_SERIES,
+            ),
+        )
+        assertEquals(1, posted.size)
+        assertEquals("video_cinema", posted.single().optString("kind"))
+        assertEquals("Plezy", posted.single().optString("app_label"))
+    }
 }

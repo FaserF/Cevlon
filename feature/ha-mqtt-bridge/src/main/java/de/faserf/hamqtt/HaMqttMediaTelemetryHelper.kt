@@ -150,7 +150,7 @@ class HaMqttMediaTelemetryHelper(
             return when {
                 probe.contains("spotify") -> "spotify"
                 probe.contains("youtube.tvmusic") || probe.contains("music") -> "music"
-                probe.contains("cinema") || probe.contains("jellyfin") -> "cinema"
+                probe.contains("cinema") || probe.contains("jellyfin") || probe.contains("plezy") || probe.contains("plex") || probe.contains("emby") -> "cinema"
                 probe.contains("video") || probe.contains("youtube") || probe.contains("smarttube") -> "video"
                 probe.isBlank() -> "idle"
                 else -> probe.substringAfterLast('.')

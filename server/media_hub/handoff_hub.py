@@ -137,27 +137,32 @@ class HandoffHub:
                 uid = str(cc.get("id") or "")
                 if not uid:
                     continue
-                items.append(HandoffTargetInfo(
-                    target_id=uid, name=str(cc.get("name") or uid), protocol=HandoffProtocol.GOOGLE_CAST,
-                    device_type="tv" if "tv" in str(cc.get("model") or "").lower() else "speaker",
-                    model=str(cc.get("model") or "Chromecast"), host=str(cc.get("host") or ""),
-                    port=int(cc.get("port") or 8009), supports_video=True, supports_audio=True,
-                    supports_virtual_app=True,
-                ))
+                dtype = "tv" if "tv" in str(cc.get("model") or "").lower() else "speaker"
+                items.append(HandoffTargetInfo(target_id=uid, name=str(cc.get("name") or uid), protocol=HandoffProtocol.GOOGLE_CAST, device_type=dtype, model=str(cc.get("model") or "Chromecast"), host=str(cc.get("host") or ""), port=int(cc.get("port") or 8009), supports_video=True, supports_audio=True, supports_virtual_app=True))
         if refresh:
-            await asyncio.gather(
-                self.dlna.discover(timeout=1.5),
-                self.airplay.discover(timeout=1.5),
-                self.matter.discover(timeout=1.2),
-                return_exceptions=True,
-            )
-        for dev in self.dlna.list_cached():
-            items.append(HandoffTargetInfo(**dev.to_target_dict()))
-        for ap in self.airplay._devices.values():
-            items.append(HandoffTargetInfo(**ap.to_target_dict()))
-        for md in self.matter._devices.values():
-            items.append(HandoffTargetInfo(**md.to_target_dict()))
+            await asyncio.gather(self.dlna.discover(timeout=1.5), self.airplay.discover(timeout=1.5), self.matter.discover(timeout=1.2), return_exceptions=True)
+        items.extend(HandoffTargetInfo(**dev.to_target_dict()) for dev in self.dlna.list_cached())
+        items.extend(HandoffTargetInfo(**ap.to_target_dict()) for ap in self.airplay._devices.values())
+        items.extend(HandoffTargetInfo(**md.to_target_dict()) for md in self.matter._devices.values())
         items.extend(await self._collect_ha_players(include_virtual=include_virtual))
+        hub = getattr(self.state, "playback_hub", None)
+        if hub is not None and hasattr(hub, "list_live_activities"):
+            by_id = {t.target_id: t for t in items}
+            for la in hub.list_live_activities() or []:
+                did = str(la.get("device_id") or la.get("source_device_id") or "").strip()
+                if not did or not la.get("active", True):
+                    continue
+                app = str(la.get("app_label") or la.get("app_id") or "").strip()
+                st = str(la.get("state") or ("playing" if la.get("is_playing") else "paused")).lower()
+                if did in by_id:
+                    if app:
+                        by_id[did].active_app = app
+                    if st in ("playing", "paused"):
+                        by_id[did].active_state = st
+                else:
+                    entry = HandoffTargetInfo(target_id=did, name=str(la.get("device_name") or did), protocol=HandoffProtocol.FASERF_PEER, device_type=str(la.get("device_type") or "peer"), room=str(la.get("room") or ""), supports_video=True, supports_audio=True, supports_virtual_app=True, supports_multi_room=True, online=True, active_app=app, active_state=st)
+                    items.append(entry)
+                    by_id[did] = entry
         self._last_targets = {t.target_id: t for t in items}
         return items
 

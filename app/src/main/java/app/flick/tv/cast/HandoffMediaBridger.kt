@@ -41,7 +41,13 @@ object HandoffMediaBridger {
         val kind = when {
             pkg.startsWith("org.smarttube") || pkg.startsWith("com.google.android.youtube") && !pkg.contains("music") ->
                 HandoffContentKind.VIDEO_YOUTUBE
-            env.source == NowPlayingSource.CINEMA || env.controlKind == MediaControlKind.MOVIE_SERIES || pkg.startsWith("org.jellyfin") ->
+            pkg.startsWith("com.edde746.plezy") ||
+                pkg.startsWith("com.plexapp") ||
+                pkg.startsWith("tv.emby") ||
+                pkg.startsWith("org.xbmc.kodi") ||
+                env.source == NowPlayingSource.CINEMA ||
+                env.controlKind == MediaControlKind.MOVIE_SERIES ||
+                pkg.startsWith("org.jellyfin") ->
                 HandoffContentKind.CINEMA_VIDEO
             pkg.startsWith("com.spotify") || pkg.contains("youtube.music") || pkg.contains("tvmusic") ->
                 HandoffContentKind.MUSIC_AUDIO
@@ -49,10 +55,19 @@ object HandoffMediaBridger {
                 HandoffContentKind.VIDEO_YOUTUBE
             else -> HandoffContentKind.MUSIC_AUDIO
         }
-        val query = listOf(env.title, env.subtitle.substringBefore(" · "))
-            .filter { it.isNotBlank() }
-            .joinToString(" ")
-            .trim()
+        val cleanSubtitle = env.subtitle
+            .split(" · ")
+            .map { it.trim() }
+            .filter { it.isNotBlank() && !it.equals(env.appLabel, ignoreCase = true) }
+            .joinToString(" · ")
+        val query = if (isSceneReleaseFilename(env.title) && cleanSubtitle.isNotBlank()) {
+            cleanSubtitle
+        } else {
+            listOf(env.title, cleanSubtitle.substringBefore(" · "))
+                .filter { it.isNotBlank() }
+                .joinToString(" ")
+                .trim()
+        }
         val resolvedVideoId = env.mediaId.takeIf { kind == HandoffContentKind.VIDEO_YOUTUBE && it.isNotBlank() }
         val resolvedWebUrl = env.streamUrl.takeIf { it.startsWith("http") }
             ?: if (kind == HandoffContentKind.VIDEO_YOUTUBE && resolvedVideoId != null) {
@@ -80,14 +95,34 @@ object HandoffMediaBridger {
         )
     }
 
+    private val SCENE_RELEASE_REGEX = Regex(
+        pattern = """(?i)(\b(480p|720p|1080p|2160p|4k|bluray|bdrip|brrip|web-?dl|webrip|hdtv|x264|x265|hevc|av1|aac|opus|flac|dts|remux)\b)""",
+    )
+
+    internal fun isSceneReleaseFilename(raw: String): Boolean {
+        val text = raw.trim()
+        if (text.length < 16) return false
+        val dotCount = text.count { it == '.' }
+        return dotCount >= 3 && SCENE_RELEASE_REGEX.containsMatchIn(text)
+    }
+
     /**
      * Resolves a human-readable bridge strategy when pulling a 3rd-party app session into Cevlon.
      */
-    fun resolveThirdPartyBridgeQuery(payload: UniversalHandoffPayload): String =
-        listOf(payload.title, payload.subtitle.substringBefore(" · "))
+    fun resolveThirdPartyBridgeQuery(payload: UniversalHandoffPayload): String {
+        val cleanSubtitle = payload.subtitle
+            .split(" · ")
+            .map { it.trim() }
+            .filter { it.isNotBlank() && !it.equals("Plezy", ignoreCase = true) && !it.equals("Jellyfin", ignoreCase = true) }
+            .joinToString(" · ")
+        if (isSceneReleaseFilename(payload.title) && cleanSubtitle.isNotBlank()) {
+            return cleanSubtitle
+        }
+        return listOf(payload.title, cleanSubtitle.substringBefore(" · "))
             .filter { it.isNotBlank() }
             .joinToString(" ")
             .trim()
+    }
 
     fun computeProactiveSuggestion(
         localEnv: NowPlayingEnvelope,

@@ -115,9 +115,10 @@ class HandoffLiveActivityPublisher(
             ?: fallbackModel
             ?: if (isTvDevice) "Android TV" else "Phone"
 
+        val resolvedDeviceId = cfg.deviceId.trim().ifBlank { if (isTvDevice) "android_tv" else "android_phone" }
         runCatching {
             mqttOverridePublisher(
-                cfg.deviceId,
+                resolvedDeviceId,
                 resolvedName,
                 isTvDevice,
                 mediaState,
@@ -130,7 +131,9 @@ class HandoffLiveActivityPublisher(
         }
         runCatching { synergyBusProvider()?.publishLocalPeerState() }
 
-        if (cfg.deviceId.isBlank() || cfg.mediaHubUrl.isBlank() || cfg.mediaHubToken.isBlank()) return
+        val hubUrl = cfg.mediaHubUrl.ifBlank { cfg.hermesHubUrl }.trim()
+        val hubToken = cfg.mediaHubToken.ifBlank { cfg.hermesToken }.trim()
+        if (hubUrl.isBlank() || hubToken.isBlank()) return
         val kindStr = when (env.controlKind) {
             MediaControlKind.MUSIC -> "music_audio"
             MediaControlKind.VIDEO_YT -> "video_youtube"
@@ -140,9 +143,9 @@ class HandoffLiveActivityPublisher(
             MediaControlKind.TV_REMOTE_GENERIC -> "virtual_app"
         }
         val payload = JSONObject()
-            .put("activity_id", "media:${cfg.deviceId}")
-            .put("source_device_id", cfg.deviceId)
-            .put("device_id", cfg.deviceId)
+            .put("activity_id", "media:$resolvedDeviceId")
+            .put("source_device_id", resolvedDeviceId)
+            .put("device_id", resolvedDeviceId)
             .put("device_name", resolvedName)
             .put("device_type", if (isTvDevice) "tv" else "phone")
             .put("kind", kindStr)
@@ -199,6 +202,9 @@ class HandoffLiveActivityPublisher(
                 LauncherNotificationListenerService.media,
             ) { musicUi, videoUi, cinema, systemMedia ->
                 buildUnifiedNowPlayingEnvelope(musicUi, videoUi, cinema, systemMedia)
+            }
+            scope.launch(Dispatchers.IO) {
+                runCatching { LauncherNotificationListenerService.refreshMediaSession(appCtx) }
             }
             HandoffLiveActivityPublisher(
                 configStore = ecosystem.configStore,
