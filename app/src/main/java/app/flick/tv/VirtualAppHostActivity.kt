@@ -104,7 +104,14 @@ class VirtualAppHostActivity : FragmentActivity() {
                 de.faserf.designsystem.shell.LocalFaserfAutoHideBottomBarEnabled provides ecoCfg.autoHideBottomBarEnabled,
             ) {
                 FlickTheme(largeText = false, useDynamicColor = ecoCfg.dynamicColorEnabled) {
-                    Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF0A0F1A)) {
+                    val isDarkTheme = de.faserf.designsystem.tokens.LocalFaserfIsDark.current
+                    androidx.compose.runtime.LaunchedEffect(isDarkTheme) {
+                        enableEdgeToEdge(
+                            statusBarStyle = if (isDarkTheme) androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+                            navigationBarStyle = if (isDarkTheme) androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+                        )
+                    }
+                    Surface(modifier = Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
                         FaserfOverlayHost(
                             activity = this,
                             ecoOverlay = activeOverlay,

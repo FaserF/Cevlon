@@ -175,11 +175,17 @@ fun FlickTheme(
             runCatching { context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) }.getOrDefault(false)
     }
     val isDark = resolveFlickDarkTheme(styleCfg.themeMode, systemDark, isTv)
-    val effectiveIsDark = if (!useDynamicColor) true else isDark
+    val effectiveIsDark = isDark
     val (colors, m3Colors) = remember(appearance, useDynamicColor, styleCfg, context, isDark) {
         if (!useDynamicColor) {
-            val palette = ThemeCatalog.resolve(appearance).colors
-            palette.colorScheme() to palette.m3ColorScheme()
+            if (isDark) {
+                val palette = ThemeCatalog.resolve(appearance).colors
+                palette.colorScheme() to palette.m3ColorScheme()
+            } else {
+                val seed = MaterialYouTonalEngine.resolveSeedArgb(styleCfg)
+                val monet = MaterialYouTonalEngine.generate(seed, false, styleCfg.paletteStyle, styleCfg.contrast)
+                monet.toTvColorScheme() to monet.toM3ColorScheme(darkTheme = false)
+            }
         } else if (styleCfg.colorSource == MaterialYouColorSource.SYSTEM_DYNAMIC &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         ) {

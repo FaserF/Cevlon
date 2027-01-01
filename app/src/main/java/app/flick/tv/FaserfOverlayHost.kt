@@ -122,7 +122,8 @@ internal fun FaserfOverlayHost(
         )
     }
 
-    val showFloatingMiniPlayer = ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubMiniPlayerEnabled &&
+    val showFloatingMiniPlayer = activity !is VirtualAppHostActivity &&
+        ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubMiniPlayerEnabled &&
         ecoOverlay.showsFloatingMiniPlayer
     androidx.compose.runtime.CompositionLocalProvider(
         LocalFaserfTvGraphicsTier provides tvTier,
