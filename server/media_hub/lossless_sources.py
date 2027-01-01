@@ -6,6 +6,7 @@ from __future__ import annotations
 import base64
 import html
 import logging
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -19,6 +20,17 @@ MONOCHROME_BASE_URL = "https://tracks.monochrome.st"
 SAAVN_BASE_URL = "https://www.jiosaavn.com/api.php"
 _SAAVN_DES_KEY = b"38346591"
 _USER_AGENT = "Cevlon-MediaHub/1.0"
+_DEAD_HOST_UNTIL: dict[str, float] = {}
+_PERMANENT_COOLDOWN_S = 3600.0
+_TRANSIENT_COOLDOWN_S = 300.0
+
+
+def _is_in_cooldown(key: str) -> bool:
+    return time.monotonic() < _DEAD_HOST_UNTIL.get(key, 0.0)
+
+
+def _mark_cooldown(key: str, seconds: float) -> None:
+    _DEAD_HOST_UNTIL[key] = time.monotonic() + seconds
 
 
 @dataclass(slots=True)
@@ -97,10 +109,16 @@ async def resolve_monochrome(
     query = f"{artist} {title}".strip()
     if not query:
         return None
+    cooldown_key = base_url.rstrip("/").lower()
+    if _is_in_cooldown(cooldown_key):
+        return None
     owns_client = client is None
     http = client or httpx.AsyncClient(timeout=8.0, headers={"User-Agent": _USER_AGENT})
     try:
         resp = await http.get(f"{base_url.rstrip('/')}/search/", params={"s": query})
+        if resp.status_code in (403, 404, 410):
+            _mark_cooldown(cooldown_key, _PERMANENT_COOLDOWN_S)
+            return None
         resp.raise_for_status()
         data = resp.json()
         items = _extract_items(data)
@@ -139,6 +157,10 @@ async def resolve_monochrome(
             duration_sec=float(track.get("duration") or 0) or duration_sec,
         )
     except (httpx.HTTPError, ValueError, TypeError) as exc:
+        if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code in (403, 404, 410):
+            _mark_cooldown(cooldown_key, _PERMANENT_COOLDOWN_S)
+        elif isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout)):
+            _mark_cooldown(cooldown_key, _TRANSIENT_COOLDOWN_S)
         _LOGGER.debug("Monochrome lookup failed for %r: %s", query, exc)
         return None
     finally:

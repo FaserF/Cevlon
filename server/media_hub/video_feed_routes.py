@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import time
 from collections.abc import Callable
 from typing import Any
 from urllib.parse import quote
@@ -31,6 +32,28 @@ _BROWSE_KIND_MAP = {
     "feexplore": "trending",
     "fesubscriptions": "subscriptions",
 }
+_FEED_CACHE: dict[tuple[str, str, int], tuple[float, dict[str, Any]]] = {}
+_SEARCH_CACHE: dict[tuple[str, int], tuple[float, dict[str, Any]]] = {}
+_FEED_CACHE_TTL_S = 300.0
+_SEARCH_CACHE_TTL_S = 60.0
+_CACHE_MAX_ENTRIES = 64
+
+
+def _cache_get(store: dict[Any, tuple[float, dict[str, Any]]], key: Any) -> dict[str, Any] | None:
+    hit = store.get(key)
+    if not hit:
+        return None
+    if hit[0] <= time.monotonic():
+        store.pop(key, None)
+        return None
+    return hit[1]
+
+
+def _cache_put(store: dict[Any, tuple[float, dict[str, Any]]], key: Any, value: dict[str, Any], ttl_s: float) -> None:
+    if len(store) >= _CACHE_MAX_ENTRIES:
+        oldest = min(store, key=lambda k: store[k][0])
+        store.pop(oldest, None)
+    store[key] = (time.monotonic() + ttl_s, value)
 
 
 def attach_video_feed_routes(
@@ -103,13 +126,21 @@ def attach_video_feed_routes(
     ) -> dict[str, Any]:
         clean_kind = _BROWSE_KIND_MAP.get(browse_id.strip().lower(), kind.strip().lower() or "trending")
         clean_region = re.sub(r"[^A-Za-z]", "", region)[:2].upper() or "DE"
+        cache_key = (clean_kind, clean_region, limit)
+        if clean_kind != "subscriptions":
+            cached = _cache_get(_FEED_CACHE, cache_key)
+            if cached is not None:
+                return cached
         ext_ans = await asyncio.to_thread(
             state.extensions.call_ordered, "video-feed", {"kind": clean_kind, "region": clean_region, "limit": limit}
         )
         if ext_ans and isinstance(ext_ans.get("result"), dict):
             ext_items = ext_ans["result"].get("items")
             if isinstance(ext_items, list) and ext_items:
-                return {"kind": clean_kind, "source": "extension", "items": ext_items[:limit]}
+                res = {"kind": clean_kind, "source": "extension", "items": ext_items[:limit]}
+                if clean_kind != "subscriptions":
+                    _cache_put(_FEED_CACHE, cache_key, res, _FEED_CACHE_TTL_S)
+                return res
 
         sub_channels = read_user_subscription_channel_ids(principal) if clean_kind == "subscriptions" else None
         oauth_tok = (
@@ -127,11 +158,14 @@ def attach_video_feed_routes(
             jellyfin_api_key=str(state.options.get("jellyfin_api_key") or ""),
         )
         if ytdlp_items:
-            return {
+            res = {
                 "kind": clean_kind,
                 "source": str(ytdlp_items[0].get("source") or "ytdlp"),
                 "items": ytdlp_items[:limit],
             }
+            if clean_kind != "subscriptions":
+                _cache_put(_FEED_CACHE, cache_key, res, _FEED_CACHE_TTL_S)
+            return res
         if clean_kind == "subscriptions":
             return {"kind": clean_kind, "source": "subscriptions", "items": []}
 
@@ -155,18 +189,28 @@ def attach_video_feed_routes(
     @router.get("/search", dependencies=user_auth)
     async def video_search(q: str = Query(..., min_length=1), limit: int = Query(24, ge=1, le=60)) -> dict[str, Any]:
         query = q.strip()
+        cache_key = (query.lower(), limit)
+        cached = _cache_get(_SEARCH_CACHE, cache_key)
+        if cached is not None:
+            return cached
         if resolve_youtube_backend(state) == "jellyfin_plugin":
             plugin_items = await try_plugin_search(state, query, limit=limit)
             if plugin_items is not None:
-                return {"query": query, "source": "jellyfin_plugin", "items": plugin_items[:limit]}
+                res = {"query": query, "source": "jellyfin_plugin", "items": plugin_items[:limit]}
+                _cache_put(_SEARCH_CACHE, cache_key, res, _SEARCH_CACHE_TTL_S)
+                return res
         ext_ans = await asyncio.to_thread(state.extensions.call_ordered, "video-search", {"q": query, "limit": limit})
         if ext_ans and isinstance(ext_ans.get("result"), dict):
             ext_items = ext_ans["result"].get("items")
             if isinstance(ext_items, list) and ext_items:
-                return {"query": query, "source": "extension", "items": ext_items[:limit]}
+                res = {"query": query, "source": "extension", "items": ext_items[:limit]}
+                _cache_put(_SEARCH_CACHE, cache_key, res, _SEARCH_CACHE_TTL_S)
+                return res
         ytdlp_items = await search_ytdlp(query, limit)
         if ytdlp_items:
-            return {"query": query, "source": "ytdlp", "items": ytdlp_items[:limit]}
+            res = {"query": query, "source": "ytdlp", "items": ytdlp_items[:limit]}
+            _cache_put(_SEARCH_CACHE, cache_key, res, _SEARCH_CACHE_TTL_S)
+            return res
         async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
             for base in piped_bases_fn(state):
                 try:

@@ -263,6 +263,9 @@ def build_video_router(state: Any, get_user: Any) -> APIRouter:
             if stream_url and is_allowed_video_proxy_url(stream_url)
             else ""
         )
+        low_stream = stream_url.lower()
+        is_ip_bound = "googlevideo.com" in low_stream and ("&ip=" in low_stream or "?ip=" in low_stream)
+        recommended_url = proxy_url if (is_ip_bound and proxy_url) else stream_url
         watch_url = f"https://www.youtube.com/watch?v={video_id}"
         return {
             "resolved": bool(stream_url),
@@ -277,6 +280,8 @@ def build_video_router(state: Any, get_user: Any) -> APIRouter:
             "stream_url": stream_url,
             "streamUrl": stream_url,
             "proxy_stream_url": proxy_url,
+            "recommended_stream_url": recommended_url,
+            "is_ip_bound": is_ip_bound,
             "mime_type": mime_type,
             "mimeType": mime_type,
             "headers": headers,

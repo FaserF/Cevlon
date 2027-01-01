@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -12,10 +13,11 @@ from urllib.parse import parse_qs, quote, urlencode, urlparse
 
 import httpx
 
+from . import title_matcher
 from .cinema_watch_party import configured_cinema_servers, resolve_cinema_user_id
 from .jellyfin_auth import jellyfin_auth_headers
 from .video_innertube_fallback import resolve_video_innertube, search_audio_innertube
-from .video_ytdlp_resolver import resolve_video_ytdlp
+from .video_ytdlp_resolver import is_ytdlp_available, resolve_video_ytdlp
 
 _LOGGER = logging.getLogger("media_hub.music_spotify_bridge")
 _SPOTIFY_ID_RE = re.compile(r"(?:spotify:track:|open\.spotify\.com/(?:intl-[a-z]{2}(?:-[a-z0-9]{2,4})?/)?track/)([A-Za-z0-9]{22})", re.IGNORECASE)
@@ -202,10 +204,97 @@ async def _resolve_from_jellyfin_music(
         return None
 
 
+def _extract_soundcloud_via_ytdlp_sync(
+    query: str,
+    title: str,
+    artist: str,
+    target_duration_s: float | None,
+) -> dict[str, Any] | None:
+    import yt_dlp
+
+    opts: dict[str, Any] = {
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "format": "bestaudio/best",
+        "socket_timeout": 8,
+    }
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(f"scsearch6:{query}", download=False)
+    entries = (info or {}).get("entries") or []
+    best: tuple[float, dict[str, Any]] | None = None
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        url = str(entry.get("url") or "").strip()
+        if not url.startswith(("http://", "https://")):
+            continue
+        dur = float(entry.get("duration") or 0.0)
+        # Skip 30-second Go+ previews when we know the full track is >60s.
+        if dur <= 35.0 and (target_duration_s is None or target_duration_s > 60.0):
+            continue
+        c_title = str(entry.get("title") or "").strip()
+        c_artist = str(entry.get("uploader") or entry.get("artist") or "").strip()
+        score = 1.0
+        if title:
+            verdict = title_matcher.evaluate(title, artist, target_duration_s, c_title, c_artist, dur or None)
+            if not verdict.accepted:
+                # Allow full-length matches whose title clearly contains the track title even if uploader differs.
+                if title.lower() not in c_title.lower():
+                    continue
+                score = verdict.title_score
+            else:
+                score = verdict.title_score + verdict.artist_score + (0.2 if dur > 60.0 else 0.0)
+        if best is None or score > best[0]:
+            best = (score, entry)
+    if not best:
+        return None
+    picked = best[1]
+    ext = str(picked.get("ext") or "m4a").lower()
+    proto = str(picked.get("protocol") or "").lower()
+    codec = "aac" if ext in ("m4a", "aac", "mp4") else ("mp3" if ext == "mp3" else "opus")
+    bitrate = int(round(float(picked.get("abr") or picked.get("tbr") or 160)))
+    return {
+        "extension_id": "soundcloud_ytdlp",
+        "result": {
+            "url": str(picked["url"]).strip(),
+            "quality": f"{bitrate}k",
+            "codec": codec,
+            "bitrate": bitrate,
+            "lossless": False,
+            "mime_type": "application/x-mpegURL" if "m3u8" in proto else ("audio/mpeg" if ext == "mp3" else "audio/mp4"),
+            "headers": dict(picked.get("http_headers") or {}),
+        },
+    }
+
+
+async def _resolve_from_soundcloud_ytdlp(
+    title: str,
+    artist: str,
+    target_duration_s: float | None = None,
+) -> dict[str, Any] | None:
+    query = f"{artist} {title}".strip()
+    if not query or not is_ytdlp_available():
+        return None
+    try:
+        return await asyncio.wait_for(
+            asyncio.to_thread(_extract_soundcloud_via_ytdlp_sync, query, title, artist, target_duration_s),
+            timeout=10.0,
+        )
+    except Exception as exc:  # noqa: BLE001
+        _LOGGER.debug("SoundCloud yt-dlp fallback failed for '%s': %s", query, exc)
+        return None
+
+
 async def resolve_music_fallback_async(state: Any, track: dict[str, Any]) -> dict[str, Any] | None:
-    """Zero-extension fallback chain: Jellyfin Music -> yt-dlp/InnerTube YouTube Music audio."""
+    """Zero-extension fallback chain: Jellyfin Music -> InnerTube/yt-dlp YouTube -> SoundCloud yt-dlp."""
     title = str(track.get("title") or "").strip()
     artist = str(track.get("artist") or "").strip()
+    raw_dur = track.get("duration_s") or track.get("duration") or 0
+    try:
+        target_dur = float(raw_dur) if float(raw_dur) > 0 else None
+    except (TypeError, ValueError):
+        target_dur = None
     clean_yt_id = _extract_yt_video_id(track)
     async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
         jf = await _resolve_from_jellyfin_music(state, title, artist, client=client)
@@ -242,4 +331,8 @@ async def resolve_music_fallback_async(state: Any, track: dict[str, Any]) -> dic
                         "headers": dict(it_res.get("headers") or {}),
                     },
                 }
+    if os.getenv("MEDIA_HUB_ENABLE_SC_FALLBACK", "true").lower() != "false":
+        sc_res = await _resolve_from_soundcloud_ytdlp(title, artist, target_dur)
+        if sc_res:
+            return sc_res
     return None

@@ -103,11 +103,23 @@ def pick_cinema_server(state: Any, server_id: str = "") -> dict[str, Any] | None
     return servers[0]
 
 
+_CINEMA_USER_ID_CACHE: dict[tuple[str, str], tuple[str, float]] = {}
+_CINEMA_USER_ID_TTL_S = 600.0
+
+
 async def resolve_cinema_user_id(client: httpx.AsyncClient, srv: dict[str, Any]) -> str:
+    cache_key = (str(srv.get("id") or ""), str(srv.get("url") or "").rstrip("/"))
+    now = time.monotonic()
+    cached = _CINEMA_USER_ID_CACHE.get(cache_key)
+    if cached and cached[1] > now:
+        return cached[0]
     resp = await client.get(f"{srv['url']}/Users", headers=jellyfin_auth_headers(srv["api_key"]))
     resp.raise_for_status()
     users = resp.json() or []
-    return str((users[0] or {}).get("Id") or "").strip() if isinstance(users, list) and users else ""
+    uid = str((users[0] or {}).get("Id") or "").strip() if isinstance(users, list) and users else ""
+    if uid:
+        _CINEMA_USER_ID_CACHE[cache_key] = (uid, now + _CINEMA_USER_ID_TTL_S)
+    return uid
 
 
 def normalize_cinema_item(it: dict[str, Any], srv: dict[str, Any]) -> dict[str, Any]:
