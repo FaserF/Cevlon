@@ -211,7 +211,11 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
                 resp = await client.get(
                     _jf_user_url(srv["url"], uid, "Items/Resume"),
                     headers=jellyfin_auth_headers(srv["api_key"]),
-                    params={"Limit": limit, "Fields": "Overview,RunTimeTicks,BackdropImageTags,SeriesName,UserData"},
+                    params={
+                        "Limit": limit,
+                        "IncludeItemTypes": "Movie,Episode",
+                        "Fields": "Overview,RunTimeTicks,BackdropImageTags,SeriesName,UserData",
+                    },
                 )
                 resp.raise_for_status()
                 items = (resp.json() or {}).get("Items") or []

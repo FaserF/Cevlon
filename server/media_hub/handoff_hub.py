@@ -451,6 +451,8 @@ class HandoffHub:
                 proto = HandoffProtocol.MATTER_CASTING
             elif req.target_id.startswith("media_player."):
                 proto = HandoffProtocol.HOME_ASSISTANT
+            elif req.target_id.startswith(("phone_", "tv_", "desktop_", "web_", "android_", "wohnzimmer_")):
+                proto = HandoffProtocol.FASERF_PEER
             elif req.key:
                 proto = HandoffProtocol.FASERF_PEER
             else:

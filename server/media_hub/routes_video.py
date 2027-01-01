@@ -420,6 +420,24 @@ def build_video_router(state: Any, get_user: Any) -> APIRouter:
             "sponsor_rules_count": len(ALL_SPONSORBLOCK_CATEGORIES),
         }
 
+    @router.post("/potoken", dependencies=user_auth)
+    async def video_potoken(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+        import os
+
+        body = payload if isinstance(payload, dict) else {}
+        po_token = os.environ.get("INNERTUBE_PO_TOKEN", "").strip()
+        visitor_data = str(body.get("visitor_data") or os.environ.get("INNERTUBE_VISITOR_DATA", "")).strip()
+        ttl_sec = int(os.environ.get("INNERTUBE_PO_TOKEN_TTL_SEC", "21600") or 21600)
+        return {
+            "configured": bool(po_token),
+            "poToken": po_token,
+            "po_token": po_token,
+            "visitorData": visitor_data,
+            "visitor_data": visitor_data,
+            "expiresIn": ttl_sec,
+            "expires_in": ttl_sec,
+        }
+
     @router.get("/suggest", dependencies=user_auth)
     async def video_suggest(q: str = Query(..., min_length=1, max_length=120)) -> dict[str, Any]:
         from .video_innertube_fallback import fetch_youtube_suggestions

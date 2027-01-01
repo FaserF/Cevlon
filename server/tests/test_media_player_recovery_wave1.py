@@ -335,3 +335,77 @@ def test_soundcloud_ytdlp_sets_ignoreerrors_and_skips_none_drm_entries() -> None
     assert captured_opts.get("ignoreerrors") is True
     assert res is not None
     assert res["result"]["url"] == "https://cdn.example/noscrubs/playlist.m3u8"
+
+
+def test_video_potoken_endpoint_returns_200_instead_of_405(monkeypatch) -> None:
+    monkeypatch.setenv("INNERTUBE_PO_TOKEN", "demo-po-token")
+    state = SimpleNamespace(options={}, extensions=SimpleNamespace(call_ordered=lambda *a, **kw: None))
+    app = FastAPI()
+    app.include_router(build_video_router(state, lambda: SimpleNamespace(user_id="u1", role="admin")))
+    client = TestClient(app)
+
+    resp = client.post("/api/v1/video/potoken", json={"video_id": "dQw4w9WgXcQ", "visitor_data": "vd1"})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["configured"] is True
+    assert body["poToken"] == "demo-po-token"
+    assert body["po_token"] == "demo-po-token"
+    assert body["visitorData"] == "vd1"
+
+
+@pytest.mark.asyncio
+async def test_handoff_control_infers_faserf_peer_for_cold_device_prefix() -> None:
+    from server.media_hub.handoff_hub import HandoffHub
+    from server.media_hub.handoff_models import HandoffControlRequest
+
+    pb_hub = MagicMock()
+    pb_hub.broadcast_event = AsyncMock(return_value=1)
+    state = SimpleNamespace(playback_hub=pb_hub)
+    hh = HandoffHub(state)
+
+    res = await hh.control(HandoffControlRequest(target_id="phone_abc123", action="pause"))
+    assert res["ok"] is True
+    assert res["ws_broadcast_clients"] == 1
+    assert pb_hub.broadcast_event.await_args.args[1]["protocol"] == "faserf_peer"
+
+
+def test_cinema_continue_watching_requests_playable_item_types(monkeypatch) -> None:
+    from server.media_hub.routes_cinema import build_cinema_router
+
+    captured_params: dict = {}
+    state = SimpleNamespace(options={}, cinema_servers=[{"id": "jf", "url": "http://jellyfin:8096", "api_key": "k"}])
+    app = FastAPI()
+    app.include_router(build_cinema_router(state, lambda: SimpleNamespace(user_id="u1", role="admin")))
+    client = TestClient(app)
+
+    monkeypatch.setattr(
+        "server.media_hub.routes_cinema.pick_cinema_server",
+        lambda *_a, **_kw: {"id": "jf", "url": "http://jellyfin:8096", "api_key": "k"},
+    )
+    monkeypatch.setattr("server.media_hub.routes_cinema.resolve_cinema_user_id", AsyncMock(return_value="u1"))
+
+    class _OkResp:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"Items": [{"Id": "ep1", "Name": "Ep 1", "Type": "Episode"}]}
+
+    class _Client:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def get(self, _url, **kwargs):
+            captured_params.update(kwargs.get("params") or {})
+            return _OkResp()
+
+    monkeypatch.setattr("server.media_hub.routes_cinema.httpx.AsyncClient", _Client)
+    resp = client.get("/api/v1/cinema/continue-watching")
+    assert resp.status_code == 200
+    assert captured_params.get("IncludeItemTypes") == "Movie,Episode"
