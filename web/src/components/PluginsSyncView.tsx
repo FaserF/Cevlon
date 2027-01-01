@@ -135,6 +135,7 @@ export function PluginsSyncView({
     try {
       await toggleExtensionState(plugin.id, nextEnabled);
     } catch {
+      setPlugins((prev) => prev.map((p) => (p.id === plugin.id ? { ...p, enabled: plugin.enabled } : p)));
       setNotice(t("common.error"));
     }
   };
@@ -157,22 +158,32 @@ export function PluginsSyncView({
 
   const handleUninstall = async (plugin: SyncedPluginItem) => {
     if (isPluginCoreProtected(plugin)) return;
-    if (plugin.kind && plugin.category === "builtin") {
-      const next = await softUninstallPlugin(plugin.id, plugins);
-      setPlugins(next);
-      setNotice(t("plugins.soft_uninstall_done"));
-      return;
+    const prevPlugins = plugins;
+    try {
+      if (plugin.kind && plugin.category === "builtin") {
+        const next = await softUninstallPlugin(plugin.id, plugins);
+        setPlugins(next);
+        setNotice(t("plugins.soft_uninstall_done"));
+        return;
+      }
+      setPlugins((prev) => prev.filter((p) => p.id !== plugin.id));
+      const nextTombstones = await uninstallExtensionWithTombstone(plugin.id);
+      setTombstones(nextTombstones);
+      setNotice(t("plugins.uninstall_done"));
+    } catch {
+      setPlugins(prevPlugins);
+      setNotice(t("common.error"));
     }
-    setPlugins((prev) => prev.filter((p) => p.id !== plugin.id));
-    const nextTombstones = await uninstallExtensionWithTombstone(plugin.id);
-    setTombstones(nextTombstones);
-    setNotice(t("plugins.uninstall_done"));
   };
 
   const handleReinstall = async (id: string) => {
-    const next = await reinstallPlugin(id, plugins);
-    setPlugins(next);
-    setNotice(t("plugins.reinstall_done"));
+    try {
+      const next = await reinstallPlugin(id, plugins);
+      setPlugins(next);
+      setNotice(t("plugins.reinstall_done"));
+    } catch {
+      setNotice(t("common.error"));
+    }
   };
 
   const handlePwaAppsChange = (nextApps: PwaAppEntry[]) => {

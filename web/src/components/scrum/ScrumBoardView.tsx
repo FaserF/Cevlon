@@ -126,25 +126,35 @@ export function ScrumBoardView({ initialIssueKey = null }: ScrumBoardViewProps) 
       setIdeaTitle("");
       setIdeaText("");
       await loadBoard();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create Scrum item.");
     } finally {
       setCreating(false);
     }
   };
 
   const promoteTask = async (t: ScrumTask, autoDispatch = false) => {
-    await apiJson(`/api/scrum/tasks/${encodeURIComponent(t.issue_key || t.task_id)}/promote`, {
-      method: "POST",
-      body: JSON.stringify({ target_status: "planned", auto_dispatch: autoDispatch }),
-    });
-    await loadBoard();
+    try {
+      await apiJson(`/api/scrum/tasks/${encodeURIComponent(t.issue_key || t.task_id)}/promote`, {
+        method: "POST",
+        body: JSON.stringify({ target_status: "planned", auto_dispatch: autoDispatch }),
+      });
+      await loadBoard();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to promote task.");
+    }
   };
 
   const triageTask = async (t: ScrumTask, action: "accept" | "duplicate" | "snooze" | "decline") => {
-    await apiJson(`/api/scrum/tasks/${encodeURIComponent(t.issue_key || t.task_id)}/triage`, {
-      method: "POST",
-      body: JSON.stringify({ action }),
-    });
-    await loadBoard();
+    try {
+      await apiJson(`/api/scrum/tasks/${encodeURIComponent(t.issue_key || t.task_id)}/triage`, {
+        method: "POST",
+        body: JSON.stringify({ action }),
+      });
+      await loadBoard();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to triage task.");
+    }
   };
 
   const renderCard = (t: ScrumTask) => {

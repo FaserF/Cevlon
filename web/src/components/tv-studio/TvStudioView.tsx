@@ -130,9 +130,11 @@ export const TvStudioView = ({
         {devices.length > 0 ? (
           <select
             aria-label="Select TV device"
-            onChange={(e) => setDeviceId(e.target.value)}
+            value={deviceId ?? ""}
+            onChange={(e) => { if (e.target.value) setDeviceId(e.target.value); }}
             className="mt-2 p-2 border rounded"
           >
+            <option value="">Select a TV…</option>
             {devices.map((d) => (
               <option key={d.device_id} value={d.device_id}>
                 {d.name}
@@ -210,8 +212,9 @@ export const TvStudioView = ({
                     {ch.title} ({ch.size})
                   </span>
                   <button
-                    className="text-[var(--faserf-accent)] text-xs hover:underline"
-                    onClick={() => applyDeviceUpdates(deviceId!, { channels: visibleChannels })}
+                    className="text-[var(--faserf-accent)] text-xs hover:underline disabled:opacity-50"
+                    disabled={isPushingLive}
+                    onClick={() => void handleApply({})}
                   >
                     Apply
                   </button>
@@ -225,7 +228,11 @@ export const TvStudioView = ({
               <select
                 aria-label="Card size"
                 value={cardSize}
-                onChange={(e) => setCardSize(e.target.value as TvStudioTypes.CardSize)}
+                onChange={(e) => {
+                  const nextSize = e.target.value as TvStudioTypes.CardSize;
+                  setCardSize(nextSize);
+                  setChannels((prev) => prev.map((c) => ({ ...c, size: nextSize })));
+                }}
                 className="mt-1 p-1 border rounded"
               >
                 {CARD_SIZES.map((size) => (
@@ -248,7 +255,12 @@ export const TvStudioView = ({
               <select
                 aria-label="Max items"
                 value={maxItems}
-                onChange={(e) => setMaxItems(parseInt(e.target.value))}
+                onChange={(e) => {
+                  const nextMax = parseInt(e.target.value, 10);
+                  if (!Number.isFinite(nextMax) || nextMax <= 0) return;
+                  setMaxItems(nextMax);
+                  setChannels((prev) => prev.map((c) => ({ ...c, maxItems: nextMax })));
+                }}
                 className="mt-1 p-1 border rounded"
               >
                 <option value={10}>10</option>
