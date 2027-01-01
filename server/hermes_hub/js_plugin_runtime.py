@@ -333,10 +333,13 @@ async def execute_js_plugin_hook(
         return {"ok": False, "error": "security_violation", "detail": sec_err}
     merged_ctx: dict[str, Any] = dict(context or {})
     merged_ctx.setdefault("slug", str(manifest.get("slug") or slug))
+    base_opts = dict(manifest.get("options") or {})
     if options is not None:
-        merged_ctx["options"] = dict(options)
+        merged_ctx["options"] = {**base_opts, **dict(options)}
     elif "options" not in merged_ctx:
-        merged_ctx["options"] = dict(manifest.get("options") or {})
+        merged_ctx["options"] = base_opts
+    else:
+        merged_ctx["options"] = {**base_opts, **dict(merged_ctx["options"] or {})}
     args = _build_args(hook_name, merged_ctx)
     if quickjs is not None:
         try:

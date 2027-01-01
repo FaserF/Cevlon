@@ -21,7 +21,7 @@ def test_all_18_bundled_js_plugins_load_and_execute_hooks() -> None:
 
     # All 4 connector plugins execute onConnectorCards
     for slug in ("calendar-sync", "nextcloud", "vaultwarden", "wiki-js"):
-        res = reg.invoke_hook(slug, "onConnectorCards")
+        res = reg.invoke_hook(slug, "onConnectorCards", options={"enabled": True})
         assert res["ok"] is True, f"{slug} failed: {res}"
         assert res["missing"] is False
         assert isinstance(res["result"], list) and len(res["result"]) >= 1
@@ -102,6 +102,10 @@ def test_facet_dispatcher_and_unified_routes(tmp_path: Path) -> None:
     )
     assert r_asst.status_code == 200
     assert r_asst.json()["results"][0]["result"]["action"] == "extract_action_loop"
+
+    # Enable calendar-sync via /toggle before invoking hook/action
+    r_toggle = client.post("/api/v1/plugins/calendar-sync/toggle", json={"enabled": True})
+    assert r_toggle.status_code == 200, r_toggle.text
 
     # Invoke hook directly over HTTP
     r_hook = client.post("/api/v1/plugins/calendar-sync/hooks/onConnectorCards", json={})

@@ -37,9 +37,22 @@ def get_plugin_js_registry(plugins_dir: Path | None = None) -> PluginJsRegistry:
     return _DEFAULT_JS_REGISTRY
 
 
+def _hub_plugin_enabled(hub: PluginHubService, slug: str) -> bool | None:
+    clean = str(slug or "").strip().lower()
+    for item in hub.list_plugins():
+        if str(item.get("slug") or "").strip().lower() == clean:
+            enabled = item.get("enabled")
+            return bool(enabled) if isinstance(enabled, bool) else None
+    return None
+
+
 def _options_with_secrets(hub: PluginHubService, slug: str) -> dict[str, Any]:
     settings = hub.get_settings(slug)
     merged = dict(settings.get("options") or {})
+    if "enabled" not in merged:
+        hub_enabled = _hub_plugin_enabled(hub, slug)
+        if hub_enabled is not None:
+            merged["enabled"] = hub_enabled
     for secret_key in settings.get("configured_secrets") or []:
         val = hub.get_secret(slug, str(secret_key))
         if val:

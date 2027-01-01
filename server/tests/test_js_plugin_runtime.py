@@ -80,7 +80,7 @@ def test_security_validation_blocks_forbidden_patterns() -> None:
 @pytest.mark.asyncio
 @pytest.mark.parametrize("slug", CONNECTOR_SLUGS)
 async def test_connector_plugins_execute_on_connector_cards(slug: str) -> None:
-    res = await execute_js_plugin_hook(slug, "onConnectorCards", {})
+    res = await execute_js_plugin_hook(slug, "onConnectorCards", {"options": {"enabled": True}})
     assert res["ok"] is True, res
     assert res["hook"] == "onConnectorCards"
     assert isinstance(res["result"], list) and len(res["result"]) >= 1
@@ -125,7 +125,11 @@ async def test_notification_source_plugins_execute_poll_hook(slug: str) -> None:
     ],
 )
 async def test_connector_plugins_execute_on_action(slug: str, action_id: str) -> None:
-    res = await execute_js_plugin_hook(slug, "onAction", {"actionId": action_id, "params": {}})
+    res = await execute_js_plugin_hook(
+        slug,
+        "onAction",
+        {"actionId": action_id, "params": {}, "options": {"enabled": True}},
+    )
     assert res["ok"] is True, res
     assert res["hook"] == "onAction"
     assert isinstance(res["result"], dict)
@@ -203,6 +207,19 @@ def test_unified_plugin_routes_expose_cards_hooks_and_action_fallback(tmp_path) 
         )
     )
     client = TestClient(app)
+
+    # Disabled by default (opt-in connector) returns empty cards and status=disabled
+    cards_disabled = client.get("/api/v1/plugins/calendar-sync/cards")
+    assert cards_disabled.status_code == 200, cards_disabled.text
+    assert cards_disabled.json()["cards"] == []
+
+    action_disabled = client.post("/api/v1/plugins/calendar-sync/actions/calendar_sync.refresh", json={})
+    assert action_disabled.status_code == 200, action_disabled.text
+    assert action_disabled.json()["result"]["status"] == "disabled"
+
+    # Enabling the plugin via /toggle activates cards and action dispatch
+    toggle_resp = client.post("/api/v1/plugins/calendar-sync/toggle", json={"enabled": True})
+    assert toggle_resp.status_code == 200, toggle_resp.text
 
     cards_resp = client.get("/api/v1/plugins/calendar-sync/cards")
     assert cards_resp.status_code == 200, cards_resp.text

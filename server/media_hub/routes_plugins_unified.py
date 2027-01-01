@@ -111,6 +111,20 @@ def build_unified_plugins_router(state: Any, get_user: Any, get_admin: Any, data
     def _hub() -> Any:
         return get_plugin_hub(state, data_dir=data_dir)
 
+    def _effective_js_options(slug: str, override: dict[str, Any] | None = None) -> dict[str, Any] | None:
+        hub = _hub()
+        settings = hub.get_settings(slug) or {}
+        base = dict(settings.get("options") or {}) if isinstance(settings.get("options"), dict) else {}
+        if override is not None:
+            base.update(override)
+        if "enabled" not in base:
+            for item in hub.list_plugins():
+                if str(item.get("slug") or "").strip().lower() == slug:
+                    if isinstance(item.get("enabled"), bool):
+                        base["enabled"] = item["enabled"]
+                    break
+        return base or None
+
     @router.get("/api/v1/plugins", dependencies=user_auth)
     async def list_plugins() -> dict[str, Any]:
         return build_unified_plugins_payload(_hub(), state)
@@ -360,8 +374,7 @@ def build_unified_plugins_router(state: Any, get_user: Any, get_admin: Any, data
                 from server.hermes_hub.js_plugin_runtime import execute_js_plugin_hook, is_js_plugin
 
                 if is_js_plugin(clean):
-                    settings = _hub().get_settings(clean) or {}
-                    opts = settings.get("options") if isinstance(settings.get("options"), dict) else None
+                    opts = _effective_js_options(clean)
                     js_res = await execute_js_plugin_hook(
                         clean,
                         "onAction",
@@ -395,8 +408,7 @@ def build_unified_plugins_router(state: Any, get_user: Any, get_admin: Any, data
         clean = slug.strip().lower()
         if not is_js_plugin(clean):
             raise HTTPException(status_code=404, detail=f"Unknown JS plugin: {clean}")
-        settings = _hub().get_settings(clean) or {}
-        opts = settings.get("options") if isinstance(settings.get("options"), dict) else None
+        opts = _effective_js_options(clean)
         res = await execute_js_plugin_hook(clean, "onConnectorCards", {}, options=opts)
         if not res.get("ok"):
             status_code = 404 if res.get("error") in {"hook_not_found", "plugin_js_not_found"} else 400
@@ -416,10 +428,8 @@ def build_unified_plugins_router(state: Any, get_user: Any, get_admin: Any, data
         if not is_js_plugin(clean):
             raise HTTPException(status_code=404, detail=f"Unknown JS plugin: {clean}")
         payload = dict(body or {})
-        settings = _hub().get_settings(clean) or {}
-        opts = payload.get("options") if isinstance(payload.get("options"), dict) else (
-            settings.get("options") if isinstance(settings.get("options"), dict) else None
-        )
+        override_opts = payload.get("options") if isinstance(payload.get("options"), dict) else None
+        opts = _effective_js_options(clean, override_opts)
         res = await execute_js_plugin_hook(clean, hook, payload, options=opts)
         if not res.get("ok"):
             err = str(res.get("error") or "hook_failed")
