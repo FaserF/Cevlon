@@ -8,6 +8,8 @@ import json
 import logging
 import os
 import re
+import tempfile
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -28,6 +30,13 @@ routine_studio_routes = web.RouteTableDef()
 
 _SAFE_USER_RE = re.compile(r"[^a-zA-Z0-9._-]+")
 _TIME_RE = re.compile(r"\b(\d{1,2}:\d{2})\b")
+_USER_LOCKS: dict[str, threading.Lock] = {}
+_USER_LOCKS_GUARD = threading.Lock()
+
+
+def _user_lock(uid: str) -> threading.Lock:
+    with _USER_LOCKS_GUARD:
+        return _USER_LOCKS.setdefault(_sanitize_user_id(uid), threading.Lock())
 _HA_SERVICE_RE = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
 
 KEY_ROUTINES_DATA_DIR = web.AppKey("routines_data_dir", str)
@@ -102,11 +111,18 @@ def save_user_routine_envelope(uid: str, state: dict[str, Any], app: web.Applica
     base_abs = os.path.normpath(os.path.realpath(os.fspath(_sync_base_dir(app))))
     safe_uid = _sanitize_user_id(uid)
     target = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{safe_uid}.json")))
-    tmp_target = os.path.normpath(os.path.realpath(os.path.join(base_abs, f"{safe_uid}.tmp")))
-    if not target.startswith(base_abs + os.sep) or not tmp_target.startswith(base_abs + os.sep):
+    if not target.startswith(base_abs + os.sep):
         raise ValueError("Path escapes base directory")
-    Path(tmp_target).write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp_target, target)
+    payload = json.dumps(state, indent=2, ensure_ascii=False)
+    fd, tmp_path = tempfile.mkstemp(prefix=f".{safe_uid}.", suffix=".tmp", dir=base_abs)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(payload)
+        os.replace(tmp_path, target)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        raise
     return state
 
 
@@ -326,48 +342,42 @@ async def api_put_routines_sync(request: web.Request) -> web.Response:
             status=400,
         )
 
-    current = load_user_routine_envelope(uid, request.app)
-    cur_rev = int(current.get("revision") or 0)
-    raw_base = body.get("base_revision", body.get("expected_revision"))
-    force = bool(body.get("force", False))
-    if raw_base is not None and not force:
-        try:
-            base_rev = int(raw_base)
-        except (ValueError, TypeError):
-            return web.json_response({"error": "base_revision must be an integer"}, status=400)
-        if base_rev != cur_rev:
-            return web.json_response(
-                {
-                    "ok": False,
-                    "conflict": True,
-                    "server_revision": cur_rev,
-                    "client_base_revision": base_rev,
-                    "server_envelope": current,
-                },
-                status=409,
-            )
-
-    ciphertext = str(body.get("envelope_ciphertext") or current.get("envelope_ciphertext") or "")
-    iv = str(body.get("envelope_iv") or body.get("nonce") or current.get("envelope_iv") or "")
-    enc_meta = body.get("encryption") if isinstance(body.get("encryption"), dict) else current.get("encryption", {})
-    clean_routines = [r for r in body["routines"] if isinstance(r, dict)] if has_routines else list(current.get("routines") or [])
-    digest_source = ciphertext.encode("utf-8") if ciphertext else json.dumps(clean_routines, sort_keys=True).encode("utf-8")
-    next_rev = cur_rev + 1
-    next_state: dict[str, Any] = {
-        "schema_version": int(body.get("schema_version") or 2),
-        "user_id": uid,
-        "revision": next_rev,
-        "updated_at": time.time(),
-        "updated_by": str(body.get("device_id") or uid)[:80],
-        "device_id": str(body.get("device_id") or "")[:80],
-        "encryption": enc_meta,
-        "envelope_ciphertext": ciphertext,
-        "envelope_iv": iv,
-        "envelope_sha256": hashlib.sha256(digest_source).hexdigest(),
-        "rule_count": int(body.get("rule_count") if body.get("rule_count") is not None else len(clean_routines)),
-        "routines": clean_routines,
-    }
-    save_user_routine_envelope(uid, next_state, request.app)
+    with _user_lock(uid):
+        current = load_user_routine_envelope(uid, request.app)
+        cur_rev = int(current.get("revision") or 0)
+        raw_base = body.get("base_revision", body.get("expected_revision"))
+        force = bool(body.get("force", False))
+        if raw_base is not None and not force:
+            try:
+                base_rev = int(raw_base)
+            except (ValueError, TypeError):
+                return web.json_response({"error": "base_revision must be an integer"}, status=400)
+            if base_rev != cur_rev:
+                return web.json_response(
+                    {"ok": False, "conflict": True, "server_revision": cur_rev, "client_base_revision": base_rev, "server_envelope": current},
+                    status=409,
+                )
+        ciphertext = str(body.get("envelope_ciphertext") or current.get("envelope_ciphertext") or "")
+        iv = str(body.get("envelope_iv") or body.get("nonce") or current.get("envelope_iv") or "")
+        enc_meta = body.get("encryption") if isinstance(body.get("encryption"), dict) else current.get("encryption", {})
+        clean_routines = [r for r in body["routines"] if isinstance(r, dict)] if has_routines else list(current.get("routines") or [])
+        digest_source = ciphertext.encode("utf-8") if ciphertext else json.dumps(clean_routines, sort_keys=True).encode("utf-8")
+        next_rev = cur_rev + 1
+        next_state: dict[str, Any] = {
+            "schema_version": int(body.get("schema_version") or 2),
+            "user_id": uid,
+            "revision": next_rev,
+            "updated_at": time.time(),
+            "updated_by": str(body.get("device_id") or uid)[:80],
+            "device_id": str(body.get("device_id") or "")[:80],
+            "encryption": enc_meta,
+            "envelope_ciphertext": ciphertext,
+            "envelope_iv": iv,
+            "envelope_sha256": hashlib.sha256(digest_source).hexdigest(),
+            "rule_count": int(body.get("rule_count") if body.get("rule_count") is not None else len(clean_routines)),
+            "routines": clean_routines,
+        }
+        save_user_routine_envelope(uid, next_state, request.app)
     return web.json_response({"ok": True, **next_state, "version": next_rev, "count": next_state["rule_count"]})
 
 

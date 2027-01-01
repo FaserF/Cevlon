@@ -268,18 +268,14 @@ async def internal_cron(request: web.Request) -> web.Response:
             except UpstreamError:
                 jobs = await asyncio.to_thread(read_cron_jobs_fallback)
                 return web.json_response({"ok": True, "jobs": jobs, "fallback": True})
-        if action in ("run", "pause", "resume"):
-            if not job_id:
-                return web.json_response({"error": "job_id required"}, status=400)
-            data = await upstream.hermes("POST", f"/api/jobs/{job_id}/{action}", {})
+        if action in ("run", "pause", "resume", "delete"):
+            if not job_id or len(job_id) > 128 or not all(c.isalnum() or c in "_.:-" for c in job_id):
+                return web.json_response({"error": "valid job_id required"}, status=400)
+            m, p = ("DELETE", f"/api/jobs/{job_id}") if action == "delete" else ("POST", f"/api/jobs/{job_id}/{action}")
+            data = await upstream.hermes(m, p, {} if m == "POST" else None)
             return web.json_response({"ok": True, **data})
         if action == "create":
             data = await upstream.hermes("POST", "/api/jobs", payload)
-            return web.json_response({"ok": True, **data})
-        if action == "delete":
-            if not job_id:
-                return web.json_response({"error": "job_id required"}, status=400)
-            data = await upstream.hermes("DELETE", f"/api/jobs/{job_id}")
             return web.json_response({"ok": True, **data})
         return web.json_response({"error": f"Unsupported cron action '{action}'"}, status=400)
     except UpstreamError as exc:
@@ -351,27 +347,33 @@ async def internal_delegate(request: web.Request) -> web.Response:
     task_id = f"del_{uuid.uuid4().hex[:10]}"
 
     async def _run_delegation() -> str:
-        chunks: list[str] = []
-        async for raw in upstream.hermes_stream(sid, prompt, profile=specialist):
-            for line in raw.decode("utf-8", errors="ignore").splitlines():
-                s = line.strip()
-                if not s.startswith("data:") or s[5:].strip() == "[DONE]":
-                    continue
-                try:
-                    obj = json.loads(s[5:].strip())
-                    if isinstance(obj, dict) and obj.get("delta"):
-                        chunks.append(str(obj["delta"]))
-                except ValueError:
-                    continue
-        reply = "".join(chunks).strip() or "Delegation finished with empty output."
-        _BACKGROUND_DELEGATIONS[task_id] = {"status": "completed", "specialist": specialist, "reply": reply[:2000]}
-        if mirror:
-            await _send_telegram_raw(f"🤖 **[{title} · Gemini Delegation]**\n{reply[:3500]}", topic_id=tid)
-        return reply
+        try:
+            chunks: list[str] = []
+            async for raw in upstream.hermes_stream(sid, prompt, profile=specialist):
+                for line in raw.decode("utf-8", errors="ignore").splitlines():
+                    s = line.strip()
+                    if not s.startswith("data:") or s[5:].strip() == "[DONE]":
+                        continue
+                    try:
+                        obj = json.loads(s[5:].strip())
+                        if isinstance(obj, dict) and obj.get("delta"):
+                            chunks.append(str(obj["delta"]))
+                    except ValueError:
+                        continue
+            reply = "".join(chunks).strip() or "Delegation finished with empty output."
+            _BACKGROUND_DELEGATIONS[task_id] = {"status": "completed", "specialist": specialist, "reply": reply[:2000]}
+            if mirror:
+                await _send_telegram_raw(f"🤖 **[{title} · Gemini Delegation]**\n{reply[:3500]}", topic_id=tid)
+            return reply
+        except Exception as exc:
+            _BACKGROUND_DELEGATIONS[task_id] = {"status": "failed", "specialist": specialist, "error": str(exc)[:500]}
+            raise
 
     if async_mode:
+        from .telegram_sync_sse import spawn_bg_task
+
         _BACKGROUND_DELEGATIONS[task_id] = {"status": "running", "specialist": specialist}
-        asyncio.create_task(_run_delegation())
+        spawn_bg_task(_run_delegation(), name=f"delegate-{task_id}", timeout_s=300.0)
         return web.json_response(
             {"ok": True, "status": "dispatched", "task_id": task_id, "specialist": specialist, "topic_id": tid}
         )
