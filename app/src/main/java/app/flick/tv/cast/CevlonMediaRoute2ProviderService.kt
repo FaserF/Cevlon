@@ -94,19 +94,23 @@ class CevlonMediaRoute2ProviderService : MediaRoute2ProviderService() {
             return
         }
         val routes = CevlonMediaRoute2Bridge.targetsProvider().map { grp ->
-            val type = when {
-                grp.category == HandoffDeviceCategory.TV_DISPLAY -> MediaRoute2Info.TYPE_REMOTE_TV
-                grp.category == HandoffDeviceCategory.DESKTOP -> MediaRoute2Info.TYPE_REMOTE_SPEAKER
-                grp.supportsVideo -> MediaRoute2Info.TYPE_REMOTE_TV
-                else -> MediaRoute2Info.TYPE_REMOTE_SPEAKER
-            }
             val volHandling = if (CevlonMediaRoute2Bridge.hardwareVolumeEnabledProvider()) {
                 MediaRoute2Info.PLAYBACK_VOLUME_VARIABLE
             } else {
                 MediaRoute2Info.PLAYBACK_VOLUME_FIXED
             }
             MediaRoute2Info.Builder(grp.primaryRoute.targetId, grp.name)
-                .setType(type)
+                .apply {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        val type = when {
+                            grp.category == HandoffDeviceCategory.TV_DISPLAY -> MediaRoute2Info.TYPE_REMOTE_TV
+                            grp.category == HandoffDeviceCategory.DESKTOP -> MediaRoute2Info.TYPE_REMOTE_SPEAKER
+                            grp.supportsVideo -> MediaRoute2Info.TYPE_REMOTE_TV
+                            else -> MediaRoute2Info.TYPE_REMOTE_SPEAKER
+                        }
+                        setType(type)
+                    }
+                }
                 .addFeature(MediaRoute2Info.FEATURE_REMOTE_PLAYBACK)
                 .addFeature(MediaRoute2Info.FEATURE_REMOTE_AUDIO_PLAYBACK)
                 .apply { if (grp.supportsVideo) addFeature(MediaRoute2Info.FEATURE_REMOTE_VIDEO_PLAYBACK) }

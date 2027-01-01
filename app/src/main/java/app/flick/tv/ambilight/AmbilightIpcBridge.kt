@@ -5,8 +5,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Build
 import android.os.Bundle
+import androidx.core.content.ContextCompat
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
@@ -72,12 +72,7 @@ object AmbilightIpcBridge {
             addAction(ACTION_STATE)
             addAction(ACTION_FRAME)
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            app.registerReceiver(rx, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            app.registerReceiver(rx, filter)
-        }
+        ContextCompat.registerReceiver(app, rx, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     fun sendStateToMain(context: Context, running: Boolean) {
@@ -154,12 +149,12 @@ object AmbilightIpcBridge {
             }
         }
         val filter = IntentFilter(ACTION_CONTROL)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.applicationContext.registerReceiver(rx, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            context.applicationContext.registerReceiver(rx, filter)
-        }
+        ContextCompat.registerReceiver(
+            context.applicationContext,
+            rx,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         return rx
     }
 
