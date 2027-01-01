@@ -5,7 +5,10 @@ import android.content.Context
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
 import de.faserf.common.FaserfLogger
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Lightweight Android platform [MediaSession] bridge for [CinemaPlayerActivity].
@@ -34,6 +37,13 @@ class CinemaMediaSessionBridge(
     }.onFailure { err ->
         FaserfLogger.w(TAG, "Failed initializing Cinema MediaSession", err)
     }.getOrNull()
+
+    @Volatile private var isPlayingNow: Boolean = false
+    @Volatile private var lastPositionMs: Long = 0L
+
+    init {
+        activeBridgeRef.set(this)
+    }
 
     fun updateMetadata(
         title: String,
@@ -67,6 +77,8 @@ class CinemaMediaSessionBridge(
         speed: Float = 1.0f,
         isStopped: Boolean = false,
     ) {
+        isPlayingNow = isPlaying && !isStopped
+        lastPositionMs = positionMs.coerceAtLeast(0L)
         val activeSession = session ?: return
         val stateCode = when {
             isStopped -> PlaybackState.STATE_STOPPED
@@ -83,6 +95,8 @@ class CinemaMediaSessionBridge(
     }
 
     fun release() {
+        isPlayingNow = false
+        activeBridgeRef.compareAndSet(this, null)
         val activeSession = session ?: return
         runCatching {
             activeSession.isActive = false
@@ -95,11 +109,42 @@ class CinemaMediaSessionBridge(
     companion object {
         private const val TAG = "CinemaMediaSession"
         private const val SESSION_TAG = "FaserfCinemaPlayer"
+        private val activeBridgeRef = AtomicReference<CinemaMediaSessionBridge?>(null)
         private const val SUPPORTED_ACTIONS =
             PlaybackState.ACTION_PLAY or
                 PlaybackState.ACTION_PAUSE or
                 PlaybackState.ACTION_PLAY_PAUSE or
                 PlaybackState.ACTION_SEEK_TO or
                 PlaybackState.ACTION_STOP
+
+        fun isActive(): Boolean = activeBridgeRef.get() != null
+
+        fun isPlaying(): Boolean = activeBridgeRef.get()?.isPlayingNow == true
+
+        /** Dispatches transport commands to the active fullscreen Cinema player on the main looper. */
+        fun dispatchMediaCommand(action: String, positionMs: Long = 0L, deltaMs: Long = 0L): Boolean {
+            val normalized = action.lowercase()
+            if (normalized !in setOf("play", "pause", "play_pause", "toggle", "toggle_play", "stop", "seek", "seek_delta")) {
+                return false
+            }
+            val bridge = activeBridgeRef.get() ?: return false
+            val run = {
+                runCatching {
+                    when (normalized) {
+                        "play" -> bridge.onPlay()
+                        "pause" -> bridge.onPause()
+                        "play_pause", "toggle", "toggle_play" -> {
+                            if (bridge.isPlayingNow) bridge.onPause() else bridge.onPlay()
+                        }
+                        "stop" -> bridge.onStop()
+                        "seek" -> bridge.onSeekTo(positionMs.coerceAtLeast(0L))
+                        "seek_delta" -> bridge.onSeekTo((bridge.lastPositionMs + deltaMs).coerceAtLeast(0L))
+                    }
+                }.onFailure { err -> FaserfLogger.w(TAG, "dispatchMediaCommand($normalized) failed: ${err.message}") }
+            }
+            val main = Looper.getMainLooper()
+            if (Looper.myLooper() == main) run() else Handler(main).post { run() }
+            return true
+        }
     }
 }

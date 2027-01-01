@@ -43,17 +43,24 @@ object ExtraDebugCommands {
         }
         "media_cmd" -> {
             val action = intent.getStringExtra("action").orEmpty().lowercase()
-            val ctl = host.playbackController
-            val err = when (action) {
-                "play_pause", "toggle" -> { ctl.togglePlayPause(); null }
-                "play" -> { if (!ctl.uiState.value.isPlaying) ctl.togglePlayPause(); null }
-                "pause" -> { if (ctl.uiState.value.isPlaying) ctl.togglePlayPause(); null }
-                "next" -> { ctl.skipNext(); null }
-                "prev", "previous" -> { ctl.skipPrevious(); null }
-                else -> "Unknown media_cmd action '$action'"
+            val posMs = intent.getLongExtra("position_ms", 0L)
+            val deltaMs = intent.getLongExtra("delta_ms", 0L)
+            val handled = de.faserf.hamqtt.InternalMediaCommandBridge.dispatch(action, posMs, deltaMs)
+            if (handled) {
+                JSONObject().put("ok", true).put("action", action).put("via", "bridge")
+            } else {
+                val ctl = host.playbackController
+                val err = when (action) {
+                    "play_pause", "toggle" -> { ctl.togglePlayPause(); null }
+                    "play" -> { if (!ctl.uiState.value.isPlaying) ctl.togglePlayPause(); null }
+                    "pause" -> { if (ctl.uiState.value.isPlaying) ctl.togglePlayPause(); null }
+                    "next" -> { ctl.skipNext(); null }
+                    "prev", "previous" -> { ctl.skipPrevious(); null }
+                    else -> "Unknown media_cmd action '$action'"
+                }
+                if (err != null) JSONObject().put("ok", false).put("error", err)
+                else JSONObject().put("ok", true).put("action", action).put("via", "music_fallback")
             }
-            if (err != null) JSONObject().put("ok", false).put("error", err)
-            else JSONObject().put("ok", true).put("action", action)
         }
         "trigger_sso" -> {
             NativeAuthClaimClient.launchExternalOidcLogin(context, host.configStore.current.mediaHubUrl)

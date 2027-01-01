@@ -104,6 +104,8 @@ fun LibraryBrowseTab(
     var alphaIndex by remember { mutableStateOf<List<AlphaIndexCount>>(emptyList()) }
     var items by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
+    var loadError by remember { mutableStateOf<String?>(null) }
+    var reloadNonce by remember { mutableStateOf(0) }
     var contextItem by remember { mutableStateOf<MediaItem?>(null) }
 
     val srvKey = "${vault.activeServerId}|${vault.activeServer?.primaryBaseUrl.orEmpty()}|${vault.activeServer?.token.orEmpty().hashCode()}|${vault.servers.size}"
@@ -124,6 +126,10 @@ fun LibraryBrowseTab(
     }
 
     LaunchedEffect(srvKey, selectedLibrary, mode) {
+        items = emptyList()
+        letterFilter = null
+        facetState = FacetFilterState()
+        loadError = null
         val lib = selectedLibrary
         if (mode != LibraryMode.LIBRARY || lib == null) {
             availableFilters = LibraryFilters()
@@ -152,7 +158,7 @@ fun LibraryBrowseTab(
     val playlistOrderPrefs = remember(context) {
         context.getSharedPreferences("cinema_playlist_orders", android.content.Context.MODE_PRIVATE)
     }
-    LaunchedEffect(srvKey, selectedLibrary, mode, sortBy, sortOrder, unplayedOnly, letterFilter, facetState) {
+    LaunchedEffect(srvKey, selectedLibrary, mode, sortBy, sortOrder, unplayedOnly, letterFilter, facetState, reloadNonce) {
         if ((mode == LibraryMode.LIBRARY || mode == LibraryMode.FOLDERS) && selectedLibrary == null) {
             isLoading = false
             return@LaunchedEffect
@@ -160,6 +166,7 @@ fun LibraryBrowseTab(
         val srv = coordinator.vaultManager.ensureUserIdResolved()
         val client = srv?.let(coordinator.vaultManager::clientFor) ?: run { isLoading = false; return@LaunchedEffect }
         isLoading = true
+        loadError = null
         try {
             items = when (mode) {
                 LibraryMode.COLLECTIONS -> client.browse.getCollections()
@@ -197,6 +204,8 @@ fun LibraryBrowseTab(
             throw ex
         } catch (ex: Exception) {
             FaserfLogger.w("LibraryBrowseTab", "Failed loading library items (${selectedLibrary?.name}): ${ex.message}", ex)
+            items = emptyList()
+            loadError = ex.message ?: "Failed to load library"
         } finally {
             isLoading = false
         }
@@ -330,10 +339,22 @@ fun LibraryBrowseTab(
             ) {
                 val hasFilter = letterFilter != null || unplayedOnly
                 FaserfEmptyStateCard(
-                    title = if (hasFilter) "No matching titles" else "No library items found",
+                    title = when {
+                        loadError != null -> "Couldn't load library"
+                        hasFilter -> "No matching titles"
+                        else -> "No library items found"
+                    },
                     icon = Icons.Rounded.VideoLibrary,
-                    actionLabel = if (hasFilter) "Clear filters" else null,
-                    onAction = if (hasFilter) ({ letterFilter = null; unplayedOnly = false }) else null,
+                    actionLabel = when {
+                        loadError != null -> "Retry"
+                        hasFilter -> "Clear filters"
+                        else -> null
+                    },
+                    onAction = when {
+                        loadError != null -> ({ reloadNonce++ })
+                        hasFilter -> ({ letterFilter = null; unplayedOnly = false })
+                        else -> null
+                    },
                     accentColor = accent,
                     compact = true,
                 )

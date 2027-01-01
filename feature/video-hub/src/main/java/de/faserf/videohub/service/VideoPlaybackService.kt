@@ -368,6 +368,13 @@ class VideoPlaybackService : MediaSessionService() {
             }
         }
 
+        fun hasActivePlayer(): Boolean = (activeSessionRef?.get()?.player ?: externalPlayerRef?.get()) != null
+
+        fun isActivelyPlaying(): Boolean {
+            val p = activeSessionRef?.get()?.player ?: externalPlayerRef?.get() ?: return false
+            return runCatching { p.isPlaying || isPlaybackStateActive(p.playWhenReady, p.playbackState) }.getOrDefault(false)
+        }
+
         internal fun isRecognizedMediaCommand(action: String): Boolean = action.lowercase() in setOf(
             "play",
             "pause",
