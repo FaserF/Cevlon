@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -123,13 +124,27 @@ fun LibraryBrowseTab(
     }
 
     LaunchedEffect(srvKey, selectedLibrary, mode) {
+        val lib = selectedLibrary
+        if (mode != LibraryMode.LIBRARY || lib == null) {
+            availableFilters = LibraryFilters()
+            alphaIndex = emptyList()
+            return@LaunchedEffect
+        }
         val srv = coordinator.vaultManager.ensureUserIdResolved()
         val client = srv?.let(coordinator.vaultManager::clientFor) ?: return@LaunchedEffect
-        val lib = selectedLibrary
-        availableFilters = if (mode == LibraryMode.LIBRARY && lib != null) {
-            runCatching { client.personAndFilters.getFilters(parentId = lib.id) }.getOrDefault(LibraryFilters())
-        } else {
+        availableFilters = try {
+            client.personAndFilters.getFilters(parentId = lib.id)
+        } catch (ex: CancellationException) {
+            throw ex
+        } catch (_: Exception) {
             LibraryFilters()
+        }
+        alphaIndex = try {
+            client.browse.getAlphabeticalIndexCounts(lib.id)
+        } catch (ex: CancellationException) {
+            throw ex
+        } catch (_: Exception) {
+            emptyList()
         }
     }
 
@@ -160,9 +175,6 @@ fun LibraryBrowseTab(
                 }
                 LibraryMode.FOLDERS -> selectedLibrary?.let { client.browse.getFolderItems(it.id).items }.orEmpty()
                 LibraryMode.LIBRARY -> selectedLibrary?.let { lib ->
-                    scope.launch {
-                        alphaIndex = runCatching { client.browse.getAlphabeticalIndexCounts(lib.id) }.getOrDefault(emptyList())
-                    }
                     if (facetState.hasActiveFacets) {
                         client.personAndFilters.queryItemsByFacets(
                             facetState.toQuery(parentId = lib.id, unplayedOnly = unplayedOnly, sortBy = sortBy, sortOrder = sortOrder),
@@ -371,26 +383,40 @@ fun LibraryBrowseTab(
                 }
                 if (mode == LibraryMode.LIBRARY && alphaIndex.isNotEmpty()) {
                     LazyColumn(
-                        modifier = Modifier.width(28.dp).fillMaxHeight().padding(top = 8.dp, bottom = bottomInset + 16.dp),
+                        modifier = Modifier.width(48.dp).fillMaxHeight().padding(top = 8.dp, bottom = bottomInset + 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         item {
-                            Text(
-                                "*",
-                                color = if (letterFilter == null) CinemaColors.Accent else CinemaColors.TextMuted,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.clickable { letterFilter = null }.padding(vertical = 3.dp),
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .faserfFocus(RoundedCornerShape(8.dp), accent = CinemaColors.Accent, borderWidth = 2.dp, focusedScale = 1.06f)
+                                    .clickable { letterFilter = null },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    "*",
+                                    color = if (letterFilter == null) CinemaColors.Accent else CinemaColors.TextMuted,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
                         }
                         items(alphaIndex, key = { it.letter }) { entry ->
-                            Text(
-                                entry.letter,
-                                color = if (letterFilter == entry.letter) CinemaColors.Accent else CinemaColors.TextMuted,
-                                fontSize = 11.sp,
-                                fontWeight = if (letterFilter == entry.letter) FontWeight.Bold else FontWeight.Normal,
-                                modifier = Modifier.clickable { letterFilter = entry.letter }.padding(vertical = 2.dp),
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .faserfFocus(RoundedCornerShape(8.dp), accent = CinemaColors.Accent, borderWidth = 2.dp, focusedScale = 1.06f)
+                                    .clickable { letterFilter = entry.letter },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    entry.letter,
+                                    color = if (letterFilter == entry.letter) CinemaColors.Accent else CinemaColors.TextMuted,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (letterFilter == entry.letter) FontWeight.Bold else FontWeight.Normal,
+                                )
+                            }
                         }
                     }
                 }

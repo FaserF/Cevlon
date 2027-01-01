@@ -94,6 +94,11 @@ fun DiscoverTab(
 
     LaunchedEffect(vault.activeServerId, vault.activeServer?.primaryBaseUrl, vault.activeServer?.token, vault.activeServer?.userId, vault.servers.size, refreshKey) {
         if (vault.servers.isEmpty()) {
+            continueWatching = emptyList()
+            nextUp = emptyList()
+            recommendations = emptyList()
+            streamHubPicks = emptyList()
+            suggestarrFeed = emptyList()
             loadError = null
             isLoading = false
             return@LaunchedEffect
@@ -104,24 +109,53 @@ fun DiscoverTab(
             coordinator.vaultManager.ensureAllUserIdsResolved()
             val client = coordinator.vaultManager.activeClient()
             coroutineScope {
-                val cwDef = if (!hideContinueWatching) async { runCatching { coordinator.loadContinueWatchingMerged(16) }.getOrDefault(emptyList()) } else null
-                val nextDef = async { runCatching { coordinator.loadNextUpMerged(16) }.getOrDefault(emptyList()) }
+                val cwDef = if (!hideContinueWatching) {
+                    async {
+                        try {
+                            Result.success(coordinator.loadContinueWatchingMerged(16))
+                        } catch (ex: CancellationException) {
+                            throw ex
+                        } catch (ex: Exception) {
+                            Result.failure(ex)
+                        }
+                    }
+                } else null
+                val nextDef = async {
+                    try {
+                        Result.success(coordinator.loadNextUpMerged(16))
+                    } catch (ex: CancellationException) {
+                        throw ex
+                    } catch (ex: Exception) {
+                        Result.failure(ex)
+                    }
+                }
                 val recDef = async {
-                    runCatching {
-                        client?.browse?.getMovies(
-                            options = BrowseQueryOptions(
-                                limit = 16,
-                                sortBy = MediaSortBy.COMMUNITY_RATING,
-                                sortOrder = MediaSortOrder.DESCENDING,
-                                filters = listOf("IsUnplayed"),
-                            ),
-                        )?.items.orEmpty()
-                    }.getOrDefault(emptyList())
+                    try {
+                        Result.success(
+                            client?.browse?.getMovies(
+                                options = BrowseQueryOptions(
+                                    limit = 16,
+                                    sortBy = MediaSortBy.COMMUNITY_RATING,
+                                    sortOrder = MediaSortOrder.DESCENDING,
+                                    filters = listOf("IsUnplayed"),
+                                ),
+                            )?.items.orEmpty(),
+                        )
+                    } catch (ex: CancellationException) {
+                        throw ex
+                    } catch (ex: Exception) {
+                        Result.failure(ex)
+                    }
                 }
                 val sugDef = async {
                     withTimeoutOrNull(2_500L) {
-                        runCatching { client?.let { CinemaPluginsBridge.fetchSuggestarrFeed(it.faserfPlugins, limit = 16) }.orEmpty() }
-                            .getOrDefault(emptyList())
+                        try {
+                            client?.let { CinemaPluginsBridge.fetchSuggestarrFeed(it.faserfPlugins, limit = 16) }.orEmpty()
+                        } catch (ex: CancellationException) {
+                            throw ex
+                        } catch (_: Exception) {
+                            emptyList()
+                        }
                     }.orEmpty()
                 }
                 val shDef = async {
@@ -131,7 +165,7 @@ fun DiscoverTab(
                     val base = srv?.primaryBaseUrl?.takeIf { it.isNotBlank() }
                     if (base != null && uid != null && tok != null) {
                         withTimeoutOrNull(3_000L) {
-                            runCatching {
+                            try {
                                 StreamHubRecommendationClient().fetchEveningFeed(
                                     baseUrl = base,
                                     userId = uid,
@@ -139,17 +173,30 @@ fun DiscoverTab(
                                     count = 24,
                                     apiToken = tok,
                                 ).getOrNull()?.items.orEmpty()
-                            }.getOrDefault(emptyList())
+                            } catch (ex: CancellationException) {
+                                throw ex
+                            } catch (_: Exception) {
+                                emptyList()
+                            }
                         }.orEmpty()
                     } else {
                         emptyList()
                     }
                 }
-                continueWatching = cwDef?.await().orEmpty()
-                nextUp = nextDef.await()
-                recommendations = recDef.await()
+                val cwRes = cwDef?.await()
+                val nextRes = nextDef.await()
+                val recRes = recDef.await()
+                continueWatching = cwRes?.getOrDefault(emptyList()).orEmpty()
+                nextUp = nextRes.getOrDefault(emptyList())
+                recommendations = recRes.getOrDefault(emptyList())
                 streamHubPicks = shDef.await()
                 suggestarrFeed = sugDef.await()
+                val coreResults = listOfNotNull(cwRes, nextRes, recRes)
+                val allEmpty = continueWatching.isEmpty() && nextUp.isEmpty() && recommendations.isEmpty() && streamHubPicks.isEmpty() && suggestarrFeed.isEmpty()
+                if (allEmpty && coreResults.isNotEmpty() && coreResults.all { it.isFailure }) {
+                    val firstCoreFailure = coreResults.firstNotNullOfOrNull { it.exceptionOrNull() }
+                    loadError = firstCoreFailure?.message?.takeIf { it.isNotBlank() } ?: "Failed loading Discover feeds"
+                }
             }
         } catch (ex: CancellationException) {
             throw ex

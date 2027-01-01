@@ -106,6 +106,7 @@ fun ShortsVerticalFeedScreen(
     var speed2x by remember { mutableStateOf(false) }
     var showHeart by remember { mutableStateOf(false) }
     var lastPageMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var lastPageIndex by remember { mutableIntStateOf(pagerState.currentPage) }
     var lastHandledDeepLinkNonce by remember { mutableIntStateOf(state.deepLinkNonce) }
     var activeWebView by remember { mutableStateOf<WebView?>(null) }
 
@@ -228,6 +229,14 @@ fun ShortsVerticalFeedScreen(
 
     LaunchedEffect(pagerState.currentPage, state.feed, shouldPlay, state.policy.disableAutoLoop, state.settings.mutedByDefault) {
         if (state.feed.isNotEmpty()) {
+            val pageChanged = pagerState.currentPage != lastPageIndex
+            if (pageChanged) {
+                lastPageIndex = pagerState.currentPage
+                isPaused = false
+                speed2x = false
+                playerPool.setSpeed(1.0f)
+            }
+            val playNow = isLifecycleResumed && gateAllowed && !isPaused && !isOverlayBlocking && !state.isResolvingDeepLink
             val elapsed = (System.currentTimeMillis() - lastPageMs).coerceAtLeast(0L)
             if (state.deepLinkNonce == lastHandledDeepLinkNonce && !state.isResolvingDeepLink && pagerState.currentPage != state.activeIndex) {
                 controller.onPageChanged(pagerState.currentPage, elapsed)
@@ -245,7 +254,7 @@ fun ShortsVerticalFeedScreen(
                 items = state.feed,
                 currentIndex = pagerState.currentPage,
                 autoLoop = !state.policy.disableAutoLoop,
-                playCurrent = shouldPlay,
+                playCurrent = playNow,
                 muted = state.settings.mutedByDefault,
                 onRewatch = { item -> controller.recordSignal(de.faserf.shorts.ShortEngagementEvent(item = item, rewatchCount = 1)) },
             )
@@ -320,7 +329,8 @@ fun ShortsVerticalFeedScreen(
                         pageIndex = page,
                         grayscalePaint = grayscalePaint,
                         onLoginClick = { onRequestProviderLogin(item.provider) },
-                        onWebViewBound = { wv -> if (page == pagerState.currentPage || wv == null) activeWebView = wv },
+                        onWebViewBound = { wv -> if (page == pagerState.currentPage) activeWebView = wv },
+                        onWebViewReleased = { wv -> if (activeWebView === wv) activeWebView = null },
                     )
 
                     if (!cleanMode) {
@@ -427,7 +437,8 @@ private fun ShortMediaSurface(
     pageIndex: Int,
     grayscalePaint: Paint?,
     onLoginClick: () -> Unit,
-    onWebViewBound: (WebView?) -> Unit = {},
+    onWebViewBound: (WebView) -> Unit = {},
+    onWebViewReleased: (WebView) -> Unit = {},
 ) {
     when {
         item.playbackMode == ShortPlaybackMode.AUTH_REQUIRED -> {
@@ -436,8 +447,8 @@ private fun ShortMediaSurface(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("${item.provider.displayName} requires sign-in", color = Color.White, style = MaterialTheme.typography.titleMedium)
-                Text(item.statusReason.ifBlank { "No anti-bot bypass is performed." }, color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
+                Text("${item.provider.displayName} requires sign-in", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleMedium)
+                Text(item.statusReason.ifBlank { "No anti-bot bypass is performed." }, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
                 Button(onClick = onLoginClick) { Text(stringResource(R.string.shorts_sign_in)) }
             }
         }
@@ -461,7 +472,7 @@ private fun ShortMediaSurface(
                     it.stopLoading()
                     it.loadUrl("about:blank")
                     it.destroy()
-                    onWebViewBound(null)
+                    onWebViewReleased(it)
                 },
             )
         }

@@ -172,23 +172,25 @@ fun ShortsCommentsSheet(
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text(stringResource(R.string.shorts_comments), style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.shorts_comments), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             if (isLoading) {
-                Text(stringResource(R.string.shorts_loading), color = Color.White.copy(alpha = 0.65f))
+                Text(stringResource(R.string.shorts_loading), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 24.dp))
             } else if (comments.isEmpty()) {
-                Text(stringResource(R.string.shorts_comments_empty), color = Color.White.copy(alpha = 0.65f))
+                Text(stringResource(R.string.shorts_comments_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 24.dp))
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false).padding(bottom = 24.dp),
+                ) {
                     items(comments, key = { it.id }) { c ->
                         Column {
                             Text(c.author, color = Color(0xFFF43F5E), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Text(c.text, color = Color.White.copy(alpha = 0.9f), fontSize = 14.sp)
+                            Text(c.text, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(24.dp))
         }
     }
 }
