@@ -192,7 +192,7 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
                         runCatching { runtime.homeAssistant.pause() }
                         runCatching { runtime.bridge.pause() }
                         runCatching { ecosystem.meshWsClient.disconnect() }
-                        runCatching { ecosystem.universalHandoff.serverClient.disconnectWebSocket() }
+                        if (!app.flick.tv.media.InternalMediaCommandRegistrar.shouldKeepHandoffSocketAlive(ecosystem)) runCatching { ecosystem.universalHandoff.serverClient.disconnectWebSocket() }
                     },
                 ).register(this@FlickApplication)
             }

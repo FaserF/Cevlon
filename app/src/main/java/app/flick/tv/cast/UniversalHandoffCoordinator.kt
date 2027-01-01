@@ -163,9 +163,7 @@ class UniversalHandoffCoordinator(
         UniversalHandoffFilter.deduplicateAndRank(kind, targets, configStore.current.deviceId)
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    init {
-        observeServerEvents()
-    }
+    init { observeServerEvents() }
 
     fun startDiscovery() {
         googleCastBridge.start()
@@ -181,6 +179,7 @@ class UniversalHandoffCoordinator(
         liveActivityPollJob = scope.launch {
             while (true) {
                 kotlinx.coroutines.delay(if (serverClient.isWebSocketConnected()) 45_000L else 15_000L)
+                if (!serverClient.isWebSocketConnected()) serverClient.connectWebSocket()
                 serverClient.fetchLiveActivitiesOrNull()?.let { _liveActivities.value = it }
             }
         }

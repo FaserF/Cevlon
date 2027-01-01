@@ -104,6 +104,10 @@ class DesktopHandoffBridge(
                 runCatching {
                     val obj = JSONObject(text)
                     val type = obj.optString("type").ifBlank { obj.optString("event") }
+                    if (type.equals("ping", ignoreCase = true)) {
+                        runCatching { webSocket.send("""{"type":"pong"}""") }
+                        return
+                    }
                     if (type.isNotBlank()) onWsEvent(type, obj)
                 }.onFailure { err ->
                     DesktopLog.d(TAG) { "Malformed playback WS event: ${err.message}" }

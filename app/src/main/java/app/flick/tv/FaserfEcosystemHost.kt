@@ -442,7 +442,7 @@ class FaserfEcosystemHost(internal val context: Context) {
             if (shortsInitializedFlag) shortsHubController.pauseActivePlayback()
             if (playbackInitializedFlag) playbackController.pauseSocket()
             runCatching { castDiscovery.stop() }
-            if (!isTv) runCatching { universalHandoff.stopDiscovery() }
+            if (!isTv && !app.flick.tv.media.InternalMediaCommandRegistrar.shouldKeepHandoffSocketAlive(this)) runCatching { universalHandoff.stopDiscovery() }
             if (configStore.current.agyPluginEnabled) runCatching { agyController.wsClient.close() }
         }
     }

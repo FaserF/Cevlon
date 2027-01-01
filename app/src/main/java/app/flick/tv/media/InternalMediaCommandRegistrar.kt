@@ -14,6 +14,17 @@ import de.faserf.videohub.service.VideoPlaybackService
 object InternalMediaCommandRegistrar {
     @Volatile private var registered = false
 
+    fun shouldKeepHandoffSocketAlive(ecosystem: FaserfEcosystemHost): Boolean {
+        if (app.flick.tv.BuildConfig.TV_ONLY || de.faserf.common.DeviceModeHelper.isTvHardware(ecosystem.context)) {
+            return true
+        }
+        val cinemaSnap = CinemaPlaybackBroadcastReceiver.state.value
+        return CinemaMediaSessionBridge.isActive() ||
+            cinemaSnap.active ||
+            VideoPlaybackService.isActivelyPlaying() ||
+            runCatching { ecosystem.playbackController.uiState.value.isPlaying }.getOrDefault(false)
+    }
+
     fun ensureRegistered(ecosystem: FaserfEcosystemHost) {
         if (registered) return
         registered = true

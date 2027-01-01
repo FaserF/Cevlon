@@ -106,24 +106,27 @@ fun ImmersiveMiniPlayer(
                 .background(M3ExpressiveTokens.SurfaceContainerHigh.copy(alpha = 0.96f), RoundedCornerShape(999.dp))
                 .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(999.dp))
                 .pointerInput(track.id) {
+                    var dragTotal = 0f
                     detectHorizontalDragGestures(
+                        onDragStart = { dragTotal = 0f },
                         onDragEnd = {
                             val thresholdPx = 84.dp.toPx()
-                            when (resolveMiniPlayerSwipe(swipeAnimX.value, 0f, thresholdPx)) {
+                            when (resolveMiniPlayerSwipe(dragTotal, 0f, thresholdPx)) {
                                 MiniPlayerSwipeOutcome.SKIP_NEXT -> controller.skipNext()
                                 MiniPlayerSwipeOutcome.SKIP_PREV -> controller.skipPrevious()
                                 MiniPlayerSwipeOutcome.EXPAND -> onExpand()
                                 MiniPlayerSwipeOutcome.NONE -> Unit
                             }
+                            dragTotal = 0f
                             scope.launch { swipeAnimX.animateTo(0f, settleSpring) }
                         },
                         onDragCancel = {
+                            dragTotal = 0f
                             scope.launch { swipeAnimX.animateTo(0f, settleSpring) }
                         },
                         onHorizontalDrag = { _, dragAmountX ->
-                            scope.launch {
-                                swipeAnimX.snapTo((swipeAnimX.value + dragAmountX).coerceIn(-360f, 360f))
-                            }
+                            dragTotal = (dragTotal + dragAmountX).coerceIn(-360f, 360f)
+                            scope.launch { swipeAnimX.snapTo(dragTotal) }
                         },
                     )
                 }
