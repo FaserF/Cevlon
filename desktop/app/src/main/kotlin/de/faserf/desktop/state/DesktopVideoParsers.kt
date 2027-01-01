@@ -88,7 +88,15 @@ internal object DesktopVideoParsers {
         val chaps = parseChapters(j.optJSONArray("chapters"))
         val videoStreams = parseVideoStreams(j.optJSONArray("video_streams") ?: j.optJSONArray("videoStreams") ?: j.optJSONArray("formats"))
         val audioTracks = parseAudioTracks(j.optJSONArray("audio_tracks") ?: j.optJSONArray("audioTracks"))
-        val primaryStream = j.optString("stream_url", j.optString("streamUrl"))
+        val primaryRaw = j.optString("stream_url", j.optString("streamUrl"))
+        val recommended = j.optString("recommended_stream_url", j.optString("recommendedStreamUrl"))
+        val proxyUrl = j.optString("proxy_stream_url", j.optString("proxyStreamUrl"))
+        val isIpBound = j.optBoolean("is_ip_bound", j.optBoolean("isIpBound", false)) ||
+            (primaryRaw.contains("googlevideo.com", ignoreCase = true) &&
+                (primaryRaw.contains("&ip=", ignoreCase = true) || primaryRaw.contains("?ip=", ignoreCase = true)))
+        val primaryStream = recommended.ifBlank {
+            if (isIpBound && proxyUrl.isNotBlank()) proxyUrl else primaryRaw
+        }
         val bestAudio = audioTracks.firstOrNull { it.url.isNotBlank() && it.url != primaryStream }?.url.orEmpty()
         val rydObj = j.optJSONObject("ryd")
         val likes = (rydObj?.optLong("likes", -1L) ?: j.optLong("ryd_like_count", -1L)).takeIf { it >= 0L }
@@ -104,7 +112,7 @@ internal object DesktopVideoParsers {
             videoId = j.optString("video_id", fallback.videoId).ifBlank { fallback.videoId },
             streamUrl = primaryStream,
             audioStreamUrl = bestAudio,
-            proxyStreamUrl = j.optString("proxy_stream_url", j.optString("proxyStreamUrl")),
+            proxyStreamUrl = proxyUrl,
             dashManifestUrl = j.optString("dash_manifest_url", j.optString("dashManifestUrl")),
             mimeType = j.optString("mime_type", j.optString("mimeType")),
             headers = headers,
