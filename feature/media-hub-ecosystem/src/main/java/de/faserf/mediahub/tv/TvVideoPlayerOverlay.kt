@@ -96,6 +96,7 @@ fun TvVideoPlayerOverlay(
     val context = LocalContext.current
     val focusRequester = remember { FocusRequester() }
     val playPauseFocus = remember { FocusRequester() }
+    val retryFocus = remember { FocusRequester() }
     var retryKey by remember { mutableIntStateOf(0) }
     var isPlaying by remember { mutableStateOf(true) }
     var isBuffering by remember { mutableStateOf(true) }
@@ -139,10 +140,13 @@ fun TvVideoPlayerOverlay(
     }
 
     LaunchedEffect(controlsVisible, errorMsg) {
-        if (controlsVisible && errorMsg == null) {
+        if (errorMsg != null) {
+            delay(50L)
+            runCatching { retryFocus.requestFocus() }
+        } else if (controlsVisible) {
             delay(50L)
             runCatching { playPauseFocus.requestFocus() }
-        } else if (!controlsVisible && errorMsg == null) {
+        } else {
             runCatching { focusRequester.requestFocus() }
         }
     }
@@ -249,7 +253,7 @@ fun TvVideoPlayerOverlay(
                 Text(stringResource(R.string.media_stream_error), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Text(msg, color = M3ExpressiveTokens.OnSurfaceMuted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OverlayActionBtn(Icons.Default.Refresh, "Retry", primary = true) { errorMsg = null; retryKey += 1 }
+                    OverlayActionBtn(Icons.Default.Refresh, "Retry", primary = true, modifier = Modifier.focusRequester(retryFocus)) { errorMsg = null; retryKey += 1 }
                     if (onFallbackExternal != null) OverlayActionBtn(Icons.Default.OpenInNew, "External") { onDismiss(); onFallbackExternal(title, url) }
                     OverlayActionBtn(Icons.Default.Close, "Back", onClick = onDismiss)
                 }

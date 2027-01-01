@@ -364,6 +364,12 @@ internal class DualDeckPlayerEngine(
 
         val runnable = object : Runnable {
             override fun run() {
+                if (crossfadeJob !== this) return
+                val idle = androidx.media3.common.Player.STATE_IDLE
+                if (!outgoing.playWhenReady || !incoming.playWhenReady || outgoing.playbackState == idle || incoming.playbackState == idle) {
+                    cancelCrossfade()
+                    return
+                }
                 val progress = ((System.currentTimeMillis() - startedAt).toFloat() / safeDur.toFloat()).coerceIn(0f, 1f)
                 val frame = TransitionEngine.evaluate(style, progress)
                 val (curveOut, curveIn) = activeCurve.gains(progress)
