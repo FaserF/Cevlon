@@ -126,7 +126,7 @@ private fun AmbilightRow(title: String, detail: String, icon: ImageVector, onCli
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(14.dp)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.27f),
-            contentColor = Color.White,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             focusedContainerColor = MaterialTheme.colorScheme.primary,
             focusedContentColor = MaterialTheme.colorScheme.onPrimary,
         ),
@@ -140,7 +140,7 @@ private fun AmbilightRow(title: String, detail: String, icon: ImageVector, onCli
             Icon(icon, null, modifier = Modifier.size(20.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                Text(detail, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.60f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(detail, fontSize = 12.sp, color = androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.78f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Icon(Icons.Default.ChevronRight, null, modifier = Modifier.size(18.dp))
         }

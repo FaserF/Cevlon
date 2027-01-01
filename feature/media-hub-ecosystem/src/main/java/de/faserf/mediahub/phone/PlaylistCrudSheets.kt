@@ -74,6 +74,7 @@ fun CreatePlaylistDialog(
     var provider by remember { mutableStateOf(MusicSourceProvider.SPOTIFY) }
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
+    androidx.activity.compose.BackHandler(onBack = onDismiss)
 
     Box(
         modifier = Modifier

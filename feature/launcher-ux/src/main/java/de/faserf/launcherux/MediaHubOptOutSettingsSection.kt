@@ -145,12 +145,12 @@ private fun OmniRouteUrlDialog(initialUrl: String, onDismiss: () -> Unit, onSave
                 .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.33f), RoundedCornerShape(16.dp)).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.ux_omniroute_url), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.ux_omniroute_url), color = MaterialTheme.colorScheme.onBackground, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             BasicTextField(
                 value = draft,
                 onValueChange = { draft = it },
                 singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
+                textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(10.dp)).padding(12.dp),
                 decorationBox = { inner ->
@@ -175,9 +175,9 @@ private fun MediaHubDialogBtn(label: String, primary: Boolean = false, onClick: 
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-            contentColor = if (primary) MaterialTheme.colorScheme.onPrimary else Color.White,
-            focusedContainerColor = Color.White,
-            focusedContentColor = MaterialTheme.colorScheme.onPrimary,
+            contentColor = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            focusedContainerColor = MaterialTheme.colorScheme.inverseSurface,
+            focusedContentColor = MaterialTheme.colorScheme.inverseOnSurface,
         ),
     ) { Text(label, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 13.sp, fontWeight = FontWeight.Medium) }
 }
@@ -199,7 +199,7 @@ private fun MediaHubToggleRow(title: String, detail: String, icon: ImageVector, 
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(14.dp)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.27f),
-            contentColor = Color.White,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             focusedContainerColor = MaterialTheme.colorScheme.primary,
             focusedContentColor = MaterialTheme.colorScheme.onPrimary,
         ),

@@ -74,10 +74,18 @@ class MediaHubEcosystemClient(
         return builder
     }
 
+    private inline fun <T> runSuspendCatching(block: () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (ex: kotlinx.coroutines.CancellationException) {
+        throw ex
+    } catch (ex: Exception) {
+        Result.failure(ex)
+    }
+
     suspend fun fetchJellyfinContinueWatching(): List<EcosystemMediaItem> = withContext(Dispatchers.IO) {
         val base = configStore.current.mediaHubUrl.trimEnd('/')
         if (base.isNotBlank()) {
-            val fromHub = runCatching {
+            val fromHub = runSuspendCatching {
                 http.newCall(authReq("$base/api/v1/ecosystem/jellyfin/continue-watching").build()).execute().use { resp ->
                     if (!resp.isSuccessful) return@use emptyList()
                     val items = JSONObject(resp.body?.string().orEmpty()).optJSONArray("items") ?: JSONArray()
@@ -107,7 +115,7 @@ class MediaHubEcosystemClient(
         val jfBase = configStore.current.jellyfinUrl.trimEnd('/')
         val jfKey = configStore.current.jellyfinApiKey
         if (jfBase.isBlank() || jfKey.isBlank()) return@withContext emptyList()
-        runCatching {
+        runSuspendCatching {
             val jfCfg = de.faserf.cinemaproto.vault.MediaServerConfig(
                 id = "eco-fallback",
                 name = "Jellyfin",
@@ -117,7 +125,7 @@ class MediaHubEcosystemClient(
                 token = jfKey,
             )
             val transport = de.faserf.cinemaproto.api.MediaServerHttpTransport(jfCfg, httpClient = http)
-            val uid = transport.resolveUserIdFallback()?.first ?: return@runCatching emptyList()
+            val uid = transport.resolveUserIdFallback()?.first ?: return@runSuspendCatching emptyList()
             val req = Request.Builder()
                 .url("$jfBase/Users/$uid/Items/Resume?Limit=16&Fields=Overview,SeriesName&api_key=$jfKey")
                 .header("Authorization", transport.authHeader)
@@ -161,7 +169,7 @@ class MediaHubEcosystemClient(
     suspend fun fetchIptvChannels(): List<IptvChannelItem> = withContext(Dispatchers.IO) {
         val base = configStore.current.mediaHubUrl.trimEnd('/')
         if (base.isBlank()) return@withContext emptyList()
-        runCatching {
+        runSuspendCatching {
             http.newCall(authReq("$base/api/v1/ecosystem/iptv/channels").build()).execute().use { resp ->
                 if (!resp.isSuccessful) return@use emptyList()
                 val items = JSONObject(resp.body?.string().orEmpty()).optJSONArray("channels") ?: JSONArray()
@@ -187,7 +195,7 @@ class MediaHubEcosystemClient(
     suspend fun fetchSeerrDiscover(kind: String = "trending"): List<SeerrDiscoverItem> = withContext(Dispatchers.IO) {
         val base = configStore.current.mediaHubUrl.trimEnd('/')
         if (base.isNotBlank()) {
-            val fromHub = runCatching {
+            val fromHub = runSuspendCatching {
                 http.newCall(authReq("$base/api/v1/ecosystem/seerr/discover?kind=$kind").build()).execute().use { resp ->
                     if (!resp.isSuccessful) return@use emptyList()
                     val items = JSONObject(resp.body?.string().orEmpty()).optJSONArray("results") ?: JSONArray()
@@ -213,7 +221,7 @@ class MediaHubEcosystemClient(
         val seerrBase = configStore.current.seerrUrl.trimEnd('/')
         val seerrKey = configStore.current.seerrApiKey
         if (seerrBase.isBlank() || seerrKey.isBlank()) return@withContext emptyList()
-        runCatching {
+        runSuspendCatching {
             val client = de.faserf.cinemaproto.requests.SeerrClient(
                 baseUrl = seerrBase,
                 apiKey = seerrKey,
@@ -248,7 +256,7 @@ class MediaHubEcosystemClient(
                 .put("media_id", item.id)
                 .toString()
                 .toRequestBody("application/json".toMediaType())
-            val okHub = runCatching {
+            val okHub = runSuspendCatching {
                 http.newCall(authReq("$base/api/v1/ecosystem/seerr/request").post(body).build()).execute().use { it.isSuccessful }
             }.getOrDefault(false)
             if (okHub) return@withContext true
@@ -256,7 +264,7 @@ class MediaHubEcosystemClient(
         val seerrBase = configStore.current.seerrUrl.trimEnd('/')
         val seerrKey = configStore.current.seerrApiKey
         if (seerrBase.isBlank() || seerrKey.isBlank()) return@withContext false
-        runCatching {
+        runSuspendCatching {
             val client = de.faserf.cinemaproto.requests.SeerrClient(
                 baseUrl = seerrBase,
                 apiKey = seerrKey,
@@ -280,7 +288,7 @@ class MediaHubEcosystemClient(
     suspend fun fetchAudioPrefs(): MediaHubAudioPrefs? = withContext(Dispatchers.IO) {
         val base = configStore.current.mediaHubUrl.trimEnd('/')
         if (base.isBlank()) return@withContext null
-        runCatching {
+        runSuspendCatching {
             http.newCall(authReq("$base/api/v1/ecosystem/audio-prefs").build()).execute().use { resp ->
                 if (!resp.isSuccessful) return@use null
                 val o = JSONObject(resp.body?.string().orEmpty())
@@ -313,7 +321,7 @@ class MediaHubEcosystemClient(
             .put("normalize_volume", prefs.normalizeVolume)
             .toString()
             .toRequestBody("application/json".toMediaType())
-        runCatching {
+        runSuspendCatching {
             http.newCall(authReq("$base/api/v1/ecosystem/audio-prefs").put(body).build()).execute().use { it.isSuccessful }
         }.getOrDefault(false)
     }
