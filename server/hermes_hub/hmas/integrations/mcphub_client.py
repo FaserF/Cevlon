@@ -155,9 +155,9 @@ class MCPHubClient:
                 log.warning("Watchdog BLOCKED tool execution: %s by %s", tool_name, caller_agent_id)
                 raise PermissionError(f"Action '{tool_name}' was blocked by the Watchdog Governance Policy.")
 
-        url = f"{self.base_url}/api/tools/call"
+        url = f"{self.base_url}/api/tools/call/{tool_name}"
         headers = self._get_headers()
-        payload = {"name": tool_name, "arguments": arguments, "caller": caller_agent_id}
+        payload = arguments if isinstance(arguments, dict) else {}
         try:
             status, data = await self._post(url, headers, payload)
             if status >= 400:

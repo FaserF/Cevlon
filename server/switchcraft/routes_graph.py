@@ -177,8 +177,10 @@ def register_graph_crud_and_relay_routes(
                         src_dir = Path(tmp) / "src"
                         out_dir = Path(tmp) / "out"
                         src_dir.mkdir(exist_ok=True)
+                        import shutil
+
                         staged = src_dir / orig_name
-                        staged.write_bytes(dest.read_bytes())
+                        await asyncio.to_thread(shutil.copyfile, dest, staged)
                         pkg_arg = await asyncio.to_thread(
                             build_intunewin,
                             src_dir,
@@ -223,6 +225,8 @@ def register_graph_crud_and_relay_routes(
     async def update_intune_app(app_id: str, request: Request) -> Any:
         if (resp := _gate()) is not None:
             return resp
+        if not load_packaging_core():
+            return JSONResponse({"error": "packaging_core_unavailable"}, status_code=503)
         body = await request.json()
         client = get_intune_client(state)
         token, err = await resolve_graph_token_async(body, state, client=client)
@@ -239,6 +243,8 @@ def register_graph_crud_and_relay_routes(
     async def delete_intune_app(app_id: str, request: Request) -> Any:
         if (resp := _gate()) is not None:
             return resp
+        if not load_packaging_core():
+            return JSONResponse({"error": "packaging_core_unavailable"}, status_code=503)
         client = get_intune_client(state)
         token, err = await resolve_graph_token_async({"token": request.headers.get("X-Graph-Token", "")}, state, client=client)
         if not token:
@@ -253,6 +259,8 @@ def register_graph_crud_and_relay_routes(
     async def list_intune_assignments(app_id: str, request: Request) -> Any:
         if (resp := _gate()) is not None:
             return resp
+        if not load_packaging_core():
+            return JSONResponse({"error": "packaging_core_unavailable"}, status_code=503)
         client = get_intune_client(state)
         token, err = await resolve_graph_token_async({"token": request.headers.get("X-Graph-Token", "")}, state, client=client)
         if not token:
@@ -268,6 +276,8 @@ def register_graph_crud_and_relay_routes(
     async def delete_intune_assignment(app_id: str, assignment_id: str, request: Request) -> Any:
         if (resp := _gate()) is not None:
             return resp
+        if not load_packaging_core():
+            return JSONResponse({"error": "packaging_core_unavailable"}, status_code=503)
         client = get_intune_client(state)
         token, err = await resolve_graph_token_async({"token": request.headers.get("X-Graph-Token", "")}, state, client=client)
         if not token:
@@ -282,6 +292,8 @@ def register_graph_crud_and_relay_routes(
     async def add_intune_supersedence(app_id: str, request: Request) -> Any:
         if (resp := _gate()) is not None:
             return resp
+        if not load_packaging_core():
+            return JSONResponse({"error": "packaging_core_unavailable"}, status_code=503)
         body = await request.json()
         client = get_intune_client(state)
         token, err = await resolve_graph_token_async(body, state, client=client)
@@ -379,6 +391,8 @@ def register_graph_crud_and_relay_routes(
     async def delete_intune_script(script_id: str, request: Request, kind: str = "powershell") -> Any:
         if (resp := _gate()) is not None:
             return resp
+        if not load_packaging_core():
+            return JSONResponse({"error": "packaging_core_unavailable"}, status_code=503)
         client = get_intune_client(state)
         token, err = await resolve_graph_token_async({"token": request.headers.get("X-Graph-Token", "")}, state, client=client)
         if not token:

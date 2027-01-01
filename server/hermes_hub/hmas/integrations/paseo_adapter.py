@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import uuid
 from typing import Any
 
 import aiohttp
@@ -45,7 +46,7 @@ class PaseoAdapter:
         payload = {
             "prompt": prompt,
             "repo": repo,
-            "branch": branch or f"auto/hmas-feature-{int(timeout_minutes)}",
+            "branch": branch or f"auto/hmas-feature-{uuid.uuid4().hex[:8]}",
             "timeout_minutes": timeout_minutes,
         }
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as session:

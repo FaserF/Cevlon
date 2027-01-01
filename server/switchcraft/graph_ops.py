@@ -73,21 +73,25 @@ def resolve_graph_token(
         )
     cache_key = (tenant_id, client_id)
     now = time.time()
-    if client is None:
+    use_cache = True
+    if use_cache:
         with _TOKEN_CACHE_LOCK:
             cached = _TOKEN_CACHE.get(cache_key)
             if cached and cached[1] - _TOKEN_EXPIRY_MARGIN_S > now:
                 return cached[0], None
-    if not load_packaging_core():
-        return None, "faserf-packaging-core is not available."
-    from faserf_packaging.clients.graph_intune import GraphIntuneClient
+    if client is None:
+        if not load_packaging_core():
+            return None, "faserf-packaging-core is not available."
+        from faserf_packaging.clients.graph_intune import GraphIntuneClient
 
-    auth_client = client if client is not None else GraphIntuneClient()
+        auth_client = GraphIntuneClient()
+    else:
+        auth_client = client
     try:
         token = auth_client.authenticate(tenant_id, client_id, client_secret)
     except Exception as exc:  # noqa: BLE001
         return None, f"Microsoft Graph authentication failed: {exc}"
-    if client is None and token:
+    if use_cache and token:
         with _TOKEN_CACHE_LOCK:
             _TOKEN_CACHE[cache_key] = (token, _jwt_exp(token))
     return token, None
