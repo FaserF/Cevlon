@@ -190,7 +190,7 @@ fun PhonePlayerGestureOverlay(
         modifier = Modifier
             .fillMaxSize()
             .onGloballyPositioned { rootHeightPx = it.size.height.coerceAtLeast(1) }
-            .pointerInput(state.screenLocked, state.touchGesturesEnabled, state.doubleTapSeekEnabled, state.isLive, state.durationMs) {
+            .pointerInput(state.screenLocked, state.touchGesturesEnabled, state.doubleTapSeekEnabled, state.isLive) {
                 awaitPointerEventScope {
                     var isTwoFinger = false
                     try {
@@ -245,6 +245,7 @@ fun PhonePlayerGestureOverlay(
                     } finally {
                         holdJob?.cancel()
                         holdJob = null
+                        applyActions(gestures.onCancel())
                     }
                 }
             },

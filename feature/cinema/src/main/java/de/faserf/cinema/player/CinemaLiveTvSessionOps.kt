@@ -132,4 +132,17 @@ internal class CinemaLiveTvSessionOps(
             scope.launch { runCatching { client.liveTv.closeLiveStream(lsId) } }
         }
     }
+
+    fun snapshotForTeardown(): Pair<MediaServerApiClient?, String?> {
+        heartbeatJob?.cancel()
+        val snap = activeClient to activeStreamId
+        activeStreamId = null
+        return snap
+    }
+
+    suspend fun closeActiveStreamSuspend(client: MediaServerApiClient?, lsId: String?) {
+        if (client != null && !lsId.isNullOrBlank()) {
+            runCatching { client.liveTv.closeLiveStream(lsId) }
+        }
+    }
 }

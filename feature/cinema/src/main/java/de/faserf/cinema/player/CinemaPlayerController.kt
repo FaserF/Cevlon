@@ -33,10 +33,7 @@ import de.faserf.cinemaproto.api.TrickplayManifest
 import de.faserf.cinemaproto.settings.ShaderPreset
 import de.faserf.common.FaserfLogger
 import de.faserf.mediacore.engine.FaserfMediaSessionController
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException; import kotlinx.coroutines.CoroutineScope; import kotlinx.coroutines.Dispatchers; import kotlinx.coroutines.Job; import kotlinx.coroutines.SupervisorJob; import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -223,7 +220,7 @@ internal class CinemaPlayerController(
         fallbackAttempted = true
         FaserfLogger.w(TAG, "MPV failed before first frame ($errorText); auto-falling back to Media3")
         scope.launch(kotlinx.coroutines.Dispatchers.Main) {
-            useMedia3Engine = true
+            mpvEngine?.setListener(null); mpvEngine?.release(); mpvEngine = null; useMedia3Engine = true
             val m3 = media3Player ?: CinemaMedia3Player(context, coordinator.httpClient).also { created ->
                 media3View = SurfaceView(context).also(created::attach)
                 created.setListener(::onEngineState)
@@ -468,8 +465,7 @@ internal class CinemaPlayerController(
     private fun persistTracks(audioIdx: Int? = null, subIdx: Int? = null, speed: Double? = null) = CinemaSubtitleAndQualityOps.persistTrackChoice(settingsStore, activeClient?.serverId, activeResolvedItemId, activeSeriesId, audioIdx, subIdx, speed)
     private fun startProgressLoop() { progressJob?.cancel(); progressJob = scope.launch { while (true) { delay(10_000L); reportPlayState(stopped = false) } } }
     private fun publishDreamPlayback(isPaused: Boolean, stopped: Boolean) {
-        val req = activeRequest ?: return; val st = uiState.value
-        val id = if (req.isLive && !req.channelId.isNullOrBlank()) req.channelId else activeResolvedItemId
+        val req = activeRequest ?: return; val st = uiState.value; val id = if (req.isLive && !req.channelId.isNullOrBlank()) req.channelId else activeResolvedItemId
         CinemaDreamPublisher.publish(activeClient?.config?.normalizedBaseUrls?.firstOrNull()?.trimEnd('/').orEmpty(), id, st.title.ifBlank { req.title.orEmpty() }, st.subtitle, req.isLive, st.positionMs, st.durationMs, isPaused, stopped)
     }
     fun reportPlayState(stopped: Boolean) {
@@ -488,10 +484,14 @@ internal class CinemaPlayerController(
     }
     fun release() {
         standbyController?.stop(); standbyController = null
-        partySyncJob?.cancel(); liveOps.closeActiveStream()
-        progressJob?.cancel(); sleepJob?.cancel(); nextEpisodeCountdownJob?.cancel(); reportPlayState(stopped = true)
-        playbackOutputOrNull()?.restore()
-        mpvEngine?.release(); media3Player?.release(); coordinator.close()
+        partySyncJob?.cancel(); progressJob?.cancel(); sleepJob?.cancel(); nextEpisodeCountdownJob?.cancel()
+        val (liveClient, liveStreamId) = liveOps.snapshotForTeardown()
+        val liveCloseJob = if (liveClient != null && !liveStreamId.isNullOrBlank()) CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { liveOps.closeActiveStreamSuspend(liveClient, liveStreamId) } else null
+        val st = uiState.value; val cli = activeClient; val itemId = activeResolvedItemId; val srcId = activeMediaSourceId ?: itemId; val sessId = activePlaySessionId; val isLive = activeRequest?.isLive == true; val chId = liveOps.activeChannelId
+        publishDreamPlayback(isPaused = st.isPaused, stopped = true)
+        val stopReportJob = if (cli != null && itemId != null) CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { CinemaSubtitleAndQualityOps.reportRemotePlayState(cli, offlineStore, isLive, chId, itemId, srcId ?: itemId, sessId, st.positionMs, st.isPaused, true) } } else null
+        playbackOutputOrNull()?.restore(); mpvEngine?.setListener(null); mpvEngine?.release(); mpvEngine = null; media3Player?.setListener(null); media3Player?.release(); media3Player = null
+        if (stopReportJob == null && liveCloseJob == null) coordinator.close() else CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { kotlinx.coroutines.withTimeoutOrNull(5_000L) { liveCloseJob?.join(); stopReportJob?.join() }; coordinator.close() }
     }
     companion object { private const val TAG = "CinemaPlayerController" }
 }
