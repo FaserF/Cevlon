@@ -206,11 +206,13 @@ object ButtonMapperStore {
             .putString(KEY_CONFIG_JSON, config.toJson().toString())
             .apply()
         _revision.value = _revision.value + 1L
+        LauncherAccessibilityService.syncKeyEventFilterIfConnected()
     }
 
     fun invalidateCache() {
         cachedConfig = null
         _revision.value = _revision.value + 1L
+        LauncherAccessibilityService.syncKeyEventFilterIfConnected()
     }
 
     fun setEnabled(context: Context, enabled: Boolean): ButtonMapperConfig {

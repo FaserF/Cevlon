@@ -56,12 +56,21 @@ class ButtonMapperEngine {
 
     val isRecording: Boolean get() = liveRecorderCallback != null
 
+    /** True while recording or awaiting the matching ACTION_UP of a captured key. */
+    fun isKeyFilterNeededForRecording(nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (liveRecorderCallback != null) return true
+        recordingConsumedSig.entries.removeIf { it.value < nowMs }
+        return recordingConsumedSig.isNotEmpty()
+    }
+
     fun startRecording(onCaptured: (CapturedKeyEvent) -> Unit) {
         liveRecorderCallback = onCaptured
+        LauncherAccessibilityService.syncKeyEventFilterIfConnected()
     }
 
     fun stopRecording() {
         liveRecorderCallback = null
+        LauncherAccessibilityService.syncKeyEventFilterIfConnected()
     }
 
     /** Allows a package to open without OEM-intercept redirecting for [durationMs]. */
@@ -91,12 +100,14 @@ class ButtonMapperEngine {
                 liveRecorderCallback = null
                 recordingConsumedSig[sig] = nowMs + 1_200L
                 cb(CapturedKeyEvent(keyCode = keyCode, scanCode = scanCode, deviceName = deviceName))
+                LauncherAccessibilityService.syncKeyEventFilterIfConnected(delayedReconcileMs = 1_250L)
                 return KeyEventDecision(consume = true, matchedRule = null)
             }
         }
         val recExpire = recordingConsumedSig[sig]
         if (!isDown && recExpire != null) {
             recordingConsumedSig.remove(sig)
+            LauncherAccessibilityService.syncKeyEventFilterIfConnected()
             if (nowMs <= recExpire) return KeyEventDecision(consume = true, matchedRule = null)
         }
         if (!config.enabled) return KeyEventDecision(consume = false, matchedRule = null)

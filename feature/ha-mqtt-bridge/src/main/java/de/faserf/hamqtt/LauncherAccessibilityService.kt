@@ -1,7 +1,6 @@
 package de.faserf.hamqtt
 
 import android.accessibilityservice.AccessibilityService
-import android.accessibilityservice.AccessibilityServiceInfo
 import android.accessibilityservice.GestureDescription
 import android.app.KeyguardManager
 import android.app.UiModeManager
@@ -18,6 +17,9 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import de.faserf.common.DeviceModeHelper
 import de.faserf.common.FaserfLogger
 
@@ -28,13 +30,46 @@ import de.faserf.common.FaserfLogger
 class LauncherAccessibilityService : AccessibilityService() {
 
     private var lastInterceptedWindowPkg: String = ""
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val bgWorker = Executors.newSingleThreadExecutor { r -> Thread(r, "launcher-a11y-bg").apply { isDaemon = true } }
+    private val focusCheckPending = AtomicBoolean(false)
+    private val focusCheckRerunNeeded = AtomicBoolean(false)
+    private val trailingFocusScheduled = AtomicBoolean(false)
+    private val focusCheckEpoch = AtomicLong(0L)
+    private val trailingFocusRunnable = Runnable { trailingFocusScheduled.set(false); scheduleInputFocusCheck(force = true) }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        serviceInfo = serviceInfo?.apply {
-            flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
-        }
         instance = this
+        syncKeyEventFilterFlag()
+    }
+
+    fun syncKeyEventFilterFlag(delayedReconcileMs: Long = 0L) {
+        val scheduleApply = Runnable {
+            val desired = AccessibilityKeyFilterPolicy.shouldFilterHardwareKeys(
+                ButtonMapperStore.load(this),
+                buttonMapperEngine.isKeyFilterNeededForRecording(),
+            )
+            mainHandler.post {
+                if (instance !== this) return@post
+                val info = serviceInfo ?: return@post
+                val updatedFlags = AccessibilityKeyFilterPolicy.applyKeyFilterFlag(info.flags, desired)
+                if (updatedFlags != info.flags) {
+                    info.flags = updatedFlags
+                    runCatching { serviceInfo = info }.onFailure {
+                        FaserfLogger.w("LauncherA11y", "Failed to update serviceInfo key filter flag", it)
+                    }
+                }
+            }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            runCatching { bgWorker.execute(scheduleApply) }
+        } else {
+            scheduleApply.run()
+        }
+        if (delayedReconcileMs > 0L) {
+            mainHandler.postDelayed({ syncKeyEventFilterFlag() }, delayedReconcileMs)
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -53,62 +88,52 @@ class LauncherAccessibilityService : AccessibilityService() {
                         if (!maybeInterceptOemButton(pkg)) {
                             maybeOverrideStockLauncher(pkg, cls, event.isFullScreen)
                         }
+                        if (pkg in BROWSER_URL_IDS && !HomePresenceMonitor.lastAtHome && !isTvDeviceCached()) {
+                            maybeInspectBrowserUrlAsync(pkg)
+                        }
                     } else if (pkg == packageName) {
                         clearSelfInputFocusIfNeeded()
                         return
                     }
                 }
-                checkInputFocusState()
+                scheduleInputFocusCheck(force = true)
             }
-            AccessibilityEvent.TYPE_VIEW_FOCUSED,
-            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
-            -> {
+            AccessibilityEvent.TYPE_VIEW_FOCUSED -> {
                 val pkg = event.packageName?.toString()
-                // Never traverse our own Compose semantics tree on Home content updates (prevents GC/log storms).
+                val cls = event.className?.toString().orEmpty()
                 if (pkg == packageName) {
-                    if (event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED) {
-                        val cls = event.className?.toString().orEmpty()
-                        if (cls.contains("EditText", ignoreCase = true) || cls.contains("TextField", ignoreCase = true)) {
-                            checkInputFocusState()
-                        } else {
-                            clearSelfInputFocusIfNeeded()
-                        }
+                    if (AccessibilityKeyFilterPolicy.isLikelyEditableClass(cls) || cls == "android.view.View") {
+                        scheduleInputFocusCheck(force = false)
+                    } else {
+                        clearSelfInputFocusIfNeeded()
                     }
                     return
                 }
-                val now = SystemClock.uptimeMillis()
                 if (pkg != null && pkg != lastInterceptedWindowPkg && pkg != "android" && pkg != "com.android.systemui") {
-                    lastInterceptedWindowPkg = pkg
-                    maybeInterceptOemButton(pkg)
+                    lastInterceptedWindowPkg = pkg; maybeInterceptOemButton(pkg)
                 }
-                if (event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED || now - lastFocusCheckUptimeMs >= 150L) {
-                    checkInputFocusState()
-                }
-                maybeInspectBrowserUrl(event)
+                if (!lastInputFocused && cls.isNotEmpty() && !AccessibilityKeyFilterPolicy.isLikelyEditableClass(cls)) return
+                scheduleInputFocusCheck(force = false)
             }
         }
     }
 
     private fun clearSelfInputFocusIfNeeded() {
-        if (lastInputFocused || lastInputHint.isNotEmpty()) {
-            lastInputFocused = false
-            isInputFocused = false
-            lastInputHint = ""
-            onInputFocusChanged?.invoke(false, "")
-        }
+        focusCheckEpoch.incrementAndGet()
+        if (!lastInputFocused && lastInputHint.isEmpty()) return
+        lastInputFocused = false; isInputFocused = false; lastInputHint = ""
+        onInputFocusChanged?.invoke(false, "")
     }
 
     private var lastDispatchedUrl: String = ""
 
-    private fun maybeInspectBrowserUrl(event: AccessibilityEvent) {
-        if (HomePresenceMonitor.lastAtHome) return
-        val pkg = event.packageName?.toString() ?: return
+    private fun maybeInspectBrowserUrlAsync(pkg: String) {
         val id = BROWSER_URL_IDS[pkg] ?: return
-        val root = rootInActiveWindow ?: return
-        val text = root.findAccessibilityNodeInfosByViewId(id)?.firstOrNull()?.text?.toString().orEmpty().trim()
-        if (text.isNotBlank() && text != lastDispatchedUrl) {
-            lastDispatchedUrl = text
-            AutomationRuntimeBridge.dispatchUrlDomain(text)
+        runCatching {
+            bgWorker.execute {
+                val text = runCatching { rootInActiveWindow?.findAccessibilityNodeInfosByViewId(id)?.firstOrNull()?.text?.toString().orEmpty().trim() }.getOrDefault("")
+                if (text.isNotBlank() && text != lastDispatchedUrl) { lastDispatchedUrl = text; AutomationRuntimeBridge.dispatchUrlDomain(text) }
+            }
         }
     }
 
@@ -132,21 +157,9 @@ class LauncherAccessibilityService : AccessibilityService() {
         if (!cfg.enabled && !buttonMapperEngine.isRecording) return false
         val isDown = event.action == KeyEvent.ACTION_DOWN
         val ctx = buildEvalContext()
-        val decision = buttonMapperEngine.handleKeyEvent(
-            config = cfg,
-            keyCode = event.keyCode,
-            scanCode = event.scanCode,
-            isDown = isDown,
-            repeatCount = event.repeatCount,
-            nowMs = System.currentTimeMillis(),
-            ctx = ctx,
-            deviceName = event.device?.name.orEmpty(),
-        )
+        val decision = buttonMapperEngine.handleKeyEvent(cfg, event.keyCode, event.scanCode, isDown, event.repeatCount, System.currentTimeMillis(), ctx, event.device?.name.orEmpty())
         decision.matchedRule?.let { rule ->
-            FaserfLogger.i(
-                "ButtonMapper",
-                "Key matched key=${event.keyCode} scan=${event.scanCode} -> ${rule.label}",
-            )
+            FaserfLogger.i("ButtonMapper", "Key matched key=${event.keyCode} scan=${event.scanCode} -> ${rule.label}")
             ButtonMapperActionExecutor.execute(this, rule.action)
         }
         return decision.consume
@@ -155,19 +168,12 @@ class LauncherAccessibilityService : AccessibilityService() {
     private fun isTvDeviceCached(): Boolean {
         cachedIsTv?.let { return it }
         val uiMode = getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
-        return (uiMode?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION || DeviceModeHelper.isTvHardware(this))
-            .also { cachedIsTv = it }
+        return (uiMode?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION || DeviceModeHelper.isTvHardware(this)).also { cachedIsTv = it }
     }
 
     private fun buildEvalContext(): ButtonEvalContext {
-        val isTv = isTvDeviceCached()
-        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
-        val screenOn = pm?.isInteractive ?: true
-        return ButtonEvalContext(
-            foregroundPackage = foregroundPackage,
-            isTv = isTv,
-            screenOn = screenOn,
-        )
+        val screenOn = (getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive ?: true
+        return ButtonEvalContext(foregroundPackage = foregroundPackage, isTv = isTvDeviceCached(), screenOn = screenOn)
     }
 
     private fun maybeInterceptOemButton(pkg: String): Boolean {
@@ -181,14 +187,12 @@ class LauncherAccessibilityService : AccessibilityService() {
         ) ?: return false
         lastInterceptedWindowPkg = ""
         FaserfLogger.i("ButtonMapper", "OEM intercept pkg=$pkg -> ${matched.label}")
+        val matcher = ButtonMapperActionExecutor
         if (pkg.contains("overlay", ignoreCase = true)) {
             performGlobalAction(GLOBAL_ACTION_BACK)
-            Handler(Looper.getMainLooper()).postDelayed(
-                { ButtonMapperActionExecutor.execute(this, matched.action) },
-                120L,
-            )
+            mainHandler.postDelayed({ matcher.execute(this, matched.action) }, 120L)
         } else {
-            ButtonMapperActionExecutor.execute(this, matched.action)
+            matcher.execute(this, matched.action)
         }
         return true
     }
@@ -196,31 +200,55 @@ class LauncherAccessibilityService : AccessibilityService() {
     fun testButtonAction(action: ButtonAction): Boolean =
         ButtonMapperActionExecutor.execute(this, action)
 
-    private fun checkInputFocusState() {
+    private fun scheduleInputFocusCheck(force: Boolean) {
+        val elapsed = SystemClock.uptimeMillis() - lastFocusCheckUptimeMs
+        if (!force && elapsed < 200L) {
+            if (trailingFocusScheduled.compareAndSet(false, true)) {
+                mainHandler.postDelayed(trailingFocusRunnable, (200L - elapsed).coerceAtLeast(16L))
+            }
+            return
+        }
+        if (force && trailingFocusScheduled.getAndSet(false)) mainHandler.removeCallbacks(trailingFocusRunnable)
         lastFocusCheckUptimeMs = SystemClock.uptimeMillis()
-        val focused = if (isProtectedForeground()) {
-            null
-        } else {
-            runCatching { rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.getOrNull()
-        }
+        if (!focusCheckPending.compareAndSet(false, true)) { focusCheckRerunNeeded.set(true); return }
+        runCatching {
+            bgWorker.execute {
+                var runs = 0
+                try {
+                    do { focusCheckRerunNeeded.set(false); checkInputFocusState(); runs++ } while (runs < 3 && focusCheckRerunNeeded.getAndSet(false))
+                } finally {
+                    focusCheckPending.set(false)
+                    if (focusCheckRerunNeeded.getAndSet(false) && !bgWorker.isShutdown) scheduleInputFocusCheck(force = true)
+                }
+            }
+        }.onFailure { focusCheckPending.set(false) }
+    }
+
+    private fun checkInputFocusState() {
+        val epoch = focusCheckEpoch.get()
+        val focused = if (isProtectedForeground()) null else runCatching { findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.getOrNull()
         val isEditable = focused != null && focused.isEditable && !focused.isPassword
-        val hint = if (isEditable) {
-            (focused?.hintText?.toString() ?: focused?.contentDescription?.toString() ?: "").trim().take(40)
-        } else {
-            ""
-        }
-        if (isEditable != lastInputFocused || hint != lastInputHint) {
-            lastInputFocused = isEditable
-            isInputFocused = isEditable
-            lastInputHint = hint
-            onInputFocusChanged?.invoke(isEditable, hint)
+        val hint = if (isEditable) (focused.hintText?.toString() ?: focused.contentDescription?.toString() ?: "").trim().take(40) else ""
+        mainHandler.post {
+            if (epoch != focusCheckEpoch.get() || instance !== this) return@post
+            if (isEditable != lastInputFocused || hint != lastInputHint) {
+                lastInputFocused = isEditable; isInputFocused = isEditable; lastInputHint = hint
+                onInputFocusChanged?.invoke(isEditable, hint)
+            }
         }
     }
 
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
-        if (instance === this) instance = null
+        focusCheckEpoch.incrementAndGet()
+        trailingFocusScheduled.set(false)
+        mainHandler.removeCallbacksAndMessages(null)
+        bgWorker.shutdownNow()
+        if (instance === this) {
+            instance = null
+            lastInputFocused = false; isInputFocused = false; lastInputHint = ""; lastFocusCheckUptimeMs = 0L
+        }
         super.onDestroy()
     }
 
@@ -339,23 +367,13 @@ class LauncherAccessibilityService : AccessibilityService() {
         val now = System.currentTimeMillis()
         val resolvedHomeClasses = resolveKnownHomeClasses(pkg, now)
         if (!DefaultHomeOverridePolicy.shouldRedirectToHome(
-                foregroundPkg = pkg,
-                selfPkg = packageName,
-                overrideEnabled = true,
-                nowMs = now,
-                bypassUntilMs = temporaryBypassUntilMs,
-                lastRedirectMs = lastHomeRedirectMs,
-                foregroundClass = cls,
-                isDefaultHome = isDefaultHome,
-                knownHomeClasses = resolvedHomeClasses,
-                isScreenInteractive = isInteractive,
-                isKeyguardLocked = isLocked,
-                isFullScreenWindow = isFullScreen,
-                isTv = isTv,
+                foregroundPkg = pkg, selfPkg = packageName, overrideEnabled = true, nowMs = now,
+                bypassUntilMs = temporaryBypassUntilMs, lastRedirectMs = lastHomeRedirectMs,
+                foregroundClass = cls, isDefaultHome = isDefaultHome, knownHomeClasses = resolvedHomeClasses,
+                isScreenInteractive = isInteractive, isKeyguardLocked = isLocked,
+                isFullScreenWindow = isFullScreen, isTv = isTv,
             )
-        ) {
-            return
-        }
+        ) return
         val breakerUntil = circuitBreaker.recordRedirect(now)
         if (breakerUntil > now) {
             circuitBreakerUntilMs = breakerUntil
@@ -394,98 +412,59 @@ class LauncherAccessibilityService : AccessibilityService() {
 
         private val circuitBreaker = HomeOverrideCircuitBreaker()
 
-        @Volatile
-        var instance: LauncherAccessibilityService? = null
+        @Volatile var instance: LauncherAccessibilityService? = null
             private set
+
+        fun syncKeyEventFilterIfConnected(delayedReconcileMs: Long = 0L) {
+            instance?.syncKeyEventFilterFlag(delayedReconcileMs)
+        }
 
         val buttonMapperEngine = ButtonMapperEngine()
 
-        @Volatile
-        var onButtonActionRequested: ((ButtonAction) -> Unit)? = null
-
-        @Volatile
-        private var temporaryBypassUntilMs: Long = 0L
-
-        @Volatile
-        private var circuitBreakerUntilMs: Long = 0L
-
-        @Volatile
-        private var lastHomeRedirectMs: Long = 0L
-
-        @Volatile
-        private var lastFocusCheckUptimeMs: Long = 0L
-
-        @Volatile
-        private var lastHomeClassesFetchMs: Long = 0L
-
-        @Volatile
-        private var cachedHomeClasses: Map<String, Set<String>> = emptyMap()
-
-        @Volatile
-        private var cachedIsTv: Boolean? = null
+        @Volatile var onButtonActionRequested: ((ButtonAction) -> Unit)? = null
+        @Volatile private var temporaryBypassUntilMs: Long = 0L
+        @Volatile private var circuitBreakerUntilMs: Long = 0L
+        @Volatile private var lastHomeRedirectMs: Long = 0L
+        @Volatile private var lastFocusCheckUptimeMs: Long = 0L
+        @Volatile private var lastHomeClassesFetchMs: Long = 0L
+        @Volatile private var cachedHomeClasses: Map<String, Set<String>> = emptyMap()
+        @Volatile private var cachedIsTv: Boolean? = null
 
         fun isOverrideStockLauncherEnabled(context: Context): Boolean {
             val appCtx = context.applicationContext
             val prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val isTv = DeviceModeHelper.isTvHardware(appCtx)
-            val storedVersion = prefs.getInt(KEY_OVERRIDE_POLICY_VERSION, 0)
-            if (DefaultHomeOverridePolicy.shouldResetImplicitDefaultOnPhone(isTv, storedVersion)) {
-                prefs.edit()
-                    .putBoolean(KEY_OVERRIDE_ENABLED, false)
-                    .putInt(KEY_OVERRIDE_POLICY_VERSION, DefaultHomeOverridePolicy.POLICY_VERSION)
-                    .apply()
+            if (DefaultHomeOverridePolicy.shouldResetImplicitDefaultOnPhone(isTv, prefs.getInt(KEY_OVERRIDE_POLICY_VERSION, 0))) {
+                prefs.edit().putBoolean(KEY_OVERRIDE_ENABLED, false).putInt(KEY_OVERRIDE_POLICY_VERSION, DefaultHomeOverridePolicy.POLICY_VERSION).apply()
                 return false
             }
             return prefs.getBoolean(KEY_OVERRIDE_ENABLED, DefaultHomeOverridePolicy.defaultEnabledForFormFactor(isTv))
         }
 
         fun setOverrideStockLauncherEnabled(context: Context, enabled: Boolean) {
-            context.applicationContext
-                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit()
-                .putBoolean(KEY_OVERRIDE_ENABLED, enabled)
-                .putInt(KEY_OVERRIDE_POLICY_VERSION, DefaultHomeOverridePolicy.POLICY_VERSION)
-                .apply()
+            context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                .putBoolean(KEY_OVERRIDE_ENABLED, enabled).putInt(KEY_OVERRIDE_POLICY_VERSION, DefaultHomeOverridePolicy.POLICY_VERSION).apply()
         }
 
         fun grantTemporaryBypass(durationMs: Long = DefaultHomeOverridePolicy.SYSTEM_LAUNCHER_BYPASS_MS) {
-            val now = System.currentTimeMillis()
-            temporaryBypassUntilMs = maxOf(temporaryBypassUntilMs, now + durationMs.coerceAtLeast(1_000L))
+            temporaryBypassUntilMs = maxOf(temporaryBypassUntilMs, System.currentTimeMillis() + durationMs.coerceAtLeast(1_000L))
         }
 
         fun clearBypass() {
-            temporaryBypassUntilMs = 0L
-            circuitBreakerUntilMs = 0L
-            circuitBreaker.reset()
+            temporaryBypassUntilMs = 0L; circuitBreakerUntilMs = 0L; circuitBreaker.reset()
         }
 
-        fun remainingBypassMs(nowMs: Long = System.currentTimeMillis()): Long =
-            (temporaryBypassUntilMs - nowMs).coerceAtLeast(0L)
+        fun remainingBypassMs(nowMs: Long = System.currentTimeMillis()): Long = (temporaryBypassUntilMs - nowMs).coerceAtLeast(0L)
+        fun isCircuitBreakerActive(nowMs: Long = System.currentTimeMillis()): Boolean = circuitBreakerUntilMs > nowMs
+        fun lastRedirectSummary(context: Context? = null): String = HomeOverrideDiagnostics.summary(context)
 
-        fun isCircuitBreakerActive(nowMs: Long = System.currentTimeMillis()): Boolean =
-            circuitBreakerUntilMs > nowMs
-
-        fun lastRedirectSummary(context: Context? = null): String =
-            HomeOverrideDiagnostics.summary(context)
-
-        @Volatile
-        var foregroundPackage: String = ""
-
-        @Volatile
-        var isInputFocused: Boolean = false
+        @Volatile var foregroundPackage: String = ""
+        @Volatile var isInputFocused: Boolean = false
             private set
-
-        @Volatile
-        var onForegroundChanged: ((String) -> Unit)? = null
-
-        @Volatile
-        var onInputFocusChanged: ((focused: Boolean, hint: String) -> Unit)? = null
-
-        @Volatile
-        private var lastInputFocused: Boolean = false
-
-        @Volatile
-        private var lastInputHint: String = ""
+        @Volatile var onForegroundChanged: ((String) -> Unit)? = null
+        @Volatile var onInputFocusChanged: ((focused: Boolean, hint: String) -> Unit)? = null
+        @Volatile private var lastInputFocused: Boolean = false
+        @Volatile private var lastInputHint: String = ""
 
         private val SENSITIVE_TOKENS = listOf("bank", "sparkasse", "paypal", "bitwarden", "keepass", "1password", "authenticator")
         private val BROWSER_URL_IDS = mapOf(
