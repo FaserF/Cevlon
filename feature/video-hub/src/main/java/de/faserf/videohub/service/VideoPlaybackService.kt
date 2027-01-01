@@ -247,6 +247,12 @@ class VideoPlaybackService : MediaSessionService() {
             .build()
     }
 
+    internal enum class ServiceStartMode {
+        NONE,
+        NORMAL,
+        FOREGROUND_FALLBACK,
+    }
+
     companion object {
         private const val TAG = "VideoPlaybackService"
         private const val SESSION_ID = "faserf_video_hub_session"
@@ -268,12 +274,6 @@ class VideoPlaybackService : MediaSessionService() {
 
         @Volatile
         private var activeSessionRef: WeakReference<MediaSession>? = null
-
-        internal enum class ServiceStartMode {
-            NONE,
-            NORMAL,
-            FOREGROUND_FALLBACK,
-        }
 
         internal fun isPlaybackStateActive(playWhenReady: Boolean, playbackState: Int): Boolean =
             playWhenReady && playbackState != Player.STATE_IDLE && playbackState != Player.STATE_ENDED
