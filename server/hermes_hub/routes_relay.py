@@ -13,6 +13,7 @@ from typing import Any
 from aiohttp import WSMsgType, web
 
 from server.common.aiohttp_bridge import create_ws_response
+from server.common.query_params import parse_query_int
 
 log = logging.getLogger("hub.relay")
 relay_routes = web.RouteTableDef()
@@ -172,10 +173,7 @@ async def relay_state(request: web.Request) -> web.Response:
     """Return buffered relay events and latest per-topic state."""
     topic = request.query.get("topic", "").strip()
     prefix = request.query.get("prefix", "").strip()
-    try:
-        limit = int(request.query.get("limit", "50"))
-    except ValueError:
-        limit = 50
+    limit = parse_query_int(request.query, "limit", 50, min_value=1, max_value=500)
     return web.json_response(get_relay_hub().snapshot(topic=topic, prefix=prefix, limit=limit))
 
 

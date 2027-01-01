@@ -12,6 +12,8 @@ from typing import Any
 
 from aiohttp import web
 
+from server.common.query_params import parse_query_int
+
 from . import config as cfg
 from . import timers
 from .a2a_bridge import _TASK_STORE, A2A_NODES, _a2a_task_response
@@ -150,7 +152,7 @@ async def internal_memory_list(request: web.Request) -> web.Response:
     _require_internal_auth(request)
     q = request.query.get("q", "")
     category = request.query.get("category", "")
-    limit = int(request.query.get("limit") or 30)
+    limit = parse_query_int(request.query, "limit", 30, min_value=1, max_value=200)
     core_text = read_hermes_doc("MEMORY.md", max_chars=12000)
     return web.json_response(await memory_list(query=q, category=category, limit=limit, core_memory_text=core_text))
 
@@ -186,7 +188,7 @@ async def internal_telegram_history(request: web.Request) -> web.Response:
     _require_internal_auth(request)
     topic = request.query.get("topic", "")
     q = request.query.get("q", "")
-    limit = int(request.query.get("limit") or 20)
+    limit = parse_query_int(request.query, "limit", 20, min_value=1, max_value=200)
     msgs = await read_telegram_history(topic=topic, query=q, limit=limit)
     tid, prof, title = resolve_topic_meta(topic)
     return web.json_response({"ok": True, "topic_id": tid, "profile": prof, "title": title, "messages": msgs})
@@ -453,7 +455,7 @@ async def internal_quick(request: web.Request) -> web.Response:
     if cmd == "quota":
         return web.json_response({"ok": True, "command": "quota", **(await upstream.omniroute_quotas())})
     if cmd == "logs":
-        limit = min(int(request.query.get("limit") or 40), 150)
+        limit = parse_query_int(request.query, "limit", 40, min_value=1, max_value=150)
         return web.json_response({"ok": True, "command": "logs", "logs": get_recent_logs(limit=limit)})
     if cmd == "health":
         servers = await upstream.mcphub_servers()
@@ -491,9 +493,6 @@ async def internal_chat_history(request: web.Request) -> web.Response:
 
     _require_internal_auth(request)
     q = (request.query.get("query") or request.query.get("q") or "").strip()
-    try:
-        limit = max(1, min(int(request.query.get("limit") or 20), 100))
-    except (TypeError, ValueError):
-        limit = 20
+    limit = parse_query_int(request.query, "limit", 20, min_value=1, max_value=100)
     msgs = await asyncio.to_thread(query_chat_history, SYNC_DB_PATH, q, limit)
     return web.json_response({"ok": True, "count": len(msgs), "messages": msgs})

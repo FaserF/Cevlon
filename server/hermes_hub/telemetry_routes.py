@@ -6,6 +6,8 @@ import logging
 
 from aiohttp import web
 
+from server.common.query_params import parse_query_int
+
 from . import telemetry_events
 from .routes import _require_perm, _uid
 from .telemetry import get_diagnostics_report, get_recent_logs, record_client_telemetry
@@ -38,7 +40,7 @@ async def telemetry_client(request: web.Request) -> web.Response:
 @telemetry_routes.get("/api/telemetry/logs")
 async def logs_list(request: web.Request) -> web.Response:
     _require_perm(request, "view_telemetry")
-    limit = min(int(request.query.get("limit", "100")), 300)
+    limit = parse_query_int(request.query, "limit", 100, min_value=1, max_value=300)
     min_level = request.query.get("level", "INFO")
     source = request.query.get("source", "")
     return web.json_response({"logs": get_recent_logs(limit=limit, min_level=min_level, source=source)})

@@ -14,6 +14,8 @@ from typing import Any
 
 from aiohttp import web
 
+from server.common.query_params import parse_query_int
+
 from .auth import request_user
 from .config import DATA_DIR
 from .hermes_profiles import (
@@ -308,10 +310,7 @@ async def _handle_thread_messages(request: web.Request) -> web.Response:
     if not uid:
         return web.json_response({"error": "unauthorized"}, status=401)
     tid = request.match_info["tid"]
-    try:
-        limit = max(1, min(200, int(request.query.get("limit", "50"))))
-    except ValueError:
-        limit = 50
+    limit = parse_query_int(request.query, "limit", 50, min_value=1, max_value=200)
     thread = await asyncio.to_thread(_get_thread_sync, tid, uid)
     if not thread:
         return web.json_response({"error": "thread not found"}, status=404)
