@@ -46,7 +46,7 @@ def load_builtin_yaml(template_id: str) -> str | None:
             if not rel or ".." in rel:
                 return None
             fpath = (WORKFLOWS_DIR / rel).resolve()
-            if not str(fpath).startswith(str(WORKFLOWS_DIR.resolve())) or not fpath.is_file():
+            if not fpath.is_relative_to(WORKFLOWS_DIR.resolve()) or not fpath.is_file():
                 return None
             return fpath.read_text(encoding="utf-8")
     return None
@@ -141,6 +141,8 @@ async def api_install_workflow_store(request: web.Request) -> web.Response:
         return web.json_response({"error": "unauthorized"}, status=401)
     try:
         body = await request.json()
+        if not isinstance(body, dict):
+            return web.json_response({"error": "invalid json"}, status=400)
     except (ValueError, TypeError):
         return web.json_response({"error": "invalid json"}, status=400)
     tid = str(body.get("id") or "").strip()
@@ -164,6 +166,9 @@ async def api_install_workflow_store(request: web.Request) -> web.Response:
     from server.hermes_hub.automation_engine import _load_flows, _save_flows
 
     stored = _load_flows()
+    existing = stored.get(flow["flow_id"])
+    if existing and str(existing.get("user_id")) != str(uid):
+        return web.json_response({"error": "forbidden: flow owned by another user"}, status=403)
     stored[flow["flow_id"]] = flow
     _save_flows(stored)
     await publish_sync_event(uid, "automation.flow_updated", flow)
@@ -177,6 +182,8 @@ async def api_import_workflow_yaml(request: web.Request) -> web.Response:
         return web.json_response({"error": "unauthorized"}, status=401)
     try:
         body = await request.json()
+        if not isinstance(body, dict):
+            return web.json_response({"error": "invalid json"}, status=400)
     except (ValueError, TypeError):
         return web.json_response({"error": "invalid json"}, status=400)
     yaml_text = str(body.get("yaml") or "").strip()
@@ -189,6 +196,9 @@ async def api_import_workflow_yaml(request: web.Request) -> web.Response:
     from server.hermes_hub.automation_engine import _load_flows, _save_flows
 
     stored = _load_flows()
+    existing = stored.get(flow["flow_id"])
+    if existing and str(existing.get("user_id")) != str(uid):
+        return web.json_response({"error": "forbidden: flow owned by another user"}, status=403)
     stored[flow["flow_id"]] = flow
     _save_flows(stored)
     await publish_sync_event(uid, "automation.flow_updated", flow)

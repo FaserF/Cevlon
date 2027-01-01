@@ -189,42 +189,65 @@ def get_workflow_scheduler() -> WorkflowScheduler:
     return _SCHEDULER
 
 
+_ALLOWED_SECRET_REF_PREFIXES = ("WORKFLOW_SECRET_", "WORKFLOW_WEBHOOK_SECRET_")
+
+
+def _is_allowed_secret_ref(secret_ref: str) -> bool:
+    if not secret_ref or secret_ref == "WORKFLOW_WEBHOOK_SECRET":
+        return True
+    return secret_ref.startswith(_ALLOWED_SECRET_REF_PREFIXES)
+
+
 def _verify_webhook_secret(request: web.Request, raw_body: bytes, secret_ref: str) -> bool:
+    if not _is_allowed_secret_ref(secret_ref):
+        return False
     secret = os.getenv(secret_ref, "").strip() if secret_ref else os.getenv("WORKFLOW_WEBHOOK_SECRET", "").strip()
     if not secret:
         return False
     auth_hdr = request.headers.get("Authorization", "")
-    if auth_hdr.startswith("Bearer ") and hmac.compare_digest(auth_hdr[7:].strip(), secret):
+    if auth_hdr.startswith("Bearer ") and hmac.compare_digest(
+        auth_hdr[7:].strip().encode("utf-8"), secret.encode("utf-8")
+    ):
         return True
     sig = request.headers.get("X-Webhook-Signature", "").strip().removeprefix("sha256=")
     if sig:
         expected = hmac.new(secret.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
-        return hmac.compare_digest(sig, expected)
+        return hmac.compare_digest(sig.encode("utf-8"), expected.encode("utf-8"))
     return False
 
 
 @workflow_scheduler_routes.post("/api/v1/automations/webhooks/{slug}")
 async def api_trigger_workflow_webhook(request: web.Request) -> web.Response:
     slug = request.match_info["slug"].strip()
+    if not slug:
+        return web.json_response({"ok": False, "error": "webhook workflow not found"}, status=404)
     raw_body = await request.read()
     matching = [
         f
         for f in _SCHEDULER._get_flows()
         if f.get("enabled", True)
         and isinstance(f.get("trigger"), dict)
-        and f["trigger"].get("type") == "webhook"
+        and str(f["trigger"].get("type") or "").lower() == "webhook"
         and str(f["trigger"].get("webhook_slug") or "") == slug
     ]
     if not matching:
         return web.json_response({"ok": False, "error": "webhook workflow not found"}, status=404)
-    secret_ref = str(matching[0]["trigger"].get("webhook_secret_ref") or "")
-    if not _verify_webhook_secret(request, raw_body, secret_ref):
+    authorized = [
+        f
+        for f in matching
+        if _verify_webhook_secret(request, raw_body, str(f["trigger"].get("webhook_secret_ref") or "").strip())
+    ]
+    if not authorized:
         return web.json_response({"ok": False, "error": "invalid webhook auth"}, status=401)
     try:
         payload = await request.json() if raw_body else {}
     except (ValueError, TypeError):
         payload = {}
     runs = []
-    for flow in matching:
-        runs.append(await _SCHEDULER._run_flow(flow, {"trigger": "webhook", "slug": slug, "payload": payload}))
+    for flow in authorized:
+        try:
+            runs.append(await _SCHEDULER._run_flow(flow, {"trigger": "webhook", "slug": slug, "payload": payload}))
+        except Exception as exc:
+            log.warning("Webhook flow %s failed: %s", flow.get("flow_id"), exc)
+            runs.append({"ok": False, "flow_id": flow.get("flow_id"), "error": type(exc).__name__})
     return web.json_response({"ok": True, "triggered": len(runs), "runs": runs})

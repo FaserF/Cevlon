@@ -13,6 +13,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
+from server.common.atomic_json import atomic_write_json
+
 from .extensions import (
     ExtensionRuntime,
     ManifestError,
@@ -70,7 +72,7 @@ def save_store_state(
             if not ext.is_private
         },
     }
-    state_file.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    atomic_write_json(state_file, payload, indent=2, trailing_newline=False)
 
 
 def read_saved_ext_meta(state_file: Path, ext_id: str) -> dict[str, Any]:
@@ -193,18 +195,51 @@ def extract_extension_zip(
                 raise PermissionError(f"Update requires approval: {'; '.join(reasons)}")
 
         target_dir = ext_root / manifest.id
-        if target_dir.exists():
-            shutil.rmtree(target_dir)
-        target_dir.mkdir(parents=True, exist_ok=True)
-        for member in members:
-            if prefix and not member.startswith(prefix):
-                continue
-            rel = member[len(prefix) :]
-            if not rel or ".." in rel or rel.startswith("/"):
-                continue
-            dest = target_dir / rel
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes(zf.read(member))
+        staging_dir = ext_root / f".{manifest.id}.staging"
+        if staging_dir.exists():
+            shutil.rmtree(staging_dir)
+        staging_dir.mkdir(parents=True, exist_ok=True)
+        staging_root = staging_dir.resolve()
+        total_bytes = 0
+        extracted_count = 0
+        try:
+            for member in members:
+                if prefix and not member.startswith(prefix):
+                    continue
+                rel = member[len(prefix) :]
+                if not rel or "\x00" in rel or "\\" in rel or rel.startswith("/"):
+                    continue
+                if ".." in Path(rel).parts:
+                    continue
+                dest = (staging_dir / rel).resolve()
+                if not dest.is_relative_to(staging_root) or dest == staging_root:
+                    continue
+                extracted_count += 1
+                if extracted_count > 2000:
+                    raise ManifestError("Extension zip exceeds maximum entry count")
+                data = zf.read(member)
+                total_bytes += len(data)
+                if total_bytes > 64 * 1024 * 1024:
+                    raise ManifestError("Extension zip exceeds maximum uncompressed size")
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(data)
+            backup_dir = ext_root / f".{manifest.id}.bak"
+            if backup_dir.exists():
+                shutil.rmtree(backup_dir)
+            if target_dir.exists():
+                target_dir.replace(backup_dir)
+            try:
+                staging_dir.replace(target_dir)
+            except Exception:
+                if backup_dir.exists() and not target_dir.exists():
+                    backup_dir.replace(target_dir)
+                raise
+            if backup_dir.exists():
+                shutil.rmtree(backup_dir)
+        except Exception:
+            if staging_dir.exists():
+                shutil.rmtree(staging_dir)
+            raise
     return target_dir, sha, existing
 
 

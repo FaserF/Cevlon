@@ -72,14 +72,14 @@ def _is_ws_authorized(websocket: WebSocket, state: Any) -> bool:
 
     if candidate:
         for secret_tok in env_tokens:
-            if hmac.compare_digest(candidate, secret_tok):
+            if hmac.compare_digest(candidate.encode("utf-8"), secret_tok.encode("utf-8")):
                 return True
         if callable(verifier):
             return bool(verifier(candidate))
         return False
 
     client_host = websocket.client.host if websocket.client else ""
-    if websocket.headers.get("X-Ingress-Path") and client_host in _LOCAL_INGRESS_HOSTS:
+    if not is_proxied and websocket.headers.get("X-Ingress-Path") and client_host in _LOCAL_INGRESS_HOSTS:
         return True
     return not auth_configured
 
@@ -269,14 +269,14 @@ def build_nexscore_router(state: Any = None, get_user: Any | None = None) -> API
             return
 
         room_dict, player_dict = registered
-        await websocket.accept()
-        await websocket.send_json({"type": "room_snapshot", "room": room_dict, "you": player_dict})
-        await rooms.broadcast(
-            code,
-            {"type": "player_joined", "code": room_dict["code"], "player": player_dict},
-            exclude=websocket,
-        )
         try:
+            await websocket.accept()
+            await websocket.send_json({"type": "room_snapshot", "room": room_dict, "you": player_dict})
+            await rooms.broadcast(
+                code,
+                {"type": "player_joined", "code": room_dict["code"], "player": player_dict},
+                exclude=websocket,
+            )
             while True:
                 msg = await websocket.receive_json()
                 if not isinstance(msg, dict):

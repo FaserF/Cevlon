@@ -304,7 +304,7 @@ async def login_widget(request: web.Request) -> web.Response:
         photo_url=clean.get("photo_url", ""),
     )
     sess_token = make_session(uid)
-    mobile_tok = os.getenv("MOBILE_LINK_TOKEN") or os.getenv("HUB_SHARED_SECRET") or HERMES_KEY or sess_token
+    mobile_tok = os.getenv("MOBILE_LINK_TOKEN") or sess_token
     redirect_target = data.get("redirect") or data.get("return_to") or "/"
     if not _is_safe_redirect(redirect_target):
         redirect_target = "/"

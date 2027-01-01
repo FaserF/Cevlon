@@ -123,7 +123,7 @@ async def test_scheduler_cron_interval_event_depth_and_webhook(monkeypatch: pyte
             "flow_id": "f_wh",
             "user_id": "u1",
             "enabled": True,
-            "trigger": {"type": "webhook", "webhook_slug": "hook1", "webhook_secret_ref": "TEST_WH_SECRET"},
+            "trigger": {"type": "webhook", "webhook_slug": "hook1", "webhook_secret_ref": "WORKFLOW_WEBHOOK_SECRET_TEST"},
         },
     ]
 
@@ -140,7 +140,7 @@ async def test_scheduler_cron_interval_event_depth_and_webhook(monkeypatch: pyte
     from server.hermes_hub.workflows import scheduler as sched_mod
 
     monkeypatch.setattr(sched_mod, "_SCHEDULER", sched)
-    monkeypatch.setenv("TEST_WH_SECRET", "s3cr3t")
+    monkeypatch.setenv("WORKFLOW_WEBHOOK_SECRET_TEST", "s3cr3t")
     body = json.dumps({"severity": "high"}).encode("utf-8")
     sig = hmac.new(b"s3cr3t", body, hashlib.sha256).hexdigest()
     req = make_mocked_request("POST", "/api/v1/automations/webhooks/hook1", headers={"X-Webhook-Signature": f"sha256={sig}"})
