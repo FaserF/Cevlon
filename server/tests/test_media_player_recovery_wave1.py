@@ -158,3 +158,128 @@ def test_video_playback_marks_ip_bound_googlevideo_for_proxy() -> None:
     assert body["is_ip_bound"] is True
     assert body["recommended_stream_url"].startswith("/api/v1/video/proxy?url=")
     assert body["stream_url"] == raw_url
+
+
+def test_ytdlp_strips_storyboard_formats_and_excludes_android_vr(monkeypatch) -> None:
+    import asyncio
+
+    from server.media_hub import video_ytdlp_resolver as ytdlp
+
+    raw_info = {
+        "title": "Demo",
+        "formats": [
+            {
+                "format_id": "sb0",
+                "url": "https://i.ytimg.com/sb/abc/storyboard3_L0/default.jpg",
+                "ext": "mhtml",
+                "vcodec": "images",
+                "acodec": "none",
+            },
+            {
+                "format_id": "18",
+                "url": "https://rr1.googlevideo.com/videoplayback?itag=18",
+                "ext": "mp4",
+                "height": 360,
+                "vcodec": "avc1",
+                "acodec": "mp4a",
+            },
+        ],
+    }
+    norm = ytdlp.normalize_ytdlp_info(raw_info, "dQw4w9WgXcQ")
+    assert [f["format_id"] for f in norm["formats"]] == ["18"]
+    assert norm["url"] == "https://rr1.googlevideo.com/videoplayback?itag=18"
+
+    captured_cmd: list[str] = []
+
+    class _FakeProc:
+        returncode = 0
+
+        async def communicate(self):
+            return b'{"id": "dQw4w9WgXcQ"}', b""
+
+    async def _fake_exec(*cmd, **kwargs):
+        captured_cmd.extend(cmd)
+        return _FakeProc()
+
+    monkeypatch.setattr(ytdlp.shutil, "which", lambda name: "/usr/bin/yt-dlp" if name == "yt-dlp" else None)
+    monkeypatch.setattr(ytdlp.asyncio, "create_subprocess_exec", _fake_exec)
+    monkeypatch.delenv("BGUTIL_POT_BASE_URL", raising=False)
+    res = asyncio.run(ytdlp._extract_via_cli("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
+    assert res == {"id": "dQw4w9WgXcQ"}
+    joined = " ".join(captured_cmd)
+    assert "android_vr" not in joined
+    assert "tv_embedded,android_sdkless,android" in joined
+
+
+def test_cinema_continue_watching_formats_empty_timeout_and_caches(monkeypatch) -> None:
+    import httpx
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from server.media_hub.routes_cinema import build_cinema_router
+
+    class _State:
+        pass
+
+    state = _State()
+    srv = {"id": "jf-1", "url": "http://jellyfin:8096", "api_key": "k", "type": "jellyfin"}
+    monkeypatch.setattr("server.media_hub.routes_cinema.pick_cinema_server", lambda _s, _sid="": srv)
+    monkeypatch.setattr(
+        "server.media_hub.routes_cinema.resolve_cinema_user_id",
+        AsyncMock(return_value="user-1"),
+    )
+    app = FastAPI()
+    app.include_router(build_cinema_router(state, lambda: {"user": "tester"}))
+    client = TestClient(app)
+
+    calls = 0
+
+    class _TimeoutClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def get(self, *args, **kwargs):
+            nonlocal calls
+            calls += 1
+            raise httpx.ReadTimeout("")
+
+    monkeypatch.setattr("server.media_hub.routes_cinema.httpx.AsyncClient", _TimeoutClient)
+    r_err = client.get("/api/v1/cinema/continue-watching")
+    assert r_err.status_code == 502
+    assert "ReadTimeout" in r_err.json()["detail"]
+
+    ok_calls = 0
+
+    class _OkResp:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"Items": [{"Id": "ep1", "Name": "Pilot", "Type": "Episode"}]}
+
+    class _OkClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def get(self, *args, **kwargs):
+            nonlocal ok_calls
+            ok_calls += 1
+            return _OkResp()
+
+    monkeypatch.setattr("server.media_hub.routes_cinema.httpx.AsyncClient", _OkClient)
+    r1 = client.get("/api/v1/cinema/continue-watching")
+    r2 = client.get("/api/v1/cinema/continue-watching")
+    assert r1.status_code == 200 and r2.status_code == 200
+    assert ok_calls == 1
+    assert r1.json()["items"][0]["image_url"].startswith("/api/v1/cinema/image/ep1")

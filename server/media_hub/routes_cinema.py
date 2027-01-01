@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from typing import Any
 from urllib.parse import quote
 
@@ -35,6 +36,15 @@ _USERS_SEG = "Users"
 
 def _jf_user_url(base: str, uid: str, suffix: str) -> str:
     return f"{base}/{_USERS_SEG}/{quote(uid)}/{suffix}"
+
+
+def _fmt_exc(exc: Exception) -> str:
+    msg = str(exc).strip()
+    return f"{type(exc).__name__}: {msg}" if msg else type(exc).__name__
+
+
+_CINEMA_TIMEOUT = httpx.Timeout(25.0, connect=5.0)
+_CONTINUE_CACHE_TTL_S = 15.0
 
 
 def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
@@ -81,7 +91,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
                 resp.raise_for_status()
                 raw = resp.json() or []
         except (httpx.HTTPError, ValueError) as exc:
-            raise HTTPException(status_code=502, detail=f"Cinema libraries error: {exc}") from exc
+            raise HTTPException(status_code=502, detail=f"Cinema libraries error: {_fmt_exc(exc)}") from exc
         libs = [
             {
                 "id": str(f.get("ItemId") or ""),
@@ -170,8 +180,16 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
         srv = pick_cinema_server(state, server_id)
         if srv is None:
             return {"configured": False, "server_id": "", "items": []}
+        cache: dict[tuple[str, int], tuple[float, dict[str, Any]]] = getattr(state, "_cinema_continue_cache", {})
+        if not hasattr(state, "_cinema_continue_cache"):
+            state._cinema_continue_cache = cache
+        cache_key = (str(srv["id"]), limit)
+        now = time.monotonic()
+        cached = cache.get(cache_key)
+        if cached is not None and (now - cached[0]) < _CONTINUE_CACHE_TTL_S:
+            return cached[1]
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            async with httpx.AsyncClient(timeout=_CINEMA_TIMEOUT) as client:
                 uid = await resolve_cinema_user_id(client, srv, state=state)
                 if not uid:
                     return {"configured": True, "server_id": srv["id"], "items": []}
@@ -183,12 +201,14 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
                 resp.raise_for_status()
                 items = (resp.json() or {}).get("Items") or []
         except (httpx.HTTPError, ValueError) as exc:
-            raise HTTPException(status_code=502, detail=f"Cinema continue-watching error: {exc}") from exc
-        return {
+            raise HTTPException(status_code=502, detail=f"Cinema continue-watching error: {_fmt_exc(exc)}") from exc
+        payload = {
             "configured": True,
             "server_id": srv["id"],
             "items": [normalize_cinema_item(it, srv) for it in items if isinstance(it, dict) and it.get("Id")],
         }
+        cache[cache_key] = (now, payload)
+        return payload
 
     @router.get("/items/{item_id}", dependencies=user_auth)
     async def cinema_item_detail(item_id: str, server_id: str = "") -> dict[str, Any]:
@@ -197,7 +217,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
         if srv is None:
             raise HTTPException(status_code=503, detail="No Cinema server configured.")
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            async with httpx.AsyncClient(timeout=_CINEMA_TIMEOUT) as client:
                 uid = await resolve_cinema_user_id(client, srv, state=state)
                 if not uid:
                     raise HTTPException(status_code=502, detail="Could not resolve Cinema user id.")
@@ -212,7 +232,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
         except HTTPException:
             raise
         except (httpx.HTTPError, ValueError) as exc:
-            raise HTTPException(status_code=502, detail=f"Cinema item detail error: {exc}") from exc
+            raise HTTPException(status_code=502, detail=f"Cinema item detail error: {_fmt_exc(exc)}") from exc
         norm = normalize_cinema_item(raw if isinstance(raw, dict) else {}, srv)
         norm["genres"] = list(raw.get("Genres") or []) if isinstance(raw, dict) else []
         norm["chapters"] = list(raw.get("Chapters") or []) if isinstance(raw, dict) else []
@@ -233,7 +253,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
             return {"configured": False, "query": query, "source": "none", "items": []}
         headers = jellyfin_auth_headers(srv["api_key"])
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            async with httpx.AsyncClient(timeout=_CINEMA_TIMEOUT) as client:
                 uid = await resolve_cinema_user_id(client, srv, state=state)
                 if use_ai:
                     try:
@@ -282,7 +302,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
                 resp.raise_for_status()
                 items = (resp.json() or {}).get("Items") or []
         except (httpx.HTTPError, ValueError) as exc:
-            raise HTTPException(status_code=502, detail=f"Cinema search error: {exc}") from exc
+            raise HTTPException(status_code=502, detail=f"Cinema search error: {_fmt_exc(exc)}") from exc
         return {
             "configured": True,
             "server_id": srv["id"],
@@ -301,7 +321,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
                 detail="No Cinema server configured. Set JELLYFIN_URL and JELLYFIN_API_KEY (or Hub options).",
             )
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            async with httpx.AsyncClient(timeout=_CINEMA_TIMEOUT) as client:
                 uid = await resolve_cinema_user_id(client, srv, state=state)
                 resp = await client.post(
                     f"{srv['url']}/Items/{quote(clean_id)}/PlaybackInfo",
@@ -312,7 +332,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
                 resp.raise_for_status()
                 data = resp.json() if isinstance(resp.json(), dict) else {}
         except (httpx.HTTPError, ValueError) as exc:
-            raise HTTPException(status_code=502, detail=f"Cinema playback info error: {exc}") from exc
+            raise HTTPException(status_code=502, detail=f"Cinema playback info error: {_fmt_exc(exc)}") from exc
         return format_cinema_playback_response(srv, clean_id, data)
 
     @router.post("/playstate", dependencies=user_auth)

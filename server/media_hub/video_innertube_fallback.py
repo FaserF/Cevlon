@@ -257,9 +257,9 @@ async def resolve_video_innertube(
     owns_client = client is None
     http = client or httpx.AsyncClient(timeout=8.0, follow_redirects=True)
     profiles = (
-        (_VISIONOS_PROFILE, _ANDROID_VR_PROFILE, _IOS_PROFILE)
+        (_VISIONOS_PROFILE, _IOS_PROFILE, _ANDROID_VR_PROFILE)
         if audio_only
-        else (_ANDROID_VR_PROFILE, _IOS_PROFILE, _TV_EMBED_PROFILE, _WEB_EMBED_PROFILE, _VISIONOS_PROFILE)
+        else (_VISIONOS_PROFILE, _TV_EMBED_PROFILE, _WEB_EMBED_PROFILE, _IOS_PROFILE, _ANDROID_VR_PROFILE)
     )
     import os
     pot_token = os.environ.get("INNERTUBE_PO_TOKEN", "").strip()

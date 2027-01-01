@@ -82,7 +82,17 @@ def _extract_formats_and_audio(raw_formats: list[Any]) -> tuple[list[dict[str, A
         url = str(raw.get("url") or "").strip()
         if not url.startswith(("http://", "https://")):
             continue
+        fmt_id = str(raw.get("format_id") or "")
+        ext = str(raw.get("ext") or "")
         vcodec, acodec = str(raw.get("vcodec") or "none"), str(raw.get("acodec") or "none")
+        if (
+            fmt_id.lower().startswith("sb")
+            or ext.lower() == "mhtml"
+            or vcodec.lower() == "images"
+            or "/sb/" in url
+            or "i.ytimg.com" in url
+        ):
+            continue
         has_v, has_a = vcodec != "none", acodec != "none"
         is_audio, is_muxed = has_a and not has_v, has_v and has_a
         lang, note = str(raw.get("language") or "").strip(), str(raw.get("format_note") or "").strip()
@@ -289,7 +299,7 @@ async def _extract_via_cli(
     if playlist_end is not None:
         cmd.extend(["--playlist-end", str(playlist_end)])
     pot_url = get_pot_base_url(pot_base_url)
-    extractor_args = ["youtube:player_client=tv_embedded,android_vr,web"]
+    extractor_args = ["youtube:player_client=tv_embedded,android_sdkless,android"]
     if pot_url:
         extractor_args.append(f"youtubepot-bgutilhttp:base_url={pot_url}")
     for arg in extractor_args:
@@ -338,7 +348,7 @@ async def _run_extract(
             if flat:
                 opts["extract_flat"] = "in_playlist"
             pot_url = get_pot_base_url(pot_base_url)
-            ext_args: dict[str, Any] = {"youtube": {"player_client": ["tv_embedded", "android_vr", "web"]}}
+            ext_args: dict[str, Any] = {"youtube": {"player_client": ["tv_embedded", "android_sdkless", "android"]}}
             if pot_url:
                 ext_args["youtubepot-bgutilhttp"] = {"base_url": [pot_url]}
             opts["extractor_args"] = ext_args
