@@ -52,6 +52,7 @@ data class CinemaPlayerCallbacks(
     val onChannelStep: (Int) -> Unit = {},
     val onImportCustomShader: () -> Unit = {},
     val onImportCustomFont: () -> Unit = {},
+    val onRegisterLocalTvDismiss: ((() -> Boolean)?) -> Unit = {},
     val onClose: () -> Unit,
 )
 

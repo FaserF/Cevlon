@@ -54,6 +54,7 @@ class CinemaPlayerActivity : ComponentActivity() {
     private val hiddenSeekBurst = CinemaSeekBurst()
     private val uiState = MutableStateFlow(CinemaPlayerUiState())
     private var isTvMode: Boolean = false
+    private var dismissLocalTvOsdPopup: (() -> Boolean)? = null
     private var systemBackObserver: AutoCloseable? = null
 
     private val importShaderLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -287,6 +288,7 @@ class CinemaPlayerActivity : ComponentActivity() {
                         onChannelStep = controller::stepLiveChannel,
                         onImportCustomShader = { importShaderLauncher.launch(arrayOf("*/*")) },
                         onImportCustomFont = { importFontLauncher.launch(arrayOf("font/ttf", "application/x-font-ttf", "*/*")) },
+                        onRegisterLocalTvDismiss = { dismissLocalTvOsdPopup = it },
                         onClose = ::exitPlayer,
                     ),
                 )
@@ -373,7 +375,7 @@ class CinemaPlayerActivity : ComponentActivity() {
                         return true
                     }
                 }
-                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> if (!uiState.value.isOsdVisible && !uiState.value.isLive && uiState.value.durationMs > 0L) {
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> if ((!uiState.value.isOsdVisible || hiddenSeekBurst.active) && !uiState.value.tvDrawerOpen && !uiState.value.tvSplitTracksOpen && !uiState.value.isLive && uiState.value.durationMs > 0L) {
                     val forward = event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
                     val stepSec = if (forward) s.seekForwardSeconds else s.seekBackwardSeconds
                     val targetMs = hiddenSeekBurst.step(
@@ -401,10 +403,8 @@ class CinemaPlayerActivity : ComponentActivity() {
                     when {
                         st.tvDrawerOpen -> uiState.update { it.copy(tvDrawerOpen = false) }
                         st.tvSplitTracksOpen -> uiState.update { it.copy(tvSplitTracksOpen = false) }
-                        st.isOsdVisible -> {
-                            controller.applySubtitleLift(false)
-                            uiState.update { it.copy(isOsdVisible = false) }
-                        }
+                        dismissLocalTvOsdPopup?.invoke() == true -> Unit
+                        st.isOsdVisible -> { controller.applySubtitleLift(false); uiState.update { it.copy(isOsdVisible = false) } }
                         else -> exitPlayer()
                     }
                     return true

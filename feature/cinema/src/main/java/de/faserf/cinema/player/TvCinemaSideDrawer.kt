@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -143,11 +145,11 @@ internal fun TvCinemaSideDrawer(
                         )
                     }
 
-                    Row(
+                    LazyRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        TvDrawerSection.entries.forEachIndexed { idx, tab ->
+                        itemsIndexed(TvDrawerSection.entries) { idx, tab ->
                             TvDrawerPill(
                                 label = tab.label,
                                 selected = section == tab,

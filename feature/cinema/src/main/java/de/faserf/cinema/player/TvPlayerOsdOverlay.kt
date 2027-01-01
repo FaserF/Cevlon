@@ -99,6 +99,19 @@ fun TvPlayerOsdOverlay(
     var showContentStrip by remember { mutableStateOf(false) }
     var showFileInfo by remember { mutableStateOf(false) }
     var showLinkQr by remember { mutableStateOf(false) }
+    val latestRegisterDismiss by androidx.compose.runtime.rememberUpdatedState(callbacks.onRegisterLocalTvDismiss)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val handler: () -> Boolean = {
+            when {
+                showLinkQr -> { showLinkQr = false; true }
+                showFileInfo -> { showFileInfo = false; true }
+                showContentStrip -> { showContentStrip = false; true }
+                else -> false
+            }
+        }
+        latestRegisterDismiss(handler)
+        onDispose { latestRegisterDismiss(null) }
+    }
     var boostActive by remember { mutableStateOf(false) }
     var savedSpeed by remember { mutableStateOf(state.speed) }
     var rootHeightPx by remember { mutableIntStateOf(1) }
