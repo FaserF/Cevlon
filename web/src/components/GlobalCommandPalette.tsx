@@ -208,7 +208,7 @@ export function GlobalCommandPalette({
                 url.searchParams.set("route", "media");
                 url.searchParams.set("tab", "cinema");
                 url.searchParams.set("item", item.id);
-                window.history.replaceState({}, "", url.toString());
+                window.history.replaceState(window.history.state, "", url.toString());
               }
               onGoMedia("cinema");
             },

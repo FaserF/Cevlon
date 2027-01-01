@@ -86,7 +86,7 @@ export function useWebCastRuntime(opts: UseWebCastRuntimeOptions) {
         nextUrl.searchParams.set("route", "media");
         nextUrl.searchParams.set("tab", "video");
         nextUrl.searchParams.set("videoId", payload.videoId);
-        window.history.replaceState({}, "", nextUrl.toString());
+        window.history.replaceState(window.history.state, "", nextUrl.toString());
       } catch {
         // Ignore history errors in restricted contexts.
       }

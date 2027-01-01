@@ -66,7 +66,7 @@ export function clearTvPairTokenFromUrl(): void {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
   url.searchParams.delete("tv_pair");
-  window.history.replaceState({}, "", url.toString());
+  window.history.replaceState(window.history.state, "", url.toString());
 }
 
 export function resolveInitialNexScoreGuest(): { roomCode: string; guestToken: string } | null {

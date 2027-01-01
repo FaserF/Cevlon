@@ -167,7 +167,11 @@ export function ClientOnlyBackupSection({
               login: res.user?.login || "github",
               authMode: "device_flow",
             };
-            localStorage.setItem("cevlon_client_gist_auth_v1", JSON.stringify(auth));
+            try {
+              localStorage.setItem("cevlon_client_gist_auth_v1", JSON.stringify(auth));
+            } catch {
+              // Keep in-memory session when storage is unavailable
+            }
             setGistAuth(auth);
             setDevicePrompt(null);
             setBusy(false);
