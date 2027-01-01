@@ -201,6 +201,8 @@ class HandoffShareActivity : Activity() {
             }
             val url = app.ecosystem.universalHandoff.serverClient.uploadFile(tmp, fileName, mimeType) ?: return null
             HandoffShareParser.parseFilePayload(fileName, mimeType, url)
+        } catch (err: kotlinx.coroutines.CancellationException) {
+            throw err
         } catch (err: Exception) {
             FaserfLogger.w("HandoffShare", "File drop upload failed: ${err.message}", err)
             null

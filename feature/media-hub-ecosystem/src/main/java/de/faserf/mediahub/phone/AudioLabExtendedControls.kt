@@ -152,15 +152,12 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
             items(curves.size) { idx ->
                 val (id, label) = curves[idx]
                 val sel = ui.crossfadeCurveName.equals(id, ignoreCase = true)
-                Text(
-                    label,
-                    color = if (sel) M3ExpressiveTokens.SurfaceBase else Color.White,
-                    fontSize = 11.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                Box(
+                    modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
                         .background(if (sel) M3ExpressiveTokens.AccentPositive else M3ExpressiveTokens.SurfaceContainerHigh)
-                        .clickable { controller.setCrossfadeCurve(id) }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                )
+                        .clickable { controller.setCrossfadeCurve(id) }.padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(label, color = if (sel) M3ExpressiveTokens.SurfaceBase else Color.White, fontSize = 11.sp) }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -238,19 +235,17 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
         }
 
         Text("Karaoke (${MediaHubDspEngine.formatKaraokeLabel(OnnxAudioSeparationProvider.resolveMode(cfg.karaokeMode))})", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 12.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             KaraokeMode.entries.forEach { mode ->
                 val eff = OnnxAudioSeparationProvider.resolveMode(mode)
                 val sel = cfg.karaokeMode == mode
-                Text(
-                    MediaHubDspEngine.formatKaraokeLabel(eff),
-                    color = if (sel) M3ExpressiveTokens.SurfaceBase else Color.White,
-                    fontSize = 11.sp,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                Box(
+                    modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp))
                         .background(if (sel) FaserfDarkColors.Info else M3ExpressiveTokens.SurfaceContainerHigh)
                         .clickable { controller.updateAudioLab { it.copy(karaokeMode = mode, vocalSuppress = mode != KaraokeMode.OFF) } }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                )
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(MediaHubDspEngine.formatKaraokeLabel(eff), color = if (sel) M3ExpressiveTokens.SurfaceBase else Color.White, fontSize = 11.sp) }
             }
         }
 
@@ -279,12 +274,9 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
             Switch(checked = ui.sleepTimerEndOfTrack, onCheckedChange = { controller.setEndOfTrackSleepTimer(it) })
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                activeRoute.label, // i18n-ignore
-                color = Color.White,
-                fontSize = 11.sp,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(M3ExpressiveTokens.AccentPrimary.copy(alpha = 0.25f))
+        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).background(M3ExpressiveTokens.AccentPrimary.copy(alpha = 0.25f))
                     .clickable {
                         PerDeviceAudioProfileStore.loadProfile(ctx, activeRoute)?.let { prof ->
                             controller.updateAudioLab { cur ->
@@ -296,15 +288,14 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
                                 )
                             }
                         } ?: PerDeviceAudioProfileStore.saveProfile(ctx, activeRoute, cfg)
-                    }.padding(horizontal = 10.dp, vertical = 6.dp),
-            )
-            Text(
-                if (ui.amoledBlack) "AMOLED: ON" else "AMOLED: OFF", // i18n-ignore
-                color = Color.White,
-                fontSize = 11.sp,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(M3ExpressiveTokens.SurfaceContainerHigh)
-                    .clickable { controller.setAmoledBlack(!ui.amoledBlack) }.padding(horizontal = 10.dp, vertical = 6.dp),
-            )
+                    }.padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(activeRoute.label, color = Color.White, fontSize = 11.sp) } // i18n-ignore
+            Box(
+                modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).background(M3ExpressiveTokens.SurfaceContainerHigh)
+                    .clickable { controller.setAmoledBlack(!ui.amoledBlack) }.padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(if (ui.amoledBlack) "AMOLED: ON" else "AMOLED: OFF", color = Color.White, fontSize = 11.sp) } // i18n-ignore
         }
     }
 }

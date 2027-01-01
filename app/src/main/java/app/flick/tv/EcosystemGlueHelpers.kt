@@ -272,6 +272,8 @@ internal object EcosystemGlueHelpers {
                 zip.closeEntry()
             }
             ecosystem.backupSync.uploadBackup(tmpZip, BuildConfig.VERSION_NAME, note)
+        } catch (err: kotlinx.coroutines.CancellationException) {
+            throw err
         } catch (err: Exception) {
             FaserfLogger.w(TAG, "Backup export failed: ${err.message}", err)
             Result.failure(err)
@@ -324,6 +326,8 @@ internal object EcosystemGlueHelpers {
             } else {
                 Result.success("Restored ${restored.joinToString(" + ")}")
             }
+        } catch (err: kotlinx.coroutines.CancellationException) {
+            throw err
         } catch (err: Exception) {
             FaserfLogger.w(TAG, "Backup restore failed: ${err.message}", err)
             Result.failure(err)

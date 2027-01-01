@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import de.faserf.tvui.TvAllAppsTile
@@ -144,7 +145,26 @@ fun CevlonTvHomeContent(
             }
             if (previewEnabled && !heroPreviewUrl.isNullOrBlank()) {
                 val isTrailer = state.hero.previewStreamUrl.isNullOrBlank()
-                Box(modifier = Modifier.fillMaxWidth()) {
+                var heroFocused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                Box(
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { fs ->
+                        val has = fs.hasFocus
+                        if (has != heroFocused) {
+                            heroFocused = has
+                            if (has) {
+                                previewCoordinator!!.onItemFocused(HERO_PREVIEW_ID, TvPreviewSurfaceKind.HERO_BANNER) {
+                                    TvResolvedPreview.fromSpecFields(
+                                        streamUrl = heroPreviewUrl,
+                                        startPositionMs = if (isTrailer) 0L else state.hero.resumePositionMs,
+                                        isTrailer = isTrailer,
+                                    )
+                                }
+                            } else {
+                                previewCoordinator!!.onItemBlurred(HERO_PREVIEW_ID)
+                            }
+                        }
+                    },
+                ) {
                     TvInlinePreviewHeroBackdrop(
                         previewState = previewState,
                         itemId = HERO_PREVIEW_ID,
@@ -163,16 +183,6 @@ fun CevlonTvHomeContent(
                         },
                         videoPlayerSlot = { ps, onProg -> previewVideoSlot!!(ps, onProg) },
                     )
-                }
-                // Trigger dwell when hero preview stream is configured.
-                androidx.compose.runtime.LaunchedEffect(heroPreviewUrl, previewEnabled) {
-                    previewCoordinator!!.onItemFocused(HERO_PREVIEW_ID, TvPreviewSurfaceKind.HERO_BANNER) {
-                        TvResolvedPreview.fromSpecFields(
-                            streamUrl = heroPreviewUrl,
-                            startPositionMs = if (isTrailer) 0L else state.hero.resumePositionMs,
-                            isTrailer = isTrailer,
-                        )
-                    }
                 }
             } else {
                 TvHeroBannerCard(
