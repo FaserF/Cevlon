@@ -67,6 +67,7 @@ internal fun MainActivityRootContent(
     ecosystem: FaserfEcosystemHost,
     homeShortcutVersion: StateFlow<Int>,
     searchShortcutVersion: StateFlow<Int> = kotlinx.coroutines.flow.MutableStateFlow(0),
+    pendingSelectTab: kotlinx.coroutines.flow.MutableStateFlow<String?> = kotlinx.coroutines.flow.MutableStateFlow(null),
     launchers: MainActivityLaunchers,
     openAndroid: (Intent) -> Unit,
     openHomeCamera: (String) -> Unit,
@@ -89,6 +90,12 @@ internal fun MainActivityRootContent(
         var showNowPlaying by remember { mutableStateOf(false) }
         var showNotificationsDrawer by remember { mutableStateOf(false) }
         var pendingMusicAiMood by remember { mutableStateOf("") }
+        val incomingTab by pendingSelectTab.collectAsStateWithLifecycle()
+        LaunchedEffect(incomingTab) {
+            val raw = incomingTab ?: return@LaunchedEffect
+            runCatching { LauncherTab.valueOf(raw) }.getOrNull()?.let { selectedTab = it }
+            pendingSelectTab.value = null
+        }
         val musicEnabled = ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubTabEnabled
         val isTvIdle by app.flick.tv.platform.TvIdlePowerController.isIdle.collectAsStateWithLifecycle()
         val playbackReady by ecosystem.isPlaybackInitialized.collectAsStateWithLifecycle()

@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
     private lateinit var model: LauncherViewModel
+    private val pendingSelectTab = MutableStateFlow<String?>(null)
     private var photoProfileId: String? = null
     private var choosingProfileWallpaper = false
     private val homeShortcutVersion = MutableStateFlow(0)
@@ -208,18 +209,13 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             MainActivityRootContent(
-                activity = this,
-                model = model,
-                runtime = runtime,
-                ecosystem = ecosystem,
-                homeShortcutVersion = homeShortcutVersion,
-                searchShortcutVersion = searchShortcutVersion,
-                launchers = launchers,
-                openAndroid = ::openAndroid,
-                openHomeCamera = ::openHomeCamera,
-                configureWindowMode = ::configureWindowMode,
+                activity = this, model = model, runtime = runtime, ecosystem = ecosystem,
+                homeShortcutVersion = homeShortcutVersion, searchShortcutVersion = searchShortcutVersion,
+                pendingSelectTab = pendingSelectTab, launchers = launchers,
+                openAndroid = ::openAndroid, openHomeCamera = ::openHomeCamera, configureWindowMode = ::configureWindowMode,
             )
         }
+        if (intent?.hasExtra("select_tab") == true) { intent.getStringExtra("select_tab")?.takeIf { it.isNotBlank() }?.let { pendingSelectTab.value = it }; intent.removeExtra("select_tab") }
         ecosystem.handleIncomingIntent(intent)
     }
 
@@ -314,6 +310,7 @@ class MainActivity : FragmentActivity() {
             val nTag = intent.getStringExtra(de.faserf.notify.android.RichNotificationRequest.EXTRA_NOTIFICATION_TAG)
             de.faserf.notify.android.RichNotificationDispatcher.cancel(this, nId, nTag)
         }
+        if (intent?.hasExtra("select_tab") == true) { intent.getStringExtra("select_tab")?.takeIf { it.isNotBlank() }?.let { pendingSelectTab.value = it }; intent.removeExtra("select_tab") }
         ecosystem.handleIncomingIntent(intent)
     }
 
