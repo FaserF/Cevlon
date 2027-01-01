@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import json
+import logging
 import secrets
 import threading
 import time
@@ -16,6 +18,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .auth import AuthPrincipal
 from .vault import _xor_stream, atomic_write_secret_bytes, mask_secret
+
+_LOGGER = logging.getLogger("media_hub.cinema_vault")
 
 TRACKER_PROVIDERS = frozenset({
     "trakt",
@@ -34,6 +38,7 @@ class CinemaTrackersVault:
     def __init__(self, vault_file: Path, secret: bytes) -> None:
         self.vault_file = vault_file
         self._key = hashlib.sha256(secret + b":cinema-trackers-vault-v1").digest()
+        self._mac_key = hashlib.sha256(secret + b":cinema-trackers-vault-mac-v2").digest()
         self._lock = threading.RLock()
 
     def _load(self) -> dict[str, dict[str, Any]]:
@@ -43,9 +48,14 @@ class CinemaTrackersVault:
             raw_bytes = self.vault_file.read_bytes()
             if raw_bytes.startswith(b"v2:"):
                 packed = base64.b64decode(raw_bytes[3:], validate=True)
-                if len(packed) < 16:
+                if len(packed) < 48:
+                    _LOGGER.warning("CinemaTrackersVault v2 payload truncated for %s", self.vault_file.name)
                     return {}
-                nonce, ct = packed[:16], packed[16:]
+                nonce, tag, ct = packed[:16], packed[16:48], packed[48:]
+                expected = hmac.new(self._mac_key, nonce + ct, hashlib.sha256).digest()
+                if not hmac.compare_digest(tag, expected):
+                    _LOGGER.warning("CinemaTrackersVault v2 MAC mismatch for %s", self.vault_file.name)
+                    return {}
                 per_key = hashlib.sha256(self._key + nonce).digest()
                 raw = _xor_stream(ct, per_key).decode("utf-8")
             else:
@@ -60,7 +70,9 @@ class CinemaTrackersVault:
         raw = json.dumps(data, separators=(",", ":"), sort_keys=True).encode("utf-8")
         nonce = secrets.token_bytes(16)
         per_key = hashlib.sha256(self._key + nonce).digest()
-        enc = b"v2:" + base64.b64encode(nonce + _xor_stream(raw, per_key))
+        ct = _xor_stream(raw, per_key)
+        tag = hmac.new(self._mac_key, nonce + ct, hashlib.sha256).digest()
+        enc = b"v2:" + base64.b64encode(nonce + tag + ct)
         atomic_write_secret_bytes(self.vault_file, enc)
 
     def upsert(self, provider: str, fields: dict[str, str], *, enabled: bool = True) -> dict[str, Any]:
