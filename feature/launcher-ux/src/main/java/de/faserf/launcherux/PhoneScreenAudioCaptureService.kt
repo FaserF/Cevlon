@@ -37,6 +37,9 @@ import kotlinx.coroutines.launch
 class PhoneScreenAudioCaptureService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var projection: MediaProjection? = null
+    private var virtualDisplay: android.hardware.display.VirtualDisplay? = null
+    private var inputSurface: Surface? = null
+    private var projectionCallback: MediaProjection.Callback? = null
     private var encoder: MediaCodec? = null
     private var audioRecord: AudioRecord? = null
     private var videoJob: Job? = null
@@ -45,8 +48,18 @@ class PhoneScreenAudioCaptureService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopCapture()
+            stopSelf()
+            return START_NOT_STICKY
+        }
         ensureNotificationChannel()
-        startForeground(NOTIFICATION_ID, buildNotification())
+        val notif = buildNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, notif, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        } else {
+            startForeground(NOTIFICATION_ID, notif)
+        }
         val resultCode = intent?.getIntExtra(EXTRA_RESULT_CODE, 0) ?: 0
         val data: Intent? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent?.getParcelableExtra(EXTRA_RESULT_DATA, Intent::class.java)
@@ -57,9 +70,6 @@ class PhoneScreenAudioCaptureService : Service() {
         val captureAudio = intent?.getBooleanExtra(EXTRA_ENABLE_AUDIO, true) ?: true
         if (resultCode != 0 && data != null) {
             startCapture(resultCode, data, captureAudio)
-        } else if (intent?.action == ACTION_STOP) {
-            stopCapture()
-            stopSelf()
         }
         return START_NOT_STICKY
     }
@@ -75,6 +85,14 @@ class PhoneScreenAudioCaptureService : Service() {
         val mgr = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as? MediaProjectionManager ?: return
         val mp = mgr.getMediaProjection(resultCode, data) ?: return
         projection = mp
+        val cb = object : MediaProjection.Callback() {
+            override fun onStop() {
+                stopCapture()
+                stopSelf()
+            }
+        }
+        projectionCallback = cb
+        mp.registerCallback(cb, android.os.Handler(android.os.Looper.getMainLooper()))
         val transport = activeTransportProvider?.invoke()
         val controller = activeControllerProvider?.invoke()
 
@@ -90,10 +108,11 @@ class PhoneScreenAudioCaptureService : Service() {
             val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             val surface: Surface = codec.createInputSurface()
+            inputSurface = surface
             codec.start()
             encoder = codec
 
-            mp.createVirtualDisplay(
+            virtualDisplay = mp.createVirtualDisplay(
                 "SmartHomeCast",
                 width,
                 height,
@@ -106,20 +125,26 @@ class PhoneScreenAudioCaptureService : Service() {
 
             videoJob = serviceScope.launch {
                 val info = MediaCodec.BufferInfo()
-                while (isActive) {
-                    val idx = codec.dequeueOutputBuffer(info, 10_000L)
-                    if (idx >= 0) {
-                        val outBuf = codec.getOutputBuffer(idx)
-                        if (outBuf != null && info.size > 0 && transport != null && controller != null) {
-                            val chunk = ByteArray(info.size)
-                            outBuf.position(info.offset)
-                            outBuf.limit(info.offset + info.size)
-                            outBuf.get(chunk)
-                            val isKey = (info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0
-                            controller.pushEncodedVideoFrame(transport, chunk, info.presentationTimeUs, isKey)
+                try {
+                    while (isActive) {
+                        val idx = codec.dequeueOutputBuffer(info, 10_000L)
+                        if (idx >= 0) {
+                            val outBuf = codec.getOutputBuffer(idx)
+                            if (outBuf != null && info.size > 0 && transport != null && controller != null) {
+                                val chunk = ByteArray(info.size)
+                                outBuf.position(info.offset)
+                                outBuf.limit(info.offset + info.size)
+                                outBuf.get(chunk)
+                                val isKey = (info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0
+                                controller.pushEncodedVideoFrame(transport, chunk, info.presentationTimeUs, isKey)
+                            }
+                            codec.releaseOutputBuffer(idx, false)
                         }
-                        codec.releaseOutputBuffer(idx, false)
                     }
+                } catch (ce: kotlinx.coroutines.CancellationException) {
+                    throw ce
+                } catch (err: Exception) {
+                    FaserfLogger.w(TAG, "Video encoder loop stopped: ${err.message}")
                 }
             }
         }.onFailure { err ->
@@ -153,15 +178,21 @@ class PhoneScreenAudioCaptureService : Service() {
                 audioRecord = record
                 audioJob = serviceScope.launch {
                     val pcmBuf = ByteArray(minBuf)
-                    while (isActive) {
-                        val read = record.read(pcmBuf, 0, pcmBuf.size)
-                        if (read > 0 && transport != null && controller != null) {
-                            controller.pushCapturedAudioPcm(
-                                transport,
-                                pcmBuf.copyOf(read),
-                                System.nanoTime() / 1_000L,
-                            )
+                    try {
+                        while (isActive) {
+                            val read = record.read(pcmBuf, 0, pcmBuf.size)
+                            if (read > 0 && transport != null && controller != null) {
+                                controller.pushCapturedAudioPcm(
+                                    transport,
+                                    pcmBuf.copyOf(read),
+                                    System.nanoTime() / 1_000L,
+                                )
+                            }
                         }
+                    } catch (ce: kotlinx.coroutines.CancellationException) {
+                        throw ce
+                    } catch (err: Exception) {
+                        FaserfLogger.w(TAG, "Audio capture loop stopped: ${err.message}")
                     }
                 }
             }.onFailure { err ->
@@ -175,12 +206,20 @@ class PhoneScreenAudioCaptureService : Service() {
         audioJob?.cancel()
         videoJob = null
         audioJob = null
+        runCatching { virtualDisplay?.release() }
+        virtualDisplay = null
         runCatching { audioRecord?.stop(); audioRecord?.release() }
         audioRecord = null
         runCatching { encoder?.stop(); encoder?.release() }
         encoder = null
-        runCatching { projection?.stop() }
+        runCatching { inputSurface?.release() }
+        inputSurface = null
+        val mp = projection
+        val cb = projectionCallback
         projection = null
+        projectionCallback = null
+        if (mp != null && cb != null) runCatching { mp.unregisterCallback(cb) }
+        runCatching { mp?.stop() }
     }
 
     private fun ensureNotificationChannel() {

@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -59,7 +60,7 @@ class ClearStreamPodcastDownloader(private val context: Context) {
     private val pendingFile: File get() = File(dir, "podcasts-pending.json")
     private val _state = MutableStateFlow<List<PodcastDownloadJob>>(emptyList())
     val state: StateFlow<List<PodcastDownloadJob>> = _state
-    @Volatile private var running = false
+    private val running = java.util.concurrent.atomic.AtomicBoolean(false)
 
     fun enqueue(episodeId: String, url: String, title: String): Result<Unit> {
         val trimmed = url.trim()
@@ -69,12 +70,13 @@ class ClearStreamPodcastDownloader(private val context: Context) {
         if (PodcastStreamValidation.isDrmUrlOrType(trimmed)) {
             return Result.failure(IllegalStateException("Protected/DRM-only episodes cannot be downloaded"))
         }
-        val list = _state.value.toMutableList()
-        if (list.none { it.episodeId == episodeId }) {
-            list += PodcastDownloadJob(episodeId, trimmed, title)
-            _state.value = list
-            persistPending(list)
+        var snapshot: List<PodcastDownloadJob> = emptyList()
+        _state.update { cur ->
+            val next = if (cur.none { it.episodeId == episodeId }) cur + PodcastDownloadJob(episodeId, trimmed, title) else cur
+            snapshot = next
+            next
         }
+        persistPending(snapshot)
         pumpQueue()
         return Result.success(Unit)
     }
@@ -92,23 +94,27 @@ class ClearStreamPodcastDownloader(private val context: Context) {
     private fun safeKey(id: String): String = "episode_${id.replace(Regex("[^a-zA-Z0-9_-]"), "_").take(64)}"
 
     private fun pumpQueue() {
-        if (running) return
-        running = true
+        if (!running.compareAndSet(false, true)) return
         scope.launch {
             try {
                 while (true) {
                     val next = _state.value.firstOrNull { it.error.isEmpty() } ?: break
                     val err = downloadSingle(next)
-                    val remaining = if (err == null) {
-                        _state.value.filterNot { it.episodeId == next.episodeId }
-                    } else {
-                        _state.value.map { if (it.episodeId == next.episodeId) it.copy(error = err) else it }
+                    var snapshot: List<PodcastDownloadJob> = emptyList()
+                    _state.update { cur ->
+                        val updated = if (err == null) {
+                            cur.filterNot { it.episodeId == next.episodeId }
+                        } else {
+                            cur.map { if (it.episodeId == next.episodeId) it.copy(error = err) else it }
+                        }
+                        snapshot = updated
+                        updated
                     }
-                    _state.value = remaining
-                    persistPending(remaining.filter { it.error.isEmpty() })
+                    persistPending(snapshot.filter { it.error.isEmpty() })
                 }
             } finally {
-                running = false
+                running.set(false)
+                if (_state.value.any { it.error.isEmpty() }) pumpQueue()
             }
         }
     }
@@ -143,8 +149,8 @@ class ClearStreamPodcastDownloader(private val context: Context) {
                             written += n
                             if (totalExpected > 0) {
                                 val pct = (written.toFloat() / totalExpected.toFloat()).coerceIn(0f, 1f)
-                                _state.value = _state.value.map {
-                                    if (it.episodeId == job.episodeId) it.copy(progress = pct) else it
+                                _state.update { cur ->
+                                    cur.map { if (it.episodeId == job.episodeId) it.copy(progress = pct) else it }
                                 }
                             }
                         }

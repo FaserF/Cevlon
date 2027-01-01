@@ -136,7 +136,17 @@ internal object TvRemoteScreenHelpers {
         val lower = entry.name.lowercase()
         val isApk = lower.endsWith(".apk") || lower.endsWith(".apks") ||
             lower.endsWith(".apkm") || lower.endsWith(".xapk")
-        val localFile = File(context.cacheDir, "tv_dl_${entry.name}")
+        val safeName = entry.name.substringAfterLast('/').substringAfterLast('\\')
+            .replace(Regex("""[^A-Za-z0-9._-]"""), "_")
+            .trim('.', '_', ' ')
+            .take(80)
+            .ifBlank { "download" }
+        val localFile = File(context.cacheDir, "tv_dl_$safeName")
+        val cacheRoot = context.cacheDir.canonicalPath + File.separator
+        if (!localFile.canonicalPath.startsWith(cacheRoot)) {
+            onStatus("Rejected unsafe filename")
+            return
+        }
         onStatus("Downloading ${entry.name}…")
         val dlRes = fileMgr.downloadFromTv(transport, entry.path, localFile)
         if (dlRes.isFailure) {

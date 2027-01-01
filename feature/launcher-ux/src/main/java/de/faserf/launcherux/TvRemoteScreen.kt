@@ -281,7 +281,7 @@ fun TvRemoteScreen(
                 updateState { it.copy(pinnedStreaming = quickDock.pinnedPresets()) }
             },
             onSearchYouTube = { query -> scope.launch { activeTransport?.let { TvRemoteScreenHelpers.searchYouTubeOnTv(it, query) } } },
-            onOpenInMediaHub = { np -> scope.launch { activeTransport?.let { appsMgr.launchApp(it, "de.faserf.mediahub") } } },
+            onOpenInMediaHub = { _ -> scope.launch { activeTransport?.let { appsMgr.launchApp(it, context.packageName) } } },
             onDisableDebloatApp = { app ->
                 val tr = activeTransport ?: return@TvRemoteCallbacks
                 val tvId = uiState.activeDevice?.id ?: return@TvRemoteCallbacks
@@ -440,7 +440,7 @@ fun TvRemoteScreen(
             onPairCompanionPin = { host, port, pin ->
                 scope.launch {
                     val ws = CompanionWsTransport(host, port)
-                    val res = ws.pairWithPin(pin)
+                    val res = try { ws.pairWithPin(pin) } finally { runCatching { ws.disconnect() } }
                     if (res.isSuccess) {
                         store.putString("companion_token_$host", res.getOrThrow())
                         updateState { it.copy(statusMessage = "Paired Companion :$port") }
@@ -470,6 +470,7 @@ fun TvRemoteScreen(
                     val tr = activeTransport ?: return@launch
                     val ownFp = runCatching { pairing.localKeyFingerprintSha256() }.getOrDefault("")
                     accessManager.revokeOthers(tr, uiState.authorizedKeys, ownFp)
+                    updateState { s -> s.copy(authorizedKeys = s.authorizedKeys.filter { it.isMine || (ownFp.isNotBlank() && it.fingerprintSha256 == ownFp) }) }
                 }
             },
         )

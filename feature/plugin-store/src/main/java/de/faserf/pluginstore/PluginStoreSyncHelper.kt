@@ -260,6 +260,7 @@ internal object PluginStoreSyncHelper {
                         if (existing != null) {
                             configStore.setEnabled(existing.manifest, target.enabled)
                             applyRemoteSecrets(configStore, loginToken, target)
+                            merged[target.slug] = target
                             appliedCount++
                         }
                     } else if (target.sourceUrl.isNotBlank()) {
@@ -267,10 +268,10 @@ internal object PluginStoreSyncHelper {
                         if (pkg != null) {
                             onInstallRemote(target.sourceUrl, pkg.manifest, target.kind, target, false)
                             applyRemoteSecrets(configStore, loginToken, target)
+                            merged[target.slug] = target
                             appliedCount++
                         }
                     }
-                    merged[target.slug] = target
                 }
                 SyncActionType.AWAIT_PERMISSION_APPROVAL -> {
                     if (target.sourceUrl.isNotBlank()) {

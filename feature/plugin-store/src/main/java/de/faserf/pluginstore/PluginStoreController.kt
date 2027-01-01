@@ -182,14 +182,13 @@ class PluginStoreController(
     }
 
     /** Soft-uninstalls a removable official plugin while retaining manifest & secrets for 1-tap reinstall. */
-    fun softUninstallPlugin(slug: String): Result<StoredPluginConfig> {
-        val plugin = registry.get(slug)
-            ?: return Result.failure(NoSuchElementException("Plugin '$slug' is not registered"))
+    fun softUninstallPlugin(slug: String, triggerSync: Boolean = true): Result<StoredPluginConfig> {
+        val plugin = registry.get(slug) ?: return Result.failure(NoSuchElementException("Plugin '$slug' is not registered"))
         val result = PluginStoreLifecycleHelper.softUninstall(kernel, slug)
         return result.onSuccess {
             val kind = if (plugin.manifest.builtin) PluginSyncKind.BUILTIN else PluginSyncKind.GITHUB
             PluginStoreSyncHelper.recordTombstone(thirdPartyStorageDir, slug, kind, plugin.manifest.version, deviceIdProvider())
-            syncIfBuiltin(plugin.manifest)
+            if (triggerSync) syncIfBuiltin(plugin.manifest)
             _uiState.update { st ->
                 st.copy(
                     selectedPluginSlug = st.selectedPluginSlug.takeUnless { it == slug },
@@ -198,7 +197,7 @@ class PluginStoreController(
                 )
             }
             refreshPluginCards()
-            triggerBackgroundSync()
+            if (triggerSync) triggerBackgroundSync()
         }.onFailure { err ->
             _uiState.update { it.copy(errorMessage = err.message ?: "Core OS plugin cannot be uninstalled.") }
         }
@@ -214,7 +213,7 @@ class PluginStoreController(
             syncIfBuiltin(plugin.manifest)
             _uiState.update { it.copy(statusMessage = "Reinstalled ${plugin.manifest.name}.", errorMessage = null) }
             refreshPluginCards()
-            triggerBackgroundSync()
+            if (triggerSync) triggerBackgroundSync()
         }.onFailure { err ->
             _uiState.update { it.copy(errorMessage = err.message ?: "Failed to reinstall ${plugin.manifest.name}.") }
         }
@@ -256,12 +255,10 @@ class PluginStoreController(
         triggerBackgroundSync(); return true
     }
 
-    fun uninstallPlugin(slug: String): Result<PluginManifest> {
+    fun uninstallPlugin(slug: String, triggerSync: Boolean = true): Result<PluginManifest> {
         val existing = registry.get(slug)
             ?: return Result.failure(NoSuchElementException("Plugin '$slug' is not installed"))
-        if (existing.manifest.builtin) {
-            return softUninstallPlugin(slug).map { existing.manifest }
-        }
+        if (existing.manifest.builtin) return softUninstallPlugin(slug, triggerSync).map { existing.manifest }
         val meta = PluginStoreRemoteAndAi.loadMetaMap(thirdPartyStorageDir)[slug]
         val result = registry.uninstall(slug)
         result.onSuccess { removed ->
@@ -277,7 +274,7 @@ class PluginStoreController(
                 st.copy(selectedPluginSlug = st.selectedPluginSlug.takeUnless { it == removed.slug }, statusMessage = "Uninstalled ${removed.name}.", errorMessage = null)
             }
             refreshPluginCards()
-            triggerBackgroundSync()
+            if (triggerSync) triggerBackgroundSync()
         }.onFailure { err ->
             _uiState.update { it.copy(errorMessage = err.message ?: "Core OS plugin cannot be uninstalled.") }
         }
@@ -303,10 +300,10 @@ class PluginStoreController(
         return parsed
     }
 
-    suspend fun toggleLiveAudioExtension(extId: String, enabled: Boolean): Boolean {
+    suspend fun toggleLiveAudioExtension(extId: String, enabled: Boolean, triggerSync: Boolean = true): Boolean {
         val api = mediaHubApiProvider() ?: return false
         val ok = api.toggleExtension(extId, enabled).ok
-        if (ok) { refreshLiveAudioExtensions(); triggerBackgroundSync() }
+        if (ok) { refreshLiveAudioExtensions(); if (triggerSync) triggerBackgroundSync() }
         return ok
     }
 
@@ -321,7 +318,7 @@ class PluginStoreController(
         return try {
             val (repoName, packages) = PluginStoreRemoteAndAi.fetchRemotePackages(repoClient, clean)
             _uiState.update { st ->
-                st.copy(githubRepoUrls = (st.githubRepoUrls + clean).distinct(), availableRemotePackages = (st.availableRemotePackages + packages).distinctBy { it.manifest.slug }, isLoading = false, statusMessage = "Loaded ${packages.size} plugin(s) from $repoName.")
+                st.copy(githubRepoUrls = (st.githubRepoUrls + clean).distinct(), availableRemotePackages = (packages + st.availableRemotePackages).distinctBy { it.manifest.slug }, isLoading = false, statusMessage = "Loaded ${packages.size} plugin(s) from $repoName.")
             }
             packages
         } catch (e: RuntimeException) {
@@ -351,6 +348,7 @@ class PluginStoreController(
         sourceUrl: String = pkg.repo.htmlUrl,
         kind: PluginSyncKind = PluginSyncKind.GITHUB,
         approvalToken: String? = null,
+        triggerSync: Boolean = true,
     ): Boolean {
         val manifest = pkg.manifest.copy(builtin = false, removable = true)
         try {
@@ -369,7 +367,7 @@ class PluginStoreController(
         kernel.refreshState()
         _uiState.update { it.copy(activeDslDocument = pkg.uiDocument ?: it.activeDslDocument, statusMessage = "Installed ${manifest.name} v${manifest.version}.", errorMessage = null) }
         refreshPluginCards()
-        triggerBackgroundSync()
+        if (triggerSync) triggerBackgroundSync()
         return true
     }
 
@@ -382,15 +380,15 @@ class PluginStoreController(
             thirdPartyStorageDir, _uiState.value.liveAudioExtensions,
             onInstallRemote = { src, manifest, kind, rec, ask ->
                 _uiState.value.availableRemotePackages.firstOrNull { it.manifest.slug == manifest.slug }?.let { pkg ->
-                    if (ask) requestInstallRemotePackage(src, pkg) else installRemotePackage(pkg, src, kind, rec.permissionApprovalToken)
+                    if (ask) requestInstallRemotePackage(src, pkg) else installRemotePackage(pkg, src, kind, rec.permissionApprovalToken, triggerSync = false)
                 }
             },
-            onUninstallRemote = { slug -> uninstallPlugin(slug) },
-            onToggleAudio = { extId, en -> toggleLiveAudioExtension(extId, en) },
+            onUninstallRemote = { slug -> uninstallPlugin(slug, triggerSync = false) },
+            onToggleAudio = { extId, en -> toggleLiveAudioExtension(extId, en, triggerSync = false) },
             onFetchRemotePackage = { src, slug ->
                 runCatching {
                     PluginStoreRemoteAndAi.fetchRemotePackages(repoClient, src).second.firstOrNull { it.manifest.slug == slug }?.also { fetched ->
-                        _uiState.update { st -> st.copy(availableRemotePackages = (st.availableRemotePackages + fetched).distinctBy { it.manifest.slug }) }
+                        _uiState.update { st -> st.copy(availableRemotePackages = (listOf(fetched) + st.availableRemotePackages).distinctBy { it.manifest.slug }) }
                     }
                 }.onFailure { err -> FaserfLogger.w(TAG, "Failed fetching synced plugin '$slug' from $src", err) }.getOrNull()
             },
