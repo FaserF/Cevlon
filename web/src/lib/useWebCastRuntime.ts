@@ -79,10 +79,21 @@ export function useWebCastRuntime(opts: UseWebCastRuntimeOptions) {
 
   useWebMediaSessionSync(prefs.enableWebMediaSession, sessionTrack, handlers);
 
-  const handlePresentation = useCallback((payload: { videoId?: string; route?: string }) => {
+  const handlePresentation = useCallback((payload: { videoId?: string; url?: string; route?: string }) => {
     if (payload.videoId) {
+      try {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set("route", "media");
+        nextUrl.searchParams.set("tab", "video");
+        nextUrl.searchParams.set("videoId", payload.videoId);
+        window.history.replaceState({}, "", nextUrl.toString());
+      } catch {
+        // Ignore history errors in restricted contexts.
+      }
       setMediaTab("video");
       setRoute("media");
+    } else if (payload.url && /^https?:\/\//i.test(payload.url)) {
+      window.open(payload.url, "_blank", "noopener,noreferrer");
     } else if (payload.route) {
       setRoute(payload.route as AppRouteId);
     }

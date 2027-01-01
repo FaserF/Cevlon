@@ -58,6 +58,18 @@ export function useWebMediaSessionSync(
     } catch {
       // Unsupported browser action handler — ignore gracefully.
     }
+    return () => {
+      try {
+        ms.setActionHandler("play", null);
+        ms.setActionHandler("pause", null);
+        ms.setActionHandler("previoustrack", null);
+        ms.setActionHandler("nexttrack", null);
+        ms.setActionHandler("stop", null);
+        ms.setActionHandler("seekto", null);
+      } catch {
+        // Ignore cleanup errors on unsupported browsers.
+      }
+    };
   }, [enabled, track, handlers]);
 }
 
@@ -108,6 +120,11 @@ export function usePresentationReceiver(
               addEventListener: (type: "message", fn: (ev: MessageEvent) => void) => void;
               removeEventListener?: (type: "message", fn: (ev: MessageEvent) => void) => void;
             }>;
+            addEventListener?: (type: "connectionavailable", fn: (ev: Event & { connection?: {
+              addEventListener: (type: "message", fn: (ev: MessageEvent) => void) => void;
+              removeEventListener?: (type: "message", fn: (ev: MessageEvent) => void) => void;
+            } }) => void) => void;
+            removeEventListener?: (type: "connectionavailable", fn: (ev: Event) => void) => void;
           }>;
         };
       };
@@ -119,25 +136,38 @@ export function usePresentationReceiver(
       conn: { removeEventListener?: (type: "message", fn: (ev: MessageEvent) => void) => void };
       handler: (ev: MessageEvent) => void;
     }> = [];
+    const attachConn = (conn: {
+      addEventListener: (type: "message", fn: (ev: MessageEvent) => void) => void;
+      removeEventListener?: (type: "message", fn: (ev: MessageEvent) => void) => void;
+    }) => {
+      const handler = (ev: MessageEvent) => {
+        try {
+          const parsed = JSON.parse(String(ev.data)) as PresentationCastPayload;
+          onMessage(parsed);
+        } catch {
+          // Ignore non-JSON presentation frames.
+        }
+      };
+      conn.addEventListener("message", handler);
+      attached.push({ conn, handler });
+    };
+    let listRef: { removeEventListener?: (type: "connectionavailable", fn: (ev: Event) => void) => void } | null = null;
+    let onConnAvail: ((ev: Event & { connection?: {
+      addEventListener: (type: "message", fn: (ev: MessageEvent) => void) => void;
+      removeEventListener?: (type: "message", fn: (ev: MessageEvent) => void) => void;
+    } }) => void) | null = null;
     void receiver.connectionList
       .then((list) => {
         if (cancelled) return;
-        for (const conn of list.connections) {
-          const handler = (ev: MessageEvent) => {
-            try {
-              const parsed = JSON.parse(String(ev.data)) as PresentationCastPayload;
-              onMessage(parsed);
-            } catch {
-              // Ignore non-JSON presentation frames.
-            }
-          };
-          conn.addEventListener("message", handler);
-          attached.push({ conn, handler });
-        }
+        listRef = list;
+        for (const conn of list.connections) attachConn(conn);
+        onConnAvail = (ev) => { if (ev.connection) attachConn(ev.connection); };
+        list.addEventListener?.("connectionavailable", onConnAvail);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
+      if (listRef && onConnAvail) listRef.removeEventListener?.("connectionavailable", onConnAvail);
       for (const { conn, handler } of attached) {
         conn.removeEventListener?.("message", handler);
       }

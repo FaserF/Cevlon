@@ -140,7 +140,16 @@ self.addEventListener("notificationclick", (event) => {
   const notificationId = String(data.notificationId || data.id || event.notification.tag || "");
   const action = event.action || "";
   const replyText = typeof event.reply === "string" ? event.reply : "";
-  const targetUrl = new URL(data.url || "./", self.location.origin).href;
+  const baseScope = self.registration?.scope || `${self.location.origin}/`;
+  let targetUrl = baseScope;
+  try {
+    const resolved = new URL(data.url || "./", baseScope);
+    if (resolved.origin === self.location.origin) {
+      targetUrl = resolved.href;
+    }
+  } catch {
+    targetUrl = baseScope;
+  }
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {

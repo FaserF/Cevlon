@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { apiUrl, isPreviewMode } from "../lib/api";
+import { isPreviewMode } from "../lib/api";
+import { buildPlaybackWsUrl } from "../lib/handoffBusHelpers";
 import { hasSessionAuth } from "../lib/sessionAuth";
 
 export type SocketPhase = "idle" | "connecting" | "connected" | "reconnecting" | "offline";
@@ -48,12 +49,11 @@ export function usePlaybackSocketSync({
     const startSocket = () => {
       if (cancelled) return;
       setPhase(attempt === 0 ? "connecting" : "reconnecting");
-      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const relPath = apiUrl("/api/ws/playback").replace(/^\.\//, "");
-      const baseDir = window.location.pathname.endsWith("/")
-        ? window.location.pathname
-        : window.location.pathname.replace(/[^/]*$/, "");
-      const wsUrl = `${proto}//${window.location.host}${baseDir}${relPath}`;
+      const wsUrl = buildPlaybackWsUrl();
+      if (!wsUrl) {
+        setPhase("offline");
+        return;
+      }
       try {
         const ws = new WebSocket(wsUrl);
         wsRef.current = ws;

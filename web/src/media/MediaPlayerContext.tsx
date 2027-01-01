@@ -108,19 +108,18 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
   useEffect(() => {
     if (sleepRemainingSec === null || !isPlaying) return;
     const id = window.setInterval(() => {
-      setSleepRemainingSec((prev) => {
-        if (prev === null) return null;
-        if (prev <= 1) {
-          getActiveAudio()?.pause();
-          setIsPlaying(false);
-          setAudioLab((cfg) => ({ ...cfg, sleepTimerMinutes: null }));
-          return null;
-        }
-        return prev - 1;
-      });
+      setSleepRemainingSec((prev) => (prev === null ? null : Math.max(0, prev - 1)));
     }, 1000);
     return () => window.clearInterval(id);
   }, [sleepRemainingSec !== null, isPlaying]);
+
+  useEffect(() => {
+    if (sleepRemainingSec !== 0) return;
+    getActiveAudio()?.pause();
+    setIsPlaying(false);
+    setAudioLab((cfg) => ({ ...cfg, sleepTimerMinutes: null }));
+    setSleepRemainingSec(null);
+  }, [sleepRemainingSec]);
 
   useEffect(() => {
     const fade = sleepRemainingSec !== null ? computeSleepFadeMultiplier(sleepRemainingSec, 15) : 1;
@@ -203,10 +202,7 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
             setDurationSec(track.duration_s ?? 45); setPositionSec(startSec); setIsPlaying(true); return;
           }
           targetEl.crossOrigin = "anonymous"; targetEl.src = streamUrl;
-          if (startSec > 0) {
-            if (targetEl.readyState >= 1) { try { targetEl.currentTime = startSec; } catch { /* seek after metadata */ } }
-            else targetEl.addEventListener("loadedmetadata", () => { if (playReqGenRef.current === reqGen) try { targetEl.currentTime = startSec; } catch { /* ignore */ } }, { once: true });
-          }
+          if (startSec > 0) targetEl.addEventListener("loadedmetadata", () => { if (playReqGenRef.current === reqGen) try { targetEl.currentTime = startSec; } catch { /* ignore */ } }, { once: true });
           await targetEl.play().catch(() => undefined);
           if (playReqGenRef.current !== reqGen) { if (canCrossfade) targetEl.pause(); return; }
           if (canCrossfade && curEl && !targetEl.paused) {
@@ -220,7 +216,7 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
           } else {
             if (canCrossfade) targetEl.pause();
             const deckEl = canCrossfade ? curEl : targetEl;
-            if (deckEl && canCrossfade) { deckEl.src = streamUrl; await deckEl.play().catch(() => undefined); }
+            if (deckEl && canCrossfade) { deckEl.src = streamUrl; await deckEl.play().catch(() => undefined); if (playReqGenRef.current !== reqGen) return; }
             deckMachineRef.current.loadActive({ id: track.id, title: track.title, artist: track.artist, album: track.album, durationSec: track.duration_s ?? 180 });
             dspRef.current.crossfadeTo(activeDeckRef.current, 0);
           }
