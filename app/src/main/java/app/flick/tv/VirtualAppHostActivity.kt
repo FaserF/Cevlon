@@ -124,7 +124,9 @@ class VirtualAppHostActivity : FragmentActivity() {
         val app = application as FlickApplication
         val ecosystem = app.ecosystem
         val toastMsg: (String) -> Unit = { msg ->
-            android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show()
+            runOnUiThread {
+                android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_SHORT).show()
+            }
         }
 
         setContent {

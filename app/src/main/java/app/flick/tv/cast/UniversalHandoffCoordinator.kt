@@ -25,6 +25,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -332,6 +333,7 @@ class UniversalHandoffCoordinator(
                 "disconnect" -> {
                     _activeRemoteSession.value = null
                     if (session.protocol == HandoffProtocol.GOOGLE_CAST) googleCastBridge.closeActiveSession()
+                    else runCatching { dispatchControl(session, "pause", null) }
                 }
                 "toggle_play" -> {
                     val next = !session.isPlaying
@@ -359,6 +361,7 @@ class UniversalHandoffCoordinator(
     fun dispose() {
         stopDiscovery()
         dispatcher.closeAll()
+        scope.cancel()
     }
 
     private suspend fun dispatchControl(session: ActiveRemoteSession, action: String, value: Any?) {
@@ -421,20 +424,19 @@ class UniversalHandoffCoordinator(
                             )
                         } else {
                             val payload = ServerHandoffJsonParser.parseIncomingHandoffPayload(event.raw)
-                            onIncomingMediaHandoff?.invoke(payload)
+                            val handler = onIncomingMediaHandoff
+                            val handled = handler != null && runCatching { handler.invoke(payload); true }.getOrDefault(false)
                             val hid = event.raw.optString("handoff_id", event.raw.optString("id"))
                             val srcDev = event.raw.optString("source_device", event.raw.optString("source_device_id"))
-                            serverClient.sendHandoffAck(hid, srcDev, ok = true)
+                            serverClient.sendHandoffAck(hid, srcDev, ok = handled)
                         }
                     }
                     is ServerHandoffEvent.HandoffAck -> {
                         val pending = pendingRelays.remove(event.handoffId)
-                        if (event.ok && (event.sourceDevice.isBlank() || event.sourceDevice == configStore.current.deviceId)) {
-                            onPauseLocalMedia()
-                            if (pending != null && pending.second.kind.isMedia) {
-                                val (t, p) = pending
-                                _activeRemoteSession.value = ActiveRemoteSession(t.id, t.name, t.protocol, p.kind, p.title, p.subtitle, p.isPlaying, p.positionMs, p.durationMs, payload = p)
-                            } else _activeRemoteSession.value = null
+                        if (event.ok && pending != null && (event.sourceDevice.isBlank() || event.sourceDevice == configStore.current.deviceId)) {
+                            val (t, p) = pending
+                            if (p.pauseSourceOnSuccess && p.kind.isMedia) onPauseLocalMedia()
+                            if (p.kind.isMedia) _activeRemoteSession.value = ActiveRemoteSession(t.id, t.name, t.protocol, p.kind, p.title, p.subtitle, p.isPlaying, p.positionMs, p.durationMs, payload = p)
                         } else if (!event.ok) {
                             FaserfLogger.w(TAG, "Handoff ACK failed (${event.handoffId}): ${event.message}")
                         }

@@ -330,6 +330,7 @@ fun PhoneShellOverlays(
                     val parsed = PhoneAppRef.parse(refKey)
                     workspaceStore.update { st ->
                         val d = st.dock.toMutableList()
+                        if (folder.index !in d.indices) return@update st
                         val rem = folder.slot.packages.filterNot { it == refKey || PhoneAppRef.matches(parsed.packageName, parsed.userSerial, it) }
                         d[folder.index] = when {
                             rem.size == 1 -> {

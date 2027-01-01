@@ -178,17 +178,17 @@ internal fun FaserfHoistedPipAndRemoteCluster(
 
 @Composable
 private fun PipVideoTextureSurface(player: Player) {
-    var boundView: TextureView? = null
+    val boundView = androidx.compose.runtime.remember { arrayOfNulls<TextureView>(1) }
     AndroidView(
         factory = { ctx ->
             TextureView(ctx).also { tv ->
-                boundView = tv
+                boundView[0] = tv
                 player.setVideoTextureView(tv)
             }
         },
         update = { tv ->
-            if (boundView !== tv) {
-                boundView = tv
+            if (boundView[0] !== tv) {
+                boundView[0] = tv
                 player.setVideoTextureView(tv)
             }
         },
@@ -196,7 +196,8 @@ private fun PipVideoTextureSurface(player: Player) {
     )
     DisposableEffect(player) {
         onDispose {
-            boundView?.let { player.clearVideoTextureView(it) }
+            boundView[0]?.let { player.clearVideoTextureView(it) }
+            boundView[0] = null
         }
     }
 }

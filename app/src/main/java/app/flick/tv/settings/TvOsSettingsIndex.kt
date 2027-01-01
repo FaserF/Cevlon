@@ -191,9 +191,14 @@ object TvOsSettingsIndex {
                             adbHost = { "127.0.0.1" },
                             adbPort = { 5555 },
                         )
-                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                            val res = helper.setAudioOnly(null)
-                            onMessage(if (res.optBoolean("audio_only")) "Audio Only aktiv (Bildschirm aus)" else "Bildschirm wieder an")
+                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+                            val res = runCatching { helper.setAudioOnly(null) }.getOrNull()
+                            val msg = when {
+                                res == null -> "Audio Only fehlgeschlagen"
+                                res.optBoolean("audio_only") -> "Audio Only aktiv (Bildschirm aus)"
+                                else -> "Bildschirm wieder an"
+                            }
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onMessage(msg) }
                         }
                     },
                 ),
@@ -213,9 +218,10 @@ object TvOsSettingsIndex {
                         val cur = helper.getAudioOutputRaw()
                         val idx = opts.indexOfFirst { it.vendorValue == cur }
                         val next = opts[(idx + 1).mod(opts.size)]
-                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                            val res = helper.setAudioOutput(next.id)
-                            onMessage(if (res.optBoolean("ok")) "Audio Output: ${next.label}" else "Audio Output fehlgeschlagen")
+                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+                            val res = runCatching { helper.setAudioOutput(next.id) }.getOrNull()
+                            val msg = if (res?.optBoolean("ok") == true) "Audio Output: ${next.label}" else "Audio Output fehlgeschlagen"
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onMessage(msg) }
                         }
                     },
                 ),
@@ -231,11 +237,10 @@ object TvOsSettingsIndex {
                             adbHost = { "127.0.0.1" },
                             adbPort = { 5555 },
                         )
-                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                            val res = opt.applyOptimization("all")
-                            val optimal = res.optInt("optimal_count", 0)
-                            val total = res.optInt("total", 0)
-                            onMessage("TCL Optimizer fertig: $optimal/$total optimal")
+                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+                            val res = runCatching { opt.applyOptimization("all") }.getOrNull()
+                            val msg = if (res == null) "TCL Optimizer fehlgeschlagen" else "TCL Optimizer fertig: ${res.optInt("optimal_count", 0)}/${res.optInt("total", 0)} optimal"
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onMessage(msg) }
                         }
                     },
                 ),
