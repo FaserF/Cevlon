@@ -365,7 +365,16 @@ fun MusicPhoneScreen(
                                     onOpenPwa = { emergencyPwaService = it },
                                     onAddToPlaylist = { playlistTargetTrack = it },
                                 )
-                                MusicPhoneTab.LIBRARY -> PhoneLibraryTab(controller, onOpenCollection = { activeCollection = it }, onCreatePlaylistClick = { showCreatePlaylist = true })
+                                MusicPhoneTab.LIBRARY -> PhoneLibraryTab(
+                                    controller,
+                                    onOpenCollection = { activeCollection = it },
+                                    onCreatePlaylistClick = { showCreatePlaylist = true },
+                                    onOpenPlaylistSearch = { title ->
+                                        searchQuery = title
+                                        showSearchSheet = true
+                                        controller.searchCatalog(title, ui.activeProviderFilter)
+                                    },
+                                )
                                 MusicPhoneTab.RADIO -> MusicRadioAndPodcastsTabView(controller = controller)
                             }
                         }

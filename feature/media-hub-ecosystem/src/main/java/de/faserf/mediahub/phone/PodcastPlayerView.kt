@@ -196,7 +196,17 @@ fun PodcastPlayerView(
             }
         }
 
-        visibleEpisodes.forEach { ep ->
+        val episodeQueue = remember(visibleEpisodes) {
+            visibleEpisodes.map { e ->
+                PlaybackTrack(
+                    id = "pod:${e.id}", uri = e.audioUrl, title = e.title,
+                    artist = "Podcast", album = "Open RSS", artworkUrl = e.artworkUrl,
+                    durationMs = e.durationSec.coerceIn(0L, Long.MAX_VALUE / 1000L) * 1000L,
+                    source = "podcast",
+                )
+            }
+        }
+        visibleEpisodes.forEachIndexed { idx, ep ->
             val durMs = ep.durationSec.coerceIn(0L, Long.MAX_VALUE / 1000L) * 1000L
             val progress = if (durMs > 0L) (ep.positionMs.toDouble() / durMs.toDouble()).toFloat().coerceIn(0f, 1f) else 0f
             val isDone = ep.completed || PodcastCompletionPolicy.isCompleted(ep.positionMs, durMs)
@@ -206,17 +216,7 @@ fun PodcastPlayerView(
                     .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f))
                     .clickable {
-                        val tr = PlaybackTrack(
-                            id = "pod:${ep.id}",
-                            uri = ep.audioUrl,
-                            title = ep.title,
-                            artist = "Podcast",
-                            album = "Open RSS",
-                            artworkUrl = ep.artworkUrl,
-                            durationMs = ep.durationSec * 1000L,
-                            source = "podcast",
-                        )
-                        controller.playTrack(tr, listOf(tr))
+                        controller.playTrack(episodeQueue[idx], episodeQueue)
                     }
                     .padding(horizontal = 12.dp, vertical = 9.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),

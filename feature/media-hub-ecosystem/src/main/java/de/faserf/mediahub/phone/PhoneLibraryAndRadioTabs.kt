@@ -51,6 +51,7 @@ fun PhoneLibraryTab(
     modifier: Modifier = Modifier,
     onOpenCollection: ((MusicCollectionDetail) -> Unit)? = null,
     onCreatePlaylistClick: (() -> Unit)? = null,
+    onOpenPlaylistSearch: ((String) -> Unit)? = null,
 ) {
     val ui by controller.uiState.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -204,7 +205,7 @@ fun PhoneLibraryTab(
                         .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainer)
                         .clickable {
-                            controller.searchCatalog(pl.title, ui.activeProviderFilter)
+                            onOpenPlaylistSearch?.invoke(pl.title) ?: controller.searchCatalog(pl.title, ui.activeProviderFilter)
                         }
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -322,58 +323,46 @@ fun PhoneLibraryTab(
     }
 }
 
+fun androidx.compose.foundation.lazy.LazyListScope.phoneRadioItems(
+    stations: List<de.faserf.mediahub.controller.RadioStationItem>,
+    controller: FaserfPlaybackController,
+) {
+    val radioTracks = stations.map { st ->
+        PlaybackTrack(
+            id = "radio:${st.stationUuid}", uri = st.streamUrl, title = st.name,
+            artist = st.country.ifBlank { "Live Radio" }, album = "Radio",
+            artworkUrl = st.favicon, source = "radio",
+        )
+    }
+    item(key = "radio_hdr") {
+        Text("Live Radio (HTTPS • ${stations.size})", color = FaserfDarkColors.Ok, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
+    items(stations.zip(radioTracks).distinctBy { it.first.stationUuid }, key = { "rad:${it.first.stationUuid}" }) { (st, track) ->
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(FaserfDarkColors.Surface2)
+                .clickable { controller.playTrack(track, radioTracks) }.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(Icons.Default.Radio, "Radio", tint = FaserfDarkColors.Ok)
+            Column(Modifier.weight(1f)) {
+                Text(st.name, color = FaserfDarkColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${st.country.ifBlank { "Global" }} • ${st.codec} ${if (st.bitrate > 0) "${st.bitrate}k" else ""}", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp)
+            }
+            Icon(Icons.Default.PlayArrow, "Play", tint = FaserfDarkColors.Ok)
+        }
+    }
+}
+
 @Composable
 fun PhoneRadioTab(controller: FaserfPlaybackController, modifier: Modifier = Modifier) {
     val ui by controller.uiState.collectAsState()
     LaunchedEffect(Unit) { if (ui.radioStations.isEmpty()) controller.refreshRadioTop() }
-
-    val radioTracks = ui.radioStations.map { st ->
-        PlaybackTrack(
-            id = "radio:${st.stationUuid}",
-            uri = st.streamUrl,
-            title = st.name,
-            artist = st.country.ifBlank { "Live Radio" },
-            album = "Radio",
-            artworkUrl = st.favicon,
-            source = "radio",
-        )
-    }
-
     LazyColumn(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 24.dp),
     ) {
-        item {
-            Text(
-                "Live Radio (HTTPS • ${ui.radioStations.size})",
-                color = FaserfDarkColors.Ok,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        items(ui.radioStations.zip(radioTracks).distinctBy { it.first.stationUuid }, key = { it.first.stationUuid }) { (st, track) ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(FaserfDarkColors.Surface2)
-                    .clickable { controller.playTrack(track, radioTracks) }
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Icon(Icons.Default.Radio, "Radio", tint = FaserfDarkColors.Ok)
-                Column(Modifier.weight(1f)) {
-                    Text(st.name, color = FaserfDarkColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        "${st.country.ifBlank { "Global" }} • ${st.codec} ${if (st.bitrate > 0) "${st.bitrate}k" else ""}",
-                        color = M3ExpressiveTokens.OnSurfaceSubtle,
-                        fontSize = 11.sp,
-                    )
-                }
-                Icon(Icons.Default.PlayArrow, "Play", tint = FaserfDarkColors.Ok)
-            }
-        }
+        phoneRadioItems(ui.radioStations, controller)
     }
 }

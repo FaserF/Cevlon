@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -45,6 +46,7 @@ import de.faserf.mediahub.controller.loadRelatedTracks
 import de.faserf.mediahub.controller.loadReplayAndMixes
 import de.faserf.mediahub.controller.setAbLoopPoint
 import de.faserf.mediahub.controller.setLyricsOptions
+import de.faserf.mediahub.controller.refreshRadioTop
 import de.faserf.mediahub.controller.startTunedRadio
 import de.faserf.mediahub.controller.translateCurrentLyrics
 import de.faserf.mediahub.controller.triggerAiDjAndAsk
@@ -97,37 +99,46 @@ fun MusicRadioAndPodcastsTabView(controller: FaserfPlaybackController, modifier:
     var variety by remember { mutableStateOf(RadioVariety.BLEND) }
     var mood by remember { mutableStateOf(RadioMood.ANY) }
 
-    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)).padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(stringResource(R.string.mediahub_dynamic_radio_tuner), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-            OutlinedTextField(
-                value = seedsText,
-                onValueChange = { seedsText = it },
-                label = { Text(stringResource(R.string.mediahub_seed_artists_hint)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(RadioVariety.entries) { v ->
-                    FilterChip(selected = variety == v, onClick = { variety = v }, label = { Text(v.label) })
+    LaunchedEffect(Unit) { if (ui.radioStations.isEmpty()) controller.refreshRadioTop() }
+    androidx.compose.foundation.lazy.LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 24.dp),
+    ) {
+        item(key = "radio_tuner") {
+            Column(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(stringResource(R.string.mediahub_dynamic_radio_tuner), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                OutlinedTextField(
+                    value = seedsText,
+                    onValueChange = { seedsText = it },
+                    label = { Text(stringResource(R.string.mediahub_seed_artists_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(RadioVariety.entries) { v ->
+                        FilterChip(selected = variety == v, onClick = { variety = v }, label = { Text(v.label) })
+                    }
                 }
-            }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(RadioMood.entries) { m ->
-                    FilterChip(selected = mood == m, onClick = { mood = m }, label = { Text(m.label) })
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(RadioMood.entries) { m ->
+                        FilterChip(selected = mood == m, onClick = { mood = m }, label = { Text(m.label) })
+                    }
                 }
+                Button(onClick = {
+                    val seeds = seedsText.split(",").map(String::trim).filter(String::isNotEmpty)
+                    controller.startTunedRadio(seeds, variety, mood)
+                }) { Text(stringResource(R.string.mediahub_start_tuned_radio)) }
             }
-            Button(onClick = {
-                val seeds = seedsText.split(",").map(String::trim).filter(String::isNotEmpty)
-                controller.startTunedRadio(seeds, variety, mood)
-            }) { Text(stringResource(R.string.mediahub_start_tuned_radio)) }
         }
-        PodcastPlayerView(controller = controller)
-        PhoneRadioTab(controller = controller, modifier = Modifier.weight(1f).fillMaxWidth())
+        item(key = "podcasts") {
+            PodcastPlayerView(controller = controller)
+        }
+        phoneRadioItems(ui.radioStations, controller)
     }
 }
 

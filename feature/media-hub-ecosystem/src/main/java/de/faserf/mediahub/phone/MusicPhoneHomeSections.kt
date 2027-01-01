@@ -312,11 +312,18 @@ fun PhoneSearchSection(
                 }
             }
         }
-        if (results.isEmpty() && error.isBlank()) {
+        if (results.isEmpty() && error.isNotBlank()) {
+            Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            }
+        } else if (results.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.media_search_music_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             }
         } else {
+            if (error.isNotBlank()) {
+                Text(error, color = MaterialTheme.colorScheme.error, fontSize = 11.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),

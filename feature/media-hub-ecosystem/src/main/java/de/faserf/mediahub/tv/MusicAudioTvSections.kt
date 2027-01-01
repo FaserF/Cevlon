@@ -284,40 +284,33 @@ internal fun ShelvesAndLibrarySection(
     val filteredServerTracks = ui.serverMusic.tracks.filter { ui.activeProviderFilter.matchesTrack(it) }
     if (isLibrary) {
         val filteredLibrary = ui.libraryTracks.filter { ui.activeProviderFilter.matchesTrack(it) }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (ui.catalogError.isNotBlank()) PairMediaHubBanner(ui.catalogError, onOpenQrLogin, onRetry)
-            Text("Library · ${ui.activeProviderFilter.label}", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            if (filteredLibrary.isEmpty()) {
-                val hasFallbackTracks = filteredServerTracks.isNotEmpty() || ui.localTracks.isNotEmpty()
-                if (ui.isLoadingCatalog) {
-                    de.faserf.designsystem.glass.SkeletonMediaRow(titleWidth = 0.dp, count = 5, cardWidth = 176.dp, aspectRatio = 1f)
-                } else if (!hasFallbackTracks) {
-                    Text("No tracks loaded for ${ui.activeProviderFilter.label} yet.", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp)
-                }
-            } else {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    items(filteredLibrary.mapIndexed { i, t -> i to t }, key = { (i, t) -> "lib_${i}_${t.source}_${t.id}" }) { (_, t) ->
-                        TrackCard(t) { onPlay(t, filteredLibrary) }
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 110.dp),
+        ) {
+            if (ui.catalogError.isNotBlank()) item(key = "lib_err") { PairMediaHubBanner(ui.catalogError, onOpenQrLogin, onRetry) }
+            item(key = "lib_hdr") { Text("Library · ${ui.activeProviderFilter.label}", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+            item(key = "lib_row") {
+                if (filteredLibrary.isEmpty()) {
+                    val hasFallbackTracks = filteredServerTracks.isNotEmpty() || ui.localTracks.isNotEmpty()
+                    if (ui.isLoadingCatalog) {
+                        de.faserf.designsystem.glass.SkeletonMediaRow(titleWidth = 0.dp, count = 5, cardWidth = 176.dp, aspectRatio = 1f)
+                    } else if (!hasFallbackTracks) {
+                        Text("No tracks loaded for ${ui.activeProviderFilter.label} yet.", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp)
                     }
+                } else {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) { items(filteredLibrary.mapIndexed { i, t -> i to t }, key = { (i, t) -> "lib_${i}_${t.source}_${t.id}" }) { (_, t) -> TrackCard(t) { onPlay(t, filteredLibrary) } } }
                 }
             }
             if (filteredServerTracks.isNotEmpty()) {
-                Text("${ui.serverMusic.serverName.ifBlank { "Jellyfin" }} Music", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    items(filteredServerTracks.mapIndexed { i, t -> i to t }, key = { (i, t) -> "srv_${i}_${t.id}" }) { (_, t) ->
-                        TrackCard(t) { onPlay(t, filteredServerTracks) }
-                    }
-                }
+                item(key = "srv_hdr") { Text("${ui.serverMusic.serverName.ifBlank { "Jellyfin" }} Music", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+                item(key = "srv_row") { LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) { items(filteredServerTracks.mapIndexed { i, t -> i to t }, key = { (i, t) -> "srv_${i}_${t.id}" }) { (_, t) -> TrackCard(t) { onPlay(t, filteredServerTracks) } } } }
             }
             if (ui.localTracks.isNotEmpty()) {
-                Text(stringResource(R.string.mediahub_local_offline_audio), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                val locals = ui.localTracks.map { loc ->
-                    PlaybackTrack(id = loc.id, uri = loc.uri, title = loc.title, artist = loc.artist, album = "Local Audio", durationMs = loc.durationMs, source = "local")
-                }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    items(locals.mapIndexed { i, t -> i to t }, key = { (i, t) -> "loc_${i}_${t.id}" }) { (_, t) ->
-                        TrackCard(t) { onPlay(t, locals) }
-                    }
+                item(key = "loc_hdr") { Text(stringResource(R.string.mediahub_local_offline_audio), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+                item(key = "loc_row") {
+                    val locals = ui.localTracks.map { loc -> PlaybackTrack(id = loc.id, uri = loc.uri, title = loc.title, artist = loc.artist, album = "Local Audio", durationMs = loc.durationMs, source = "local") }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) { items(locals.mapIndexed { i, t -> i to t }, key = { (i, t) -> "loc_${i}_${t.id}" }) { (_, t) -> TrackCard(t) { onPlay(t, locals) } } }
                 }
             }
         }
@@ -406,22 +399,40 @@ internal fun SearchSection(
     onPlay: (PlaybackTrack, List<PlaybackTrack>) -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
+    var inputFocused by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(340.dp).clip(RoundedCornerShape(12.dp)).background(M3ExpressiveTokens.SurfaceContainer.copy(alpha = 0.60f)).padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Box(
+                Modifier.width(340.dp).clip(RoundedCornerShape(12.dp))
+                    .background(M3ExpressiveTokens.SurfaceContainer.copy(alpha = 0.60f))
+                    .border(if (inputFocused) 2.dp else 1.dp, if (inputFocused) M3ExpressiveTokens.AccentPrimary else Color.White.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            ) {
+                if (query.isEmpty()) Text("Search songs, artists, albums…", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 14.sp)
                 BasicTextField(
                     value = query, onValueChange = { query = it }, singleLine = true,
                     textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
-                    cursorBrush = SolidColor(M3ExpressiveTokens.AccentPrimary), modifier = Modifier.fillMaxWidth(),
+                    cursorBrush = SolidColor(M3ExpressiveTokens.AccentPrimary),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { controller.searchCatalog(query, ui.activeProviderFilter) }),
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { inputFocused = it.isFocused },
                 )
             }
             ActionChip("Search") { controller.searchCatalog(query, ui.activeProviderFilter) }
             ActionChip("Lo-Fi") { query = "lofi"; controller.searchCatalog(query, ui.activeProviderFilter) }
             ActionChip("Synthwave") { query = "synthwave"; controller.searchCatalog(query, ui.activeProviderFilter) }
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            items(ui.searchResults.mapIndexed { i, t -> i to t }, key = { (i, t) -> "srch_${i}_${t.source}_${t.id}" }) { (_, t) ->
-                TrackCard(t) { onPlay(t, ui.searchResults) }
+        if (ui.catalogError.isNotBlank()) {
+            Text(ui.catalogError, color = M3ExpressiveTokens.AccentDanger, fontSize = 13.sp, maxLines = 2)
+        } else if (ui.isLoadingCatalog) {
+            Text("Searching…", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp)
+        } else if (ui.searchResults.isEmpty()) {
+            Text(if (query.isBlank()) "Enter a query or pick a preset chip above." else "No results for \"$query\".", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp)
+        } else {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                items(ui.searchResults.mapIndexed { i, t -> i to t }, key = { (i, t) -> "srch_${i}_${t.source}_${t.id}" }) { (_, t) ->
+                    TrackCard(t) { onPlay(t, ui.searchResults) }
+                }
             }
         }
     }
