@@ -13,7 +13,6 @@ from pathlib import Path
 
 from aiohttp import web
 
-from .ha_oidc_server import HaOidcFixture
 from .jellyfin_mock import build_jellyfin_mock_app
 from .media_mock import build_media_mock_app
 
@@ -36,15 +35,23 @@ async def run_all_mocks(
     hub_port: int,
     ready_file: str = "",
 ) -> None:
-    ha_fixture = HaOidcFixture(f"http://{host}:{ha_port}")
-    runners = [
-        await _start_site(ha_fixture.build_app(), host, ha_port),
+    runners: list[web.AppRunner] = []
+    oidc_issuer = f"http://{host}:{ha_port}/oidc"
+    try:
+        from .ha_oidc_server import HaOidcFixture
+
+        ha_fixture = HaOidcFixture(f"http://{host}:{ha_port}")
+        oidc_issuer = ha_fixture.issuer
+        runners.append(await _start_site(ha_fixture.build_app(), host, ha_port))
+    except ImportError as exc:
+        _LOGGER.warning("Skipping HA OIDC mock (optional dependency unavailable: %s)", exc)
+    runners.extend([
         await _start_site(build_jellyfin_mock_app(), host, jellyfin_port),
-        await _start_site(build_media_mock_app(oidc_issuer=ha_fixture.issuer), host, hub_port),
-    ]
+        await _start_site(build_media_mock_app(oidc_issuer=oidc_issuer), host, hub_port),
+    ])
     endpoints = {
         "FASERF_E2E_HA_URL": f"http://{host}:{ha_port}",
-        "FASERF_E2E_HA_OIDC_ISSUER": ha_fixture.issuer,
+        "FASERF_E2E_HA_OIDC_ISSUER": oidc_issuer,
         "FASERF_E2E_JELLYFIN_URL": f"http://{host}:{jellyfin_port}",
         "FASERF_E2E_HUB_URL": f"http://{host}:{hub_port}",
     }
