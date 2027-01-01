@@ -79,7 +79,7 @@ internal class CinemaPlayerController(
     private var activeSeriesId: String? = null; private var activeTrickplay: TrickplayManifest? = null
     private val liveOps = CinemaLiveTvSessionOps(
         context = context, scope = scope, vaultManager = vaultManager, settingsStore = settingsStore,
-        playbackOutput = { playbackOutput }, isTvMode = isTvMode,
+        playbackOutput = { playbackOutputOrNull() }, isTvMode = isTvMode,
         onApplyLiveOutcome = ::applyLiveOutcome, onLaunchExternal = onLaunchExternal,
         onError = { msg -> uiState.update { it.copy(isLoading = false, error = msg) } },
     )
@@ -169,7 +169,7 @@ internal class CinemaPlayerController(
 
     private suspend fun playRemote(req: CinemaPlayerLaunchRequest) {
         if (req.isLive) { liveOps.zap(req); return }
-        when (val outcome = CinemaPlayerMediaLoader.resolveRemote(req, vaultManager, settingsStore, playbackOutput, isTvMode, context)) {
+        when (val outcome = CinemaPlayerMediaLoader.resolveRemote(req, vaultManager, settingsStore, playbackOutputOrNull(), isTvMode, context)) {
             is RemoteLoadOutcome.LaunchExternal -> onLaunchExternal(outcome.url, outcome.title, outcome.packageName)
             is RemoteLoadOutcome.LiveReady -> applyLiveOutcome(req, outcome)
             is RemoteLoadOutcome.ItemReady -> {
@@ -272,7 +272,7 @@ internal class CinemaPlayerController(
         val cacheEndMs = ((state.cacheEndSeconds ?: 0.0) * 1000.0).toLong().coerceAtLeast(0L)
         onUpdateMediaSession(uiState.value.title, uiState.value.subtitle, !state.paused, state.buffering, posMs, state.speed.toFloat(), false)
         uiState.update {
-            it.copy(isPaused = state.paused, isBuffering = state.buffering, positionMs = posMs, durationMs = durMs, speed = state.speed, tracks = state.tracks, activeSkip = skip, playbackStats = stats, cacheEndMs = cacheEndMs, isHdrOutput = isHdr, videoWidth = state.video?.width ?: it.videoWidth, videoHeight = state.video?.height ?: it.videoHeight, error = displayErr ?: it.error)
+            it.copy(isPaused = state.paused, isBuffering = state.buffering, positionMs = posMs, durationMs = durMs, speed = state.speed, tracks = state.tracks, activeSkip = skip, playbackStats = stats, cacheEndMs = cacheEndMs, isHdrOutput = isHdr, videoWidth = state.video?.width ?: it.videoWidth, videoHeight = state.video?.height ?: it.videoHeight, error = displayErr ?: if (state.error == null && (state.loaded || state.positionSeconds > 0.05)) null else it.error)
         }
     }
 

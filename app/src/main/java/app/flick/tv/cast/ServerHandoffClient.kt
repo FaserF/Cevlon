@@ -158,6 +158,7 @@ class ServerHandoffClient(
             .put("target_device", cfg.deviceId)
             .put("ok", ok)
             .put("message", message)
+        if (de.faserf.hamqtt.HaMqttBridgeService.publishPlain("playback/handoff_ack", msg.toString(), qos = 1)) return
         runCatching { socket?.send(msg.toString()) }
     }
 

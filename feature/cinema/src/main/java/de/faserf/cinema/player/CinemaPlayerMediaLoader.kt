@@ -82,7 +82,7 @@ internal object CinemaPlayerMediaLoader {
         req: CinemaPlayerLaunchRequest,
         vaultManager: CinemaVaultManager,
         settingsStore: CinemaSettingsStore,
-        playbackOutput: CinemaPlaybackOutput,
+        playbackOutput: CinemaPlaybackOutput?,
         isTvMode: Boolean,
         context: Context? = null,
     ): RemoteLoadOutcome {
@@ -161,7 +161,7 @@ internal object CinemaPlayerMediaLoader {
         val segments = runCatching { client.playback.getMediaSegments(targetItemId, details.chapters) }.getOrDefault(emptyList())
         val trickplay = CinemaPlayerRemoteOps.fetchTrickplayManifest(client, targetItemId, resolution.mediaSourceId)
         val formFactor = if (isTvMode) DeviceFormFactor.TV else DeviceFormFactor.PHONE
-        val display = playbackOutput.display()
+        val display = playbackOutput?.display()
         val cfg = settingsStore.toEngineConfig()
         val videoStream = resolution.mediaSource.streams.firstOrNull { it.type.equals("Video", ignoreCase = true) }
         val dynamicRange = detectDynamicRange(
@@ -176,8 +176,10 @@ internal object CinemaPlayerMediaLoader {
             dynamicRange = dynamicRange,
             transcode = resolution.isHlsTranscode,
         )
-        OutputPolicy.preOpenVideo(serverStream, cfg, formFactor)?.let { info ->
-            playbackOutput.apply(OutputPolicy.plan(info, display, cfg, formFactor, fullscreen = true))
+        if (playbackOutput != null && display != null) {
+            OutputPolicy.preOpenVideo(serverStream, cfg, formFactor)?.let { info ->
+                playbackOutput.apply(OutputPolicy.plan(info, display, cfg, formFactor, fullscreen = true))
+            }
         }
 
         val externalSubs = resolution.mediaSource.streams

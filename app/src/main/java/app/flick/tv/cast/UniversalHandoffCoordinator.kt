@@ -52,6 +52,7 @@ class UniversalHandoffCoordinator(
     private var liveActivityPollJob: Job? = null
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_ROOM_RULES, Context.MODE_PRIVATE)
     private val roomAutoSwitchCache = ConcurrentHashMap<String, Boolean>()
+    private val pendingRelays = ConcurrentHashMap<String, Pair<HandoffTarget, UniversalHandoffPayload>>()
 
     val dlnaBridge = DlnaAndroidBridge(context)
     val serverClient = ServerHandoffClient(configStore)
@@ -307,18 +308,15 @@ class UniversalHandoffCoordinator(
             }
             if (payload.kind.isMedia) {
                 _activeRemoteSession.value = ActiveRemoteSession(
-                    targetId = target.id,
-                    targetName = target.name,
-                    protocol = target.protocol,
-                    kind = payload.kind,
-                    title = payload.title,
-                    subtitle = payload.subtitle,
-                    isPlaying = payload.isPlaying,
-                    positionMs = payload.positionMs,
-                    durationMs = payload.durationMs,
-                    payload = payload,
+                    targetId = target.id, targetName = target.name, protocol = target.protocol,
+                    kind = payload.kind, title = payload.title, subtitle = payload.subtitle,
+                    isPlaying = payload.isPlaying, positionMs = payload.positionMs,
+                    durationMs = payload.durationMs, payload = payload,
                 )
             }
+        } else if (outcome.ok && !outcome.ackedByReceiver && outcome.handoffId.isNotBlank()) {
+            _activeRequest.value = null
+            pendingRelays[outcome.handoffId] = target to payload
         } else if (!outcome.ok && (target.protocol == HandoffProtocol.AIRPLAY_2 || target.protocol == HandoffProtocol.MATTER_CASTING) &&
             outcome.message.contains("401")
         ) {
@@ -430,9 +428,13 @@ class UniversalHandoffCoordinator(
                         }
                     }
                     is ServerHandoffEvent.HandoffAck -> {
+                        val pending = pendingRelays.remove(event.handoffId)
                         if (event.ok && (event.sourceDevice.isBlank() || event.sourceDevice == configStore.current.deviceId)) {
                             onPauseLocalMedia()
-                            _activeRemoteSession.value = null
+                            if (pending != null && pending.second.kind.isMedia) {
+                                val (t, p) = pending
+                                _activeRemoteSession.value = ActiveRemoteSession(t.id, t.name, t.protocol, p.kind, p.title, p.subtitle, p.isPlaying, p.positionMs, p.durationMs, payload = p)
+                            } else _activeRemoteSession.value = null
                         } else if (!event.ok) {
                             FaserfLogger.w(TAG, "Handoff ACK failed (${event.handoffId}): ${event.message}")
                         }

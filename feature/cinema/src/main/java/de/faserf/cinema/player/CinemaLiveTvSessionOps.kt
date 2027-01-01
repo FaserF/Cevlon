@@ -21,7 +21,7 @@ internal class CinemaLiveTvSessionOps(
     private val scope: CoroutineScope,
     private val vaultManager: CinemaVaultManager,
     private val settingsStore: CinemaSettingsStore,
-    private val playbackOutput: () -> CinemaPlaybackOutput,
+    private val playbackOutput: () -> CinemaPlaybackOutput?,
     private val isTvMode: Boolean,
     private val onApplyLiveOutcome: (CinemaPlayerLaunchRequest, RemoteLoadOutcome.LiveReady) -> Unit,
     private val onLaunchExternal: (url: String, title: String, pkg: String) -> Unit,

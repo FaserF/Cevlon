@@ -124,7 +124,15 @@ internal object ServerHandoffJsonParser {
             "video_youtube", "youtube", "video" -> HandoffContentKind.VIDEO_YOUTUBE
             "live_tv" -> HandoffContentKind.LIVE_TV
             "web_url" -> HandoffContentKind.WEB_URL
-            else -> HandoffContentKind.MUSIC_AUDIO
+            "camera_stream" -> HandoffContentKind.CAMERA_STREAM
+            "screen_mirror" -> HandoffContentKind.SCREEN_MIRROR
+            "clipboard_text" -> HandoffContentKind.CLIPBOARD_TEXT
+            "shared_file" -> HandoffContentKind.SHARED_FILE
+            "voice_call" -> HandoffContentKind.VOICE_CALL
+            "continuity_camera" -> HandoffContentKind.CONTINUITY_CAMERA
+            "virtual_app" -> HandoffContentKind.VIRTUAL_APP
+            "music_audio", "music", "audio", "" -> HandoffContentKind.MUSIC_AUDIO
+            else -> HandoffContentKind.WEB_URL
         }
         return UniversalHandoffPayload(
             kind = resolvedKind,
