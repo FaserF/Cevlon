@@ -142,12 +142,27 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
         request: Request,
         hls: bool = Query(False),
         server_id: str = "",
+        MediaSourceId: str = Query(""),  # noqa: N803
+        PlaySessionId: str = Query(""),  # noqa: N803
     ) -> Response:
         clean_id = validate_cinema_id(item_id, "item_id")
         srv = pick_cinema_server(state, server_id)
         if srv is None:
             raise HTTPException(status_code=503, detail="No Cinema server configured.")
-        suffix = "master.m3u8" if hls else "stream?Static=true"
+        from urllib.parse import urlencode
+
+        if hls:
+            q: dict[str, str] = {"DeviceId": "cevlon-hub"}
+            if MediaSourceId:
+                q["MediaSourceId"] = MediaSourceId
+            if PlaySessionId:
+                q["PlaySessionId"] = PlaySessionId
+            suffix = f"master.m3u8?{urlencode(q)}"
+        else:
+            q = {"Static": "true"}
+            if MediaSourceId:
+                q["MediaSourceId"] = MediaSourceId
+            suffix = f"stream?{urlencode(q)}"
         upstream = f"{srv['url']}/Videos/{quote(clean_id)}/{suffix}"
         headers = jellyfin_auth_headers(srv["api_key"])
         rng = request.headers.get("range")

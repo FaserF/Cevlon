@@ -283,3 +283,21 @@ def test_cinema_continue_watching_formats_empty_timeout_and_caches(monkeypatch) 
     assert r1.status_code == 200 and r2.status_code == 200
     assert ok_calls == 1
     assert r1.json()["items"][0]["image_url"].startswith("/api/v1/cinema/image/ep1")
+
+
+def test_cinema_playback_profile_proxies_internal_server_without_api_key_leak() -> None:
+    from server.media_hub.cinema_playback_profile import format_cinema_playback_response
+
+    internal_pb = format_cinema_playback_response(
+        {"id": "jf-primary", "url": "http://jellyfin:8096", "api_key": "super-secret"},
+        "ep42",
+        {"PlaySessionId": "ps1", "MediaSources": [{"Id": "ms42"}]},
+    )
+    assert internal_pb["direct_stream_url"].startswith("/api/v1/cinema/stream/ep42?")
+    assert "MediaSourceId=ms42" in internal_pb["direct_stream_url"]
+    assert internal_pb["hls_url"].startswith("/api/v1/cinema/stream/ep42?")
+    assert "hls=true" in internal_pb["hls_url"]
+    assert "super-secret" not in internal_pb["direct_stream_url"]
+    assert "super-secret" not in internal_pb["hls_url"]
+    assert "jellyfin:8096" not in internal_pb["direct_stream_url"]
+    assert "jellyfin:8096" not in internal_pb["hls_url"]

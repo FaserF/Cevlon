@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 DEFAULT_MAX_STREAMING_BITRATE = 120_000_000
 
@@ -68,19 +68,34 @@ def format_cinema_playback_response(
     if play_session_id:
         hls_params["PlaySessionId"] = play_session_id
     transcoding_url = str(primary.get("TranscodingUrl") or "").strip()
-    if transcoding_url.startswith("/"):
-        hls_url = f"{srv['url']}{transcoding_url}"
-    elif transcoding_url.startswith(("http://", "https://")):
-        hls_url = transcoding_url
+    from .cinema_watch_party import _is_internal_cinema_url
+
+    if _is_internal_cinema_url(srv["url"]):
+        proxy_base = f"/api/v1/cinema/stream/{quote(clean_id, safe='')}"
+        q_direct: dict[str, str] = {"MediaSourceId": media_source_id}
+        q_hls: dict[str, str] = {"hls": "true", "MediaSourceId": media_source_id}
+        if play_session_id:
+            q_hls["PlaySessionId"] = play_session_id
+        if srv.get("id"):
+            q_direct["server_id"] = str(srv["id"])
+            q_hls["server_id"] = str(srv["id"])
+        direct_stream_url = f"{proxy_base}?{urlencode(q_direct)}"
+        hls_url = f"{proxy_base}?{urlencode(q_hls)}"
     else:
-        hls_url = f"{srv['url']}/Videos/{clean_id}/master.m3u8?{urlencode(hls_params)}"
+        if transcoding_url.startswith("/"):
+            hls_url = f"{srv['url']}{transcoding_url}"
+        elif transcoding_url.startswith(("http://", "https://")):
+            hls_url = transcoding_url
+        else:
+            hls_url = f"{srv['url']}/Videos/{clean_id}/master.m3u8?{urlencode(hls_params)}"
+        direct_stream_url = f"{srv['url']}/Videos/{clean_id}/stream?{urlencode(static_params)}"
     return {
         "configured": True,
         "server_id": srv["id"],
         "item_id": clean_id,
         "media_source_id": media_source_id,
         "play_session_id": play_session_id,
-        "direct_stream_url": f"{srv['url']}/Videos/{clean_id}/stream?{urlencode(static_params)}",
+        "direct_stream_url": direct_stream_url,
         "hls_url": hls_url,
         "supports_direct_play": bool(primary.get("SupportsDirectPlay", True)),
         "supports_transcoding": bool(primary.get("SupportsTranscoding", True)),
