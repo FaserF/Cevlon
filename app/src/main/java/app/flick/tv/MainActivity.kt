@@ -433,6 +433,7 @@ class MainActivity : FragmentActivity() {
         resumeRefreshJob?.cancel()
         app.flick.tv.platform.TvIdlePowerController.setIdle(false)
         ecosystem.setLauncherActivityForeground(false)
+        de.faserf.common.DirectPaletteBus.clear("launcher")
         val isTv = BuildConfig.TV_ONLY || runCatching { DeviceModeHelper.isTvHardware(this) }.getOrDefault(false)
         val isInteractive = (getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive != false
         val delayMs = TvWarmReturnPolicy.teardownDelayMs(isTv, isInteractive)

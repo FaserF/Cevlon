@@ -29,6 +29,9 @@ internal object AmbilightDirectPaletteHandler {
     fun filterEligibleLamps(lamps: List<SpatialLampSpec>): List<SpatialLampSpec> =
         lamps.filter { it.enabled && it.entityId.lowercase() !in EXCLUDED_AMBI_LIGHTS }
 
+    fun shouldApplyDirectPalette(palette: DirectAmbilightPalette?, launcherForeground: Boolean): Boolean =
+        palette != null && (palette.source != "launcher" || launcherForeground)
+
     fun lampConfigSignature(cfg: TuningConfig): String =
         "${cfg.ambilightRoomProfile}|${cfg.ambilightLampsJson}|${cfg.ambilightWholeEntities}|${cfg.ambilightParentEntity}|${cfg.ambilightAdaptiveLightingSwitch}"
 

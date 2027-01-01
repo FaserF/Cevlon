@@ -133,9 +133,11 @@ internal fun TvShellCoordinator(
         }
     }
     val startScreensaver: () -> Unit = { launchTvScreensaverOrSettings(context) }
-    LaunchedEffect(ecoCfg.idleFadeSeconds, activityChannel) {
+    val isLauncherForeground by ecosystem.launcherActivityForeground.collectAsStateWithLifecycle()
+    LaunchedEffect(isLauncherForeground, ecoCfg.idleFadeSeconds, activityChannel) {
         isSoftIdle = false
         isDeepIdle = false
+        if (!isLauncherForeground) return@LaunchedEffect
         val thresholds = app.flick.tv.platform.TvIdlePowerController.resolveThresholds(ecoCfg.idleFadeSeconds)
         val softMs = thresholds.softChromeFadeSec * 1000L
         val remainingDeepMs = ((thresholds.deepPowerDimSec - thresholds.softChromeFadeSec).coerceAtLeast(0)) * 1000L
@@ -480,7 +482,7 @@ internal fun TvShellCoordinator(
             { configurePromptTarget = null }, Modifier.align(Alignment.TopEnd),
         )
         Box(modifier = Modifier.align(Alignment.TopEnd).padding(top = 88.dp, end = 44.dp)) { if (selectedTab == LauncherTab.ForYou) AgyConditionalAlertPill(ecosystem, ecoCfg) { onSelectTab(LauncherTab.Agents) } }
-        app.flick.tv.platform.LauncherIdleDimmer.Host(isDeepIdle, ecoCfg.dynamicWallpaper, app.flick.tv.platform.TvIdlePowerController.resolveThresholds(ecoCfg.idleFadeSeconds).deepPowerDimSec)
+        app.flick.tv.platform.LauncherIdleDimmer.Host(isDeepIdle && isLauncherForeground, ecoCfg.dynamicWallpaper, app.flick.tv.platform.TvIdlePowerController.resolveThresholds(ecoCfg.idleFadeSeconds).deepPowerDimSec)
         AgyCompanionHost(ecosystem, ecoCfg, true, false, state.weather?.condition?.label, 24.dp, { DeviceModeHelper.launchAiAssistant(context, ecoCfg) { onSelectTab(LauncherTab.Hermes) } }, null, { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings()) }, { ecosystem.configStore.update { it.copy(agyGlobalCompanionEnabled = false) } }) { onSelectTab(LauncherTab.Agents) }
     } } } }
 }

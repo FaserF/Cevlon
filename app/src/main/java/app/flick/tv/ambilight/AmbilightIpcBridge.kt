@@ -41,6 +41,9 @@ object AmbilightIpcBridge {
     private val mainReceiverInstalled = AtomicBoolean(false)
     @Volatile var remoteRunning: Boolean = false
         private set
+    @Volatile private var lastSentPaused: Boolean? = null
+    @Volatile private var lastSentSlowPoll: Boolean? = null
+    @Volatile private var lastSentFps: Int? = null
 
     fun installMainReceiver(context: Context, onFrame: (CapturedFrame) -> Unit) {
         if (!mainReceiverInstalled.compareAndSet(false, true)) return
@@ -49,7 +52,9 @@ object AmbilightIpcBridge {
             override fun onReceive(ctx: Context, intent: Intent) {
                 when (intent.action) {
                     ACTION_STATE -> {
-                        remoteRunning = intent.getBooleanExtra(EXTRA_RUNNING, false)
+                        val running = intent.getBooleanExtra(EXTRA_RUNNING, false)
+                        if (running != remoteRunning) resetSentConfig()
+                        remoteRunning = running
                     }
                     ACTION_FRAME -> {
                         val pixels = intent.getIntArrayExtra(EXTRA_PIXELS) ?: return
@@ -97,7 +102,25 @@ object AmbilightIpcBridge {
         }
     }
 
+    internal fun recordConfigIfChanged(paused: Boolean?, slowPollMode: Boolean?, targetFps: Int?): Boolean {
+        val changed = (paused != null && paused != lastSentPaused) ||
+            (slowPollMode != null && slowPollMode != lastSentSlowPoll) ||
+            (targetFps != null && targetFps != lastSentFps)
+        if (!changed) return false
+        paused?.let { lastSentPaused = it }
+        slowPollMode?.let { lastSentSlowPoll = it }
+        targetFps?.let { lastSentFps = it }
+        return true
+    }
+
+    private fun resetSentConfig() {
+        lastSentPaused = null
+        lastSentSlowPoll = null
+        lastSentFps = null
+    }
+
     fun sendConfig(context: Context, paused: Boolean? = null, slowPollMode: Boolean? = null, targetFps: Int? = null) {
+        if (!recordConfigIfChanged(paused, slowPollMode, targetFps)) return
         val intent = Intent(ACTION_CONTROL).setPackage(context.packageName).putExtra(EXTRA_OP, OP_SET_CONFIG)
         paused?.let { intent.putExtra(EXTRA_PAUSED, it) }
         slowPollMode?.let { intent.putExtra(EXTRA_SLOW_POLL, it) }
@@ -142,9 +165,11 @@ object AmbilightIpcBridge {
 
     fun markStopped() {
         remoteRunning = false
+        resetSentConfig()
     }
 
     fun resetForTests() {
         remoteRunning = false
+        resetSentConfig()
     }
 }

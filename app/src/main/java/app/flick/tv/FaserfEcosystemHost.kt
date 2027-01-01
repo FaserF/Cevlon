@@ -187,8 +187,10 @@ class FaserfEcosystemHost(internal val context: Context) {
 
     private val _isEyeCareInitialized = MutableStateFlow(false)
     val isEyeCareInitialized: StateFlow<Boolean> = _isEyeCareInitialized.asStateFlow()
-    @Volatile var isLauncherActivityForeground: Boolean = false; private set
-    fun setLauncherActivityForeground(foreground: Boolean) { isLauncherActivityForeground = foreground; if (_isEyeCareInitialized.value) runCatching { eyeCare.setLauncherForeground(foreground) } }
+    private val _launcherActivityForeground = MutableStateFlow(false)
+    val launcherActivityForeground: StateFlow<Boolean> = _launcherActivityForeground.asStateFlow()
+    val isLauncherActivityForeground: Boolean get() = _launcherActivityForeground.value
+    fun setLauncherActivityForeground(foreground: Boolean) { _launcherActivityForeground.value = foreground; if (_isEyeCareInitialized.value) runCatching { eyeCare.setLauncherForeground(foreground) } }
     val eyeCare: app.flick.tv.eyecare.EyeCareEcosystemCoordinator by lazy {
         _isEyeCareInitialized.value = true
         app.flick.tv.eyecare.EyeCareEcosystemCoordinator(context = context.applicationContext, ecosystem = this)
@@ -244,7 +246,7 @@ class FaserfEcosystemHost(internal val context: Context) {
             ambilight ?: app.flick.tv.ambilight.AmbilightController(
                 context = context.applicationContext,
                 ecosystemStore = configStore,
-                tuningStore = tuning,
+                tuningStore = tuning, isLauncherForeground = { isLauncherActivityForeground },
             ).also { ambilight = it }
         }
 

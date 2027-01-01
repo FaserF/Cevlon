@@ -13,6 +13,7 @@ import de.faserf.ecosystem.ha.HaLiveEntity
 import de.faserf.ecosystem.ha.HaLiveServiceActions
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -117,5 +118,16 @@ class DirectPaletteAndDimmerTest {
         assertEquals(listOf("light.custom_lamp"), resolved.map { it.entityId })
         assertEquals(LampZone.TOP, resolved.first().zone)
         assertEquals(LampDistance.MID, resolved.first().distance)
+    }
+
+    @Test
+    fun `shouldApplyDirectPalette gates launcher source on foreground state`() {
+        val launcher = DirectAmbilightPalette("launcher", 0xFFAA66)
+        val screensaver = DirectAmbilightPalette("screensaver", 0x66AAFF)
+        assertFalse(AmbilightDirectPaletteHandler.shouldApplyDirectPalette(null, launcherForeground = true))
+        assertFalse(AmbilightDirectPaletteHandler.shouldApplyDirectPalette(null, launcherForeground = false))
+        assertFalse(AmbilightDirectPaletteHandler.shouldApplyDirectPalette(launcher, launcherForeground = false))
+        assertTrue(AmbilightDirectPaletteHandler.shouldApplyDirectPalette(launcher, launcherForeground = true))
+        assertTrue(AmbilightDirectPaletteHandler.shouldApplyDirectPalette(screensaver, launcherForeground = false))
     }
 }

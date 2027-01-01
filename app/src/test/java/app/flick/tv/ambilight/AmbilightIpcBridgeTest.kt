@@ -23,6 +23,20 @@ class AmbilightIpcBridgeTest {
     }
 
     @Test
+    fun recordConfigIfChangedDeduplicatesAndResetsOnStop() {
+        assertTrue(AmbilightIpcBridge.recordConfigIfChanged(paused = null, slowPollMode = false, targetFps = null))
+        assertFalse(AmbilightIpcBridge.recordConfigIfChanged(paused = null, slowPollMode = false, targetFps = null))
+        assertTrue(AmbilightIpcBridge.recordConfigIfChanged(paused = null, slowPollMode = true, targetFps = null))
+        assertFalse(AmbilightIpcBridge.recordConfigIfChanged(paused = null, slowPollMode = true, targetFps = null))
+        assertTrue(AmbilightIpcBridge.recordConfigIfChanged(paused = true, slowPollMode = true, targetFps = null))
+        assertFalse(AmbilightIpcBridge.recordConfigIfChanged(paused = true, slowPollMode = true, targetFps = null))
+        AmbilightIpcBridge.markStopped()
+        assertTrue(AmbilightIpcBridge.recordConfigIfChanged(paused = true, slowPollMode = true, targetFps = null))
+        AmbilightIpcBridge.resetForTests()
+        assertTrue(AmbilightIpcBridge.recordConfigIfChanged(paused = true, slowPollMode = true, targetFps = null))
+    }
+
+    @Test
     fun manifestIsolatesAmbilightServiceAndPermissionActivity() {
         val manifest = File("src/main/AndroidManifest.xml")
         if (!manifest.exists()) return

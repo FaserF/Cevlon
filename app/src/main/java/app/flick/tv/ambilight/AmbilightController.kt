@@ -40,6 +40,7 @@ class AmbilightController(
     private val context: Context,
     private val ecosystemStore: EcosystemConfigStore,
     private val tuningStore: TuningConfigStore,
+    private val isLauncherForeground: () -> Boolean = { true },
 ) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -130,7 +131,7 @@ class AmbilightController(
         val isPhone = de.faserf.common.DeviceModeHelper.isPhoneMode(appContext, ecosystemStore.current.formFactorOverride)
         val now = SystemClock.elapsedRealtime()
         if (isPhone || !active || calibrating || activeLights.isEmpty() || AmbilightIpcBridge.remoteRunning || ScreenCaptureService.running ||
-            DirectPaletteBus.state.value != null || now - lastCaptureLaunchMs < CAPTURE_LAUNCH_COOLDOWN_MS) return
+            AmbilightDirectPaletteHandler.shouldApplyDirectPalette(DirectPaletteBus.state.value, isLauncherForeground()) || now - lastCaptureLaunchMs < CAPTURE_LAUNCH_COOLDOWN_MS) return
         lastCaptureLaunchMs = now
         CapturePermissionActivity.launch(appContext)
     }
@@ -210,7 +211,7 @@ class AmbilightController(
     private suspend fun collectDirectPalettes() {
         DirectPaletteBus.state.collectLatest { palette ->
             if (!active || calibrating) return@collectLatest
-            if (palette == null) {
+            if (!AmbilightDirectPaletteHandler.shouldApplyDirectPalette(palette, isLauncherForeground())) {
                 ScreenCaptureService.paused = false
                 AmbilightIpcBridge.sendConfig(appContext, paused = false)
                 ensureScreenCaptureRunning()
@@ -218,9 +219,8 @@ class AmbilightController(
             }
             ScreenCaptureService.paused = true
             ScreenCaptureService.slowPollMode = false
-            AmbilightIpcBridge.sendConfig(appContext, slowPollMode = false)
             AmbilightIpcBridge.sendConfig(appContext, paused = true, slowPollMode = false)
-            mode = "direct_${palette.source}"
+            mode = "direct_${palette!!.source}"
             val cfg = tuningStore.current
             if (!cfg.ambilightEnabled || activeLights.isEmpty()) return@collectLatest
             AmbilightDirectPaletteHandler.pushDirectPalette(
