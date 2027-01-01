@@ -37,14 +37,28 @@ class DepartmentHeadAgent(BaseAgent):
         # Evaluate impact
         impact = evaluator.evaluate_task(prompt)
 
-        # Delegate downward to primary worker
-        worker = next(iter(self.workers.values()))
+        # Delegate downward to matching specialist worker (fallback to first worker)
+        low_prompt = prompt.lower()
+        worker = next(
+            (
+                w
+                for w in self.workers.values()
+                if any(tok in low_prompt for tok in str(getattr(w, "domain_tag", "")).lower().replace("_", " ").split() if len(tok) >= 3)
+            ),
+            next(iter(self.workers.values())),
+        )
         await worker.execute_task(task_id=task_id, task_prompt=prompt, parent_head_id=self.agent_id)
 
         # Receive and review worker handoff
         worker_msg = await bus.receive_direct(self.agent_id, timeout=10.0)
-        review_passed = True
-        review_notes = f"Department Head {self.name} signed off on deliverable."
+        handoff = worker_msg.handoff
+        worker_status = handoff.status if handoff else TaskStatus.COMPLETED
+        review_passed = worker_status != TaskStatus.FAILED
+        review_notes = (
+            f"Department Head {self.name} signed off on deliverable."
+            if review_passed
+            else f"Department Head {self.name} flagged worker failure ({worker.agent_id})."
+        )
 
         if impact == TaskImpact.LARGE:
             review_notes += " Conducted deep verification on cross-domain deliverable."
@@ -54,10 +68,10 @@ class DepartmentHeadAgent(BaseAgent):
             recipient_id=parent_ceo_id,
             task_id=task_id,
             summary=f"[{self.domain.upper()}] {review_notes} Summary: {worker_msg.content}",
-            status=TaskStatus.COMPLETED if review_passed else TaskStatus.FAILED,
-            artifacts=worker_msg.handoff.artifacts_or_diffs if worker_msg.handoff else [],
-            risks=[],
-            confidence=0.99,
+            status=worker_status if handoff else TaskStatus.COMPLETED,
+            artifacts=handoff.artifacts_or_diffs if handoff else [],
+            risks=list(handoff.open_risks) if handoff else [],
+            confidence=handoff.confidence_score if handoff else 0.5,
         )
 
     async def peer_consult(self, peer_head_id: str, question: str, task_id: str) -> str:

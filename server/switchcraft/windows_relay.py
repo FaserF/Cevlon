@@ -298,6 +298,10 @@ class WindowsAgentRegistry:
             with self._lock:
                 self._result_waiters.pop(task_id, None)
                 self._results.pop(task_id, None)
+                if agent.agent_id in self._pending:
+                    self._pending[agent.agent_id] = [
+                        it for it in self._pending[agent.agent_id] if it.get("task_id") != task_id
+                    ]
             return (
                 504,
                 {

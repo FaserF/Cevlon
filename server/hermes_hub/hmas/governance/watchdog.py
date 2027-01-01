@@ -31,6 +31,7 @@ class WatchdogAgent:
         self.hourly_tokens = 0
         self.daily_cost = 0.0
         self.last_budget_reset = time.time()
+        self.last_daily_reset = time.time()
         self.task_loop_counts: dict[str, int] = {}
         self.active_interrogations: dict[str, str] = {}
 
@@ -91,9 +92,11 @@ class WatchdogAgent:
 
     def reset_circuit_breaker(self) -> None:
         self.circuit_breaker_tripped = False
+        self.task_loop_counts.clear()
         log.info("Watchdog circuit breaker reset.")
 
     def record_usage(self, tokens: int, cost: float) -> None:
+        self._check_budget_reset()
         self.hourly_tokens += tokens
         self.daily_cost += cost
         if self.hourly_tokens > WATCHDOG_HOURLY_TOKEN_BUDGET:
@@ -110,6 +113,9 @@ class WatchdogAgent:
         if now - self.last_budget_reset > 3600:
             self.hourly_tokens = 0
             self.last_budget_reset = now
+        if now - self.last_daily_reset > 86400:
+            self.daily_cost = 0.0
+            self.last_daily_reset = now
 
 
 watchdog = WatchdogAgent()

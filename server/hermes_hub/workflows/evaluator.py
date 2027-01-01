@@ -123,7 +123,9 @@ async def _run_leaf_step(
         slug = str(step.connector or params.get("connector") or params.get("slug") or "")
         action = str(step.action or params.get("action") or "send")
         return await invoke_connector_action(slug, action, params, uid=uid)
-    if step.kind == "action" and action_handler is not None:
+    if step.kind == "action":
+        if action_handler is None:
+            return {"ok": False, "error": "no action_handler configured", "action": step.action, "params": params}
         return await action_handler(step.action, params, uid)
     return {"ok": True, "action": step.action, "params": params}
 

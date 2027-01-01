@@ -53,7 +53,16 @@ def register_studio_routes(
         day_counts: Counter[str] = Counter()
         now = time.time()
         for entry in history:
-            raw_ts = float(entry.get("created_at") or entry.get("timestamp") or now)
+            raw_val = entry.get("created_at") or entry.get("timestamp")
+            try:
+                raw_ts = float(raw_val) if raw_val is not None else now
+            except (TypeError, ValueError):
+                from datetime import datetime
+
+                try:
+                    raw_ts = datetime.fromisoformat(str(raw_val).replace("Z", "+00:00")).timestamp()
+                except ValueError:
+                    raw_ts = now
             ts_s = raw_ts / 1000.0 if raw_ts > 1e12 else raw_ts
             if now - ts_s <= 30 * 86_400:
                 day_key = time.strftime("%Y-%m-%d", time.gmtime(ts_s))

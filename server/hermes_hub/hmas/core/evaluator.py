@@ -106,18 +106,18 @@ class TaskEvaluator:
         avg_confidence = sum(scores) / len(scores)
         decisions = [str(e.get("decision", "")).strip().lower() for e in cand_evals]
         unanimous = len(set(decisions)) == 1 and bool(decisions[0])
-
-        requires_escalation = (avg_confidence < confidence_threshold) or (not unanimous)
+        approved = unanimous and decisions[0] == "approve" and (avg_confidence >= confidence_threshold)
+        requires_escalation = not approved
         return {
-            "approved": unanimous and (avg_confidence >= confidence_threshold),
+            "approved": approved,
             "confidence": round(avg_confidence, 4),
             "unanimous": unanimous,
             "requires_escalation": requires_escalation,
             "decisions": decisions,
             "reason": (
                 "Unanimous high confidence sign-off"
-                if not requires_escalation
-                else f"Confidence {avg_confidence:.2%} < {confidence_threshold:.0%} or split decision {decisions}"
+                if approved
+                else f"Decision {decisions} at confidence {avg_confidence:.2%} requires review (threshold {confidence_threshold:.0%})"
             ),
         }
 
