@@ -213,13 +213,12 @@ pub(super) async fn handle_set_overlay(
     };
 
     let key_names = req.keys.unwrap_or_else(|| {
-        vec![
-            "Escape".into(),
-            "F1".into(),
-            "F2".into(),
-            "F3".into(),
-            "F4".into(),
-        ]
+        match req.zone.as_deref().unwrap_or("").trim().to_ascii_lowercase().as_str() {
+            "wasd" => vec!["KeyW".into(), "KeyA".into(), "KeyS".into(), "KeyD".into()],
+            "arrows" => vec!["ArrowUp".into(), "ArrowDown".into(), "ArrowLeft".into(), "ArrowRight".into()],
+            "f_row" | "frow" => (1..=12).map(|n| format!("F{n}")).collect(),
+            _ => vec!["Escape".into(), "F1".into(), "F2".into(), "F3".into(), "F4".into()],
+        }
     });
     let mut slots = Vec::new();
     for name in &key_names {

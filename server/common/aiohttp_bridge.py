@@ -319,21 +319,35 @@ async def _run_http_adapter(
             return exc
 
     task = asyncio.create_task(_invoke())
-    while not task.done():
-        stream: AiohttpStreamAdapter | None = req._state.get("_active_stream")
-        if stream is not None and stream.prepared:
+    handed_off = False
+    try:
+        while not task.done():
+            stream: AiohttpStreamAdapter | None = req._state.get("_active_stream")
+            if stream is not None and stream.prepared:
 
-            async def _gen(_s: AiohttpStreamAdapter = stream, _t: asyncio.Task[Any] = task) -> AsyncIterator[bytes]:
-                try:
-                    async for chunk in _s.iter_chunks():
-                        yield chunk
-                finally:
-                    if not _t.done():
-                        _t.cancel()
+                async def _gen(_s: AiohttpStreamAdapter = stream, _t: asyncio.Task[Any] = task) -> AsyncIterator[bytes]:
+                    import contextlib
 
-            headers = {k: v for k, v in stream.headers.items() if k.lower() != "content-length"}
-            return StreamingResponse(_gen(), status_code=stream.status, headers=headers)
-        await asyncio.sleep(0.005)
+                    try:
+                        async for chunk in _s.iter_chunks():
+                            yield chunk
+                    finally:
+                        if not _t.done():
+                            _t.cancel()
+                        with contextlib.suppress(BaseException):
+                            await _t
+
+                headers = {k: v for k, v in stream.headers.items() if k.lower() != "content-length"}
+                handed_off = True
+                return StreamingResponse(_gen(), status_code=stream.status, headers=headers)
+            await asyncio.sleep(0.005)
+    finally:
+        if not handed_off and not task.done():
+            import contextlib
+
+            task.cancel()
+            with contextlib.suppress(BaseException):
+                await task
     result = task.result()
     if isinstance(result, AiohttpStreamAdapter):
         return StreamingResponse(

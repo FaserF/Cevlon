@@ -442,16 +442,22 @@ def start_on_demand_watchdog() -> asyncio.Task:
     return _WATCHDOG_TASK
 
 
+async def stop_on_demand_watchdog() -> None:
+    global _WATCHDOG_TASK
+    t, _WATCHDOG_TASK = _WATCHDOG_TASK, None
+    if t is not None and not t.done():
+        t.cancel()
+        import contextlib
+
+        with contextlib.suppress(asyncio.CancelledError):
+            await t
+
+
 # --- REST API Endpoints for Jarvis Hub ---
-
-
 async def handle_list_ondemand(request: web.Request) -> web.Response:
     await _check_auth(request)
     _init_state()
-    statuses = []
-    for name in ON_DEMAND_STACKS:
-        statuses.append(await get_stack_status(name))
-    return web.json_response({"ok": True, "stacks": statuses})
+    return web.json_response({"ok": True, "stacks": [await get_stack_status(name) for name in ON_DEMAND_STACKS]})
 
 
 async def handle_action_ondemand(request: web.Request) -> web.Response:
@@ -470,31 +476,21 @@ async def handle_action_ondemand(request: web.Request) -> web.Response:
         return web.json_response({"error": f"Invalid stack name: {stack_name}"}, status=400)
 
     try:
-        if action == "start":
-            res = await start_stack(stack_name, inhibit_minutes=inhibit_minutes)
+        if action in ("start", "stop", "status"):
+            fn = start_stack if action == "start" else (stop_stack if action == "stop" else get_stack_status)
+            res = await (fn(stack_name, inhibit_minutes=inhibit_minutes) if action == "start" else fn(stack_name))
             return web.json_response({"ok": True, "data": res})
-        elif action == "stop":
-            res = await stop_stack(stack_name)
-            return web.json_response({"ok": True, "data": res})
-        elif action == "touch":
+        if action == "touch":
             touch_stack_activity(stack_name)
             cfg = ON_DEMAND_STACKS[stack_name]
             if cfg.get("backend") == "oracle_vm":
                 await _dell_android_ctl(str(cfg.get("host") or ORACLE_HOST), "touch", timeout_sec=10)
             elif cfg.get("backend") == "dell_ssh":
-                host = (
-                    DELL_HOST
-                    if await asyncio.to_thread(_tcp_up, DELL_HOST, 22, 1.5)
-                    else (DELL_LAN_HOST if await asyncio.to_thread(_tcp_up, DELL_LAN_HOST, 22, 1.5) else None)
-                )
+                host = DELL_HOST if await asyncio.to_thread(_tcp_up, DELL_HOST, 22, 1.5) else (DELL_LAN_HOST if await asyncio.to_thread(_tcp_up, DELL_LAN_HOST, 22, 1.5) else None)
                 if host:
                     await _dell_android_ctl(host, "touch", timeout_sec=10)
             return web.json_response({"ok": True, "data": {"name": stack_name, "action": "touch"}})
-        elif action == "status":
-            res = await get_stack_status(stack_name)
-            return web.json_response({"ok": True, "data": res})
-        else:
-            return web.json_response({"error": f"Invalid action: {action}"}, status=400)
+        return web.json_response({"error": f"Invalid action: {action}"}, status=400)
     except Exception:
         logger.exception(f"Error executing {action} on {stack_name}")
         return web.json_response({"error": "Internal server error"}, status=500)

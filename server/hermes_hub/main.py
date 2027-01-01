@@ -104,6 +104,11 @@ async def on_cleanup(_app: Any) -> None:
     await stop_paseo_bridge(_app)
     await close_pg_state()
     await close_shared_pg_pool()
+    from .ai_solver_client import ai_solver
+    from .on_demand import stop_on_demand_watchdog
+
+    await stop_on_demand_watchdog()
+    await ai_solver.close()
     await upstream.close()
 
     current_task = asyncio.current_task()

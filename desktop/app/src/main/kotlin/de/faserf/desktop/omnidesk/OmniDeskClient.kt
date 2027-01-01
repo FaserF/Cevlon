@@ -130,8 +130,19 @@ class OmniDeskClient(
     suspend fun setSideLight(effect: String, colorHex: String, brightness: Int): Boolean =
         postJson("/api/lighting/side", JSONObject().put("effect", effect).put("color", hexToRgbJson(colorHex)).put("brightness", pctToHwBrightness(brightness)))
 
-    suspend fun setZoneOverlay(overlayId: Int, zone: String, colorHex: String, effect: String = "pulse", ttlSec: Int = 10): Boolean =
-        postJson("/api/lighting/overlay", JSONObject().put("overlay_id", overlayId).put("zone", zone).put("color", colorHex).put("effect", effect).put("ttl_sec", ttlSec))
+    suspend fun setZoneOverlay(overlayId: Int, zone: String, colorHex: String, effect: String = "pulse", ttlSec: Int = 10): Boolean {
+        val keys = when (zone.trim().lowercase()) {
+            "wasd" -> listOf("KeyW", "KeyA", "KeyS", "KeyD")
+            "arrows" -> listOf("ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight")
+            "f_row", "frow" -> listOf("F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12")
+            "esc", "alerts", "alert" -> listOf("Escape", "F1", "F2", "F3", "F4")
+            else -> listOf("Escape", "F1", "F2", "F3", "F4")
+        }
+        return postJson(
+            "/api/lighting/overlay",
+            JSONObject().put("overlay_id", overlayId).put("zone", zone).put("keys", org.json.JSONArray(keys)).put("color", colorHex).put("effect", effect).put("ttl_sec", ttlSec),
+        )
+    }
 
     suspend fun toggleAllLights(on: Boolean): Boolean =
         postJson("/api/lighting/toggle_all", JSONObject().put("on", on))

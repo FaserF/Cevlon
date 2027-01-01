@@ -96,6 +96,7 @@ pub struct OverlayRequest {
     pub ttl_sec: Option<u8>,
     /// Key IDs (`["Escape", "F1", "F2"]`) or raw slots; defaults to `["Escape", "F1", "F2", "F3", "F4"]`.
     pub keys: Option<Vec<String>>,
+    pub zone: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
