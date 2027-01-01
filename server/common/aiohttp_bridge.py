@@ -76,7 +76,16 @@ class AiohttpRequestAdapter(MutableMapping[str, Any]):
         self.host = conn.headers.get("host", conn.url.netloc or "localhost")
         client = getattr(conn, "client", None)
         self.remote = getattr(client, "host", None)
-        self.can_read_body = not is_ws and self.method not in ("GET", "HEAD", "DELETE", "OPTIONS")
+        cl = conn.headers.get("content-length", "").strip()
+        te = conn.headers.get("transfer-encoding", "").strip().lower()
+        if is_ws:
+            self.can_read_body = False
+        elif te and te != "identity":
+            self.can_read_body = True
+        elif cl:
+            self.can_read_body = cl.isascii() and cl.isdigit() and int(cl) > 0
+        else:
+            self.can_read_body = self.method not in ("GET", "HEAD", "DELETE", "OPTIONS")
         self.content_type = conn.headers.get("content-type", "").split(";", 1)[0].strip().lower()
         self.transport = _DummyTransport(lambda: False)
 
@@ -312,14 +321,27 @@ async def _run_http_adapter(
     req: AiohttpRequestAdapter,
     wrapped_handler: Callable[[Any], Any],
 ) -> Response:
+    handed_off = False
+
     async def _invoke() -> Any:
         try:
             return await wrapped_handler(req)
         except web.HTTPException as exc:
             return exc
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            stream = req._state.get("_active_stream")
+            if handed_off and stream is not None and stream.prepared:
+                log.exception("Unhandled error in bridged streaming handler for %s", req.path)
+                return stream
+            raise
+        finally:
+            stream = req._state.get("_active_stream")
+            if handed_off and stream is not None and stream.prepared and not stream._eof:
+                await stream.write_eof()
 
     task = asyncio.create_task(_invoke())
-    handed_off = False
     try:
         while not task.done():
             stream: AiohttpStreamAdapter | None = req._state.get("_active_stream")

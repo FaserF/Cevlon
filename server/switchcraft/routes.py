@@ -287,6 +287,8 @@ def build_switchcraft_router(state: Any = None, get_user: Any | None = None) -> 
                 output_filename=output_filename or output_name,
                 state=state,
             )
+        except HTTPException:
+            raise
         except Exception as exc:  # noqa: BLE001
             _LOGGER.warning("SwitchCraft intunewin packaging failed: %s", exc)
             return JSONResponse({"ok": False, "error": "intunewin_failed", "message": "Intunewin packaging failed"}, status_code=400)

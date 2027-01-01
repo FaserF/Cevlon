@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import logging
 import zipfile
 from typing import Any
 
@@ -14,6 +15,8 @@ from pydantic import BaseModel
 from .catalog_hybrid import deduplicate_catalog_tracks, export_m3u_playlist
 from .outbox import OutboxStore, apply_outbox_batch
 from .sponsorblock import ALL_SPONSORBLOCK_CATEGORIES, SponsorSegment, evaluate_sponsor_action
+
+_LOGGER = logging.getLogger("media_hub.routes_synthesis")
 
 
 class VaultSecretBody(BaseModel):
@@ -92,20 +95,29 @@ def build_synthesis_router(state: Any, get_user: Any, get_admin: Any) -> APIRout
         room = state.together_rooms.create_room(principal.user_id, name=body.name, queue_mode=body.queue_mode)
         return {"ok": True, "room": room.to_dict()}
 
+    async def _safe_broadcast(room_key: str, payload: dict[str, Any]) -> None:
+        try:
+            await state.together_rooms.broadcast(room_key, payload)
+        except (RuntimeError, OSError, WebSocketDisconnect) as exc:
+            _LOGGER.debug("Together room broadcast skipped for %s: %s", room_key, exc)
+
     @router.post("/api/v1/together/rooms/{room_id}/join", dependencies=user_auth)
     async def join_room(room_id: str, principal: Any = Depends(get_user)) -> dict[str, Any]:
         room = state.together_rooms.join_room(room_id, principal.user_id)
         if not room:
             raise HTTPException(status_code=404, detail="Room not found")
-        return {"ok": True, "room": room.to_dict()}
+        payload = room.to_dict()
+        await _safe_broadcast(room_id.strip().upper(), {"type": "state", "room": payload})
+        return {"ok": True, "room": payload}
 
     @router.post("/api/v1/together/rooms/{room_id}/sync", dependencies=user_auth)
-    async def sync_room(room_id: str, body: RoomSyncBody) -> dict[str, Any]:
+    async def sync_room(room_id: str, body: RoomSyncBody, principal: Any = Depends(get_user)) -> dict[str, Any]:
         data = state.together_rooms.sync_state(
             room_id, track_id=body.track_id, position_sec=body.position_sec, playing=body.playing
         )
         if not data:
             raise HTTPException(status_code=404, detail="Room not found")
+        await _safe_broadcast(room_id.strip().upper(), {"type": "sync", "room": data, "sender": principal.user_id})
         return {"ok": True, "room": data}
 
     @router.post("/api/v1/together/rooms/{room_id}/react", dependencies=user_auth)
@@ -113,6 +125,7 @@ def build_synthesis_router(state: Any, get_user: Any, get_admin: Any) -> APIRout
         event = state.together_rooms.add_reaction(room_id, principal.user_id, body.emoji)
         if not event:
             raise HTTPException(status_code=404, detail="Room not found")
+        await _safe_broadcast(room_id.strip().upper(), {"type": "react", "event": event})
         return {"ok": True, "event": event}
 
     @router.websocket("/api/ws/together/{room_id}")
@@ -155,9 +168,10 @@ def build_synthesis_router(state: Any, get_user: Any, get_admin: Any) -> APIRout
                             r.track_uri = str(msg["track_uri"])
                         if isinstance(msg.get("queue"), list):
                             r.queue = [q for q in msg["queue"] if isinstance(q, dict)][:100]
+                    tid = str(msg["track_id"]) if ("track_id" in msg and msg["track_id"] is not None) else (r.track_id if r is not None else "")
                     data = state.together_rooms.sync_state(
                         clean_id,
-                        track_id=str(msg.get("track_id") or ""),
+                        track_id=tid,
                         position_sec=pos_sec,
                         playing=is_playing,
                     )

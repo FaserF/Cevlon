@@ -144,15 +144,32 @@ def build_library_router(state: Any, get_user: Any, get_admin: Any) -> APIRouter
             else await state.query_private_bridge("library", {"section": section, "offset": safe_offset, "limit": safe_limit})
         )
         raw_items: list[dict[str, Any]] = []
+        used_bridge = False
         if isinstance(bridge_lib, dict):
             raw_items = [x for x in (bridge_lib.get("items") or bridge_lib.get("tracks") or []) if isinstance(x, dict)]
+            used_bridge = True
         elif isinstance(bridge_lib, list):
             raw_items = [x for x in bridge_lib if isinstance(x, dict)]
+            used_bridge = True
         if not raw_items and section == "liked":
             likes_map = _load_user_likes_map(state)
             raw_items = likes_map.get(principal.user_id, [])
-        total = len(raw_items)
-        page_items = raw_items[safe_offset : safe_offset + safe_limit]
+            used_bridge = False
+        upstream_paginated = (
+            used_bridge
+            and isinstance(bridge_lib, dict)
+            and ("total" in bridge_lib or "offset" in bridge_lib)
+        )
+        if upstream_paginated and isinstance(bridge_lib, dict):
+            raw_total = bridge_lib.get("total")
+            if isinstance(raw_total, (int, float)) and not isinstance(raw_total, bool) and raw_total == raw_total and abs(raw_total) != float("inf"):
+                total = max(0, int(raw_total))
+            else:
+                total = safe_offset + len(raw_items) if raw_items else safe_offset
+            page_items = raw_items[:safe_limit]
+        else:
+            total = len(raw_items)
+            page_items = raw_items[safe_offset : safe_offset + safe_limit]
         return {
             "section": section,
             "bridge": bridge_lib,
