@@ -173,10 +173,10 @@ export function FinanceHubPanel() {
     const crypto = num(entities.crypto_total?.state);
     const total = Math.max(cash + etfs + stocks + crypto, 1);
     return [
-      { label: "ETFs", value: etfs, pct: (etfs / total) * 100, color: "#38bdf8" },
-      { label: "Stocks", value: stocks, pct: (stocks / total) * 100, color: "#34d399" },
-      { label: "Cash", value: cash, pct: (cash / total) * 100, color: "#fbbf24" },
-      { label: "Crypto", value: crypto, pct: (crypto / total) * 100, color: "#a78bfa" },
+      { label: "ETFs", value: etfs, pct: (etfs / total) * 100, color: "var(--faserf-info)" },
+      { label: "Stocks", value: stocks, pct: (stocks / total) * 100, color: "var(--faserf-ok)" },
+      { label: "Cash", value: cash, pct: (cash / total) * 100, color: "var(--faserf-warn)" },
+      { label: "Crypto", value: crypto, pct: (crypto / total) * 100, color: "var(--faserf-accent-2)" },
     ];
   }, [entities]);
 

@@ -87,7 +87,7 @@ export function NetflixUpNextOverlay({
                       cy="22"
                       r={radius}
                       fill="none"
-                      stroke="#0284c7"
+                      stroke="var(--faserf-accent)"
                       strokeWidth="3.5"
                       strokeLinecap="round"
                       strokeDasharray={circumference}

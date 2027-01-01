@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import type { Mock } from "vitest";
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TvStudioView } from "./TvStudioView";
 import { TvLivePreviewCanvas } from "./TvLivePreviewCanvas";
 import * as TvStudioTypes from "./tvStudioTypes";
@@ -198,5 +199,25 @@ describe("TV Studio API Client", () => {
         "Failed to apply updates: Server Error"
       );
     });
+  });
+});
+
+describe("TvStudioView device states", () => {
+  beforeEach(() => {
+    globalThis.fetch = vi.fn();
+  });
+
+  it("shows loading, error with Retry recovery, and empty states", async () => {
+    (globalThis.fetch as Mock).mockReturnValueOnce(new Promise(() => {}));
+    const { unmount } = render(<TvStudioView />);
+    expect(screen.getByText("Loading TV devices…")).toBeTruthy();
+    unmount();
+
+    (globalThis.fetch as Mock).mockResolvedValueOnce({ ok: false, statusText: "Bad Gateway" });
+    render(<TvStudioView />);
+    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    (globalThis.fetch as Mock).mockResolvedValueOnce({ ok: true, json: async () => ({ devices: [] }) });
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.getByText("No devices available")).toBeTruthy());
   });
 });

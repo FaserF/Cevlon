@@ -15,6 +15,9 @@ export const TvStudioView = ({
 }) => {
   const [deviceId, setDeviceId] = useState<string | undefined>(initialDeviceId);
   const [devices, setDevices] = useState<{ device_id: string; name: string }[]>([]);
+  const [loadingDevices, setLoadingDevices] = useState(true);
+  const [devicesError, setDevicesError] = useState<string | null>(null);
+  const [devicesRetry, setDevicesRetry] = useState(0);
   const [deviceState, setDeviceState] = useState<any>(null);
   const [channels, setChannels] = useState<any[]>([]);
   const [pinnedApps, setPinnedApps] = useState<any[]>([]);
@@ -31,26 +34,15 @@ export const TvStudioView = ({
   const [actionError, setActionError] = useState<string | null>(null);
   const screenshotDialogRef = useDialogA11y({ open: showScreenshot, onClose: () => setShowScreenshot(false) });
 
-  // Load devices when component mounts
   useEffect(() => {
     let mounted = true;
+    setLoadingDevices(true); setDevicesError(null);
     fetchDevices()
-      .then((data) => {
-        if (mounted) {
-          setDevices(data.devices);
-          // Set initial device if not provided
-          if (!initialDeviceId && data.devices.length > 0) {
-            setDeviceId(data.devices[0].device_id);
-          }
-        }
-      })
-      .catch(() => {
-        if (mounted) {
-          setDevices([]);
-        }
-      });
+      .then((data) => { if (!mounted) return; setDevices(data.devices); if (!initialDeviceId && data.devices.length > 0) setDeviceId(data.devices[0].device_id); })
+      .catch((err) => { if (!mounted) return; setDevices([]); setDevicesError(err instanceof Error ? err.message : "Failed to load TV devices"); })
+      .finally(() => { if (mounted) setLoadingDevices(false); });
     return () => { mounted = false; };
-  }, []);
+  }, [initialDeviceId, devicesRetry]);
 
   // Load device state when device changes
   useEffect(() => {
@@ -127,23 +119,17 @@ export const TvStudioView = ({
     return (
       <div className="p-8 text-center">
         <h2>TV Studio</h2>
-        <p>Select a device to begin</p>
-        {devices.length > 0 ? (
-          <select
-            aria-label="Select TV device"
-            value={deviceId ?? ""}
-            onChange={(e) => { if (e.target.value) setDeviceId(e.target.value); }}
-            className="mt-2 p-2 border rounded"
-          >
-            <option value="">Select a TV…</option>
-            {devices.map((d) => (
-              <option key={d.device_id} value={d.device_id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
+        {loadingDevices ? (
+          <p className="mt-2 text-sm text-[var(--faserf-text-muted)]">Loading TV devices…</p>
+        ) : devicesError ? (
+          <div role="alert" className="mt-2 space-y-2">
+            <p className="text-sm text-[var(--faserf-err)]">{devicesError}</p>
+            <button type="button" onClick={() => setDevicesRetry((n) => n + 1)} className="rounded border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-3 py-1.5 text-sm text-[var(--faserf-text)] hover:bg-[var(--faserf-surface-3)]">Retry</button>
+          </div>
+        ) : devices.length > 0 ? (
+          <><p>Select a device to begin</p><select aria-label="Select TV device" value={deviceId ?? ""} onChange={(e) => { if (e.target.value) setDeviceId(e.target.value); }} className="mt-2 p-2 border rounded"><option value="">Select a TV…</option>{devices.map((d) => (<option key={d.device_id} value={d.device_id}>{d.name}</option>))}</select></>
         ) : (
-          <p>No devices available</p>
+          <p className="mt-2 text-sm text-[var(--faserf-text-muted)]">No devices available</p>
         )}
       </div>
     );
