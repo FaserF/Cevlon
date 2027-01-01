@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hmac
 import json
 import logging
@@ -202,14 +203,14 @@ async def drain_outbox_once(db_path: str | None = None, session: aiohttp.ClientS
     delivered = 0
     async with _DRAIN_LOCK:
         _ensure_outbox_db(path)
-        with sqlite3.connect(path, timeout=10.0) as conn:
+        with contextlib.closing(sqlite3.connect(path, timeout=10.0)) as conn:
             rows = conn.execute(
                 "SELECT id, method, payload_json, attempts FROM ha_telegram_outbox WHERE next_retry_at <= ? ORDER BY id ASC LIMIT 25",
                 (time.time(),),
             ).fetchall()
         for row_id, method, payload_raw, attempts in rows:
             ok, retryable, res = await _post_telegram_api(method, json.loads(payload_raw), bot_token, session=session)
-            with sqlite3.connect(path, timeout=10.0) as conn:
+            with contextlib.closing(sqlite3.connect(path, timeout=10.0)) as conn, conn:
                 if ok or not retryable or int(attempts) >= 8:
                     conn.execute("DELETE FROM ha_telegram_outbox WHERE id = ?", (row_id,))
                     delivered += int(ok)

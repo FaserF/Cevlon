@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import html
 import json
 import logging
@@ -32,7 +33,7 @@ def _state_db_path() -> str:
 
 def _ensure_tag_db(db_path: str | None = None) -> str:
     path = db_path or _state_db_path()
-    with sqlite3.connect(path, timeout=10.0) as conn:
+    with contextlib.closing(sqlite3.connect(path, timeout=10.0)) as conn, conn:
         conn.execute("PRAGMA journal_mode=WAL;")
         conn.execute(
             """
@@ -55,7 +56,7 @@ def lookup_tag(tag: str, *, db_path: str | None = None) -> dict[str, Any] | None
     if not tag.strip():
         return None
     path = _ensure_tag_db(db_path)
-    with sqlite3.connect(path, timeout=10.0) as conn:
+    with contextlib.closing(sqlite3.connect(path, timeout=10.0)) as conn:
         row = conn.execute(
             "SELECT tag, chat_id, topic_id, message_id, last_text, occurrence_count, updated_at "
             "FROM telegram_notify_tags WHERE tag = ?",
@@ -88,7 +89,7 @@ def upsert_tag(
     if not tag.strip() or message_id <= 0:
         return
     path = _ensure_tag_db(db_path)
-    with sqlite3.connect(path, timeout=10.0) as conn:
+    with contextlib.closing(sqlite3.connect(path, timeout=10.0)) as conn, conn:
         conn.execute(
             """
             INSERT INTO telegram_notify_tags (tag, chat_id, topic_id, message_id, last_text, occurrence_count, updated_at)

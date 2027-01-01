@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -26,7 +27,7 @@ class CheckpointStore:
             return
         self._db_ready = True
         os.makedirs(os.path.dirname(self.db_path) or ".", exist_ok=True)
-        with sqlite3.connect(self.db_path, timeout=15.0) as conn:
+        with contextlib.closing(sqlite3.connect(self.db_path, timeout=15.0)) as conn, conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS checkpoints (
@@ -50,7 +51,7 @@ class CheckpointStore:
         self._ensure_db()
         checkpoint.updated_at = time.time()
         payload = json.dumps(checkpoint.model_dump())
-        with sqlite3.connect(self.db_path) as conn:
+        with contextlib.closing(sqlite3.connect(self.db_path)) as conn, conn:
             conn.execute(
                 """
                 INSERT OR REPLACE INTO checkpoints (
@@ -106,7 +107,7 @@ class CheckpointStore:
 
     def load_checkpoint(self, task_id: str) -> TaskCheckpoint | None:
         self._ensure_db()
-        with sqlite3.connect(self.db_path) as conn:
+        with contextlib.closing(sqlite3.connect(self.db_path)) as conn:
             cursor = conn.cursor()
             cursor.execute("SELECT data_json FROM checkpoints WHERE task_id = ?", (task_id,))
             row = cursor.fetchone()
@@ -116,7 +117,7 @@ class CheckpointStore:
 
     def list_waiting(self) -> list[TaskCheckpoint]:
         self._ensure_db()
-        with sqlite3.connect(self.db_path) as conn:
+        with contextlib.closing(sqlite3.connect(self.db_path)) as conn:
             cursor = conn.cursor()
             cursor.execute(
                 "SELECT data_json FROM checkpoints WHERE status = ?",
@@ -127,7 +128,7 @@ class CheckpointStore:
 
     def remove_checkpoint(self, task_id: str) -> None:
         self._ensure_db()
-        with sqlite3.connect(self.db_path) as conn:
+        with contextlib.closing(sqlite3.connect(self.db_path)) as conn, conn:
             conn.execute("DELETE FROM checkpoints WHERE task_id = ?", (task_id,))
             conn.commit()
 

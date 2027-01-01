@@ -242,6 +242,7 @@ async def proxy_upstream_stream(
     client = httpx.AsyncClient(timeout=timeout, follow_redirects=False)
     current_url = url
     upstream: httpx.Response | None = None
+    handed_off = False
     try:
         for _ in range(_MAX_REDIRECTS + 1):
             req = client.build_request(method, current_url, headers=fwd_headers)
@@ -251,11 +252,9 @@ async def proxy_upstream_stream(
                 await upstream.aclose()
                 upstream = None
                 if not loc:
-                    await client.aclose()
                     raise HTTPException(status_code=502, detail="Upstream redirect missing Location header")
                 next_url = urljoin(current_url, loc)
                 if not await assert_safe_public_url(next_url, trusted_origins=trusted_origins):
-                    await client.aclose()
                     raise HTTPException(status_code=403, detail="Blocked unsafe upstream redirect")
                 cur_p, nxt_p = urlparse(current_url), urlparse(next_url)
                 if cur_p.scheme.lower() != nxt_p.scheme.lower() or cur_p.netloc.lower() != nxt_p.netloc.lower():
@@ -265,45 +264,46 @@ async def proxy_upstream_stream(
                 continue
             break
         if upstream is None:
-            await client.aclose()
             raise HTTPException(status_code=502, detail="Too many upstream redirects")
-    except httpx.HTTPError as exc:
-        if upstream is not None:
+        ctype = upstream.headers.get("content-type", "")
+        if "mpegurl" in ctype.lower() and method != "HEAD":
             await upstream.aclose()
-        await client.aclose()
-        raise HTTPException(status_code=502, detail=f"Upstream stream error: {exc}") from exc
-    ctype = upstream.headers.get("content-type", "")
-    if "mpegurl" in ctype.lower() and method != "HEAD":
-        await upstream.aclose()
-        await client.aclose()
-        return await transcode_hls_stream(current_url, fwd_headers)
-    resp_headers: dict[str, str] = {}
-    for h in ("content-type", "content-length", "content-range", "accept-ranges", "cache-control"):
-        val = upstream.headers.get(h)
-        if val:
-            resp_headers[h] = val
-    resp_headers.setdefault("accept-ranges", "bytes")
-    if method == "HEAD":
-        status = upstream.status_code
-        await upstream.aclose()
-        await client.aclose()
-        return Response(status_code=status, headers=resp_headers, media_type=ctype or "audio/mpeg")
-
-    async def _iter_bytes():
-        total = 0
-        try:
-            async for chunk in upstream.aiter_bytes(chunk_size=65536):
-                total += len(chunk)
-                if total > _MAX_PROXY_BYTES:
-                    break
-                yield chunk
-        finally:
-            await upstream.aclose()
+            upstream = None
             await client.aclose()
+            handed_off = True
+            return await transcode_hls_stream(current_url, fwd_headers)
+        resp_headers: dict[str, str] = {}
+        for h in ("content-type", "content-length", "content-range", "accept-ranges", "cache-control"):
+            val = upstream.headers.get(h)
+            if val:
+                resp_headers[h] = val
+        resp_headers.setdefault("accept-ranges", "bytes")
+        if method == "HEAD":
+            return Response(status_code=upstream.status_code, headers=resp_headers, media_type=ctype or "audio/mpeg")
 
-    return StreamingResponse(
-        _iter_bytes(),
-        status_code=upstream.status_code,
-        headers=resp_headers,
-        media_type=ctype or "audio/mpeg",
-    )
+        async def _iter_bytes():
+            total = 0
+            try:
+                async for chunk in upstream.aiter_bytes(chunk_size=65536):
+                    total += len(chunk)
+                    if total > _MAX_PROXY_BYTES:
+                        break
+                    yield chunk
+            finally:
+                await upstream.aclose()
+                await client.aclose()
+
+        handed_off = True
+        return StreamingResponse(
+            _iter_bytes(),
+            status_code=upstream.status_code,
+            headers=resp_headers,
+            media_type=ctype or "audio/mpeg",
+        )
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Upstream stream error: {exc}") from exc
+    finally:
+        if not handed_off:
+            if upstream is not None:
+                await upstream.aclose()
+            await client.aclose()

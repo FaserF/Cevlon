@@ -177,9 +177,10 @@ async def proxy_video_stream(
     client = httpx.AsyncClient(
         timeout=httpx.Timeout(connect=10.0, read=60.0, write=10.0, pool=10.0), follow_redirects=False
     )
+    current_url = target
+    upstream: httpx.Response | None = None
+    handed_off = False
     try:
-        current_url = target
-        upstream: httpx.Response | None = None
         for _ in range(4):
             resp = await client.send(
                 client.build_request(request.method, current_url, headers=req_headers), stream=True
@@ -188,48 +189,46 @@ async def proxy_video_stream(
                 next_url = urljoin(current_url, resp.headers["location"])
                 await resp.aclose()
                 if not is_allowed_video_proxy_url(next_url, extra_allowed_suffixes=extra_allowed_suffixes) or not await assert_safe_public_url(next_url):
-                    await client.aclose()
                     raise HTTPException(status_code=403, detail="Redirect target host is not allowed.")
                 current_url = next_url
                 continue
             upstream = resp
             break
         if upstream is None:
-            await client.aclose()
             raise HTTPException(status_code=502, detail="Too many redirects from upstream video CDN.")
-    except HTTPException:
-        raise
+
+        out_headers: dict[str, str] = {
+            "Accept-Ranges": "bytes",
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Expose-Headers": "Content-Range, Content-Length, Accept-Ranges",
+        }
+        for key in _PROXY_RESP_HEADERS:
+            if key in upstream.headers:
+                out_headers[key.title()] = upstream.headers[key]
+
+        media_type = upstream.headers.get("content-type", "application/octet-stream")
+        if request.method == "HEAD":
+            return Response(status_code=upstream.status_code, headers=out_headers, media_type=media_type)
+
+        async def _iter_chunks():
+            try:
+                async for chunk in upstream.aiter_bytes(65536):
+                    yield chunk
+            finally:
+                await upstream.aclose()
+                await client.aclose()
+
+        handed_off = True
+        return StreamingResponse(
+            _iter_chunks(), status_code=upstream.status_code, headers=out_headers, media_type=media_type
+        )
     except httpx.HTTPError as exc:
-        await client.aclose()
         raise HTTPException(status_code=502, detail=f"Video CDN proxy error: {exc}") from exc
-
-    out_headers: dict[str, str] = {
-        "Accept-Ranges": "bytes",
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Expose-Headers": "Content-Range, Content-Length, Accept-Ranges",
-    }
-    for key in _PROXY_RESP_HEADERS:
-        if key in upstream.headers:
-            out_headers[key.title()] = upstream.headers[key]
-
-    media_type = upstream.headers.get("content-type", "application/octet-stream")
-    if request.method == "HEAD":
-        status = upstream.status_code
-        await upstream.aclose()
-        await client.aclose()
-        return Response(status_code=status, headers=out_headers, media_type=media_type)
-
-    async def _iter_chunks():
-        try:
-            async for chunk in upstream.aiter_bytes(65536):
-                yield chunk
-        finally:
-            await upstream.aclose()
+    finally:
+        if not handed_off:
+            if upstream is not None:
+                await upstream.aclose()
             await client.aclose()
-
-    return StreamingResponse(
-        _iter_chunks(), status_code=upstream.status_code, headers=out_headers, media_type=media_type
-    )
 
 
 def parse_youtube_atom_feed(xml_text: str, *, kind: str = "subscriptions") -> list[dict[str, Any]]:

@@ -50,48 +50,49 @@ def compute_savings_metrics() -> dict[str, Any]:
 
     if os.path.exists(OMNIROUTE_SQLITE):
         try:
-            con = sqlite3.connect(f"file:{OMNIROUTE_SQLITE}?mode=ro", uri=True, timeout=5.0)
-            con.row_factory = sqlite3.Row
-            r24 = con.execute(
-                """
-                SELECT count(*) as reqs,
-                       coalesce(sum(tokens_in), 0) as tin,
-                       coalesce(sum(tokens_out), 0) as tout,
-                       coalesce(sum(tokens_cache_read), 0) as tcache,
-                       coalesce(avg(latency_ms), 850) as avg_lat
-                FROM call_logs
-                WHERE timestamp >= datetime('now', '-24 hours')
-                """
-            ).fetchone()
-            if r24:
-                stats_24h = {
-                    "reqs": int(r24["reqs"] or 0),
-                    "tokens_in": int(r24["tin"] or 0),
-                    "tokens_out": int(r24["tout"] or 0),
-                    "tokens_cached": int(r24["tcache"] or 0),
-                    "avg_latency_ms": round(float(r24["avg_lat"] or 850.0), 1),
-                }
+            import contextlib
 
-            r30 = con.execute(
-                """
-                SELECT count(*) as reqs,
-                       coalesce(sum(tokens_in), 0) as tin,
-                       coalesce(sum(tokens_out), 0) as tout,
-                       coalesce(sum(tokens_cache_read), 0) as tcache,
-                       coalesce(sum(latency_ms), 0) / 1000.0 as dur_s
-                FROM call_logs
-                WHERE timestamp >= datetime('now', '-30 days')
-                """
-            ).fetchone()
-            if r30:
-                stats_30d = {
-                    "reqs": int(r30["reqs"] or 0),
-                    "tokens_in": int(r30["tin"] or 0),
-                    "tokens_out": int(r30["tout"] or 0),
-                    "tokens_cached": int(r30["tcache"] or 0),
-                    "total_duration_s": round(float(r30["dur_s"] or 0.0), 1),
-                }
-            con.close()
+            with contextlib.closing(sqlite3.connect(f"file:{OMNIROUTE_SQLITE}?mode=ro", uri=True, timeout=5.0)) as con:
+                con.row_factory = sqlite3.Row
+                r24 = con.execute(
+                    """
+                    SELECT count(*) as reqs,
+                           coalesce(sum(tokens_in), 0) as tin,
+                           coalesce(sum(tokens_out), 0) as tout,
+                           coalesce(sum(tokens_cache_read), 0) as tcache,
+                           coalesce(avg(latency_ms), 850) as avg_lat
+                    FROM call_logs
+                    WHERE timestamp >= datetime('now', '-24 hours')
+                    """
+                ).fetchone()
+                if r24:
+                    stats_24h = {
+                        "reqs": int(r24["reqs"] or 0),
+                        "tokens_in": int(r24["tin"] or 0),
+                        "tokens_out": int(r24["tout"] or 0),
+                        "tokens_cached": int(r24["tcache"] or 0),
+                        "avg_latency_ms": round(float(r24["avg_lat"] or 850.0), 1),
+                    }
+
+                r30 = con.execute(
+                    """
+                    SELECT count(*) as reqs,
+                           coalesce(sum(tokens_in), 0) as tin,
+                           coalesce(sum(tokens_out), 0) as tout,
+                           coalesce(sum(tokens_cache_read), 0) as tcache,
+                           coalesce(sum(latency_ms), 0) / 1000.0 as dur_s
+                    FROM call_logs
+                    WHERE timestamp >= datetime('now', '-30 days')
+                    """
+                ).fetchone()
+                if r30:
+                    stats_30d = {
+                        "reqs": int(r30["reqs"] or 0),
+                        "tokens_in": int(r30["tin"] or 0),
+                        "tokens_out": int(r30["tout"] or 0),
+                        "tokens_cached": int(r30["tcache"] or 0),
+                        "total_duration_s": round(float(r30["dur_s"] or 0.0), 1),
+                    }
         except (sqlite3.Error, OSError) as exc:
             log.debug("OmniRoute savings query skipped: %s", exc)
 
