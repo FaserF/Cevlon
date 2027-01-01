@@ -298,8 +298,8 @@ fun PixelPhoneShell(
                         onDrawerDragStart = { Android18PlatformCompat.requestHighRefreshSpringBurst(view) },
                         canTriggerRecentsHold = { PhoneSystemActions.isAccessibilityEnabled() },
                         sensitivity = phoneCfg.gestureSensitivity,
-                        allowSwipeDown = { drawerMotion.isClosedForHomeGestures() && pagerState.currentPage >= minusOneOffset && !pagerState.isScrollInProgress },
-                        allowSwipeUp = { pagerState.currentPage >= minusOneOffset && !pagerState.isScrollInProgress },
+                        allowSwipeDown = { !draggingTile && drawerMotion.isClosedForHomeGestures() && pagerState.currentPage >= minusOneOffset && !pagerState.isScrollInProgress },
+                        allowSwipeUp = { !draggingTile && pagerState.currentPage >= minusOneOffset && !pagerState.isScrollInProgress },
                         tileSwipeCoordinator = tileSwipeCoordinator,
                     ),
                 ) {

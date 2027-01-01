@@ -43,4 +43,11 @@ class PhoneDrawerHomeGestureGuardTest {
         motion.progress.snapTo(0.02f)
         assertTrue(motion.isClosedForHomeGestures())
     }
+
+    @Test
+    fun homeSwipeAbortsWhenFolderOrTileDragBecomesActive() {
+        assertTrue(shouldAbortHomeSwipeForActiveDrag(canStartGesture = false, draggingDrawer = false))
+        assertFalse(shouldAbortHomeSwipeForActiveDrag(canStartGesture = true, draggingDrawer = false))
+        assertFalse(shouldAbortHomeSwipeForActiveDrag(canStartGesture = false, draggingDrawer = true))
+    }
 }

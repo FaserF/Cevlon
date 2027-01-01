@@ -390,13 +390,6 @@ private fun DrawerSuggestedSection(
             ),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                text = stringResource(R.string.phone_drawer_suggested),
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(start = 6.dp),
-            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

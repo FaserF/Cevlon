@@ -182,11 +182,10 @@ fun PhoneUniversalSearchDrawer(
         var focused = false
         for (attempt in 0 until 4) { withFrameNanos {}; focused = runCatching { focusRequester.requestFocus() }.isSuccess; if (focused) break }
         delay(60L)
-        val act = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
-        act?.window?.let { androidx.core.view.WindowInsetsControllerCompat(it, view).show(androidx.core.view.WindowInsetsCompat.Type.ime()) }
         keyboard?.show()
+        val act = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
         val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
-        runCatching { imm?.showSoftInput(view, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT) }
+        view.post { val t = view.findFocus() ?: view; act?.window?.let { androidx.core.view.WindowInsetsControllerCompat(it, t).show(androidx.core.view.WindowInsetsCompat.Type.ime()) }; runCatching { imm?.showSoftInput(t, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT) } }
     }
     LaunchedEffect(focusSearchTrigger) {
         if (focusSearchTrigger > 0 && (withTimeoutOrNull(2_500L) { snapshotFlow { motion.isSettledOpen }.first { it } } == true) && shouldRequestSearchFocus(motion.currentFraction())) {
@@ -205,7 +204,7 @@ fun PhoneUniversalSearchDrawer(
             val kbEnabled = stateList[2]
             val nowClosed = stateList[3]
             if (shouldStartAutoKeyboardOnDrawerTransition(wasOpen, nowOpen, kbEnabled)) pendingAutoKeyboard = true
-            if (pendingAutoKeyboard && shouldAutoOpenDrawerKeyboard(kbEnabled, nowOpen, dragging)) { pendingAutoKeyboard = false; requestDrawerSearchKeyboard() }
+            if (pendingAutoKeyboard && shouldAutoOpenDrawerKeyboard(kbEnabled, nowOpen, dragging)) { pendingAutoKeyboard = false; scope.launch { requestDrawerSearchKeyboard() } }
             if (dragging) pendingAutoKeyboard = false
             if (!wasClosed && nowClosed) {
                 pendingAutoKeyboard = false; selectedCategory = PhoneAppCategory.ALL; activeChipScope = de.faserf.search.SearchScope.ALL

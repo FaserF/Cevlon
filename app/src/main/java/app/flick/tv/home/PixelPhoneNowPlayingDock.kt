@@ -85,6 +85,7 @@ internal fun PixelPhoneSmartHomeAndCompanionOverlays(
             coordinator = ecosystem.universalHandoff,
             onOpenVirtualApp = { b -> ecosystem.openSurfaceById(b.appId) },
             bottomClearance = clearance,
+            hideDockStrip = true,
         )
         AgyCompanionHost(
             ecosystem,

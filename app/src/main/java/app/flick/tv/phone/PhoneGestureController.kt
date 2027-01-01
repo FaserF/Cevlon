@@ -239,6 +239,9 @@ fun shouldSettleDrawerOpen(
     else -> fraction > 0.34f
 }
 
+internal fun shouldAbortHomeSwipeForActiveDrag(canStartGesture: Boolean, draggingDrawer: Boolean): Boolean =
+    !canStartGesture && !draggingDrawer
+
 /**
  * Edge-safe multi-touch gesture detector permanently mounted (`pointerInput(Unit)`) so
  * `isSettledOpen` / state updates never cancel an in-flight 120Hz swipe.
@@ -297,6 +300,9 @@ fun Modifier.phoneHomeGestures(
             val event = awaitPointerEvent(PointerEventPass.Initial)
             val pressed = event.changes.filter { it.pressed }
             if (pressed.isEmpty()) break
+            if (shouldAbortHomeSwipeForActiveDrag(latestCanStartGesture(), draggingDrawer)) {
+                holdJob?.cancel(); holdJob = null; axisLock = GestureAxisLock.UNDECIDED; break
+            }
 
             if (pressed.size >= 2) {
                 holdJob?.cancel()
@@ -381,7 +387,7 @@ fun Modifier.phoneHomeGestures(
         }
         holdJob?.cancel()
         if (axisLock == GestureAxisLock.VERTICAL_DOWN && !swipeDownFired &&
-            motion.isClosedForHomeGestures() && latestAllowSwipeDown()
+            latestCanStartGesture() && motion.isClosedForHomeGestures() && latestAllowSwipeDown()
         ) {
             val endVelY = tracker.calculateVelocity().y
             if (PhoneGestureArbitrator.shouldFireSwipeDown(totalDy, endVelY, spec, densityPx, isReleased = true)) {
