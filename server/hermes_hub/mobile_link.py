@@ -311,6 +311,8 @@ async def mobile_event_webhook(request: web.Request) -> web.Response:
         body = await request.json()
     except Exception:
         return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "invalid json object"}, status=400)
     device_id = normalize_device_id(
         str(body.get("device_id") or request.headers.get("X-Device-Id") or "hermes-client-1")
     )
@@ -329,6 +331,8 @@ async def client_register_api(request: web.Request) -> web.Response:
         body = await request.json()
     except Exception:
         return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "invalid json object"}, status=400)
     device_id = normalize_device_id(str(body.get("device_id") or request.headers.get("X-Device-Id") or "").strip())
     if not device_id:
         return web.json_response({"error": "device_id required"}, status=400)
@@ -414,6 +418,8 @@ async def mobile_command_api(request: web.Request) -> web.Response:
         body = await request.json()
     except Exception:
         return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "invalid json object"}, status=400)
 
     action = str(body.get("action") or body.get("method") or "").strip()
     if not action:

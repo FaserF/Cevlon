@@ -379,8 +379,16 @@ async def handle_resubscribe(request: web.Request) -> web.Response:
 
 
 @newsletter_routes.get("/api/newsletter/status")
-async def handle_status(_request: web.Request) -> web.Response:
-    """Internal status endpoint returning opt-out metrics."""
+async def handle_status(request: web.Request) -> web.Response:
+    """Internal admin status endpoint returning opt-out metrics."""
+    from . import auth
+    from .users import has_perm
+
+    uid = auth.request_user(request)
+    if not uid:
+        return web.json_response({"error": "unauthorized"}, status=401)
+    if not has_perm(uid, "admin"):
+        return web.json_response({"error": "forbidden"}, status=403)
     unsub = get_unsubscribed_list()
     return web.json_response(
         {

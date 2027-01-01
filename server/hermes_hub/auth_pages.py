@@ -4,12 +4,25 @@ from __future__ import annotations
 
 import html
 import json
+import os
 from urllib.parse import quote, urlencode, urlparse
 
 ALLOWED_REDIRECT_DOMAINS = {
     "hub.example.com",
     "localhost",
 }
+
+
+def _allowed_redirect_hosts() -> set[str]:
+    hosts = set(ALLOWED_REDIRECT_DOMAINS)
+    pub_host = (urlparse(os.getenv("PUBLIC_URL", "")).hostname or "").strip().lower()
+    if pub_host:
+        hosts.add(pub_host)
+    for raw in os.getenv("HUB_ALLOWED_REDIRECT_DOMAINS", "").split(","):
+        cleaned = raw.strip().lower().lstrip(".")
+        if cleaned:
+            hosts.add(cleaned)
+    return hosts
 
 
 def _is_safe_redirect(url: str) -> bool:
@@ -21,7 +34,8 @@ def _is_safe_redirect(url: str) -> bool:
         parsed = urlparse(url)
         if parsed.scheme in ("http", "https"):
             host = (parsed.hostname or "").lower()
-            return host.endswith(".hub.example.com") or host in ALLOWED_REDIRECT_DOMAINS
+            allowed = _allowed_redirect_hosts()
+            return host in allowed or any(host.endswith(f".{d}") for d in allowed if d != "localhost")
     except ValueError:
         return False
     return False

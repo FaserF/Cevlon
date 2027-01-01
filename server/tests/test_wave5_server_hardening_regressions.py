@@ -85,3 +85,79 @@ async def test_newsletter_requires_valid_token_without_confirm_bypass(monkeypatc
 
 async def _async_pair(a: str, b: str) -> tuple[str, str]:
     return a, b
+
+
+@pytest.mark.asyncio
+async def test_newsletter_status_requires_admin(monkeypatch: pytest.MonkeyPatch) -> None:
+    from server.hermes_hub import auth, users
+
+    monkeypatch.setattr(newsletter, "get_unsubscribed_list", lambda: {"a@example.com"})
+    monkeypatch.setattr(auth, "request_user", lambda _req: None)
+    assert (await newsletter.handle_status(make_mocked_request("GET", "/api/newsletter/status"))).status == 401
+
+    monkeypatch.setattr(auth, "request_user", lambda _req: "guest1")
+    monkeypatch.setattr(users, "has_perm", lambda _uid, _perm: False)
+    assert (await newsletter.handle_status(make_mocked_request("GET", "/api/newsletter/status"))).status == 403
+
+    monkeypatch.setattr(auth, "request_user", lambda _req: "admin1")
+    monkeypatch.setattr(users, "has_perm", lambda _uid, perm: perm == "admin")
+    resp = await newsletter.handle_status(make_mocked_request("GET", "/api/newsletter/status"))
+    assert resp.status == 200
+
+
+@pytest.mark.asyncio
+async def test_mobile_link_rejects_non_dict_json(monkeypatch: pytest.MonkeyPatch) -> None:
+    from server.hermes_hub import mobile_link
+
+    monkeypatch.setattr(mobile_link, "_check_mobile_auth", lambda _req: True)
+
+    async def _list_json() -> list[str]:
+        return ["not", "a", "dict"]
+
+    for handler, path in (
+        (mobile_link.mobile_event_webhook, "/api/v1/mobile/webhook"),
+        (mobile_link.client_register_api, "/api/v1/mobile/register"),
+        (mobile_link.mobile_command_api, "/api/v1/mobile/command"),
+    ):
+        req = make_mocked_request("POST", path)
+        req.json = _list_json  # type: ignore[method-assign]
+        assert (await handler(req)).status == 400
+
+
+def test_dash_mpd_handles_nan_inf_and_invalid_numbers() -> None:
+    import xml.etree.ElementTree as ET
+
+    from server.media_hub import video_proxy
+
+    bad_fmt = {
+        "format_id": "v1",
+        "mime_type": "video/mp4",
+        "vcodec": "avc1",
+        "width": 640,
+        "height": 360,
+        "fps": float("nan"),
+        "tbr": float("inf"),
+        "url": "https://example.com/v.mp4",
+    }
+    bad_audio = {
+        "format_id": "a1",
+        "mime_type": "audio/mp4",
+        "bitrate_kbps": "bad",
+        "url": "https://example.com/a.mp4",
+    }
+    mpd1 = build_synthetic_dash_mpd("vid1", formats=[bad_fmt], audio_tracks=[bad_audio], duration_ms=10_000)
+    mpd2 = video_proxy.build_synthetic_dash_mpd(
+        "vid1", formats=[bad_fmt], audio_tracks=[bad_audio], duration_ms=10_000, use_proxy=False
+    )
+    assert ET.fromstring(mpd1) is not None
+    assert ET.fromstring(mpd2) is not None
+
+
+def test_is_safe_redirect_honors_public_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    from server.hermes_hub import auth_pages
+
+    monkeypatch.setenv("PUBLIC_URL", "https://hub.example.org")
+    monkeypatch.setenv("HUB_ALLOWED_REDIRECT_DOMAINS", "app.example.net")
+    assert auth_pages._is_safe_redirect("https://hub.example.org/callback") is True
+    assert auth_pages._is_safe_redirect("https://sub.app.example.net/ok") is True
+    assert auth_pages._is_safe_redirect("https://evil.example.invalid/phish") is False
