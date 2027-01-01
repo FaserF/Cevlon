@@ -295,6 +295,8 @@ def build_auth_router(state: MediaHubState) -> APIRouter:
         caller = state.auth.resolve_request(request, supervisor_token=sup_tok)
         if not caller or not caller.is_authenticated or caller.role == "guest":
             raise HTTPException(status_code=401, detail="Authenticated session required")
+        if not caller.is_admin:
+            raise HTTPException(status_code=403, detail="Admin access required")
         if not is_account_allowed(
             req.provider, req.account, state.allowed_spotify_accounts, state.allowed_youtube_accounts
         ):
@@ -390,7 +392,9 @@ def build_auth_router(state: MediaHubState) -> APIRouter:
                 _LOGGER.warning("Provider login background navigation failed for %s: %s", norm_prov, exc)
 
         asyncio.create_task(_nav())
-        ticket = state.auth.sign_payload({"purpose": "provider_login", "provider": norm_prov}, ttl_seconds=600)
+        ticket = state.auth.sign_payload(
+            {"purpose": "provider_login", "provider": norm_prov, "user_id": caller.user_id}, ttl_seconds=600
+        )
         response.set_cookie("mediahub_login_ticket", ticket, httponly=True, samesite="lax", path="/", max_age=600)
         return {
             "ok": True,
@@ -424,7 +428,12 @@ def build_auth_router(state: MediaHubState) -> APIRouter:
         norm_prov = _normalize_provider(provider)
         ticket_raw = request.cookies.get("mediahub_login_ticket", "")
         ticket = state.auth.verify_token(ticket_raw) if ticket_raw else None
-        if not isinstance(ticket, dict) or ticket.get("purpose") != "provider_login" or ticket.get("provider") != norm_prov:
+        if (
+            not isinstance(ticket, dict)
+            or ticket.get("purpose") != "provider_login"
+            or ticket.get("provider") != norm_prov
+            or ticket.get("user_id") != existing.user_id
+        ):
             raise HTTPException(status_code=403, detail="Valid provider login ticket required")
         info = await _detect_cdp_profile(state, norm_prov)
         if not info:

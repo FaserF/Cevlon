@@ -416,9 +416,10 @@ async def openwrt_webhook(request: web.Request) -> web.Response:
         or request.headers.get("X-OpenWrt-Token", "").strip()
         or request.query.get("token", "").strip()
     )
-    expected_secret = os.getenv("OPENWRT_WEBHOOK_SECRET") or os.getenv("HUB_SHARED_SECRET", "")
-    if expected_secret and (not candidate_token or not hmac.compare_digest(candidate_token, expected_secret)):
-        return web.json_response({"error": "unauthorized"}, status=401)
+    if auth_err := verify_webhook_secret(
+        candidate_token, os.getenv("OPENWRT_WEBHOOK_SECRET", ""), os.getenv("HUB_SHARED_SECRET", ""), label="openwrt"
+    ):
+        return auth_err
     try:
         data = _read_json_dict(await request.text())
     except Exception:
@@ -443,13 +444,15 @@ async def youtube_webhook(request: web.Request) -> web.Response:
         return err
     raw_bytes = await request.read()
     yt_secret = (os.getenv("YOUTUBE_WEBHOOK_SECRET") or os.getenv("HUB_SHARED_SECRET", "")).strip()
-    if yt_secret:
-        sig_hdr = (request.headers.get("X-Hub-Signature") or request.headers.get("X-Hub-Signature-256") or "").strip()
-        algo, _, provided_hex = sig_hdr.partition("=")
-        digest_fn = hashlib.sha256 if algo.lower() == "sha256" else hashlib.sha1
-        expected_hex = hmac.new(yt_secret.encode("utf-8"), raw_bytes, digest_fn).hexdigest()
-        if not provided_hex or not hmac.compare_digest(provided_hex.lower(), expected_hex.lower()):
-            return web.json_response({"error": "invalid signature"}, status=401)
+    if not yt_secret:
+        log.warning("Webhook youtube rejected: no secret configured (fail-closed)")
+        return web.json_response({"error": "webhook_secret_not_configured"}, status=503)
+    sig_hdr = (request.headers.get("X-Hub-Signature") or request.headers.get("X-Hub-Signature-256") or "").strip()
+    algo, _, provided_hex = sig_hdr.partition("=")
+    digest_fn = hashlib.sha256 if algo.lower() == "sha256" else hashlib.sha1
+    expected_hex = hmac.new(yt_secret.encode("utf-8"), raw_bytes, digest_fn).hexdigest()
+    if not provided_hex or not hmac.compare_digest(provided_hex.lower().encode("utf-8"), expected_hex.lower().encode("utf-8")):
+        return web.json_response({"error": "invalid signature"}, status=401)
     raw_body = raw_bytes.decode("utf-8", errors="replace")
     err_kind, parsed = parse_youtube_webhook_payload(raw_body)
     if err_kind in {"invalid_json", "invalid_xml"}:
@@ -476,14 +479,13 @@ async def komodo_webhook(request: web.Request) -> web.Response:
         return web.json_response({"ok": True, "service": "komodo-webhook"})
     if err := _check_webhook_guard(request, "komodo"):
         return err
-    expected = os.getenv("KOMODO_WEBHOOK_SECRET") or os.getenv("HUB_SHARED_SECRET", "")
     token = (
         request.headers.get("Authorization", "").replace("Bearer ", "").strip()
         or request.headers.get("X-Komodo-Secret", "").strip()
         or request.query.get("token", "").strip()
     )
-    if expected and (not token or not hmac.compare_digest(token, expected)):
-        return web.json_response({"error": "unauthorized"}, status=401)
+    if auth_err := verify_webhook_secret(token, os.getenv("KOMODO_WEBHOOK_SECRET", ""), os.getenv("HUB_SHARED_SECRET", ""), label="komodo"):
+        return auth_err
     try:
         data = _read_json_dict(await request.text())
     except Exception:

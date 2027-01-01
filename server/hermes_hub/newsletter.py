@@ -248,11 +248,15 @@ async def handle_unsubscribe(request: web.Request) -> web.Response:
 
     token_valid = False
     if token:
-        candidates = [c for c in (eff_email, eff_user, raw_email, raw_user, resolved_email, resolved_user) if c]
-        for candidate in candidates:
-            if verify_newsletter_token(candidate, token):
+        # Verify strictly against the canonical resolved identity to prevent cross-account token reuse.
+        canonical_ids = {c.lower() for c in (resolved_email, resolved_user) if c}
+        req_ids = {c.lower() for c in (raw_email, raw_user) if c}
+        if canonical_ids and req_ids and not req_ids.issubset(canonical_ids):
+            log.warning("Mismatched newsletter identifier pair rejected: req=%s canonical=%s", req_ids, canonical_ids)
+        else:
+            primary_candidate = eff_email or eff_user
+            if primary_candidate and verify_newsletter_token(primary_candidate, token):
                 token_valid = True
-                break
 
     if not token_valid:
         log.warning("Rejected unauthenticated/invalid newsletter unsubscribe: email=%s, user=%s", eff_email, eff_user)
@@ -325,11 +329,15 @@ async def handle_resubscribe(request: web.Request) -> web.Response:
 
     token_valid = False
     if token:
-        candidates = [c for c in (eff_email, eff_user, raw_email, raw_user, resolved_email, resolved_user) if c]
-        for candidate in candidates:
-            if verify_newsletter_token(candidate, token):
+        # Verify strictly against the canonical resolved identity to prevent cross-account token reuse.
+        canonical_ids = {c.lower() for c in (resolved_email, resolved_user) if c}
+        req_ids = {c.lower() for c in (raw_email, raw_user) if c}
+        if canonical_ids and req_ids and not req_ids.issubset(canonical_ids):
+            log.warning("Mismatched newsletter identifier pair rejected: req=%s canonical=%s", req_ids, canonical_ids)
+        else:
+            primary_candidate = eff_email or eff_user
+            if primary_candidate and verify_newsletter_token(primary_candidate, token):
                 token_valid = True
-                break
 
     if not token_valid:
         log.warning("Rejected unauthenticated/invalid newsletter resubscribe: email=%s, user=%s", eff_email, eff_user)

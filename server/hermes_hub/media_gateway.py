@@ -383,7 +383,6 @@ async def stream_redirect(request: web.Request) -> web.Response:
         or request.headers.get("X-Emby-Token")
         or request.headers.get("X-MediaBrowser-Token")
         or request.headers.get("Authorization")
-        or request.cookies.get("hub_session")
         or request.cookies.get("jellyfin_auth_token")
         or ""
     ).strip()
@@ -395,7 +394,7 @@ async def stream_redirect(request: web.Request) -> web.Response:
         is_authenticated = True
     elif candidate:
         is_authenticated = (
-            bool(JELLYFIN_API_KEY) and hmac.compare_digest(candidate, JELLYFIN_API_KEY)
+            bool(JELLYFIN_API_KEY) and hmac.compare_digest(candidate.encode("utf-8"), JELLYFIN_API_KEY.encode("utf-8"))
         ) or await _validate_jellyfin_user_token(candidate)
     if not is_authenticated and not (is_lan or is_tailnet_ip):
         log.warning("Unauthenticated media stream redirect request from %s for item %s", client_ip, item_id)

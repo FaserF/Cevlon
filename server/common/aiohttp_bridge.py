@@ -338,7 +338,7 @@ async def _run_http_adapter(
             raise
         finally:
             stream = req._state.get("_active_stream")
-            if stream is not None and stream.prepared and not stream._eof:
+            if stream is not None and not stream._eof:
                 await stream.write_eof()
 
     task = asyncio.create_task(_invoke())
