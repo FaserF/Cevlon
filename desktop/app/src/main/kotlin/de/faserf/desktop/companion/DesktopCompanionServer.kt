@@ -130,7 +130,7 @@ class DesktopCompanionServer(
     fun start() {
         if (server != null) return
         val bindAddr = resolveBindAddress()
-        val srv = HttpServer.create(InetSocketAddress(bindAddr, 0), 0)
+        val srv = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
         val exec = Executors.newCachedThreadPool()
         srv.executor = exec
         srv.createContext("/") { ex -> handle(ex) }
@@ -143,6 +143,7 @@ class DesktopCompanionServer(
             bridgeProvider = remoteBridgeProvider,
             framePushProvider = framePushProvider,
             onWsCastFrame = onWsCastFrame,
+            bindAddress = bindAddr,
         )
         try {
             router.start()
@@ -450,6 +451,7 @@ class DesktopCompanionServer(
                 sendJson(ex, if (res.optBoolean("ok", false)) 200 else 400, res)
             }
             method == "GET" && path == "/api/v1/exclusive-apps/stream" -> {
+                if (telegramApprovalRequiredProvider() && !isApprovalVerified(ex, JSONObject(), "remote_frame")) { sendJson(ex, 403, JSONObject().put("ok", false).put("blocked", true).put("status", "TELEGRAM_APPROVAL_REQUIRED")); return }
                 val bytes = de.faserf.desktop.windows.WindowsInputInjector.captureScreenJpeg()
                 if (bytes == null) {
                     sendJson(ex, 501, JSONObject().put("ok", false).put("error", "Live frame stream unavailable"))

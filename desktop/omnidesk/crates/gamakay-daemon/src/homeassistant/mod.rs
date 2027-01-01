@@ -111,12 +111,13 @@ pub struct PollingRequest {
 #[derive(Debug, Deserialize)]
 pub struct ScreenCardRequest {
     pub title: String,
+    #[serde(alias = "message")]
     pub value: String,
     #[serde(default, alias = "subtext")]
     pub subtitle: String,
     #[serde(default = "default_footer")]
     pub footer: String,
-    #[serde(default = "default_accent")]
+    #[serde(default = "default_accent", alias = "color")]
     pub accent: String,
     /// Optional SPI Flash slot `0..=4` (written when specified).
     #[serde(alias = "slot")]

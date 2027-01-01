@@ -260,36 +260,51 @@ pub struct CaseLightRequest {
     pub r: Option<u8>,
     pub g: Option<u8>,
     pub b: Option<u8>,
+    pub sync: Option<bool>,
 }
 
 pub(super) async fn handle_set_case_light(
     State(ctx): State<ApiContext>,
     Json(req): Json<CaseLightRequest>,
 ) -> impl IntoResponse {
-    let (on, r, g, b) = {
+    let (on, r, g, b, sync) = {
         let mut s = ctx.ambilight_state.write().expect("ambilight lock");
         let on = req.power.unwrap_or(!s.case_power);
         s.case_power = on;
         let r = req.r.unwrap_or(s.case_color.r);
         let g = req.g.unwrap_or(s.case_color.g);
         let b = req.b.unwrap_or(s.case_color.b);
-        if req.r.is_some() || req.g.is_some() || req.b.is_some() {
+        if let Some(sync_val) = req.sync {
+            s.case_sync = sync_val;
+        } else if req.r.is_some() || req.g.is_some() || req.b.is_some() {
             s.case_sync = false;
+        }
+        if req.r.is_some() || req.g.is_some() || req.b.is_some() {
             s.case_color = Rgb::new(r, g, b);
         }
-        (on, r, g, b)
+        (on, r, g, b, s.case_sync)
     };
     crate::windows_pc::set_case_lighting(r, g, b, on);
     (
         StatusCode::OK,
-        Json(json!({"ok": true, "power": on, "r": r, "g": g, "b": b})),
+        Json(json!({"ok": true, "power": on, "r": r, "g": g, "b": b, "sync": sync})),
     )
 }
 
-pub(super) async fn handle_toggle_all_lights(State(ctx): State<ApiContext>) -> impl IntoResponse {
+#[derive(Debug, Default, Deserialize)]
+pub struct ToggleAllLightsRequest {
+    #[serde(alias = "on")]
+    pub power: Option<bool>,
+}
+
+pub(super) async fn handle_toggle_all_lights(
+    State(ctx): State<ApiContext>,
+    req: Option<Json<ToggleAllLightsRequest>>,
+) -> impl IntoResponse {
+    let desired = req.and_then(|Json(r)| r.power);
     let ambi_p = {
         let mut s = ctx.ambilight_state.write().expect("ambilight lock");
-        let next = !s.power;
+        let next = desired.unwrap_or(!s.power);
         s.power = next;
         s.desk_glow = next;
         s.case_power = next;

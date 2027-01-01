@@ -31,8 +31,9 @@ internal class CompanionWsRouter(
     private val bridgeProvider: () -> RemoteCompanionBridge?,
     private val framePushProvider: (() -> ByteArray?)?,
     private val onWsCastFrame: ((ByteArray) -> Unit)? = null,
+    bindAddress: InetAddress = InetAddress.getLoopbackAddress(),
 ) : Closeable {
-    private val serverSocket = ServerSocket(listenPort, 64)
+    private val serverSocket = ServerSocket(listenPort, 64, bindAddress)
     private val executor: ExecutorService = Executors.newCachedThreadPool { r ->
         Thread(r, "companion-ws-router").apply { isDaemon = true }
     }

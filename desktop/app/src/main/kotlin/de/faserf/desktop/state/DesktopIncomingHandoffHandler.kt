@@ -300,6 +300,7 @@ private suspend fun DesktopAppController.handleIncomingLoadItem(
 private suspend fun DesktopAppController.hydrateMusicQueue(item: CastItem.MusicQueue): List<DesktopMusicTrack> {
     val parsed = parseTracksMetaJson(item.tracksMetaJson)
     if (parsed.isNotEmpty()) return parsed
+    if (item.trackIds.isEmpty()) return emptyList()
     val provider = DesktopMusicProvider.fromWire(item.provider)
     val base = _state.value.preferences.mediaHubBaseUrl
     val lookedUp = if (base.isNotBlank()) {

@@ -189,13 +189,27 @@ pub(super) async fn serve_root_asset(filename: &'static str) -> impl IntoRespons
 pub(super) async fn handle_studio_asset(
     axum::extract::Path(path): axum::extract::Path<String>,
 ) -> impl IntoResponse {
-    if path.contains("..") {
+    use std::path::{Component, Path};
+    let rel = Path::new(&path);
+    if path.is_empty()
+        || path.contains('\\')
+        || rel.components().any(|c| matches!(c, Component::ParentDir | Component::RootDir | Component::Prefix(_)))
+    {
         return StatusCode::BAD_REQUEST.into_response();
     }
     let Some(dir) = find_web_studio_dir() else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    serve_studio_file(dir.join("assets").join(&path))
+    let Ok(base) = dir.join("assets").canonicalize() else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let Ok(target) = base.join(rel).canonicalize() else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    if !target.starts_with(&base) {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    serve_studio_file(target)
 }
 
 pub(super) fn serve_studio_file(file_path: std::path::PathBuf) -> axum::response::Response {

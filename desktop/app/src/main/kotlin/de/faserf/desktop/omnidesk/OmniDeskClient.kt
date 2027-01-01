@@ -96,7 +96,7 @@ class OmniDeskClient(
         return OmniDeskStatus(
             daemonOnline = true,
             lightingMode = OmniDeskLightingMode.fromId(status.optString("lighting_owner").ifBlank { status.optString("lighting_mode") }),
-            activeProfile = status.optInt("active_profile", 0),
+            activeProfile = (status.optInt("active_profile", 1) - 1).coerceIn(0, 3),
             pollingHz = status.optInt("polling_hz", 8000),
             keyboards = keyboards,
             ambilight = ambi,
@@ -119,11 +119,16 @@ class OmniDeskClient(
     suspend fun setLightingSource(mode: OmniDeskLightingMode): Boolean =
         postJson("/api/lighting/source", JSONObject().put("mode", mode.id))
 
+    private fun pctToHwBrightness(pct: Int): Int {
+        val p = pct.coerceIn(0, 100)
+        return if (p == 0) 0 else ((p * 255 + 50) / 100).coerceAtLeast(5)
+    }
+
     suspend fun setMainLight(effect: String, colorHex: String, brightness: Int, speed: Int = 3): Boolean =
-        postJson("/api/lighting/main", JSONObject().put("effect", effect).put("color", hexToRgbJson(colorHex)).put("brightness", brightness.coerceIn(0, 100)).put("speed", speed))
+        postJson("/api/lighting/main", JSONObject().put("effect", effect).put("color", hexToRgbJson(colorHex)).put("brightness", pctToHwBrightness(brightness)).put("speed", speed))
 
     suspend fun setSideLight(effect: String, colorHex: String, brightness: Int): Boolean =
-        postJson("/api/lighting/side", JSONObject().put("effect", effect).put("color", hexToRgbJson(colorHex)).put("brightness", brightness.coerceIn(0, 100)))
+        postJson("/api/lighting/side", JSONObject().put("effect", effect).put("color", hexToRgbJson(colorHex)).put("brightness", pctToHwBrightness(brightness)))
 
     suspend fun setZoneOverlay(overlayId: Int, zone: String, colorHex: String, effect: String = "pulse", ttlSec: Int = 10): Boolean =
         postJson("/api/lighting/overlay", JSONObject().put("overlay_id", overlayId).put("zone", zone).put("color", colorHex).put("effect", effect).put("ttl_sec", ttlSec))
@@ -152,7 +157,7 @@ class OmniDeskClient(
         )
 
     suspend fun pushScreenCard(title: String, message: String, accentHex: String = "#38BDF8", ttlSec: Int = 15): Boolean =
-        postJson("/api/screen/card", JSONObject().put("title", title).put("message", message).put("color", accentHex).put("ttl_sec", ttlSec))
+        postJson("/api/screen/card", JSONObject().put("title", title).put("value", message).put("accent", accentHex).put("ttl_sec", ttlSec))
 
     suspend fun setScreenLiveCard(theme: String, orientation: String = "normal"): Boolean =
         postJson("/api/screen/live_card", JSONObject().put("theme", theme).put("orientation", orientation))
@@ -209,7 +214,10 @@ class OmniDeskClient(
     // --- Windows PC Case LEDs & Power/Media Actions ---
     suspend fun setPcCaseLight(power: Boolean, colorHex: String? = null, sync: Boolean? = null): Boolean =
         postJson("/api/pc/case_light", JSONObject().put("power", power).apply {
-            colorHex?.let { put("color", it) }
+            colorHex?.let { hex ->
+                val rgb = hexToRgbJson(hex)
+                put("r", rgb.optInt("r")).put("g", rgb.optInt("g")).put("b", rgb.optInt("b"))
+            }
             sync?.let { put("sync", it) }
         })
 
