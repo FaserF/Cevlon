@@ -104,12 +104,24 @@ class HaMqttMediaTelemetryHelper(
     fun handleMediaCommand(raw: String) {
         val obj = runCatching { JSONObject(raw) }.getOrNull() ?: JSONObject().put("action", raw)
         when (val action = obj.optString("action").lowercase()) {
-            "play", "pause", "stop", "next", "previous", "play_pause", "seek" ->
-                LauncherNotificationListenerService.sendTransportCommand(context, action, obj.optLong("position_ms", 0L))
-            "seek_delta" ->
-                LauncherNotificationListenerService.seekByDelta(context, obj.optLong("delta_ms", 0L))
-            "playback_speed" ->
-                LauncherNotificationListenerService.setPlaybackSpeed(context, obj.optDouble("speed", 1.0).toFloat())
+            "play", "pause", "stop", "next", "previous", "play_pause", "seek" -> {
+                val posMs = obj.optLong("position_ms", 0L)
+                if (!InternalMediaCommandBridge.dispatch(action, positionMs = posMs)) {
+                    LauncherNotificationListenerService.sendTransportCommand(context, action, posMs)
+                }
+            }
+            "seek_delta" -> {
+                val deltaMs = obj.optLong("delta_ms", 0L)
+                if (!InternalMediaCommandBridge.dispatch("seek_delta", deltaMs = deltaMs)) {
+                    LauncherNotificationListenerService.seekByDelta(context, deltaMs)
+                }
+            }
+            "playback_speed" -> {
+                val speed = obj.optDouble("speed", 1.0).toFloat()
+                if (!InternalMediaCommandBridge.dispatch("playback_speed", speed = speed)) {
+                    LauncherNotificationListenerService.setPlaybackSpeed(context, speed)
+                }
+            }
             "play_media" -> handlePlayMedia(obj)
             "volume_up" -> if (de.faserf.hamqtt.companion.VolumeInputDebouncer.shouldAllow("VOLUME_UP")) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
             "volume_down" -> if (de.faserf.hamqtt.companion.VolumeInputDebouncer.shouldAllow("VOLUME_DOWN")) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)

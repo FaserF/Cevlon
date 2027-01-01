@@ -51,25 +51,34 @@ internal fun TvFloatingMiniPlayerPill(
             .heightIn(min = TvPlayerHudTokens.FOCUS_TARGET_MIN_DP.dp)
             .clip(RoundedCornerShape(999.dp))
             .background(M3ExpressiveTokens.SurfaceBase.copy(alpha = 0.82f))
-            .faserfFocus(RoundedCornerShape(999.dp), accent = M3ExpressiveTokens.AccentPrimary)
-            .clickable(onClick = onOpen)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        AsyncImage(
-            model = remember(track.artworkUrl, ctx) {
-                ImageRequest.Builder(ctx).data(track.artworkUrl).size(96, 96).build()
-            },
-            contentDescription = track.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(44.dp).clip(CircleShape).background(M3ExpressiveTokens.SurfaceContainerHigh),
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(track.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(track.artist, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(999.dp))
+                .faserfFocus(RoundedCornerShape(999.dp), accent = M3ExpressiveTokens.AccentPrimary)
+                .clickable(onClick = onOpen)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            AsyncImage(
+                model = remember(track.artworkUrl, ctx) {
+                    ImageRequest.Builder(ctx).data(track.artworkUrl).size(96, 96).build()
+                },
+                contentDescription = track.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(44.dp).clip(CircleShape).background(M3ExpressiveTokens.SurfaceContainerHigh),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(track.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.artist, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            de.faserf.designsystem.media.AnimatedPlayingEqIcon(isPlaying = isPlaying, color = M3ExpressiveTokens.AccentPrimary)
         }
-        de.faserf.designsystem.media.AnimatedPlayingEqIcon(isPlaying = isPlaying, color = M3ExpressiveTokens.AccentPrimary)
         IconButton(
             onClick = onTogglePlay,
             modifier = Modifier

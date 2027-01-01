@@ -423,8 +423,8 @@ class FaserfEcosystemHost(internal val context: Context) {
             unifiedContinueRepo.refresh()
         }.onFailure { FaserfLogger.w("EcosystemHost", "Cinema vault sync failed: ${it.message}", it) }
     }
-
     fun onForegroundChanged(active: Boolean) {
+        app.flick.tv.media.InternalMediaCommandRegistrar.ensureRegistered(this)
         val isTv = BuildConfig.TV_ONLY || de.faserf.common.DeviceModeHelper.isTvHardware(context)
         prewarmer.onForegroundChanged(active)
         if (active) {

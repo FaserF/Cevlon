@@ -13,6 +13,7 @@ import de.faserf.cast.model.CastCommand
 import de.faserf.common.FaserfLogger
 import de.faserf.ecosystem.ha.HaLiveStateRepository
 import de.faserf.hamqtt.HaMqttBridgeService
+import de.faserf.hamqtt.InternalMediaCommandBridge
 import de.faserf.hamqtt.LauncherNotificationListenerService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -191,14 +192,32 @@ internal class RemoteControlDispatcher(
 
     private fun dispatchHeadlessFallback(event: ServerHandoffEvent.RemoteControlReceived) {
         val action = event.action.lowercase()
+        val posMs = event.positionMs ?: 0L
+        val deltaMs = event.deltaMs ?: 0L
+        val spd = event.speed?.toFloat() ?: 1.0f
         when (action) {
             "play_pause", "toggle_play", "play", "pause", "next", "previous", "stop" -> {
                 val cmd = if (action == "toggle_play") "play_pause" else action
-                LauncherNotificationListenerService.sendTransportCommand(context, cmd)
+                if (!InternalMediaCommandBridge.dispatch(cmd, posMs, deltaMs, spd)) {
+                    LauncherNotificationListenerService.sendTransportCommand(context, cmd)
+                }
             }
-            "seek_delta" -> event.deltaMs?.let { LauncherNotificationListenerService.seekByDelta(context, it) }
-            "seek" -> event.positionMs?.let { LauncherNotificationListenerService.sendTransportCommand(context, "seek", it) }
-            "playback_speed" -> event.speed?.let { LauncherNotificationListenerService.setPlaybackSpeed(context, it.toFloat()) }
+            "seek_delta" -> event.deltaMs?.let {
+                if (!InternalMediaCommandBridge.dispatch("seek_delta", deltaMs = it)) {
+                    LauncherNotificationListenerService.seekByDelta(context, it)
+                }
+            }
+            "seek" -> event.positionMs?.let {
+                if (!InternalMediaCommandBridge.dispatch("seek", positionMs = it)) {
+                    LauncherNotificationListenerService.sendTransportCommand(context, "seek", it)
+                }
+            }
+            "playback_speed" -> event.speed?.let {
+                val f = it.toFloat()
+                if (!InternalMediaCommandBridge.dispatch("playback_speed", speed = f)) {
+                    LauncherNotificationListenerService.setPlaybackSpeed(context, f)
+                }
+            }
             "open_active_app" -> LauncherNotificationListenerService.openActiveApp(context)
             "volume_up", "volume_down", "mute" -> {
                 val am = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return

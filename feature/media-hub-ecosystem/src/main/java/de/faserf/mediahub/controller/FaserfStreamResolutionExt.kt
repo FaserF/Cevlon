@@ -191,7 +191,13 @@ internal fun FaserfPlaybackController.loadTrackIntoMediaController(
     val item = MediaItem.Builder()
         .setMediaId(track.id)
         .setUri(resolved.url)
-        .apply { if (resolved.mimeType.isNotBlank()) setMimeType(resolved.mimeType) }
+        .apply {
+            // Only force explicit MIME type for adaptive manifests; let ExoPlayer auto-sniff progressive audio.
+            val m = resolved.mimeType.trim()
+            if (m.equals("application/x-mpegURL", ignoreCase = true) || m.equals("application/dash+xml", ignoreCase = true)) {
+                setMimeType(m)
+            }
+        }
         .setCustomCacheKey(cacheKey)
         .setRequestMetadata(MediaItem.RequestMetadata.Builder().setExtras(extras).build())
         .setMediaMetadata(

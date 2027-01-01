@@ -15,7 +15,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,7 +64,6 @@ import de.faserf.designsystem.media.MiniPlayerSwipeOutcome
 import de.faserf.designsystem.media.resolveMiniPlayerSwipe
 import de.faserf.designsystem.motion.GlyphSwap
 import de.faserf.designsystem.motion.drawInvalidation
-import de.faserf.designsystem.motion.pressHint
 import de.faserf.mediahub.controller.FaserfPlaybackController
 import kotlinx.coroutines.launch
 
@@ -87,7 +86,6 @@ fun ImmersiveMiniPlayer(
     val track = ui.track
     val scope = rememberCoroutineScope()
     val swipeAnimX = remember { Animatable(0f) }
-    var swipePy by remember { mutableFloatStateOf(0f) }
     val settleSpring = remember {
         spring<Float>(dampingRatio = 0.78f, stiffness = 460f, visibilityThreshold = 0.5f)
     }
@@ -108,31 +106,27 @@ fun ImmersiveMiniPlayer(
                 .background(M3ExpressiveTokens.SurfaceContainerHigh.copy(alpha = 0.96f), RoundedCornerShape(999.dp))
                 .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(999.dp))
                 .pointerInput(track.id) {
-                    detectDragGestures(
+                    detectHorizontalDragGestures(
                         onDragEnd = {
                             val thresholdPx = 84.dp.toPx()
-                            when (resolveMiniPlayerSwipe(swipeAnimX.value, swipePy, thresholdPx)) {
+                            when (resolveMiniPlayerSwipe(swipeAnimX.value, 0f, thresholdPx)) {
                                 MiniPlayerSwipeOutcome.SKIP_NEXT -> controller.skipNext()
                                 MiniPlayerSwipeOutcome.SKIP_PREV -> controller.skipPrevious()
                                 MiniPlayerSwipeOutcome.EXPAND -> onExpand()
                                 MiniPlayerSwipeOutcome.NONE -> Unit
                             }
-                            swipePy = 0f
                             scope.launch { swipeAnimX.animateTo(0f, settleSpring) }
                         },
                         onDragCancel = {
-                            swipePy = 0f
                             scope.launch { swipeAnimX.animateTo(0f, settleSpring) }
                         },
-                        onDrag = { _, dragAmount ->
-                            swipePy += dragAmount.y
+                        onHorizontalDrag = { _, dragAmountX ->
                             scope.launch {
-                                swipeAnimX.snapTo((swipeAnimX.value + dragAmount.x).coerceIn(-360f, 360f))
+                                swipeAnimX.snapTo((swipeAnimX.value + dragAmountX).coerceIn(-360f, 360f))
                             }
                         },
                     )
                 }
-                .pressHint { }
                 .clickable(onClick = onExpand)
                 .then(Modifier.miniPlayerProgressLine(controller, ui.durationMs)),
         ) {

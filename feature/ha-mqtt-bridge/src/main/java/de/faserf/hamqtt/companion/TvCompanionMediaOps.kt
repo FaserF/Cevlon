@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.media.AudioManager
 import android.view.KeyEvent
+import de.faserf.hamqtt.InternalMediaCommandBridge
 import de.faserf.hamqtt.LauncherNotificationListenerService
 import de.faserf.hamqtt.LoopbackAdbClient
 import org.json.JSONObject
@@ -29,7 +30,9 @@ class TvCompanionMediaOps(
         return when (action) {
             "play", "pause", "stop", "next", "previous", "prev", "play_pause" -> {
                 val mapped = if (action == "prev") "previous" else action
-                if (LauncherNotificationListenerService.sendTransportCommand(context, mapped)) {
+                if (InternalMediaCommandBridge.dispatch(mapped)) {
+                    ok(action, "internal_player")
+                } else if (LauncherNotificationListenerService.sendTransportCommand(context, mapped)) {
                     ok(action, "media_session")
                 } else {
                     val code = when (mapped) {
@@ -46,7 +49,9 @@ class TvCompanionMediaOps(
             "seek_delta" -> {
                 val deltaMs = obj.optLong("delta_ms", 0L)
                 if (deltaMs == 0L) return ok(action, "noop")
-                if (LauncherNotificationListenerService.seekByDelta(context, deltaMs)) {
+                if (InternalMediaCommandBridge.dispatch("seek_delta", deltaMs = deltaMs)) {
+                    ok(action, "internal_player").put("delta_ms", deltaMs)
+                } else if (LauncherNotificationListenerService.seekByDelta(context, deltaMs)) {
                     ok(action, "media_session").put("delta_ms", deltaMs)
                 } else {
                     val code = if (deltaMs > 0L) KeyEvent.KEYCODE_MEDIA_FAST_FORWARD else KeyEvent.KEYCODE_MEDIA_REWIND
@@ -60,7 +65,9 @@ class TvCompanionMediaOps(
             }
             "seek" -> {
                 val posMs = obj.optLong("position_ms", 0L).coerceAtLeast(0L)
-                if (LauncherNotificationListenerService.sendTransportCommand(context, "seek", posMs)) {
+                if (InternalMediaCommandBridge.dispatch("seek", positionMs = posMs)) {
+                    ok(action, "internal_player").put("position_ms", posMs)
+                } else if (LauncherNotificationListenerService.sendTransportCommand(context, "seek", posMs)) {
                     ok(action, "media_session").put("position_ms", posMs)
                 } else {
                     JSONObject().put("ok", false).put("action", action).put("error", "No seekable MediaSession")
@@ -68,7 +75,9 @@ class TvCompanionMediaOps(
             }
             "playback_speed" -> {
                 val speed = obj.optDouble("speed", 1.0).toFloat().coerceIn(0.5f, 3.0f)
-                if (LauncherNotificationListenerService.setPlaybackSpeed(context, speed)) {
+                if (InternalMediaCommandBridge.dispatch("playback_speed", speed = speed)) {
+                    ok(action, "internal_player").put("speed", speed.toDouble())
+                } else if (LauncherNotificationListenerService.setPlaybackSpeed(context, speed)) {
                     ok(action, "media_session").put("speed", speed.toDouble())
                 } else {
                     JSONObject().put("ok", false).put("action", action).put("error", "Speed control unsupported")
