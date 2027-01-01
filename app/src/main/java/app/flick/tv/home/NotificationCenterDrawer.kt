@@ -173,7 +173,7 @@ fun NotificationCenterDrawer(
                         listOf(M3Theme.colorScheme.surfaceContainerHigh.copy(alpha = 0.91f), M3Theme.colorScheme.surfaceContainer.copy(alpha = 0.88f)),
                     ),
                 )
-                .border(1.dp, Color.White.copy(alpha = 0.14f), sheetShape)
+                .border(1.dp, M3Theme.colorScheme.outlineVariant, sheetShape)
                 .blockUnderlyingTouches()
                 .focusProperties { onExit = { cancelFocusChange() } }
                 .focusGroup()
@@ -200,7 +200,7 @@ fun NotificationCenterDrawer(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 stringResource(R.string.ui_notifications),
-                                color = Color.White,
+                                color = M3Theme.colorScheme.onSurface,
                                 fontSize = 23.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -219,7 +219,7 @@ fun NotificationCenterDrawer(
                         }
                         Text(
                             if (german) "Live-Mitteilungen & Smart Home" else "Live alerts & Smart Home",
-                            color = Color.White.copy(alpha = 0.56f),
+                            color = M3Theme.colorScheme.onSurfaceVariant,
                             fontSize = 11.sp,
                         )
                     }
@@ -273,8 +273,8 @@ fun NotificationCenterDrawer(
                                 .fillMaxWidth()
                                 .padding(top = 28.dp)
                                 .clip(RoundedCornerShape(22.dp))
-                                .background(Color.White.copy(alpha = 0.06f))
-                                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(22.dp))
+                                .background(M3Theme.colorScheme.onSurface.copy(alpha = 0.06f))
+                                .border(1.dp, M3Theme.colorScheme.outlineVariant, RoundedCornerShape(22.dp))
                                 .padding(horizontal = 24.dp, vertical = 32.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -288,8 +288,8 @@ fun NotificationCenterDrawer(
                             ) {
                                 Icon(Icons.Rounded.NotificationsOff, null, tint = M3ExpressiveTokens.AccentPrimary, modifier = Modifier.size(28.dp))
                             }
-                            Text(stringResource(R.string.ui_all_caught_up), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                            Text(stringResource(R.string.ui_no_ha_alerts), color = Color.White.copy(alpha = 0.62f), fontSize = 12.5.sp)
+                            Text(stringResource(R.string.ui_all_caught_up), color = M3Theme.colorScheme.onSurface, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.ui_no_ha_alerts), color = M3Theme.colorScheme.onSurfaceVariant, fontSize = 12.5.sp)
                         }
                     }
                 } else {
@@ -324,7 +324,7 @@ fun NotificationCenterDrawer(
                                     )
                                     Text(
                                         parts.joinToString(" · "),
-                                        color = Color.White.copy(alpha = 0.88f),
+                                        color = M3Theme.colorScheme.onSurface.copy(alpha = 0.88f),
                                         fontSize = 12.5.sp,
                                     )
                                 }

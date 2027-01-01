@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -283,7 +284,7 @@ private fun ExpressiveNoticeShell(
                     if (repeatCount > 1) {
                         Text(
                             "×$repeatCount",
-                            color = Color.White,
+                            color = M3Theme.colorScheme.onSurface,
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier
@@ -304,7 +305,7 @@ private fun ExpressiveNoticeShell(
                 if (timestampLabel.isNotBlank()) {
                     Text(
                         timestampLabel,
-                        color = Color.White.copy(alpha = 0.62f),
+                        color = M3Theme.colorScheme.onSurfaceVariant,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -315,7 +316,7 @@ private fun ExpressiveNoticeShell(
         if (title.isNotBlank()) {
             Text(
                 title,
-                color = Color.White,
+                color = M3Theme.colorScheme.onSurface,
                 fontSize = 15.5.sp,
                 lineHeight = 20.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -339,7 +340,7 @@ private fun ExpressiveNoticeShell(
                     .fillMaxWidth()
                     .height(4.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.14f)),
+                    .background(M3Theme.colorScheme.onSurface.copy(alpha = 0.14f)),
             ) {
                 Box(
                     modifier = Modifier
@@ -372,7 +373,7 @@ internal fun DrawerActionChip(
     val shape = RoundedCornerShape(999.dp)
     Surface(
         onClick = onClick,
-        modifier = modifier.height(34.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (primary) accent.copy(alpha = 0.28f) else M3Theme.colorScheme.onSurface.copy(alpha = 0.11f),
@@ -382,10 +383,10 @@ internal fun DrawerActionChip(
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border(
-                BorderStroke(1.dp, if (primary) accent.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.16f)),
+                BorderStroke(1.dp, if (primary) accent.copy(alpha = 0.62f) else M3Theme.colorScheme.outlineVariant),
                 shape = shape,
             ),
-            focusedBorder = Border(BorderStroke(1.5.dp, Color.White), shape = shape),
+            focusedBorder = Border(BorderStroke(1.5.dp, M3Theme.colorScheme.onSurface), shape = shape),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
     ) {
@@ -413,7 +414,7 @@ internal fun DrawerFilterChip(
     app.flick.tv.ui.components.TvFilterChip(
         selected = selected,
         onClick = onClick,
-        modifier = modifier.height(34.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         accentColor = M3ExpressiveTokens.AccentPrimary,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
         focusedScale = 1.04f,
@@ -426,7 +427,7 @@ internal fun DrawerFilterChip(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(if (selected) M3ExpressiveTokens.AccentPrimary.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.14f))
+                    .background(if (selected) M3ExpressiveTokens.AccentPrimary.copy(alpha = 0.38f) else M3Theme.colorScheme.onSurface.copy(alpha = 0.14f))
                     .padding(horizontal = 5.dp, vertical = 1.dp),
             )
         }
@@ -449,12 +450,12 @@ internal fun DrawerSectionHeader(label: String, count: Int, accent: Color) {
         )
         Text(
             count.toString(),
-            color = Color.White.copy(alpha = 0.78f),
+            color = M3Theme.colorScheme.onSurfaceVariant,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.12f))
+                .background(M3Theme.colorScheme.onSurface.copy(alpha = 0.12f))
                 .padding(horizontal = 6.dp, vertical = 1.dp),
         )
         Spacer(Modifier.weight(1f))
@@ -476,7 +477,7 @@ internal fun DrawerIconCircleButton(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.size(38.dp),
+        modifier = modifier.size(48.dp),
         shape = ClickableSurfaceDefaults.shape(CircleShape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = M3Theme.colorScheme.onSurface.copy(alpha = 0.12f),
@@ -485,7 +486,7 @@ internal fun DrawerIconCircleButton(
             focusedContentColor = M3Theme.colorScheme.inverseOnSurface,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)), shape = CircleShape),
+            border = Border(BorderStroke(1.dp, M3Theme.colorScheme.outlineVariant), shape = CircleShape),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.07f),
     ) {

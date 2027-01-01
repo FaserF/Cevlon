@@ -105,6 +105,7 @@ private fun EditBarButton(icon: ImageVector, label: String, onClick: () -> Unit)
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -212,7 +213,7 @@ fun PhoneWidgetPickerSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(44.dp)
+                    .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .background(scheme.surfaceContainerHigh)
                     .padding(horizontal = 14.dp),
@@ -363,7 +364,7 @@ private fun PickerTabPill(label: String, selected: Boolean, onClick: () -> Unit,
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .height(38.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(999.dp))
             .background(if (selected) scheme.primaryContainer else scheme.surfaceContainerHigh)
             .clickable(onClick = onClick)
