@@ -131,7 +131,8 @@ export class CinemaRelayV2Client {
   resume(sessionId: string, token?: string): boolean {
     const tok = token || this.reconnectToken;
     if (!tok) return false;
-    return this.send({ type: "resume", sessionId, peerId: this.peerId, reconnectToken: tok });
+    this.reconnectToken = tok;
+    return this.sendOrQueue({ type: "resume", sessionId: sessionId.trim().toUpperCase(), peerId: this.peerId, reconnectToken: tok });
   }
 
   broadcast(payload: Record<string, unknown>): boolean {

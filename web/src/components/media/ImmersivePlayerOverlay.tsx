@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BookOpen,
@@ -43,6 +43,16 @@ export function ImmersivePlayerOverlay() {
   const [askSuggestions, setAskSuggestions] = useState<MediaTrack[]>([]);
   const [djCommentary, setDjCommentary] = useState<string | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
+  const visualReqGenRef = useRef(0);
+  const isPlayingRef = useRef(mp.isPlaying);
+  const positionSecRef = useRef(positionSec);
+  isPlayingRef.current = mp.isPlaying;
+  positionSecRef.current = positionSec;
+  useEffect(() => {
+    visualReqGenRef.current += 1;
+    setInlineVideoUrl(null);
+    setVisualMode("audio");
+  }, [mp.currentTrack?.id, mp.immersiveOpen]);
 
   if (!mp.currentTrack) return null;
 
@@ -50,29 +60,25 @@ export function ImmersivePlayerOverlay() {
   const nextUp = mp.queue[mp.queueIndex + 1] ?? null;
 
   const handleVisualSwitch = async (mode: VisualMode) => {
+    const reqGen = ++visualReqGenRef.current;
     setVisualMode(mode);
-    if (mode !== "video") {
-      setInlineVideoUrl(null);
-      return;
-    }
+    if (mode !== "video") { setInlineVideoUrl(null); return; }
     try {
       const qs = new URLSearchParams({
-        title: mp.currentTrack!.title,
-        artist: mp.currentTrack!.artist,
-        duration_s: String(durationSec || mp.currentTrack!.duration_s || 0),
-        track_id: mp.currentTrack!.id,
+        title: mp.currentTrack!.title, artist: mp.currentTrack!.artist,
+        duration_s: String(durationSec || mp.currentTrack!.duration_s || 0), track_id: mp.currentTrack!.id,
       });
-      const res = await apiJson<{ found: boolean; stream_url?: string; offset_ms?: number }>(
-        `/api/v1/music/video-counterpart?${qs.toString()}`,
-      );
+      const res = await apiJson<{ found: boolean; stream_url?: string; offset_ms?: number }>(`/api/v1/music/video-counterpart?${qs.toString()}`);
+      if (visualReqGenRef.current !== reqGen) return;
       if (res.found && res.stream_url) {
+        if (isPlayingRef.current) mp.togglePlayPause();
         setInlineVideoUrl(res.stream_url);
       } else {
         setInlineVideoUrl(null);
-        mp.switchToVideoAt(positionSec + (res.offset_ms ?? 0) / 1000);
+        mp.switchToVideoAt(positionSecRef.current + (res.offset_ms ?? 0) / 1000);
       }
     } catch {
-      mp.switchToVideoAt(positionSec);
+      if (visualReqGenRef.current === reqGen) mp.switchToVideoAt(positionSecRef.current);
     }
   };
 
@@ -479,13 +485,9 @@ export function ImmersivePlayerOverlay() {
         const wantPlaying = Boolean(room.is_playing ?? room.playing);
         if (room.track_id && room.track_id !== mp.currentTrack?.id) {
           const hit = mp.queue.find((t) => t.id === room.track_id);
-          const next = hit ?? {
-            id: room.track_id,
-            title: room.track_title || room.track_id,
-            artist: room.track_artist || "",
-            artwork: room.artwork_url || "",
-          };
-          void mp.playTrack(next, hit ? mp.queue : [next]);
+          const next = hit ?? { id: room.track_id, title: room.track_title || room.track_id, artist: room.track_artist || "", artwork: room.artwork_url || "" };
+          void mp.playTrack(next, hit ? mp.queue : [next], targetSec);
+          return;
         }
         if (Math.abs(targetSec - positionSec) > 0.25) mp.seekTo(targetSec);
         if (wantPlaying !== mp.isPlaying) mp.togglePlayPause();

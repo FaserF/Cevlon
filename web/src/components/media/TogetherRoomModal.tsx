@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Users, X } from "lucide-react";
 import { computeDriftCorrection, estimateClockOffsetMs } from "../../media/togetherSync";
 import { getOrCreateWebDeviceId } from "../../lib/handoffTypes";
+import { buildWsUrl } from "../../lib/handoffBusHelpers";
 
 export interface TogetherRemoteRoomState {
   room_id: string;
@@ -57,10 +58,13 @@ export function TogetherRoomModal({
   const remoteSyncRef = useRef(onRemoteSync);
   remoteSyncRef.current = onRemoteSync;
   const lastSentSigRef = useRef<string>("");
+  const liveRef = useRef({ trackId, trackTitle, trackArtist, artworkUrl, positionSec, isPlaying });
+  liveRef.current = { trackId, trackTitle, trackArtist, artworkUrl, positionSec, isPlaying };
 
   const disconnect = () => {
     wsRef.current?.close();
     wsRef.current = null;
+    lastSentSigRef.current = "";
     setActiveRoom("");
     setPeers([]);
     setLastReaction("");
@@ -69,9 +73,14 @@ export function TogetherRoomModal({
   };
 
   useEffect(() => {
+    if (!open) disconnect();
+  }, [open]);
+
+  useEffect(() => {
     return () => {
       wsRef.current?.close();
       wsRef.current = null;
+      lastSentSigRef.current = "";
     };
   }, []);
 
@@ -102,29 +111,31 @@ export function TogetherRoomModal({
   const connect = (targetId: string) => {
     const clean = targetId.trim().toUpperCase() || Math.random().toString(36).slice(2, 8).toUpperCase();
     disconnect();
-    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${proto}//${window.location.host}/api/ws/together/${encodeURIComponent(clean)}?client_id=${encodeURIComponent(clientIdRef.current)}`;
+    const wsUrl = buildWsUrl(`/api/ws/together/${encodeURIComponent(clean)}?client_id=${encodeURIComponent(clientIdRef.current)}`);
+    if (!wsUrl) { setStatus("WebSocket unavailable"); return; }
     setStatus("Connecting…");
     try {
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
       ws.onopen = () => {
         if (wsRef.current !== ws) return;
+        const s = liveRef.current;
         setActiveRoom(clean);
         setStatus("Connected");
+        lastSentSigRef.current = `${s.trackId}|${s.isPlaying ? 1 : 0}|${Math.round(s.positionSec / 2)}`;
         lastSendMsRef.current = Date.now();
         ws.send(
           JSON.stringify({
             action: "sync",
             type: "sync",
-            track_id: trackId,
-            track_title: trackTitle,
-            track_artist: trackArtist,
-            artwork_url: artworkUrl,
-            position_sec: positionSec,
-            position_ms: Math.round(positionSec * 1000),
-            playing: isPlaying,
-            is_playing: isPlaying,
+            track_id: s.trackId,
+            track_title: s.trackTitle,
+            track_artist: s.trackArtist,
+            artwork_url: s.artworkUrl,
+            position_sec: s.positionSec,
+            position_ms: Math.round(s.positionSec * 1000),
+            playing: s.isPlaying,
+            is_playing: s.isPlaying,
           }),
         );
       };
@@ -153,9 +164,11 @@ export function TogetherRoomModal({
                 serverTsMs: room.server_ts_ms,
                 clientRecvMs: Date.now(),
               });
-              const driftMs = targetMs - Math.round(positionSec * 1000) + offsetMs;
-              const correction = computeDriftCorrection(driftMs);
-              setSyncHint(`RTT ${rttMs}ms · drift ${driftMs}ms${correction.shouldHardSeek ? " (seek)" : ` (${correction.playbackRate}x)`}`);
+              if (rttMs >= 0 && rttMs < 5_000) {
+                const driftMs = targetMs - Math.round(liveRef.current.positionSec * 1000) + offsetMs;
+                const correction = computeDriftCorrection(driftMs);
+                setSyncHint(`RTT ${rttMs}ms · drift ${driftMs}ms${correction.shouldHardSeek ? " (seek)" : ` (${correction.playbackRate}x)`}`);
+              }
             }
             remoteSyncRef.current?.(room);
           }
@@ -166,6 +179,10 @@ export function TogetherRoomModal({
       ws.onerror = () => { if (wsRef.current === ws) setStatus("Connection error"); };
       ws.onclose = () => {
         if (wsRef.current !== ws) return;
+        wsRef.current = null;
+        lastSentSigRef.current = "";
+        setPeers([]);
+        setSyncHint(null);
         setStatus("Disconnected");
         setActiveRoom("");
       };

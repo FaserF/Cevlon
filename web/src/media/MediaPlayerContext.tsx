@@ -38,6 +38,8 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
   const [currentTrack, setCurrentTrack] = useState<MediaTrack | null>(null);
   const [queue, setQueue] = useState<MediaTrack[]>([]);
   const [queueIndex, setQueueIndex] = useState(0);
+  const queueRef = useRef<MediaTrack[]>([]);
+  queueRef.current = queue;
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [positionSec, setPositionSec] = useState(0);
@@ -123,14 +125,11 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
   useEffect(() => {
     const fade = sleepRemainingSec !== null ? computeSleepFadeMultiplier(sleepRemainingSec, 15) : 1;
     const effVol = muted ? 0 : Math.max(0, Math.min(1, volume * fade));
-    if (deckARef.current) deckARef.current.volume = effVol;
-    if (deckBRef.current) deckBRef.current.volume = effVol;
+    if (deckARef.current) deckARef.current.volume = effVol; if (deckBRef.current) deckBRef.current.volume = effVol;
   }, [volume, muted, sleepRemainingSec]);
-
   useEffect(() => {
     const rate = clampPlaybackSpeed(audioLab.speedRate);
-    if (deckARef.current) deckARef.current.playbackRate = rate;
-    if (deckBRef.current) deckBRef.current.playbackRate = rate;
+    if (deckARef.current) deckARef.current.playbackRate = rate; if (deckBRef.current) deckBRef.current.playbackRate = rate;
   }, [audioLab.speedRate]);
 
   useEffect(() => {
@@ -147,22 +146,17 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
 
   const loadMetadata = useCallback(async (track: MediaTrack) => {
     const reqGen = ++metaReqGenRef.current;
+    setLyrics({ synced: [] }); setLyricsOffsetMs(0); setMeaning(null);
     if (track.type === "radio") {
-      setLyrics({ synced: [] });
-      setMeaning(null);
       setTrackInfo({ type: "radio", codec: track.codec ?? "MP3", bitrate_kbps: track.bitrate_kbps ?? 0 });
       return;
     }
+    setTrackInfo(null);
     const [lyr, mng, inf] = await Promise.allSettled([
-      fetchLyrics(track),
-      fetchSongMeaning(track.title, track.artist),
-      fetchTrackInfo(track),
+      fetchLyrics(track), fetchSongMeaning(track.title, track.artist), fetchTrackInfo(track),
     ]);
     if (metaReqGenRef.current !== reqGen) return;
-    if (lyr.status === "fulfilled") {
-      setLyrics(lyr.value);
-      setLyricsOffsetMs(lyr.value.offsetMs ?? 0);
-    }
+    if (lyr.status === "fulfilled") { setLyrics(lyr.value); setLyricsOffsetMs(lyr.value.offsetMs ?? 0); }
     if (mng.status === "fulfilled") setMeaning(mng.value);
     if (inf.status === "fulfilled") setTrackInfo(inf.value.metadata ?? null);
   }, []);
@@ -174,32 +168,23 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
       setCurrentTrack(track);
       setLiveFft(null);
       if (newQueue && newQueue.length > 0) {
+        queueRef.current = newQueue;
         setQueue(newQueue);
         const idx = newQueue.findIndex((t) => t.id === track.id);
         setQueueIndex(idx >= 0 ? idx : 0);
       } else {
-        setQueue((prev) => {
-          const existing = prev.findIndex((t) => t.id === track.id);
-          if (existing >= 0) {
-            setQueueIndex(existing);
-            return prev;
-          }
-          setQueueIndex(prev.length);
-          return [...prev, track];
-        });
+        const cur = queueRef.current;
+        const existing = cur.findIndex((t) => t.id === track.id);
+        if (existing >= 0) { setQueueIndex(existing); }
+        else { const next = [...cur, track]; queueRef.current = next; setQueue(next); setQueueIndex(cur.length); }
       }
       setIsLoading(true);
       void loadMetadata(track);
       try {
         dspRef.current.attachDecks(deckARef.current, deckBRef.current);
-        dspRef.current.applyConfig(audioLab);
-        void dspRef.current.resume();
-
+        dspRef.current.applyConfig(audioLab); void dspRef.current.resume();
         let streamUrl = track.stream_url ? proxiedStreamUrl(track.stream_url) : "";
-        if (!streamUrl) {
-          const cachedUrl = sharedPreloadManager.get(track.id)?.streamUrl;
-          streamUrl = cachedUrl ? proxiedStreamUrl(cachedUrl) : "";
-        }
+        if (!streamUrl) { const c = sharedPreloadManager.get(track.id)?.streamUrl; streamUrl = c ? proxiedStreamUrl(c) : ""; }
         if (!streamUrl) {
           const resolved = await resolveAudioStream(track);
           if (playReqGenRef.current !== reqGen) return;
@@ -213,16 +198,18 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
 
         if (targetEl && streamUrl) {
           if (streamUrl.startsWith("demo://")) {
+            curEl?.pause();
             deckMachineRef.current.loadActive({ id: track.id, title: track.title, artist: track.artist, album: track.album, durationSec: track.duration_s ?? 45 });
             setDurationSec(track.duration_s ?? 45); setPositionSec(startSec); setIsPlaying(true); return;
           }
-          targetEl.crossOrigin = "anonymous";
-          targetEl.src = streamUrl;
-          if (startSec > 0) targetEl.currentTime = startSec;
+          targetEl.crossOrigin = "anonymous"; targetEl.src = streamUrl;
+          if (startSec > 0) {
+            if (targetEl.readyState >= 1) { try { targetEl.currentTime = startSec; } catch { /* seek after metadata */ } }
+            else targetEl.addEventListener("loadedmetadata", () => { if (playReqGenRef.current === reqGen) try { targetEl.currentTime = startSec; } catch { /* ignore */ } }, { once: true });
+          }
           await targetEl.play().catch(() => undefined);
-          if (playReqGenRef.current !== reqGen) return;
-
-          if (canCrossfade && curEl) {
+          if (playReqGenRef.current !== reqGen) { if (canCrossfade) targetEl.pause(); return; }
+          if (canCrossfade && curEl && !targetEl.paused) {
             const sm = deckMachineRef.current;
             sm.queueLookahead({ id: track.id, title: track.title, artist: track.artist, album: track.album, durationSec: track.duration_s ?? 180 });
             const { effectiveCrossfadeSec } = sm.beginTransition(automixMode, crossfadeSec);
@@ -231,14 +218,14 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
             activeDeckRef.current = sm.completeSwap();
             crossfadePauseTimerRef.current = window.setTimeout(() => { crossfadePauseTimerRef.current = null; curEl.pause(); }, Math.max(150, effectiveCrossfadeSec * 1000));
           } else {
+            if (canCrossfade) targetEl.pause();
+            const deckEl = canCrossfade ? curEl : targetEl;
+            if (deckEl && canCrossfade) { deckEl.src = streamUrl; await deckEl.play().catch(() => undefined); }
             deckMachineRef.current.loadActive({ id: track.id, title: track.title, artist: track.artist, album: track.album, durationSec: track.duration_s ?? 180 });
             dspRef.current.crossfadeTo(activeDeckRef.current, 0);
           }
-          setPositionSec(startSec);
-          setIsPlaying(!targetEl.paused);
-        } else {
-          setIsPlaying(false);
-        }
+          setPositionSec(startSec); setIsPlaying(!targetEl.paused || Boolean(canCrossfade && curEl && !curEl.paused));
+        } else { curEl?.pause(); setIsPlaying(false); }
       } catch {
         if (playReqGenRef.current === reqGen) setIsPlaying(false);
       } finally {
@@ -347,24 +334,35 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
   }, [likedIds]);
 
   const enqueueTrack = useCallback((track: MediaTrack) => {
-    setQueue((prev) => (prev.some((t) => t.id === track.id) ? prev : [...prev, track]));
+    const prev = queueRef.current;
+    if (prev.some((t) => t.id === track.id)) return;
+    const next = [...prev, track]; queueRef.current = next; setQueue(next);
   }, []);
 
-  const removeQueueItem = useCallback((index: number) => setQueue((prev) => prev.filter((_, i) => i !== index)), []);
+  const removeQueueItem = useCallback((index: number) => {
+    const prev = queueRef.current;
+    if (index < 0 || index >= prev.length) return;
+    const next = prev.filter((_, i) => i !== index);
+    queueRef.current = next;
+    setQueue(next);
+    setQueueIndex((cur) => (index < cur ? Math.max(0, cur - 1) : index === cur ? Math.max(0, Math.min(cur, Math.max(0, next.length - 1))) : cur));
+  }, []);
 
   const reorderQueue = useCallback((fromIdx: number, toIdx: number) => {
-    setQueue((prev) => {
-      if (fromIdx < 0 || toIdx < 0 || fromIdx >= prev.length || toIdx >= prev.length) return prev;
-      const copy = [...prev];
-      const [moved] = copy.splice(fromIdx, 1);
-      if (moved) copy.splice(toIdx, 0, moved);
-      return copy;
-    });
+    const prev = queueRef.current;
+    if (fromIdx < 0 || toIdx < 0 || fromIdx >= prev.length || toIdx >= prev.length || fromIdx === toIdx) return;
+    const copy = [...prev];
+    const [moved] = copy.splice(fromIdx, 1);
+    if (!moved) return;
+    copy.splice(toIdx, 0, moved);
+    queueRef.current = copy;
+    setQueue(copy);
+    setQueueIndex((cur) => (cur === fromIdx ? toIdx : fromIdx < cur && toIdx >= cur ? cur - 1 : fromIdx > cur && toIdx <= cur ? cur + 1 : cur));
   }, []);
 
   const clearQueue = useCallback(() => {
-    setQueue(currentTrack ? [currentTrack] : []);
-    setQueueIndex(0);
+    const next = currentTrack ? [currentTrack] : [];
+    queueRef.current = next; setQueue(next); setQueueIndex(0);
   }, [currentTrack]);
 
   const setAppearance = useCallback((patch: Partial<MediaAppearancePrefs>) => {

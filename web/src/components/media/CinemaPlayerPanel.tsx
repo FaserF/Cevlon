@@ -53,6 +53,10 @@ export function CinemaPlayerPanel({
   const lastReportRef = useRef(0);
   const initialStartSec = startMs > 0 ? Math.floor(startMs / 1000) : ticksToSec(item.position_ticks);
   const [currentSec, setCurrentSec] = useState(initialStartSec);
+  const currentSecRef = useRef(initialStartSec);
+  currentSecRef.current = currentSec;
+  const hasInitialSeekedRef = useRef<string | null>(null);
+  const initializedStreamsItemRef = useRef<string | null>(null);
   const [durationSec, setDurationSec] = useState(ticksToSec(item.runtime_ticks));
   const [quality, setQuality] = useState<string>("direct");
   const [audioIdx, setAudioIdx] = useState<string>("");
@@ -78,8 +82,8 @@ export function CinemaPlayerPanel({
     });
   }, []);
 
-  const audioStreams = playback?.audio_streams ?? [];
-  const subtitleStreams = playback?.subtitle_streams ?? [];
+  const audioStreams = useMemo(() => playback?.audio_streams ?? [], [playback?.audio_streams]);
+  const subtitleStreams = useMemo(() => playback?.subtitle_streams ?? [], [playback?.subtitle_streams]);
   const chapters = useMemo(
     () =>
       (item.chapters ?? []).map((c, idx) => ({
@@ -92,27 +96,28 @@ export function CinemaPlayerPanel({
   const skipMarkers = useMemo<SkipMarker[]>(() => {
     const out: SkipMarker[] = [];
     for (let i = 0; i < chapters.length; i += 1) {
-      const ch = chapters[i];
-      const next = chapters[i + 1];
-      const endSec = next ? next.startSec : durationSec;
-      const lower = ch.title.toLowerCase();
-      if (lower.includes("intro") || lower.includes("opening") || lower.includes("main title")) {
-        out.push({ kind: "intro", label: "Skip Intro", startSec: ch.startSec, endSec });
-      } else if (lower.includes("recap") || lower.includes("previously")) {
-        out.push({ kind: "recap", label: "Skip Recap", startSec: ch.startSec, endSec });
-      } else if (lower.includes("credit") || lower.includes("outro")) {
-        out.push({ kind: "credits", label: "Skip Credits", startSec: ch.startSec, endSec });
-      }
+      const ch = chapters[i], endSec = chapters[i + 1]?.startSec ?? durationSec, lower = ch.title.toLowerCase();
+      if (lower.includes("intro") || lower.includes("opening") || lower.includes("main title")) out.push({ kind: "intro", label: "Skip Intro", startSec: ch.startSec, endSec });
+      else if (lower.includes("recap") || lower.includes("previously")) out.push({ kind: "recap", label: "Skip Recap", startSec: ch.startSec, endSec });
+      else if (lower.includes("credit") || lower.includes("outro")) out.push({ kind: "credits", label: "Skip Credits", startSec: ch.startSec, endSec });
     }
     return out;
   }, [chapters, durationSec]);
   const creditsStartSec = useMemo(() => skipMarkers.find((m) => m.kind === "credits")?.startSec ?? null, [skipMarkers]);
 
   useEffect(() => {
+    if (initializedStreamsItemRef.current === item.id && audioStreams.length > 0) return;
+    if (audioStreams.length > 0) initializedStreamsItemRef.current = item.id;
     const defAudio = audioStreams.find((s) => s.IsDefault) ?? audioStreams[0];
     setAudioIdx(defAudio ? String(defAudio.Index ?? defAudio.index ?? 0) : "");
     setSubIdx("off");
   }, [item.id, audioStreams]);
+  useEffect(() => {
+    hasInitialSeekedRef.current = null;
+    initializedStreamsItemRef.current = null;
+    setCurrentSec(startMs > 0 ? Math.floor(startMs / 1000) : ticksToSec(item.position_ticks));
+    setDurationSec(ticksToSec(item.runtime_ticks));
+  }, [item.id]);
 
   const resolvedUrl = useMemo(() => {
     const rawDirect = playback?.direct_stream_url || item.stream_url || "";
@@ -195,7 +200,7 @@ export function CinemaPlayerPanel({
     }
   };
 
-  const activeSubtitle = subtitleStreams.find((s) => String(s.Index ?? s.index ?? "") === subIdx);
+  const activeSubtitle = subtitleStreams.find((s, i) => String(s.Index ?? s.index ?? i) === subIdx);
 
   return (
     <section
@@ -334,17 +339,19 @@ export function CinemaPlayerPanel({
               controls
               playsInline
               onPlay={() => {
+                const pos = videoRef.current?.currentTime ?? currentSecRef.current;
                 emitPlaystate("start", false);
-                getActiveRelayV2Client()?.broadcastPlayback("play", currentSec * 1000);
+                getActiveRelayV2Client()?.broadcastPlayback("play", pos * 1000);
                 if (watchParty && onSyncWatchParty) {
-                  onSyncWatchParty({ position_ms: Math.round(currentSec * 1000), is_playing: true });
+                  onSyncWatchParty({ position_ms: Math.round(pos * 1000), is_playing: true });
                 }
               }}
               onPause={() => {
+                const pos = videoRef.current?.currentTime ?? currentSecRef.current;
                 emitPlaystate("progress", true);
-                getActiveRelayV2Client()?.broadcastPlayback("pause", currentSec * 1000);
+                getActiveRelayV2Client()?.broadcastPlayback("pause", pos * 1000);
                 if (watchParty && onSyncWatchParty) {
-                  onSyncWatchParty({ position_ms: Math.round(currentSec * 1000), is_playing: false });
+                  onSyncWatchParty({ position_ms: Math.round(pos * 1000), is_playing: false });
                 }
               }}
               onSeeked={() => {
@@ -354,9 +361,11 @@ export function CinemaPlayerPanel({
               style={{ transform: zoomPercent === 100 ? undefined : `scale(${zoomPercent / 100})` }}
               onLoadedMetadata={() => {
                 const el = videoRef.current;
-                const startSec = startMs > 0 ? Math.floor(startMs / 1000) : ticksToSec(item.position_ticks);
                 if (el && Number.isFinite(el.duration)) setDurationSec(el.duration);
-                if (el && startSec > 0) el.currentTime = startSec;
+                const isFirstLoad = hasInitialSeekedRef.current !== item.id;
+                hasInitialSeekedRef.current = item.id;
+                const targetSec = isFirstLoad ? (startMs > 0 ? Math.floor(startMs / 1000) : ticksToSec(item.position_ticks)) : currentSecRef.current;
+                if (el && targetSec > 0) el.currentTime = targetSec;
               }}
               onTimeUpdate={handleTimeUpdate}
               className="h-full w-full object-contain"
@@ -461,16 +470,9 @@ export function CinemaPlayerPanel({
 
       {/* Track, Subtitle, Quality & Window Controls */}
       <CinemaTrackControls
-        quality={quality}
-        audioIdx={audioIdx}
-        subIdx={subIdx}
-        audioStreams={audioStreams}
-        subtitleStreams={subtitleStreams}
-        chapters={chapters}
-        onQualityChange={setQuality}
-        onAudioChange={setAudioIdx}
-        onSubChange={setSubIdx}
-        onSeek={seekTo}
+        quality={quality} audioIdx={audioIdx} subIdx={subIdx}
+        audioStreams={audioStreams} subtitleStreams={subtitleStreams} chapters={chapters}
+        onQualityChange={setQuality} onAudioChange={setAudioIdx} onSubChange={setSubIdx} onSeek={seekTo}
         onPiP={() => {
           const el = videoRef.current as (HTMLVideoElement & { requestPictureInPicture?: () => Promise<void> }) | null;
           void el?.requestPictureInPicture?.().catch(() => undefined);

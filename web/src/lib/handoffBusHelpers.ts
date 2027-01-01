@@ -11,17 +11,21 @@ export interface UseHandoffBusOptions {
   exportLocalState?: () => UniversalHandoffPayload;
 }
 
-export function buildPlaybackWsUrl(): string | null {
+export function buildWsUrl(path: string): string | null {
   if (typeof window === "undefined" || typeof WebSocket === "undefined") return null;
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
   const pathname = window.location.pathname || "/";
   const baseDir = pathname.endsWith("/") ? pathname : `${pathname.slice(0, pathname.lastIndexOf("/") + 1)}`;
-  const rel = apiUrl("/api/ws/playback");
+  const rel = apiUrl(path);
   try {
     return new URL(rel, `${proto}//${window.location.host}${baseDir}`).toString();
   } catch {
-    return `${proto}//${window.location.host}${baseDir}api/ws/playback`;
+    return `${proto}//${window.location.host}${baseDir}${path.replace(/^\/+/, "")}`;
   }
+}
+
+export function buildPlaybackWsUrl(): string | null {
+  return buildWsUrl("/api/ws/playback");
 }
 
 export function attachRemotePlayback(
