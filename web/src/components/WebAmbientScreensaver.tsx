@@ -186,7 +186,7 @@ export function WebAmbientScreensaver({
             )}
             <div className="min-w-0">
               <div className="text-[11px] font-semibold uppercase tracking-widest text-sky-300">
-                {activeCastTitle ? "Active Cast" : nowPlaying?.isPlaying ? "Now Playing" : "Paused"}
+                {activeCastTitle ? "Active Cast" : nowPlaying?.isPlaying ? "Now Playing" : nowPlaying?.title ? "Paused" : "Idle"}
               </div>
               <div className="truncate text-lg font-semibold text-white">
                 {activeCastTitle || nowPlaying?.title}

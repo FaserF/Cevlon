@@ -171,7 +171,7 @@ export function DeviceMeshConnectPanel({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="text-[11px] text-accent-text">
-                {playback.isPlaying ? "Playing on" : "Paused on"} {selected.name}
+                {playback.isPlaying ? "Playing on" : playback.title ? "Paused on" : "Idle on"} {selected.name}
               </div>
               <div className="truncate text-sm font-semibold text-text">{playback.title}</div>
               {playback.artist && <div className="truncate text-xs text-text-muted">{playback.artist}</div>}

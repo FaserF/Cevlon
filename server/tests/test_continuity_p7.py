@@ -157,7 +157,7 @@ def test_proximity_suggests_and_auto_switches(tmp_path: Path) -> None:
 
 
 def test_together_media_kind_clock_drift_and_ws_events(tmp_path: Path) -> None:
-    _, client = _make_app(tmp_path)
+    state, client = _make_app(tmp_path)
     with client.websocket_connect("/api/ws/playback") as ws:
         snap = ws.receive_json()
         act = ws.receive_json()
@@ -224,6 +224,17 @@ def test_together_media_kind_clock_drift_and_ws_events(tmp_path: Path) -> None:
         assert tv_group is not None
         assert tv_group["active_app"] == "CinemaClient"
         assert tv_group["active_state"] == "playing"
+
+        from server.media_hub.connect_hub import MediaHubConnectRegistry
+        from server.media_hub.routes_connect import _sync_playback_hub_devices
+
+        reg = MediaHubConnectRegistry()
+        _sync_playback_hub_devices(state, reg)
+        dev = reg._devices.get("tv-living")
+        assert dev is not None
+        assert dev.is_playing is True
+        assert dev.playback["active_app"] == "CinemaClient"
+        assert dev.playback["active_state"] == "playing"
 
 
 def test_call_transfer_hook() -> None:

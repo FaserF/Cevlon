@@ -99,25 +99,74 @@ def _spotify_tier_info(state: Any) -> tuple[str, bool, str]:
 def _sync_playback_hub_devices(state: Any, reg: MediaHubConnectRegistry) -> None:
     hub = getattr(state, "playback_hub", None)
     devs = getattr(hub, "_devices", None)
-    if not isinstance(devs, dict):
-        return
-    for dev_id, d in list(devs.items()):
-        if not isinstance(d, dict) or not dev_id:
+    live_by_id: dict[str, dict[str, Any]] = {}
+    if hub is not None and hasattr(hub, "list_live_activities"):
+        for la in hub.list_live_activities() or []:
+            did = str(la.get("device_id") or la.get("source_device_id") or "").strip()
+            if did and la.get("active", True):
+                live_by_id[did] = la
+    seen: set[str] = set()
+    if isinstance(devs, dict):
+        for dev_id, d in list(devs.items()):
+            if not isinstance(d, dict) or not dev_id:
+                continue
+            seen.add(dev_id)
+            la = live_by_id.get(dev_id)
+            app = str((la or {}).get("app_label") or (la or {}).get("app_id") or d.get("active_app") or "").strip()
+            la_state = str((la or {}).get("state") or "").lower()
+            active_state = la_state if la_state in ("playing", "paused") else str(d.get("active_state") or "idle")
+            is_playing = bool((la or {}).get("is_playing", d.get("is_playing", False)))
+            track = d.get("track")
+            if not track and la and la.get("title"):
+                track = {
+                    "title": str(la.get("title") or ""),
+                    "artist": str(la.get("subtitle") or ""),
+                    "artwork_url": str(la.get("artwork_url") or ""),
+                    "duration_ms": int(la.get("duration_ms") or 0),
+                }
+            reg.register_device(
+                dev_id,
+                str(d.get("device_name") or (la or {}).get("device_name") or dev_id),
+                device_type=str(d.get("device_type") or (la or {}).get("device_type") or "peer"),
+                protocol="media_hub_connect",
+                capabilities=list(d.get("capabilities") or ["play", "pause", "next", "previous", "seek", "volume", "transfer"]),
+                supports_audio_only=True,
+                is_playing=is_playing,
+                host=str(d.get("host") or ""),
+                playback={
+                    "track": track,
+                    "position_ms": int((la or {}).get("position_ms") or d.get("position_ms") or 0),
+                    "active_app": app,
+                    "active_state": active_state,
+                },
+            )
+    for dev_id, la in live_by_id.items():
+        if dev_id in seen:
             continue
+        app = str(la.get("app_label") or la.get("app_id") or "").strip()
+        la_state = str(la.get("state") or ("playing" if la.get("is_playing") else "paused")).lower()
+        track = None
+        if la.get("title"):
+            track = {
+                "title": str(la.get("title") or ""),
+                "artist": str(la.get("subtitle") or ""),
+                "artwork_url": str(la.get("artwork_url") or ""),
+                "duration_ms": int(la.get("duration_ms") or 0),
+            }
         reg.register_device(
             dev_id,
-            str(d.get("device_name") or dev_id),
-            device_type=str(d.get("device_type") or "peer"),
+            str(la.get("device_name") or dev_id),
+            device_type=str(la.get("device_type") or "peer"),
             protocol="media_hub_connect",
-            capabilities=list(d.get("capabilities") or ["play", "pause", "next", "previous", "seek", "volume", "transfer"]),
+            capabilities=["play", "pause", "next", "previous", "seek", "volume", "transfer"],
             supports_audio_only=True,
-            is_playing=bool(d.get("is_playing", False)),
-            host=str(d.get("host") or ""),
+            is_playing=bool(la.get("is_playing", False)),
+            host="",
             playback={
-                "track": d.get("track"),
-                "position_ms": int(d.get("position_ms") or 0),
-                "active_app": str(d.get("active_app") or ""),
-                "active_state": str(d.get("active_state") or "idle"),
+                "track": track,
+                "position_ms": int(la.get("position_ms") or 0),
+                "active_app": app,
+                "active_state": la_state,
             },
         )
 
