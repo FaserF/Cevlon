@@ -143,7 +143,9 @@ class HaOidcFixture:
             entry = self._codes.pop(code, None)
             if not entry:
                 return web.json_response({"error": "invalid_grant"}, status=400)
-            if entry["code_challenge"] and verifier:
+            if entry["code_challenge"]:
+                if not verifier:
+                    return web.json_response({"error": "invalid_grant"}, status=400)
                 calc = _b64u(hashlib.sha256(verifier.encode("ascii")).digest())
                 if calc != entry["code_challenge"]:
                     return web.json_response({"error": "invalid_grant"}, status=400)

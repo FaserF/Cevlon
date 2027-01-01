@@ -122,7 +122,7 @@ internal class CompanionWsRouter(
             return
         }
         val token = extractBearerToken(headers["authorization"], query)
-        if (token.isNotEmpty() && !authorizeToken(token)) {
+        if (token.isEmpty() || !authorizeToken(token)) {
             writeSimpleHttp(client.getOutputStream(), 401, "Unauthorized", """{"ok":false,"error":"Unauthorized"}""")
             return
         }

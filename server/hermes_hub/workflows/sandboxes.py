@@ -218,11 +218,14 @@ async def run_powershell_relay(
         }
     target = online[0]
     try:
-        return await agents.dispatch(
-            target.agent_id,
+        code, env = await agents.dispatch(
             "powershell_exec",
             {"script": script, "context": ctx},
+            preferred_agent_id=target.agent_id,
             timeout_s=max(1.0, min(25.0, float(timeout_s))),
         )
+        if isinstance(env, dict):
+            return {"status_code": code, **env}
+        return {"ok": code < 400, "status_code": code, "result": env}
     except Exception as exc:
         return {"ok": False, "error": f"powershell relay error: {exc}", "status_code": 502}

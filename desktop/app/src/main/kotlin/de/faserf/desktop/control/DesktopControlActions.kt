@@ -112,6 +112,11 @@ object DesktopControlActions {
                     if (expectError) {
                         return ok(actionId).put("expectedError", true).put("error", controlState.cinemaLastError)
                     }
+                    return JSONObject()
+                        .put("ok", false)
+                        .put("accepted", false)
+                        .put("action", actionId)
+                        .put("error", controlState.cinemaLastError)
                 }
                 val name = args.optString("name", "Jellyfin")
                 val kind = if (args.optString("kind", "jellyfin").equals("emby", ignoreCase = true)) {

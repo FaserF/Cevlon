@@ -139,7 +139,7 @@ async def execute_rollback(receipt: dict[str, Any]) -> tuple[bool, str]:
     elif handler == "memory_note":
         note_id = str(prev.get("note_id") or "").strip()
         if note_id:
-            from .api_v1_bridge import _NOTES_FILE, _read_json, _write_json
+            from .api_v1_local_store import _NOTES_FILE, _read_json, _write_json
 
             notes = _read_json(_NOTES_FILE, [])
             if isinstance(notes, list):
