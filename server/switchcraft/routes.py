@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 
 from .community_switches import search_community_switches
@@ -243,6 +243,8 @@ def build_switchcraft_router(state: Any = None, get_user: Any | None = None) -> 
                     vt_api_key=vt_key,
                 )
                 result = _enrich_analysis(result)
+            except HTTPException:
+                raise
             except ValueError as exc:
                 _LOGGER.warning("SwitchCraft invalid URL: %s", exc)
                 return JSONResponse({"ok": False, "error": "invalid_url", "message": "Invalid or disallowed URL"}, status_code=400)

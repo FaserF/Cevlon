@@ -15,7 +15,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 from fastapi import HTTPException, UploadFile
 
@@ -150,12 +150,23 @@ def validate_public_https_url(raw_url: str) -> str:
     return raw_url.strip()
 
 
+class _SafeHttpsRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Validate every HTTP redirect target against SSRF rules before following."""
+
+    def redirect_request(self, req: Any, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> Any:
+        resolved = urljoin(req.full_url, newurl)
+        safe_next = validate_public_https_url(resolved)
+        return super().redirect_request(req, fp, code, msg, headers, safe_next)
+
+
 def download_url_limited(raw_url: str, dest_path: Path, max_bytes: int) -> str:
     """Download an SSRF-validated HTTPS installer to ``dest_path`` with size cap."""
     safe_url = validate_public_https_url(raw_url)
+    opener = urllib.request.build_opener(_SafeHttpsRedirectHandler)
     req = urllib.request.Request(safe_url, headers={"User-Agent": "SwitchCraft-Hub/12.0"})
     total = 0
-    with urllib.request.urlopen(req, timeout=30) as resp, dest_path.open("wb") as out:  # noqa: S310
+    with opener.open(req, timeout=30) as resp, dest_path.open("wb") as out:
+        final_url = validate_public_https_url(resp.geturl() or safe_url)
         while chunk := resp.read(_UPLOAD_CHUNK):
             total += len(chunk)
             if total > max_bytes:
@@ -164,7 +175,7 @@ def download_url_limited(raw_url: str, dest_path: Path, max_bytes: int) -> str:
                     detail={"error": "file_too_large", "max_bytes": max_bytes},
                 )
             out.write(chunk)
-    return Path(urlparse(safe_url).path).name or "installer.bin"
+    return Path(urlparse(final_url).path).name or "installer.bin"
 
 
 def resolve_artifact_path(artifact_id: str, state: Any = None) -> Path | None:

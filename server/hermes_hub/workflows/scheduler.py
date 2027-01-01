@@ -115,14 +115,20 @@ class WorkflowScheduler:
             ttype = str(trig.get("type") or "").lower()
             fid = str(flow.get("flow_id") or "")
             if ttype == "cron" and check_cron and cron_matches(str(trig.get("cron") or ""), cur):
-                await self._run_flow(flow, {"trigger": "cron", "cron": trig.get("cron")})
-                fired.append(fid)
+                try:
+                    await self._run_flow(flow, {"trigger": "cron", "cron": trig.get("cron")})
+                    fired.append(fid)
+                except Exception:
+                    log.exception("Workflow cron flow '%s' failed during tick", fid)
             elif ttype == "interval":
                 sec = max(5, int(trig.get("interval_seconds") or 60))
                 if now_ts - self._last_interval_run.get(fid, 0.0) >= sec:
                     self._last_interval_run[fid] = now_ts
-                    await self._run_flow(flow, {"trigger": "interval", "interval_seconds": sec})
-                    fired.append(fid)
+                    try:
+                        await self._run_flow(flow, {"trigger": "interval", "interval_seconds": sec})
+                        fired.append(fid)
+                    except Exception:
+                        log.exception("Workflow interval flow '%s' failed during tick", fid)
         return fired
 
     async def emit_event(
@@ -142,11 +148,15 @@ class WorkflowScheduler:
                 continue
             trig = flow.get("trigger") if isinstance(flow.get("trigger"), dict) else {}
             if str(trig.get("type") or "").lower() == "event" and str(trig.get("event_name") or "") == event_name:
-                await self._run_flow(
-                    flow,
-                    {"trigger": "event", "event": event_name, "payload": payload or {}, "depth": _depth + 1},
-                )
-                fired.append(str(flow.get("flow_id") or ""))
+                fid = str(flow.get("flow_id") or "")
+                try:
+                    await self._run_flow(
+                        flow,
+                        {"trigger": "event", "event": event_name, "payload": payload or {}, "depth": _depth + 1},
+                    )
+                    fired.append(fid)
+                except Exception:
+                    log.exception("Workflow event flow '%s' failed for event '%s'", fid, event_name)
         return fired
 
     async def _loop(self) -> None:

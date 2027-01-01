@@ -237,6 +237,7 @@ async def auth_middleware(request: web.Request, handler):
                     "/api/auth/",
                     "/api/ha/",
                     "/api/webhook/",
+                    "/api/v1/automations/webhooks/",
                     "/api/v1/mobile/",
                     "/api/v1/pairing/claim",
                     "/api/v1/accounts/spotify/oauth/callback",

@@ -270,20 +270,20 @@ async def _compute_tv_screensaver_payload(
 
     active_notices: list[dict[str, Any]] = []
     try:
-        from .telegram_notify_state import _SENT_NOTIFICATIONS
+        from .notification_store import query_notifications
 
-        for rec in list(_SENT_NOTIFICATIONS.values())[:10]:
+        for rec in query_notifications(limit=10):
             if isinstance(rec, dict) and (rec.get("title") or rec.get("body")):
                 active_notices.append(
                     {
-                        "id": str(rec.get("notice_id") or rec.get("tag") or "hub"),
-                        "topic": str(rec.get("topic") or "assistant"),
+                        "id": str(rec.get("id") or rec.get("notice_id") or rec.get("tag") or "hub"),
+                        "topic": str(rec.get("topic") or rec.get("app") or "assistant"),
                         "triage_tier": str(rec.get("triage_tier") or "normal"),
                         "title": str(rec.get("title") or ""),
                         "message": str(rec.get("body") or ""),
                     }
                 )
-    except (ImportError, AttributeError, KeyError, TypeError, ValueError) as exc:
+    except Exception as exc:
         log.debug("Active notices screensaver enrich skipped: %s", exc)
 
     raw_depth = str(os.getenv("TV_SCREENSAVER_SPATIAL_DEPTH", "subtle")).strip().lower()

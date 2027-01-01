@@ -57,9 +57,9 @@ class CompanyHeartbeatLoop:
         )
         open_loops: list[dict[str, Any]] = []
         try:
-            from ...telemetry import build_diagnostics_report
+            from ...telemetry import get_diagnostics_report
 
-            diag = build_diagnostics_report()
+            diag = get_diagnostics_report()
             err_count = int(diag.get("error_count", 0))
             slow_count = len(diag.get("slow_upstreams", []))
             diag_context = f"Hub diagnostics: {err_count} recent errors, {slow_count} slow upstreams."
