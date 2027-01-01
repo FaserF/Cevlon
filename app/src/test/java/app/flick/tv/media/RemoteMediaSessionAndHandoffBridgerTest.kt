@@ -129,18 +129,18 @@ class RemoteMediaSessionAndHandoffBridgerTest {
     }
 
     @Test
-    fun handoffBridgerMapsPlezyAsCinemaAndPrefersCleanSubtitleOverSceneFilename() {
-        val plezyEnv = NowPlayingEnvelope(
+    fun handoffBridgerMapsThirdPartyCinemaAndPrefersCleanSubtitleOverSceneFilename() {
+        val cinemaEnv = NowPlayingEnvelope(
             source = NowPlayingSource.SYSTEM_MEDIA,
             title = "KonoSuba.Gods.Blessing.On.This.Wonderful.World.S01E06.v2.1080p.BluRay.Dual-Audio.Opus.2.0.x265-YURASUKA",
-            subtitle = "KonoSuba – God’s blessing on this wonderful world!! • S1 E6 · Plezy",
-            packageName = "com.edde746.plezy",
-            appLabel = "Plezy",
+            subtitle = "KonoSuba – God’s blessing on this wonderful world!! • S1 E6 · CinemaClient",
+            packageName = "com.edde746.player",
+            appLabel = "CinemaClient",
             isPlaying = true,
             controlKind = MediaControlKind.MOVIE_SERIES,
-            sessionFingerprint = "sys:plezy:konosuba",
+            sessionFingerprint = "sys:cinema:konosuba",
         )
-        val payload = HandoffMediaBridger.buildPayloadFromEnvelope(plezyEnv, "tv-living", "Wohnzimmer TV")
+        val payload = HandoffMediaBridger.buildPayloadFromEnvelope(cinemaEnv, "tv-living", "Wohnzimmer TV")
         assertEquals(HandoffContentKind.CINEMA_VIDEO, payload.kind)
         assertEquals("KonoSuba – God’s blessing on this wonderful world!! • S1 E6", HandoffMediaBridger.resolveThirdPartyBridgeQuery(payload))
     }

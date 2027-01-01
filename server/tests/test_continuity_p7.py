@@ -200,7 +200,7 @@ def test_together_media_kind_clock_drift_and_ws_events(tmp_path: Path) -> None:
         assert pull.status_code == 200
         assert ws.receive_json()["type"] == "pull_request"
 
-        # Live activity from a TV not connected via WS surfaces in /targets with Plezy state
+        # Live activity from a TV not connected via WS surfaces in /targets with active app state
         la_tv = client.post(
             "/api/v1/handoff/live-activities",
             json={
@@ -209,8 +209,8 @@ def test_together_media_kind_clock_drift_and_ws_events(tmp_path: Path) -> None:
                 "device_name": "Wohnzimmer TV",
                 "device_type": "tv",
                 "kind": "video_cinema",
-                "app_id": "com.edde746.plezy",
-                "app_label": "Plezy",
+                "app_id": "com.edde746.player",
+                "app_label": "CinemaClient",
                 "title": "KonoSuba",
                 "is_playing": True,
                 "active": True,
@@ -222,7 +222,7 @@ def test_together_media_kind_clock_drift_and_ws_events(tmp_path: Path) -> None:
         assert targets_resp.status_code == 200
         tv_group = next((t for t in targets_resp.json()["targets"] if t["preferred_target_id"] == "tv-living"), None)
         assert tv_group is not None
-        assert tv_group["active_app"] == "Plezy"
+        assert tv_group["active_app"] == "CinemaClient"
         assert tv_group["active_state"] == "playing"
 
 

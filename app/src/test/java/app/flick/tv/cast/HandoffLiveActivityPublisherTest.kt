@@ -143,14 +143,14 @@ class HandoffLiveActivityPublisherTest {
             NowPlayingEnvelope(
                 source = NowPlayingSource.SYSTEM_MEDIA,
                 title = "KonoSuba",
-                packageName = "com.edde746.plezy",
-                appLabel = "Plezy",
+                packageName = "com.edde746.player",
+                appLabel = "CinemaClient",
                 isPlaying = true,
                 controlKind = MediaControlKind.MOVIE_SERIES,
             ),
         )
         assertEquals(1, posted.size)
         assertEquals("video_cinema", posted.single().optString("kind"))
-        assertEquals("Plezy", posted.single().optString("app_label"))
+        assertEquals("CinemaClient", posted.single().optString("app_label"))
     }
 }

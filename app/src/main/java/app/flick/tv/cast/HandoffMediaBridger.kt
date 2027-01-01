@@ -41,7 +41,8 @@ object HandoffMediaBridger {
         val kind = when {
             pkg.startsWith("org.smarttube") || pkg.startsWith("com.google.android.youtube") && !pkg.contains("music") ->
                 HandoffContentKind.VIDEO_YOUTUBE
-            pkg.startsWith("com.edde746.plezy") ||
+            pkg.startsWith("com.edde746.") ||
+                isSceneReleaseFilename(env.title) ||
                 pkg.startsWith("com.plexapp") ||
                 pkg.startsWith("tv.emby") ||
                 pkg.startsWith("org.xbmc.kodi") ||
@@ -113,10 +114,10 @@ object HandoffMediaBridger {
         val cleanSubtitle = payload.subtitle
             .split(" · ")
             .map { it.trim() }
-            .filter { it.isNotBlank() && !it.equals("Plezy", ignoreCase = true) && !it.equals("Jellyfin", ignoreCase = true) }
+            .filter { it.isNotBlank() && !it.equals("Jellyfin", ignoreCase = true) }
             .joinToString(" · ")
         if (isSceneReleaseFilename(payload.title) && cleanSubtitle.isNotBlank()) {
-            return cleanSubtitle
+            return cleanSubtitle.substringBefore(" · ")
         }
         return listOf(payload.title, cleanSubtitle.substringBefore(" · "))
             .filter { it.isNotBlank() }

@@ -64,7 +64,7 @@ object SynergyRules {
         "mediahub", "ytmusic", "youtube.music", "apple.android.music", "pandora",
     )
     private val VIDEO_TOKENS = listOf(
-        "netflix", "prime", "amazonvideo", "disney", "jellyfin", "emby", "plezy",
+        "netflix", "prime", "amazonvideo", "disney", "jellyfin", "emby", "com.edde746",
         "kodi", "youtube", "smarttube", "twitch", "crunchyroll", "cloudstream", "plex", "video",
     )
 
