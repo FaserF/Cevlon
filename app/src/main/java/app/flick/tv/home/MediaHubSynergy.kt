@@ -312,15 +312,18 @@ internal class HermesDjHandler(
     fun queueNext(query: String) {
         val clean = query.trim()
         if (clean.isBlank()) return
+        if (!configStore.current.mediaHubNativeEnabled) {
+            onMessage("Native Media Hub is disabled in Settings")
+            return
+        }
         controller.connect()
         scope.launch {
             val res = withContext(Dispatchers.IO) { controller.api.search(clean) }
             val top = if (res.ok) MediaHubCatalogParser.parseSearchTracks(res.body).firstOrNull() else null
             if (top != null) {
-                val nextQueue = controller.uiState.value.queue.toMutableList()
-                nextQueue.add(1.coerceAtMost(nextQueue.size), top)
-                controller.playTrack(controller.uiState.value.track ?: top, nextQueue)
-                onMessage("Queued \"${top.title}\" next")
+                val hasActive = controller.uiState.value.track != null
+                if (hasActive) controller.playNext(top) else controller.playTrack(top, listOf(top))
+                onMessage(if (hasActive) "Queued \"${top.title}\" next" else "Playing \"${top.title}\"")
             } else {
                 controller.searchCatalog(clean)
                 onMessage("Searching queue match for \"$clean\"")

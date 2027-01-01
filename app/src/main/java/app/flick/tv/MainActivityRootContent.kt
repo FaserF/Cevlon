@@ -81,6 +81,7 @@ internal fun MainActivityRootContent(
         val tuning by ecosystem.tuning.state.collectAsStateWithLifecycle()
         val ecoCfg by ecosystem.configStore.state.collectAsStateWithLifecycle()
         val djScope = rememberCoroutineScope()
+        val inFlightCameraPipIds = remember { mutableSetOf<String>() }
         var selectedTab by androidx.compose.runtime.saveable.rememberSaveable(
             stateSaver = androidx.compose.runtime.saveable.Saver(
                 save = { it.name },
@@ -279,6 +280,37 @@ internal fun MainActivityRootContent(
                                     onMessage = model::message, onOpenHomeCamera = openHomeCamera,
                                     cameraPipFlow = HaCameraPipBus.alert,
                                     onDismissCameraPip = { HaCameraPipBus.dismiss() },
+                                    onRunCameraPipAction = { alert ->
+                                        if (!inFlightCameraPipIds.add(alert.id)) return@TvShellCoordinator
+                                        val raw = alert.confirmActionService?.trim().orEmpty()
+                                        val sepIdx = raw.indexOfAny(charArrayOf(':', '|'))
+                                        val svcSpec = (if (sepIdx >= 0) raw.substring(0, sepIdx) else raw).trim()
+                                        val explicitEntity = (if (sepIdx >= 0) raw.substring(sepIdx + 1) else "").trim()
+                                        val svcParts = svcSpec.split('.')
+                                        val identRe = Regex("^[a-z0-9_]+$")
+                                        val entityRe = Regex("^[a-z0-9_]+\\.[a-z0-9_]+$")
+                                        val domain = svcParts.getOrNull(0).orEmpty()
+                                        val service = svcParts.getOrNull(1).orEmpty()
+                                        val validSvc = svcParts.size == 2 && identRe.matches(domain) && identRe.matches(service)
+                                        val validEntity = explicitEntity.isEmpty() || entityRe.matches(explicitEntity)
+                                        if (!validSvc || !validEntity) {
+                                            inFlightCameraPipIds.remove(alert.id)
+                                            model.message("Invalid camera action")
+                                            if (HaCameraPipBus.alert.value?.id == alert.id) HaCameraPipBus.dismiss()
+                                        } else {
+                                            val entityId = explicitEntity.ifBlank { if (domain == "camera") alert.cameraEntityId else "" }
+                                            djScope.launch {
+                                                try {
+                                                    val ok = ecosystem.haLiveRepo.callService(domain, service, entityId)
+                                                    val label = alert.confirmActionLabel?.takeIf { it.isNotBlank() } ?: "Action"
+                                                    model.message(if (ok) "$label triggered" else "$label failed")
+                                                } finally {
+                                                    inFlightCameraPipIds.remove(alert.id)
+                                                    if (HaCameraPipBus.alert.value?.id == alert.id) HaCameraPipBus.dismiss()
+                                                }
+                                            }
+                                        }
+                                    },
                                     heroBrowse = heroBrowse,
                                     activeEnvelope = activeEnvelope,
                                 )

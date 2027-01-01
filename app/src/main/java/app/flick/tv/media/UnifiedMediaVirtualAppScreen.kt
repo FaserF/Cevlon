@@ -362,7 +362,9 @@ fun UnifiedMediaVirtualAppScreen(
                                 embedded = true,
                                 onOpenPluginSettings = { ecosystem.openOverlay(EcosystemOverlay.StoreAndPlugins(initialTab = "official", initialPluginSlug = de.faserf.pluginstore.BuiltinPluginConfigMappings.SLUG_STREAMING_HUB)) },
                             )
-                            "explore" -> SeerrHubScreen(coordinator = coordinator, onOpenLocalItem = { selectedItem = it })
+                            "explore" -> SeerrHubScreen(coordinator = coordinator, onOpenLocalItem = { selectedItem = it }, onPlayStreamHub = { _, url ->
+                                app.flick.tv.home.openExternalVideo(context, ecosystem.configStore, url) { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show() }
+                            })
                             "trackers" -> {
                                     val ecoCfg by ecosystem.configStore.state.collectAsState()
                                 ExploreCatalogTab(

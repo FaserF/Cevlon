@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.zIndex
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -142,6 +143,30 @@ internal fun TvSubTabContent(
                 onCinemaMode = djHandler::cinemaMode,
                 onMediaAiPlaylist = { mood -> onMusicAiMoodChange(mood); onSelectTab(LauncherTab.Music) },
                 onOpenMusicTab = { onSelectTab(LauncherTab.Music) },
+                onMediaCastQuery = { djHandler.castQuery(it, ecosystem) },
+                onMediaSkipSegment = { djHandler.skipSegment(context, it) },
+                onMediaQueueNext = djHandler::queueNext,
+                onCreateRoutine = { target ->
+                    ecosystem.openOverlay(EcosystemOverlay.RoutineStudio)
+                    if (target.isNotBlank()) onMessage("Routine Studio: ${target.trim()}")
+                },
+                onMediaSearchVideo = { query ->
+                    val clean = query.trim()
+                    if (clean.isNotBlank()) {
+                        ecosystem.videoHubController.updateSearchQuery(clean)
+                        ecosystem.ioScope.launch { ecosystem.videoHubController.searchQuietly(clean) }
+                    }
+                    ecosystem.openOverlay(EcosystemOverlay.Video())
+                },
+                onMediaSearchCinema = { query ->
+                    val clean = query.trim()
+                    if (clean.isNotBlank()) {
+                        ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "search"))
+                        onMessage("Search: $clean")
+                    } else {
+                        ecosystem.openOverlay(EcosystemOverlay.Cinema())
+                    }
+                },
                 topContentInset = subTabTopInset,
             )
             LauncherTab.Agents -> AgyControlCenterOverlay(
