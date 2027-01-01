@@ -17,9 +17,13 @@ object InternalMediaCommandRegistrar {
     fun ensureRegistered(ecosystem: FaserfEcosystemHost) {
         if (registered) return
         registered = true
+        runCatching { CinemaPlaybackBroadcastReceiver.register(ecosystem.context.applicationContext) }
         InternalMediaCommandBridge.register { action, positionMs, deltaMs, speed ->
             val musicUi = runCatching { ecosystem.playbackController.uiState.value }.getOrNull()
             val videoUi = runCatching { ecosystem.videoHubController.uiState.value }.getOrNull()
+            val cinemaSnap = CinemaPlaybackBroadcastReceiver.state.value
+            val cinemaPlaying = CinemaMediaSessionBridge.isPlaying() || (cinemaSnap.active && cinemaSnap.isPlaying)
+            val cinemaActive = CinemaMediaSessionBridge.isActive() || cinemaSnap.active
             fun dispatchMusic(): Boolean {
                 val ctl = ecosystem.playbackController
                 return when (action) {
@@ -47,10 +51,10 @@ object InternalMediaCommandRegistrar {
                 }
             }
             when {
-                CinemaMediaSessionBridge.isPlaying() -> CinemaMediaSessionBridge.dispatchMediaCommand(action, positionMs, deltaMs)
+                cinemaPlaying -> CinemaMediaSessionBridge.dispatchMediaCommand(ecosystem.context, action, positionMs, deltaMs)
                 VideoPlaybackService.isActivelyPlaying() -> dispatchVideo()
                 musicUi?.isPlaying == true -> dispatchMusic()
-                CinemaMediaSessionBridge.isActive() -> CinemaMediaSessionBridge.dispatchMediaCommand(action, positionMs, deltaMs)
+                cinemaActive -> CinemaMediaSessionBridge.dispatchMediaCommand(ecosystem.context, action, positionMs, deltaMs)
                 videoUi?.activePlayingItem != null || VideoPlaybackService.hasActivePlayer() ->
                     dispatchVideo() || (musicUi?.track != null && dispatchMusic())
                 musicUi?.track != null -> dispatchMusic()

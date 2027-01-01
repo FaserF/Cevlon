@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.cinema.player
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.ContextCompat
 import de.faserf.common.FaserfLogger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -22,8 +26,9 @@ class CinemaMediaSessionBridge(
     private val onSeekTo: (Long) -> Unit,
     private val onStop: () -> Unit,
 ) {
+    private val appContext = context.applicationContext
     private val session: MediaSession? = runCatching {
-        MediaSession(context.applicationContext, SESSION_TAG).apply {
+        MediaSession(appContext, SESSION_TAG).apply {
             setCallback(
                 object : MediaSession.Callback() {
                     override fun onPlay() = this@CinemaMediaSessionBridge.onPlay()
@@ -41,8 +46,29 @@ class CinemaMediaSessionBridge(
     @Volatile private var isPlayingNow: Boolean = false
     @Volatile private var lastPositionMs: Long = 0L
 
+    private val commandReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != ACTION_MEDIA_COMMAND) return
+            if (activeBridgeRef.get() !== this@CinemaMediaSessionBridge) return
+            val action = intent.getStringExtra(EXTRA_ACTION).orEmpty()
+            val posMs = intent.getLongExtra(EXTRA_POSITION_MS, 0L)
+            val deltaMs = intent.getLongExtra(EXTRA_DELTA_MS, 0L)
+            dispatchMediaCommand(action, posMs, deltaMs)
+        }
+    }
+
     init {
         activeBridgeRef.set(this)
+        runCatching {
+            ContextCompat.registerReceiver(
+                appContext,
+                commandReceiver,
+                IntentFilter(ACTION_MEDIA_COMMAND),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+        }.onFailure { err ->
+            FaserfLogger.w(TAG, "Failed registering Cinema command receiver: ${err.message}")
+        }
     }
 
     fun updateMetadata(
@@ -97,6 +123,14 @@ class CinemaMediaSessionBridge(
     fun release() {
         isPlayingNow = false
         activeBridgeRef.compareAndSet(this, null)
+        runCatching { appContext.unregisterReceiver(commandReceiver) }
+        runCatching {
+            appContext.sendBroadcast(
+                Intent(ACTION_PLAYBACK_STATE)
+                    .setPackage(appContext.packageName)
+                    .putExtra("active", false),
+            )
+        }
         val activeSession = session ?: return
         runCatching {
             activeSession.isActive = false
@@ -109,6 +143,14 @@ class CinemaMediaSessionBridge(
     companion object {
         private const val TAG = "CinemaMediaSession"
         private const val SESSION_TAG = "FaserfCinemaPlayer"
+        const val ACTION_MEDIA_COMMAND = "de.faserf.cinema.ACTION_MEDIA_COMMAND"
+        const val ACTION_PLAYBACK_STATE = "de.faserf.cinema.ACTION_PLAYBACK_STATE"
+        const val EXTRA_ACTION = "action"
+        const val EXTRA_POSITION_MS = "position_ms"
+        const val EXTRA_DELTA_MS = "delta_ms"
+        private val SUPPORTED_COMMANDS = setOf(
+            "play", "pause", "play_pause", "toggle", "toggle_play", "stop", "seek", "seek_delta",
+        )
         private val activeBridgeRef = AtomicReference<CinemaMediaSessionBridge?>(null)
         private const val SUPPORTED_ACTIONS =
             PlaybackState.ACTION_PLAY or
@@ -121,10 +163,34 @@ class CinemaMediaSessionBridge(
 
         fun isPlaying(): Boolean = activeBridgeRef.get()?.isPlayingNow == true
 
+        internal fun isSupportedAction(action: String): Boolean = action.lowercase() in SUPPORTED_COMMANDS
+
+        /** Dispatches transport commands to the active fullscreen Cinema player, crossing into `:player` via explicit broadcast when needed. */
+        fun dispatchMediaCommand(
+            context: Context,
+            action: String,
+            positionMs: Long = 0L,
+            deltaMs: Long = 0L,
+        ): Boolean {
+            if (activeBridgeRef.get() != null) {
+                return dispatchMediaCommand(action, positionMs, deltaMs)
+            }
+            if (!isSupportedAction(action)) return false
+            val appCtx = context.applicationContext
+            appCtx.sendBroadcast(
+                Intent(ACTION_MEDIA_COMMAND)
+                    .setPackage(appCtx.packageName)
+                    .putExtra(EXTRA_ACTION, action)
+                    .putExtra(EXTRA_POSITION_MS, positionMs)
+                    .putExtra(EXTRA_DELTA_MS, deltaMs),
+            )
+            return true
+        }
+
         /** Dispatches transport commands to the active fullscreen Cinema player on the main looper. */
         fun dispatchMediaCommand(action: String, positionMs: Long = 0L, deltaMs: Long = 0L): Boolean {
             val normalized = action.lowercase()
-            if (normalized !in setOf("play", "pause", "play_pause", "toggle", "toggle_play", "stop", "seek", "seek_delta")) {
+            if (!isSupportedAction(normalized)) {
                 return false
             }
             val bridge = activeBridgeRef.get() ?: return false

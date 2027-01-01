@@ -397,8 +397,17 @@ object RemoteMediaSessionRepository {
                 val cur = ecosystem.playbackController.uiState.value.positionMs
                 ecosystem.playbackController.seekToMs((cur + deltaMs).coerceAtLeast(0L))
             }
-            NowPlayingSource.VIDEO -> LauncherNotificationListenerService.seekByDelta(context, deltaMs)
-            NowPlayingSource.CINEMA, NowPlayingSource.SYSTEM_MEDIA -> LauncherNotificationListenerService.seekByDelta(context, deltaMs)
+            NowPlayingSource.VIDEO -> {
+                if (!de.faserf.videohub.service.VideoPlaybackService.dispatchMediaCommand("seek_delta", deltaMs = deltaMs)) {
+                    LauncherNotificationListenerService.seekByDelta(context, deltaMs)
+                }
+            }
+            NowPlayingSource.CINEMA -> {
+                if (!de.faserf.cinema.player.CinemaMediaSessionBridge.dispatchMediaCommand(context, "seek_delta", deltaMs = deltaMs)) {
+                    LauncherNotificationListenerService.seekByDelta(context, deltaMs)
+                }
+            }
+            NowPlayingSource.SYSTEM_MEDIA -> LauncherNotificationListenerService.seekByDelta(context, deltaMs)
             else -> Unit
         }
     }

@@ -259,6 +259,11 @@ internal fun rememberUnifiedMediaActions(
                             LauncherNotificationListenerService.sendTransportCommand(context, "play_pause")
                         }
                     }
+                    NowPlayingSource.CINEMA -> {
+                        if (!de.faserf.cinema.player.CinemaMediaSessionBridge.dispatchMediaCommand(context, "play_pause")) {
+                            LauncherNotificationListenerService.sendTransportCommand(context, "play_pause")
+                        }
+                    }
                     NowPlayingSource.REMOTE_DEVICE -> RemoteMediaSessionRepository.dispatchRemoteTogglePlayPause(ecosystem, envelope)
                     else -> LauncherNotificationListenerService.sendTransportCommand(context, "play_pause")
                 }
@@ -307,7 +312,10 @@ internal fun rememberUnifiedMediaActions(
                             ecosystem.playbackController.togglePlayPause()
                         }
                     }
-                    NowPlayingSource.CINEMA -> CinemaPlaybackBroadcastReceiver.clear()
+                    NowPlayingSource.CINEMA -> {
+                        de.faserf.cinema.player.CinemaMediaSessionBridge.dispatchMediaCommand(context, "stop")
+                        CinemaPlaybackBroadcastReceiver.clear()
+                    }
                     NowPlayingSource.VIDEO -> ecosystem.videoHubController.dismissPlayer()
                     NowPlayingSource.SYSTEM_MEDIA -> LauncherNotificationListenerService.dismissCurrentMedia()
                     NowPlayingSource.REMOTE_DEVICE -> {
