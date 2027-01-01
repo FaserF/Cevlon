@@ -64,6 +64,8 @@ class LoopbackAdbClient(
                 } ?: return@withContext Result.failure(IllegalStateException("No ADB session"))
                 try {
                     Result.success(block(conn))
+                } catch (ce: kotlinx.coroutines.CancellationException) {
+                    throw ce
                 } catch (err: Exception) {
                     mutex.withLock {
                         runCatching { dadb?.close() }

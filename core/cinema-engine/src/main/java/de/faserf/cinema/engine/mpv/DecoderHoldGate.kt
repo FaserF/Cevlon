@@ -51,8 +51,13 @@ internal class DecoderHoldGate {
 
     fun onFileEnded(loadId: Long?, redirect: Boolean) {
         if (loadId == null || redirect) return
-        val cancelled = synchronized(lock) { armed?.takeIf { it.loadId == loadId }?.also { armed = null } }
+        val (cancelled, endedActive) = synchronized(lock) {
+            val c = armed?.takeIf { it.loadId == loadId }?.also { armed = null }
+            val a = active?.takeIf { it.loadId == loadId }
+            c to a
+        }
         cancelled?.answer(null)
+        endedActive?.released?.complete(Unit)
     }
 
     fun take(loadId: Long?): Hold? = synchronized(lock) {

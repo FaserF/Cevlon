@@ -124,7 +124,7 @@ class MusicExtensionsStoreClient(
         postJson("/api/v1/plugins/install", JSONObject().put("url", zipUrl.trim()).put("approve_escalations", true))
 
     suspend fun toggleEnabled(extId: String, enabled: Boolean): Result<Unit> =
-        postJson("/api/v1/plugins/$extId/toggle?enabled=$enabled", JSONObject())
+        postJson("/api/v1/plugins/$extId/toggle", JSONObject().put("enabled", enabled))
 
     suspend fun uninstall(extId: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {

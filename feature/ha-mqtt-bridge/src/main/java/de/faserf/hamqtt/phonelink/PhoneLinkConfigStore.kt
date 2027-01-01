@@ -85,7 +85,9 @@ object PhoneLinkEventBus {
 /** Persistent config and encrypted, SHA-256-hashed paired LAN token vault for Phone Link. */
 class PhoneLinkConfigStore(context: Context) {
     private val appContext = context.applicationContext
-    private val prefs: SharedPreferences = createEncryptedPrefs(appContext)
+    private val prefsPair: Pair<SharedPreferences, Boolean> = createEncryptedPrefs(appContext)
+    private val prefs: SharedPreferences = prefsPair.first
+    private val usingFallbackPrefs: Boolean = prefsPair.second
     private val rng = SecureRandom()
 
     @Volatile private var pairingPin: String = ""
@@ -196,14 +198,15 @@ class PhoneLinkConfigStore(context: Context) {
     fun generateAuthToken(): String = PhoneLinkProtocol.generateAuthToken(rng)
 
     private fun migrateLegacyPrefsIfNeeded() {
-        val legacy = appContext.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
-        val hasLegacy = legacy.all.isNotEmpty()
         val legacyPlainTokens = prefs.getStringSet(KEY_LEGACY_LAN_TOKENS, emptySet()).orEmpty()
         if (legacyPlainTokens.isNotEmpty()) {
             val hashed = getPairedLanTokens().toMutableSet().apply { legacyPlainTokens.forEach { add(sha256Hex(it)) } }
             prefs.edit().putStringSet(KEY_LAN_TOKEN_HASHES, hashed).remove(KEY_LEGACY_LAN_TOKENS).apply()
         }
-        if (!hasLegacy || prefs.getBoolean(KEY_MIGRATED, false)) return
+        // Never migrate or wipe legacy prefs when falling back to the same SharedPreferences file.
+        if (usingFallbackPrefs) return
+        val legacy = appContext.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
+        if (legacy.all.isEmpty() || prefs.getBoolean(KEY_MIGRATED, false)) return
         val editor = prefs.edit()
         legacy.getString("hub_url", null)?.takeIf { it.isNotBlank() }?.let { editor.putString("hub_url", it) }
         legacy.getString("hub_token", null)?.takeIf { it.isNotBlank() }?.let { editor.putString("hub_token", it) }
@@ -215,8 +218,9 @@ class PhoneLinkConfigStore(context: Context) {
         editor.putBoolean("enabled", legacy.getBoolean("enabled", true))
         editor.putBoolean("auto_clipboard", legacy.getBoolean("auto_clipboard", false))
         legacy.getStringSet("muted_packages", null)?.let { editor.putStringSet("muted_packages", it) }
-        editor.putBoolean(KEY_MIGRATED, true).apply()
-        legacy.edit().clear().apply()
+        if (editor.putBoolean(KEY_MIGRATED, true).commit()) {
+            legacy.edit().clear().commit()
+        }
     }
 
     companion object {
@@ -234,7 +238,7 @@ class PhoneLinkConfigStore(context: Context) {
 
         internal fun sha256Hex(input: String): String = PhoneLinkProtocol.sha256Hex(input)
 
-        private fun createEncryptedPrefs(context: Context): SharedPreferences =
+        private fun createEncryptedPrefs(context: Context): Pair<SharedPreferences, Boolean> =
             runCatching {
                 val masterKey = MasterKey.Builder(context)
                     .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
@@ -245,11 +249,11 @@ class PhoneLinkConfigStore(context: Context) {
                     masterKey,
                     EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
                     EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-                )
+                ) to false
             }.onFailure { err ->
                 FaserfLogger.w(TAG, "EncryptedSharedPreferences unavailable; falling back to private prefs", err)
             }.getOrElse {
-                context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
+                context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE) to true
             }
     }
 }

@@ -25,8 +25,12 @@ class MpvPlayerEngine(
 
     private val appContext = context.applicationContext
     private val log = options.log
+    @Volatile private var executorThread: Thread? = null
     private val executor = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "cinema-mpv-engine").apply { isDaemon = true }
+        Thread(runnable, "cinema-mpv-engine").apply {
+            isDaemon = true
+            executorThread = this
+        }
     }
     private val released = AtomicBoolean(false)
     private val loadIdCounter = AtomicLong(0L)
@@ -290,7 +294,14 @@ class MpvPlayerEngine(
         voController.applyDolbyVisionDecoderOptions(p, observer.state.video?.dolbyVisionProfile, engineDecoderOptions)
     }
 
-    override fun getProperty(name: String): String? = player?.getString(name)
+    override fun getProperty(name: String): String? {
+        if (released.get()) return null
+        if (Thread.currentThread() === executorThread) return runCatching { player?.getString(name) }.getOrNull()
+        return runCatching {
+            val future = executor.submit<String?> { if (released.get()) null else player?.getString(name) }
+            future.get(500L, java.util.concurrent.TimeUnit.MILLISECONDS)
+        }.getOrNull()
+    }
     override fun setProperty(name: String, value: String) = submit("set-prop") { it.setProperty(name, value) }
 
     override fun release() {

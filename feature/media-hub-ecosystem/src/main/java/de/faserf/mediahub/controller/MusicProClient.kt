@@ -67,8 +67,8 @@ class MusicProClient(
     }
 
     suspend fun setLyricsOffset(trackId: String, offsetMs: Int): Boolean = withContext(Dispatchers.IO) {
-        val body = JSONObject().put("track_id", trackId).put("offset_ms", offsetMs).toString().toRequestBody(jsonMedia)
-        http.newCall(req("/api/v1/lyrics/offset").post(body).build()).execute().use { it.isSuccessful }
+        val body = JSONObject().put("offset_ms", offsetMs).toString().toRequestBody(jsonMedia)
+        http.newCall(req("/api/v1/lyrics/offset/${enc(trackId)}").put(body).build()).execute().use { it.isSuccessful }
     }
 
     suspend fun fetchListeningStats(rangeKey: String = "30d"): JSONObject = withContext(Dispatchers.IO) {
