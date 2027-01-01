@@ -260,11 +260,19 @@ def build_handoff_router(state: Any, get_user: Any) -> APIRouter:
         start, end, status_code = 0, total - 1, 200
         headers = {**DLNA_STREAM_HEADERS, "Content-Disposition": f'inline; filename="{meta["file_name"]}"'}
         range_hdr = request.headers.get("range", "")
-        if range_hdr:
+        if range_hdr and total > 0:
             m = _RANGE_RE.match(range_hdr.strip())
             if m:
-                start = int(m.group(1)) if m.group(1) else 0
-                end = int(m.group(2)) if m.group(2) else total - 1
+                raw_start, raw_end = m.group(1), m.group(2)
+                if not raw_start and raw_end:
+                    suffix_len = int(raw_end)
+                    if suffix_len <= 0:
+                        return Response(status_code=416, headers={"Content-Range": f"bytes */{total}"})
+                    start = max(0, total - suffix_len)
+                    end = total - 1
+                else:
+                    start = int(raw_start) if raw_start else 0
+                    end = int(raw_end) if raw_end else total - 1
                 if start >= total or end < start:
                     return Response(status_code=416, headers={"Content-Range": f"bytes */{total}"})
                 end = min(end, total - 1)

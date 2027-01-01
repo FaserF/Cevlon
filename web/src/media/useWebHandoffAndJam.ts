@@ -134,9 +134,9 @@ export function useWebHandoffHandlers(
       const { tracks, startIndex, startSec, shouldPlay } = parseMusicTracksFromPayload(payload);
       const target = tracks[startIndex];
       if (!target) return;
-      void Promise.resolve(mp.playTrack(target, tracks)).then(() => {
+      void Promise.resolve(mp.playTrack(target, tracks, startSec)).then(() => {
         if (startSec > 0.5) mp.seekTo(startSec);
-        if (!shouldPlay && mp.isPlaying) mp.togglePlayPause();
+        if (!shouldPlay) mp.togglePlayPause();
       });
     },
     [mp, resolveRoute, setRoute],

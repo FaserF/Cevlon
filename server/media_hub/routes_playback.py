@@ -31,6 +31,7 @@ from .music_spotify_bridge import (
     resolve_music_fallback_async as _resolve_music_fallback_async,
 )
 from .source_waterfall import SourceCandidate, resolve_waterfall_async
+from .stream_helpers import _is_trusted_origin
 from .stream_helpers import assert_safe_public_url as _assert_safe_public_url
 from .stream_helpers import cache_stream_headers as _cache_stream_headers
 from .stream_helpers import get_cached_stream_headers as _get_cached_stream_headers
@@ -254,6 +255,10 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
     def _trusted_origins() -> tuple[str, ...]:
         return tuple(str(s.get("url") or "").strip().rstrip("/") for s in configured_cinema_servers(state) if s.get("url"))
 
+    def _check_guest_stream_access(principal: AuthPrincipal, raw_url: str, trusted: tuple[str, ...]) -> None:
+        if principal.role == "guest" and _is_trusted_origin(raw_url, trusted):
+            raise HTTPException(status_code=403, detail="Guest role cannot access authenticated stream proxy")
+
     @router.api_route("/api/v1/stream/proxy", methods=["GET", "HEAD"], dependencies=user_auth)
     async def proxy_audio_stream(
         url: str,
@@ -262,8 +267,7 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
     ) -> Any:
         """Proxy upstream audio stream with HLS ffmpeg transcode and HTTP Range pass-through."""
         trusted = _trusted_origins()
-        if principal.role == "guest" and any(url.lower().startswith(orig.lower()) for orig in trusted):
-            raise HTTPException(status_code=403, detail="Guest role cannot access authenticated stream proxy")
+        _check_guest_stream_access(principal, url, trusted)
         return await _proxy_resolved_url(url, request, trusted_origins=trusted)
 
     @router.api_route("/api/v1/playback/stream", methods=["GET", "HEAD"], dependencies=user_auth)
@@ -279,11 +283,13 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         title: str = "",
         artist: str = "",
         redirect: bool = False,
+        principal: AuthPrincipal = Depends(get_user),
     ) -> Any:
         """Resolve an authenticated track stream with Range pass-through, bitrate selection & SSRF guard."""
         trusted = _trusted_origins()
         raw_target = url.strip()
         if raw_target:
+            _check_guest_stream_access(principal, raw_target, trusted)
             if not await _assert_safe_public_url(raw_target, trusted_origins=trusted):
                 raise HTTPException(status_code=400, detail="Forbidden or invalid stream URL")
             if redirect:
@@ -459,9 +465,11 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         bitrate: str = "",
         quality: str = "",
         quality_kbps: int = 0,
+        principal: AuthPrincipal = Depends(get_user),
     ) -> Any:
         trusted = _trusted_origins()
         if url.strip():
+            _check_guest_stream_access(principal, url.strip(), trusted)
             return await _proxy_resolved_url(url.strip(), request, trusted_origins=trusted)
         tid = (track_id or id).strip()
         if tid:

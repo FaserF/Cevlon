@@ -8,12 +8,15 @@ import secrets
 import socket
 import time
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 from .auth import AuthManager
 from .jellyfin_auth import jellyfin_auth_headers
+from .stream_helpers import assert_safe_public_url
 
 logger = logging.getLogger("media_hub.cast")
+_SENSITIVE_REDIRECT_HEADERS = {"authorization", "x-emby-token", "x-mediabrowser-token", "cookie"}
+_MAX_CAST_REDIRECTS = 5
 
 DLNA_STREAM_HEADERS: dict[str, str] = {
     "Access-Control-Allow-Origin": "*",
@@ -180,10 +183,35 @@ async def proxy_signed_cast_stream(state: Any, token: str, request: Any) -> Any:
             upstream_headers.update(jellyfin_auth_headers(jf_key))
 
     default_mime = str(claims.get("mime_type") or "audio/mpeg")
+    raw_opts = getattr(state, "options", {}) or {}
+    trusted = tuple(str(raw_opts.get(k) or "").strip().rstrip("/") for k in ("jellyfin_url", "emby_url") if raw_opts.get(k))
+
+    async def _send_safe(client: httpx.AsyncClient, method: str, url: str, headers: dict[str, str], *, stream: bool) -> httpx.Response:
+        current_url = url
+        fwd_headers = dict(headers)
+        for _ in range(_MAX_CAST_REDIRECTS + 1):
+            if not await assert_safe_public_url(current_url, trusted_origins=trusted):
+                raise HTTPException(status_code=403, detail="Blocked unsafe cast upstream URL")
+            req_up = client.build_request(method, current_url, headers=fwd_headers)
+            resp = await client.send(req_up, stream=stream)
+            if resp.status_code in (301, 302, 303, 307, 308):
+                loc = resp.headers.get("location", "").strip()
+                await resp.aclose()
+                if not loc:
+                    raise HTTPException(status_code=502, detail="Upstream redirect missing Location header")
+                next_url = urljoin(current_url, loc)
+                cur_p, nxt_p = urlparse(current_url), urlparse(next_url)
+                if cur_p.scheme.lower() != nxt_p.scheme.lower() or cur_p.netloc.lower() != nxt_p.netloc.lower():
+                    fwd_headers = {k: v for k, v in fwd_headers.items() if k.lower() not in _SENSITIVE_REDIRECT_HEADERS}
+                current_url = next_url
+                continue
+            return resp
+        raise HTTPException(status_code=502, detail="Too many upstream redirects")
+
     if request.method == "HEAD":
         try:
-            async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
-                probe = await client.head(target_url, headers=upstream_headers)
+            async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as client:
+                probe = await _send_safe(client, "HEAD", target_url, upstream_headers, stream=False)
             hdrs = dict(DLNA_STREAM_HEADERS)
             for hk in ("content-length", "content-range", "etag", "last-modified"):
                 if hk in probe.headers:
@@ -194,10 +222,12 @@ async def proxy_signed_cast_stream(state: Any, token: str, request: Any) -> Any:
         except httpx.HTTPError as exc:
             raise HTTPException(status_code=502, detail=f"Stream upstream error: {exc}") from exc
 
-    client = httpx.AsyncClient(timeout=60.0, follow_redirects=True)
+    client = httpx.AsyncClient(timeout=60.0, follow_redirects=False)
     try:
-        req_up = client.build_request("GET", target_url, headers=upstream_headers)
-        resp_up = await client.send(req_up, stream=True)
+        resp_up = await _send_safe(client, "GET", target_url, upstream_headers, stream=True)
+    except HTTPException:
+        await client.aclose()
+        raise
     except httpx.HTTPError as exc:
         await client.aclose()
         raise HTTPException(status_code=502, detail=f"Stream upstream error: {exc}") from exc

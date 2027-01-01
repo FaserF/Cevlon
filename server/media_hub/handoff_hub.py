@@ -243,10 +243,13 @@ class HandoffHub:
     def _resolve_routes(self, target_id: str, forced: HandoffProtocol | None) -> list[HandoffTargetInfo]:
         info = self._last_targets.get(target_id)
         if info is not None:
+            info_norm = _norm_name(info.name)
             candidates = [
                 t
                 for t in self._last_targets.values()
-                if (t.host and t.host == info.host) or _norm_name(t.name) == _norm_name(info.name)
+                if t.target_id == info.target_id
+                or (info.host and t.host and t.host == info.host)
+                or (info.host and info_norm and _norm_name(t.name) == info_norm)
             ]
         elif target_id.startswith("dlna:"):
             candidates = [HandoffTargetInfo(target_id=target_id, name=target_id, protocol=HandoffProtocol.DLNA_UPNP)]

@@ -297,16 +297,22 @@ class WatchPartyRelayV2Hub:
 
     async def _on_broadcast(self, ws: WebSocket, msg: dict[str, Any], ctx: dict[str, str | None]) -> None:
         sid, pid = ctx.get("sessionId"), ctx.get("peerId")
-        if not sid or not pid or sid not in self._rooms:
+        if not sid or not pid:
             await self._send_error(ws, ERR_NOT_IN_ROOM, "Join a room first", "broadcast")
             return
         payload = msg.get("payload")
         if not isinstance(payload, dict):
             await self._send_error(ws, ERR_INVALID_MESSAGE, "payload must be an object", "broadcast")
             return
-        room = self._rooms[sid]
-        if isinstance(payload.get("roomLock"), bool) and pid == room.host_peer_id:
-            room.locked = payload["roomLock"]
+        async with self._lock:
+            room = self._rooms.get(sid)
+            if room is None:
+                ctx["sessionId"] = None
+                ctx["peerId"] = None
+                await self._send_error(ws, ERR_NOT_IN_ROOM, "Join a room first", "broadcast")
+                return
+            if isinstance(payload.get("roomLock"), bool) and pid == room.host_peer_id:
+                room.locked = payload["roomLock"]
         await self._broadcast_room(room, {
             "type": "message",
             "sessionId": sid,
@@ -316,7 +322,7 @@ class WatchPartyRelayV2Hub:
 
     async def _on_send_to(self, ws: WebSocket, msg: dict[str, Any], ctx: dict[str, str | None]) -> None:
         sid, pid = ctx.get("sessionId"), ctx.get("peerId")
-        if not sid or not pid or sid not in self._rooms:
+        if not sid or not pid:
             await self._send_error(ws, ERR_NOT_IN_ROOM, "Join a room first", "sendTo")
             return
         target_id = _valid_id(msg.get("toPeerId") or msg.get("targetPeerId"), MAX_PEER_ID_LENGTH)
@@ -324,11 +330,19 @@ class WatchPartyRelayV2Hub:
         if not target_id or not isinstance(payload, dict):
             await self._send_error(ws, ERR_INVALID_MESSAGE, "Invalid sendTo parameters", "sendTo")
             return
-        target = self._rooms[sid].peers.get(target_id)
-        if target is None or not target.connected:
+        async with self._lock:
+            room = self._rooms.get(sid)
+            if room is None:
+                ctx["sessionId"] = None
+                ctx["peerId"] = None
+                await self._send_error(ws, ERR_NOT_IN_ROOM, "Join a room first", "sendTo")
+                return
+            target = room.peers.get(target_id)
+            target_ws = target.websocket if (target is not None and target.connected) else None
+        if target_ws is None:
             await self._send_error(ws, ERR_PEER_NOT_FOUND, f"Peer {target_id} not found", "sendTo")
             return
-        await self._send_safe(target.websocket, {
+        await self._send_safe(target_ws, {
             "type": "message",
             "sessionId": sid,
             "fromPeerId": pid,
@@ -410,7 +424,8 @@ class WatchPartyRelayV2Hub:
                 self._rooms.pop(sid, None)
                 return
             if room.host_peer_id == pid:
-                replacement = next(iter(room.peers.keys()))
+                connected_ids = [p_id for p_id, peer in room.peers.items() if peer.connected]
+                replacement = connected_ids[0] if connected_ids else next(iter(room.peers.keys()))
                 room.host_peer_id = replacement
                 room.epoch += 1
                 new_host = (pid, replacement, room.epoch)
