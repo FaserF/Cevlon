@@ -456,7 +456,8 @@ fun TvRemoteScreen(
                     if (mgr != null) projectionLauncher.launch(mgr.createScreenCaptureIntent())
                     else castController.startSession(enableVideo = true, enableAudio = audio, autoMutePhone = true)
                 } else {
-                    context.startService(Intent(context, PhoneScreenAudioCaptureService::class.java).setAction(PhoneScreenAudioCaptureService.ACTION_STOP))
+                    runCatching { context.startService(Intent(context, PhoneScreenAudioCaptureService::class.java).setAction(PhoneScreenAudioCaptureService.ACTION_STOP)) }
+                    captureServiceStarted = false
                     castController.stopSession()
                 }
             },

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -147,7 +148,7 @@ internal fun VideoHubItemCard(
                             fontSize = 11.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = if (onOpenChannel != null && !isTv) Modifier.clickable(onClick = onOpenChannel) else Modifier, // tv-touch-backdrop
+                            modifier = if (onOpenChannel != null && !isTv) Modifier.heightIn(min = 48.dp).clickable(onClick = onOpenChannel).padding(vertical = 4.dp) else Modifier, // tv-touch-backdrop
                         )
                     }
                     if (item.likesCount > 0L || item.dislikesCount > 0L) {
@@ -161,7 +162,7 @@ internal fun VideoHubItemCard(
                 if (!isTv) {
                     var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                     Box {
-                        IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(34.dp)) {
+                        IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp)) {
                             Icon(
                                 imageVector = Icons.Default.PlaylistPlay,
                                 contentDescription = "More actions",

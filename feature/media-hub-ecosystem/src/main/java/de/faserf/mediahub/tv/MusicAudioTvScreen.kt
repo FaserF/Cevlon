@@ -176,10 +176,14 @@ fun MusicAudioTvScreen(
         val clean = mood.trim().ifBlank { activeMood }
         activeMood = clean; isGeneratingMood = true; heroStatus = "Mixing $clean…"
         scope.launch {
-            val shelf = SmartMusicRecommendationEngine.generateAiPlaylist(cfg, clean)
-            aiPlaylistShelf = shelf
-            shelf.items.firstOrNull()?.let { focusedRec = it }
-            heroStatus = "${shelf.items.size} tracks ready"; isGeneratingMood = false
+            try {
+                val shelf = SmartMusicRecommendationEngine.generateAiPlaylist(cfg, clean)
+                aiPlaylistShelf = shelf
+                shelf.items.firstOrNull()?.let { focusedRec = it }
+                heroStatus = "${shelf.items.size} tracks ready"
+            } finally {
+                isGeneratingMood = false
+            }
         }
     }
 
@@ -300,7 +304,7 @@ fun MusicAudioTvScreen(
                     ActionChip(if (visualLook == FaserfMediaVisualLook.IMMERSIVE) "Immersive" else "Dark", visualLook == FaserfMediaVisualLook.IMMERSIVE) {
                         controller.setAmoledBlack(!ui.amoledBlack)
                     }
-                    IconButton(onClick = { showCastPicker = true }, modifier = Modifier.size(44.dp).faserfFocus(CircleShape, accent = musicAccent)) {
+                    IconButton(onClick = { showCastPicker = true }, modifier = Modifier.size(48.dp).faserfFocus(CircleShape, accent = musicAccent)) {
                         Icon(Icons.Rounded.Cast, "Cast Queue", tint = Color.White)
                     }
                 },
@@ -370,7 +374,7 @@ fun MusicAudioTvScreen(
                 }
             }
             if (showCastPicker) {
-                Box(Modifier.fillMaxSize().background(M3ExpressiveTokens.SurfaceBase.copy(alpha = 0.60f)).padding(horizontal = 160.dp, vertical = 96.dp), contentAlignment = Alignment.Center) {
+                androidx.compose.ui.window.Dialog(onDismissRequest = { showCastPicker = false }) {
                     MusicCastPickerDialog(controller.castBridge, { controller.castCurrentQueueTo(it) }, { showCastPicker = false })
                 }
             }

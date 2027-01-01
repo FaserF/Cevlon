@@ -284,16 +284,17 @@ internal fun VideoHubAccountAndImportDialog(
                             enabled = LoungePairingCode.parseOrNull(loungeCode) != null,
                             onClick = {
                                 scope.launch(Dispatchers.IO) {
-                                    runCatching {
+                                    try {
                                         val screen = loungeClient.pairWithCode(loungeCode)
                                         val session = loungeClient.bindSession(screen)
                                         activeVideoId?.takeIf { it.isNotBlank() }?.let { vid ->
                                             loungeClient.sendCommand(session, LoungeQueueCommand.SetPlaylist(videoId = vid))
                                         }
-                                        screen.name
-                                    }.onSuccess { tvName ->
+                                        val tvName = screen.name
                                         withContext(Dispatchers.Main) { loungeStatus = "Connected to $tvName" }
-                                    }.onFailure { err ->
+                                    } catch (ce: kotlinx.coroutines.CancellationException) {
+                                        throw ce
+                                    } catch (err: Exception) {
                                         withContext(Dispatchers.Main) { loungeStatus = "Pairing failed: ${err.message}" }
                                     }
                                 }

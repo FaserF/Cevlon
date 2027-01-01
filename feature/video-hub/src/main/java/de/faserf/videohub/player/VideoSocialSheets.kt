@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -102,7 +103,8 @@ fun VideoSocialSheets(
     }
     Column(
         modifier = modifier
-            .width(360.dp)
+            .fillMaxWidth(0.92f)
+            .widthIn(max = 360.dp)
             .fillMaxHeight()
             .background(VideoHubDesign.SurfaceElevated.copy(alpha = 0.96f))
             .padding(14.dp),
