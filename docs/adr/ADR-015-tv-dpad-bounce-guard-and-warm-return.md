@@ -24,3 +24,13 @@ Live MCPHub ADB diagnostics on a 2 GB RAM, 32-bit Android 11 TCL Smart TV Pro (`
 - Rapid BT/IR/CEC D-pad bounces and post-stall bursts advance strictly 1 item/row per press.
 - Quick app switches (e.g., SmartTube/Settings -> Home) stay warm with active backdrop and Home icons cached in RAM.
 - Covered by unit tests (`DreamIpcAndProcessTest`, `DpadInputDebouncerTest`, `AmbilightIpcBridgeTest`, `TvWarmReturnPolicyTest`).
+
+## Addendum (2027-01-01): EyeCare Blue-Light Lag & Bridge Notification Churn
+
+- **Root cause:** `MainActivity.onStart()` skipped `eyeCare.setLauncherForeground(true)` at cold boot while `eyeCare` initialized lazily 6s later, leaving the fullscreen `TYPE_APPLICATION_OVERLAY` (`FaserF EyeCare Filter`) mounted over `MainActivity` and forcing GLES compositing on Mali-G31 (`GPU p95 = 4950ms`). Additionally, `EyeCarePrivilegedShell` lacked a `LoopbackAdbClient` fallback and parcel return-code verification; `HybridEyeCareDriver` set `FLAG_HARDWARE_ACCELERATED` and pre-API-31 `alpha = 0.78f` on the flat-color TV overlay; and `HaMqttBridgeNotificationHelper` re-enqueued identical `NOTIF_ID = 4201` notifications every 60s.
+- **Fix:**
+  - Track `isLauncherActivityForeground` on `FaserfEcosystemHost` and sync it into `EyeCareEcosystemCoordinator` at `start()`.
+  - Extract `EyeCareTvRoutingPolicy` (`HARDWARE` / `IN_WINDOW` / `SYSTEM_OVERLAY` / `OFF`), skip redundant 30s `driver.apply` and `UsageStatsManager` sampling on TV launcher foreground, serialize routing off-main, and add verified `LoopbackAdbClient` Tier-2 fallback in `EyeCarePrivilegedShell`.
+  - Upstream in `FaserF/repo-template` (`HybridEyeCareDriver`): omit `FLAG_HARDWARE_ACCELERATED` and `ValueAnimator` redraws on TV, use `alpha = 1.0f` below API 31 (avoids double-alpha plane blend), and short-circuit no-op `removeOverlay()`.
+  - Deduplicate `HaMqttBridgeNotificationHelper.updateNotification()` by state/host/count/companion/locale key to stop 60s `notification_enqueue` spam.
+- **Tests:** `EyeCareTvRoutingPolicyTest`, `HaMqttBridgeNotificationTextTest`, `TvWarmReturnPolicyTest` (deprecated `TRIM_MEMORY_COMPLETE` warning removed), upstream `TvHardwareColorDriverTest`.
