@@ -141,19 +141,28 @@ internal fun AllAppsDrawer(
     val fallbackChipRequester = remember { FocusRequester() }
     var focusPending by remember { mutableStateOf(true) }
     var chipFocused by remember { mutableStateOf(false) }
+    var drawerHasFocus by remember { mutableStateOf(false) }
 
     val drawerBackScrub = de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = interactive, onBack = onClose)
-    LaunchedEffect(interactive) {
-        if (interactive && !chipFocused) {
-            if (filter == AllAppsFilter.All && sectionFocusTarget != null) {
-                runCatching { sectionsListState.scrollToItem(sectionFocusTarget.first) }
-            }
-            focusPending = true
+    LaunchedEffect(interactive, windowFocused, drawerHasFocus, chipFocused, filter, focusedApp, packages) {
+        if (!interactive || !windowFocused || chipFocused) return@LaunchedEffect
+        val staleFocused = focusedApp != null && packages.isNotEmpty() && focusedApp !in packages
+        if (staleFocused) {
+            val replacement = if (filter == AllAppsFilter.All) sectionFocusTarget?.second else focusTarget
+            if (replacement != null) onFocusedApp(replacement)
         }
-    }
-    LaunchedEffect(interactive, filteredApps.isEmpty(), windowFocused) {
-        if (interactive && windowFocused && filteredApps.isEmpty()) {
-            runCatching { fallbackChipRequester.requestFocus() }
+        if (staleFocused || !drawerHasFocus) {
+            androidx.compose.runtime.withFrameNanos { }
+            if (filteredApps.isEmpty()) {
+                runCatching { fallbackChipRequester.requestFocus() }
+            } else {
+                if (filter == AllAppsFilter.All && sectionFocusTarget != null) {
+                    runCatching { sectionsListState.scrollToItem(sectionFocusTarget.first) }
+                } else if (focusTarget != null) {
+                    packages.indexOf(focusTarget).takeIf { it >= 0 }?.let { runCatching { scroll.scrollToItem(it) } }
+                }
+                focusPending = true
+            }
         }
     }
 
@@ -189,6 +198,7 @@ internal fun AllAppsDrawer(
             Modifier
                 .fillMaxSize()
                 .padding(start = 44.dp, end = 44.dp, top = 40.dp, bottom = 20.dp)
+                .onFocusChanged { drawerHasFocus = it.hasFocus }
                 .focusProperties { exit = { FocusRequester.Cancel } }
                 .focusGroup(),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -229,15 +239,10 @@ internal fun AllAppsDrawer(
                         AllAppsFilter.Other -> state.apps.count { it.packageName !in pinnedPackages }
                     }
                     if (!shouldShowAllAppsChip(f, count)) return@forEach
-                    val active = f == filter
-                    Surface(
-                        onClick = {
-                            filter = f
-                            focusPending = false
-                        },
-                        modifier = Modifier
-                            .let { m -> if (f == AllAppsFilter.All) m.focusRequester(fallbackChipRequester) else m }
-                            .onFocusChanged { chipFocused = it.isFocused },
+            val active = f == filter
+            Surface(onClick = { filter = f; focusPending = false },
+                modifier = Modifier.let { m -> if (f == AllAppsFilter.All) m.focusRequester(fallbackChipRequester) else m }
+                    .onFocusChanged { chipFocused = it.isFocused },
                         shape = ClickableSurfaceDefaults.shape(CircleShape),
                         colors = ClickableSurfaceDefaults.colors(
                             containerColor = if (active) FlickColors.Foreground.copy(alpha = 0.20f) else FlickColors.Foreground.copy(alpha = 0.09f),
@@ -415,8 +420,7 @@ private fun TvAllAppsTile(
     if (shouldRequestInitialFocus) {
         LaunchedEffect(placed, interactive, windowFocused) {
             if (placed && interactive && windowFocused) {
-                val ok = runCatching { focus.requestFocus() }.isSuccess
-                if (ok) onFocused()
+                if (runCatching { focus.requestFocus() }.isSuccess) onFocused()
                 else { kotlinx.coroutines.delay(50L); if (runCatching { focus.requestFocus() }.isSuccess) onFocused() }
             }
         }
@@ -428,15 +432,10 @@ private fun TvAllAppsTile(
     ) {
         Box {
             AppCard(
-                app = app,
-                compact = false,
-                tileWidth = tileWidth,
-                modifier = Modifier
-                    .focusRequester(focus)
-                    .onPlaced { placed = true }
+                app = app, compact = false, tileWidth = tileWidth,
+                modifier = Modifier.focusRequester(focus).onPlaced { placed = true }
                     .onFocusChanged { if (it.isFocused && interactive && windowFocused) onFocused() },
-                onClick = onClick,
-                onLongClick = if (canManage) onLongClick else null,
+                onClick = onClick, onLongClick = if (canManage) onLongClick else null,
             )
             if (isPinned) {
                 Box(

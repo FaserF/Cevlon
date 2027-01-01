@@ -126,45 +126,39 @@ internal fun YourAppsChannelBody(
             )
         } else {
             val showSkeleton = shouldShowColdStartSkeleton(ctx.state.loading, !ctx.appsEmpty)
-            AnimatedContent(
-                targetState = showSkeleton,
-                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(180)) },
-                label = "your_apps_skeleton_swap",
-            ) { loading ->
-                if (loading) {
-                    SkeletonAppRow(count = 7, tileWidth = appWidth, horizontalPadding = startPad)
-                } else {
-                    LazyRow(
-                        state = ctx.appsScroll,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRestorer { ctx.rowFocusRestorer("your_apps") }
-                            .horizontalFadingEdges(ctx.appsScroll, startFade = 42.dp, endFade = 36.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        contentPadding = PaddingValues(start = startPad, end = TvLayout.SafeHorizontal, top = 8.dp, bottom = 10.dp),
-                    ) {
-                        itemsIndexed(visibleApps, key = { _, app -> app.packageName }, contentType = { _, _ -> "app_card" }) { index, app ->
-                            AppCard(
-                                app, enabled = ctx.backgroundEnabled, tileWidth = appWidth,
-                                focusedScale = rowStyle.cardFocusedScale, showFocusedLabel = isRowActive && !ctx.isIdle,
-                                modifier = ctx.homeFocus("app:${app.packageName}", index == 0 && !showGutter, ctx.child && index == visibleApps.lastIndex, "your_apps", index),
-                                compact = ctx.state.settings.compactTiles, moving = ctx.moving == app.packageName,
-                                onClick = { if (ctx.moving != null) ctx.onSaveMove() else ctx.actions.launchApp(app) },
-                                onLongClick = { ctx.onOpenPanel(HomePanel.AppOptions(app)) },
-                            )
-                        }
-                        if (!ctx.child) item(key = "all-apps") {
-                            TvFocusSurface(
-                                onClick = { ctx.onOpenPanel(HomePanel.AllApps) }, enabled = ctx.backgroundEnabled,
-                                focusedContainerColor = M3Theme.colorScheme.surfaceContainerHighest, focusedContentColor = Color.White,
-                                focusedScale = rowStyle.cardFocusedScale, focusedBorderColor = Color.White, focusedBorderWidth = 2.5.dp,
-                                focusedGlowColor = M3Theme.colorScheme.primary.copy(alpha = 0.40f), focusedGlowElevation = 14.dp,
-                                modifier = ctx.homeFocus("all-apps", visibleApps.isEmpty() && !showGutter, true, "your_apps", visibleApps.size).width(appWidth).aspectRatio(16f / 9f),
-                            ) {
-                                Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Icon(Icons.Default.Apps, "All apps", Modifier.size(28.dp))
-                                    Text(stringResource(R.string.ui_all_apps), fontSize = 11.sp)
-                                }
+            if (showSkeleton) {
+                SkeletonAppRow(count = 7, tileWidth = appWidth, horizontalPadding = startPad)
+            } else {
+                LazyRow(
+                    state = ctx.appsScroll,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRestorer { ctx.rowFocusRestorer("your_apps") }
+                        .horizontalFadingEdges(ctx.appsScroll, startFade = 42.dp, endFade = 36.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    contentPadding = PaddingValues(start = startPad, end = TvLayout.SafeHorizontal, top = 8.dp, bottom = 10.dp),
+                ) {
+                    itemsIndexed(visibleApps, key = { _, app -> app.packageName }, contentType = { _, _ -> "app_card" }) { index, app ->
+                        AppCard(
+                            app, enabled = ctx.backgroundEnabled, tileWidth = appWidth,
+                            focusedScale = rowStyle.cardFocusedScale, showFocusedLabel = isRowActive && !ctx.isIdle,
+                            modifier = ctx.homeFocus("app:${app.packageName}", index == 0 && !showGutter, ctx.child && index == visibleApps.lastIndex, "your_apps", index),
+                            compact = ctx.state.settings.compactTiles, moving = ctx.moving == app.packageName,
+                            onClick = { if (ctx.moving != null) ctx.onSaveMove() else ctx.actions.launchApp(app) },
+                            onLongClick = { ctx.onOpenPanel(HomePanel.AppOptions(app)) },
+                        )
+                    }
+                    if (!ctx.child) item(key = "all-apps") {
+                        TvFocusSurface(
+                            onClick = { ctx.onOpenPanel(HomePanel.AllApps) }, enabled = ctx.backgroundEnabled,
+                            focusedContainerColor = M3Theme.colorScheme.surfaceContainerHighest, focusedContentColor = Color.White,
+                            focusedScale = rowStyle.cardFocusedScale, focusedBorderColor = Color.White, focusedBorderWidth = 2.5.dp,
+                            focusedGlowColor = M3Theme.colorScheme.primary.copy(alpha = 0.40f), focusedGlowElevation = 14.dp,
+                            modifier = ctx.homeFocus("all-apps", visibleApps.isEmpty() && !showGutter, true, "your_apps", visibleApps.size).width(appWidth).aspectRatio(16f / 9f),
+                        ) {
+                            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Icon(Icons.Default.Apps, "All apps", Modifier.size(28.dp))
+                                Text(stringResource(R.string.ui_all_apps), fontSize = 11.sp)
                             }
                         }
                     }

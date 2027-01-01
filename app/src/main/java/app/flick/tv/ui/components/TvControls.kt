@@ -96,8 +96,8 @@ fun TvFocusSurface(
     val animScale by animateFloatAsState(
         targetValue = targetScale,
         animationSpec = when (motionMode) {
-            FaserfMotionMode.FULL -> spring(dampingRatio = 0.68f, stiffness = 560f)
-            FaserfMotionMode.SUBTLE -> spring(dampingRatio = 0.85f, stiffness = 480f)
+            FaserfMotionMode.FULL -> spring(dampingRatio = 1.0f, stiffness = 560f)
+            FaserfMotionMode.SUBTLE -> spring(dampingRatio = 1.0f, stiffness = 480f)
             FaserfMotionMode.REDUCED -> snap()
         },
         label = "tv_focus_scale",
@@ -112,7 +112,7 @@ fun TvFocusSurface(
         }
         .clip(shape)
         .background(bgColor)
-        .then(if (isFocused) Modifier.border(focusedBorderWidth, focusedBorderColor, shape) else Modifier)
+        .border(focusedBorderWidth, if (isFocused) focusedBorderColor else Color.Transparent, shape)
         .onFocusChanged { fs ->
             val f = fs.isFocused
             if (isFocused != f) isFocused = f

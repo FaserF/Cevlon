@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -127,17 +128,11 @@ internal fun AppCard(
         if (moving) Icon(Icons.Default.SwapHoriz, "Moving ${app.name}", Modifier.align(Alignment.BottomCenter).padding(6.dp))
     }
 
-    val labelAlpha = if (!showFocusedLabel) {
-        0f
-    } else if (!tvTier.supportsFocusGlow) {
-        if (focused) 1f else 0f
-    } else {
-        animateFloatAsState(
-            targetValue = if (focused) 1f else 0f,
-            animationSpec = tween(140),
-            label = "appCardLabelAlpha",
-        ).value
-    }
+    val labelAlphaState = animateFloatAsState(
+        targetValue = if (showFocusedLabel && focused) 1f else 0f,
+        animationSpec = tween(if (tvTier.supportsFocusGlow) 140 else 0),
+        label = "appCardLabelAlpha",
+    )
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp),
@@ -157,19 +152,23 @@ internal fun AppCard(
             modifier = modifier.width(tileWidth).aspectRatio(16f / 9f),
             content = surfaceContent,
         )
-        Box(modifier = Modifier.width(tileWidth).height(15.dp), contentAlignment = Alignment.Center) {
-            if (labelAlpha > 0.01f) {
-                Text(
-                    app.name,
-                    color = Color.White.copy(alpha = labelAlpha),
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
-            }
+        Box(
+            modifier = Modifier
+                .width(tileWidth)
+                .height(15.dp)
+                .graphicsLayer { alpha = labelAlphaState.value },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                app.name,
+                color = Color.White,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
         }
     }
 }
