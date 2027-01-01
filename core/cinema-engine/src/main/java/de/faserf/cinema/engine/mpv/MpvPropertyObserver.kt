@@ -26,9 +26,22 @@ internal class MpvPropertyObserver(
     var state: EngineState = EngineState()
         private set
 
+    private val droppedLock = Any()
+    private var decoderDroppedFrames: Long = 0L
+    private var voDroppedFrames: Long = 0L
+
     private var reportedFirstFrameForLoad: Long = -1L
     private var lastGamma: String? = null
     private var lastDoviProfile: Int? = null
+
+    fun totalDroppedFrames(): Long = synchronized(droppedLock) { decoderDroppedFrames + voDroppedFrames }
+
+    fun resetDroppedFrames() {
+        synchronized(droppedLock) {
+            decoderDroppedFrames = 0L
+            voDroppedFrames = 0L
+        }
+    }
 
     fun registerProperties(player: MpvPlayer) {
         player.observeProperty("pause", PropertyFormat.Flag)
@@ -52,6 +65,8 @@ internal class MpvPropertyObserver(
         player.observeProperty("track-list", PropertyFormat.String)
         player.observeProperty("demuxer-cache-state", PropertyFormat.String)
         player.observeProperty("vo-format-rejected", PropertyFormat.Flag)
+        player.observeProperty("decoder-frame-drop-count", PropertyFormat.Int64)
+        player.observeProperty("frame-drop-count", PropertyFormat.Int64)
     }
 
     fun update(transform: (EngineState) -> EngineState) {
@@ -77,6 +92,7 @@ internal class MpvPropertyObserver(
             is MpvEvent.StartFile -> {
                 lastGamma = null
                 lastDoviProfile = null
+                resetDroppedFrames()
                 update { it.copy(loadId = currentLoadId(), loaded = false, eof = false, error = null) }
             }
             is MpvEvent.FileLoaded -> {
@@ -108,6 +124,7 @@ internal class MpvPropertyObserver(
                 if (redactedMsg != null) {
                     onOpenFailure(event.error?.code, redactedMsg)
                 }
+                resetDroppedFrames()
                 onEndFile(currentLoadId(), event.reason == EndFileReason.Redirect)
             }
             is MpvEvent.LogMessage -> onLogMessage(
@@ -152,6 +169,8 @@ internal class MpvPropertyObserver(
             "video-params/h" -> update { s ->
                 s.copy(video = (s.video ?: VideoInfo()).copy(height = value.toInt()))
             }
+            "decoder-frame-drop-count" -> synchronized(droppedLock) { decoderDroppedFrames = value.coerceAtLeast(0L) }
+            "frame-drop-count" -> synchronized(droppedLock) { voDroppedFrames = value.coerceAtLeast(0L) }
         }
     }
 

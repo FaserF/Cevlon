@@ -45,15 +45,54 @@ internal object EyeCarePrivilegedShell {
         return true
     }
 
-    private fun runProcessAndVerify(process: Process, command: String): Boolean = runCatching {
-        val finished = process.waitFor(2_500L, TimeUnit.MILLISECONDS)
-        if (!finished) {
-            process.destroyForcibly()
-            return@runCatching false
+    private const val MAX_OUTPUT_BYTES = 64 * 1024
+
+    private fun readBounded(stream: java.io.InputStream): String {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(4096)
+        var total = 0
+        while (true) {
+            val n = stream.read(buf)
+            if (n <= 0) break
+            val keep = minOf(n, MAX_OUTPUT_BYTES - total)
+            if (keep > 0) {
+                out.write(buf, 0, keep)
+                total += keep
+            }
         }
-        val stdout = process.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        isCommandOutputSuccess(command, process.exitValue(), stdout)
-    }.getOrDefault(false)
+        return out.toString(Charsets.UTF_8.name())
+    }
+
+    private fun runProcessAndVerify(process: Process, command: String): Boolean {
+        val stdoutRef = java.util.concurrent.atomic.AtomicReference("")
+        val stdoutThread = Thread({
+            stdoutRef.set(runCatching { process.inputStream.use(::readBounded) }.getOrDefault(""))
+        }, "eyecare-sh-out").apply { isDaemon = true; start() }
+        val stderrThread = Thread({
+            runCatching { process.errorStream.use(::readBounded) }
+        }, "eyecare-sh-err").apply { isDaemon = true; start() }
+        return try {
+            val finished = process.waitFor(2_500L, TimeUnit.MILLISECONDS)
+            if (!finished) {
+                process.destroyForcibly()
+                runCatching { process.inputStream.close() }
+                runCatching { process.errorStream.close() }
+                return false
+            }
+            stdoutThread.join(250L)
+            stderrThread.join(100L)
+            isCommandOutputSuccess(command, process.exitValue(), stdoutRef.get())
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            process.destroyForcibly()
+            runCatching { process.inputStream.close() }
+            runCatching { process.errorStream.close() }
+            false
+        } catch (_: RuntimeException) {
+            process.destroyForcibly()
+            false
+        }
+    }
 
     fun execute(
         context: Context,
@@ -77,7 +116,7 @@ internal object EyeCarePrivilegedShell {
         }.getOrDefault(false)
         if (shizukuOk) return true
         val suOk = runCatching {
-            val proc = Runtime.getRuntime().exec(arrayOf("su", "-c", command))
+            val proc = ProcessBuilder("su", "-c", command).redirectErrorStream(true).start()
             runProcessAndVerify(proc, command)
         }.getOrDefault(false)
         if (suOk) return true

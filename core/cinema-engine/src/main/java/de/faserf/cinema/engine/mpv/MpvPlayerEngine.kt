@@ -217,8 +217,7 @@ class MpvPlayerEngine(
     override fun selectSubtitleTrack(id: Long?) = submit("sid") { trackAudioOps.selectSubtitleTrack(it, id) }
     fun selectSecondarySubtitleTrack(id: Long?) = submit("secondary-sid") { trackAudioOps.selectSecondarySubtitleTrack(it, id) }
     fun setDeinterlace(enabled: Boolean) = submit("deinterlace") { trackAudioOps.setDeinterlace(it, enabled) }
-    fun droppedFrames(): Long =
-        (player?.getInt("decoder-frame-drop-count") ?: 0).toLong() + (player?.getInt("frame-drop-count") ?: 0).toLong()
+    fun droppedFrames(): Long = observer.totalDroppedFrames()
 
     override fun addExternalSubtitle(url: String, title: String?, language: String?, select: Boolean) =
         submit("sub-add") { trackAudioOps.addExternalSubtitle(it, url, title, language, select) }
@@ -296,6 +295,7 @@ class MpvPlayerEngine(
 
     override fun release() {
         if (!released.compareAndSet(false, true)) return
+        observer.resetDroppedFrames()
         synchronized(liveEngines) { liveEngines -= this }
         decoderHolds.close()
         options.events?.onReleased()
