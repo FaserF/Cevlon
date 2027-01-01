@@ -65,14 +65,14 @@ def test_shorts_proxy_passes_request_then_url():
     assert captured[0][1] == "https://video.tiktokcdn.com/clip.mp4"
 
 
-def test_cinema_vault_requires_admin_and_uses_v2_nonce(tmp_path: Path):
+def test_cinema_vault_requires_admin_and_uses_v3_hmac(tmp_path: Path):
     vault_file = tmp_path / "vault.enc"
     vault = CinemaTrackersVault(vault_file, b"test-secret-bytes")
     vault.upsert("seerr", {"api_key": "abc123456"}, enabled=True)
     raw = vault_file.read_bytes()
-    assert raw.startswith(b"v2:")
+    assert raw.startswith(b"v3:")
     vault.upsert("seerr", {"api_key": "abc123456"}, enabled=True)
-    assert vault_file.read_bytes() != raw  # per-write random nonce
+    assert vault_file.read_bytes() != raw  # per-write random nonce + HMAC tag
 
     class FakeState:
         class _Auth:
