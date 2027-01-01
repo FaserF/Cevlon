@@ -194,7 +194,10 @@ async def ha_exec_post(request: web.Request) -> web.Response:
     wait = bool(body.get("wait", True))
     deliver = str(body.get("deliver", "local")).strip()
     thread_id = body.get("thread_id")
-    timeout = min(max(int(body.get("timeout", 120)), 5), 300)
+    try:
+        timeout = min(max(int(body.get("timeout", 120)), 5), 300)
+    except (TypeError, ValueError):
+        return web.json_response({"error": "invalid_timeout"}, status=400)
 
     remote_cmd = _build_remote_cmd(mode, target, args, wait)
     if remote_cmd is None:

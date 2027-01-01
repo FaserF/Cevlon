@@ -452,7 +452,10 @@ self.addEventListener('fetch', (e) => {{
         if not state.group_sessions.get_session(token):
             raise HTTPException(status_code=404, detail="Group session not found or expired")
         changed = await state.group_sessions.apply_manual_reorder(token, req.provider, req.item_ids)
-        return {"ok": True, "changed": changed, "session": state.group_sessions.get_session(token).to_dict()}
+        sess = state.group_sessions.get_session(token)
+        if not sess:
+            raise HTTPException(status_code=404, detail="Group session not found or expired")
+        return {"ok": True, "changed": changed, "session": sess.to_dict()}
 
     @router.post("/api/v1/group-sessions/{token}/finish/{item_id}")
     async def finish_session_track(token: str, item_id: str) -> dict[str, Any]:

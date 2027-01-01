@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 from typing import Any
 from urllib.parse import quote, urljoin, urlparse
 from xml.sax.saxutils import escape as xml_escape
+from xml.sax.saxutils import quoteattr
 
 import httpx
 from fastapi import HTTPException, Request
@@ -106,20 +107,20 @@ def build_synthetic_dash_mpd(
 
     for idx, (mime, group) in enumerate(video_by_mime.items()):
         lines.append(
-            f'    <AdaptationSet id="v{idx}" contentType="video" mimeType="{xml_escape(mime)}" segmentAlignment="true">'
+            f'    <AdaptationSet id="v{idx}" contentType="video" mimeType={quoteattr(mime)} segmentAlignment="true">'
         )
         for rep_i, fmt in enumerate(group):
-            rep_id = xml_escape(str(fmt.get("format_id") or f"v_{idx}_{rep_i}"))
+            rep_id = quoteattr(str(fmt.get("format_id") or f"v_{idx}_{rep_i}"))
             width, height = int(fmt.get("width") or 0), int(fmt.get("height") or 0)
             fps = int(round(float(fmt.get("fps") or 30.0))) or 30
             bw = max(64_000, int(round(float(fmt.get("tbr") or 1000.0) * 1000)))
             codec = str(fmt.get("vcodec") or "").strip()
-            codec_attr = f' codecs="{xml_escape(codec)}"' if codec and codec != "none" else ""
+            codec_attr = f" codecs={quoteattr(codec)}" if codec and codec != "none" else ""
             dim_attr = f' width="{width}" height="{height}"' if width > 0 and height > 0 else f' height="{height}"'
             raw_url = str(fmt["url"])
             base_url = f"{proxy_prefix}{quote(raw_url, safe='')}" if is_allowed_video_proxy_url(raw_url) else raw_url
             lines.append(
-                f'      <Representation id="{rep_id}"{codec_attr}{dim_attr} frameRate="{fps}" bandwidth="{bw}">'
+                f'      <Representation id={rep_id}{codec_attr}{dim_attr} frameRate="{fps}" bandwidth="{bw}">'
             )
             lines.append(f"        <BaseURL>{xml_escape(base_url)}</BaseURL>")
             lines.append("      </Representation>")
@@ -127,15 +128,15 @@ def build_synthetic_dash_mpd(
 
     for idx, track in enumerate(audio_reps):
         mime = str(track.get("mime_type") or "audio/mp4").split(";")[0].strip()
-        lang = xml_escape(str(track.get("language") or "und"))
-        rep_id = xml_escape(str(track.get("format_id") or f"a_{idx}"))
+        lang = quoteattr(str(track.get("language") or "und"))
+        rep_id = quoteattr(str(track.get("format_id") or f"a_{idx}"))
         bw = max(32_000, int(round(float(track.get("bitrate_kbps") or 128) * 1000)))
         raw_url = str(track["url"])
         base_url = f"{proxy_prefix}{quote(raw_url, safe='')}" if is_allowed_video_proxy_url(raw_url) else raw_url
         role_val = "main" if track.get("is_original") or track.get("is_default") else "alternate"
-        lines.append(f'    <AdaptationSet id="a{idx}" contentType="audio" mimeType="{xml_escape(mime)}" lang="{lang}">')
+        lines.append(f'    <AdaptationSet id="a{idx}" contentType="audio" mimeType={quoteattr(mime)} lang={lang}>')
         lines.append(f'      <Role schemeIdUri="urn:mpeg:dash:role:2011" value="{role_val}"/>')
-        lines.append(f'      <Representation id="{rep_id}" bandwidth="{bw}">')
+        lines.append(f'      <Representation id={rep_id} bandwidth="{bw}">')
         lines.append(f"        <BaseURL>{xml_escape(base_url)}</BaseURL>")
         lines.append("      </Representation>")
         lines.append("    </AdaptationSet>")
@@ -143,10 +144,10 @@ def build_synthetic_dash_mpd(
     for idx, sub in enumerate((subtitles or [])[:12]):
         if not isinstance(sub, dict) or not str(sub.get("url") or "").startswith("https://"):
             continue
-        lang = xml_escape(str(sub.get("lang") or "und"))
+        lang = quoteattr(str(sub.get("lang") or "und"))
         sub_url = str(sub["url"])
         base_url = f"{proxy_prefix}{quote(sub_url, safe='')}" if is_allowed_video_proxy_url(sub_url) else sub_url
-        lines.append(f'    <AdaptationSet id="t{idx}" contentType="text" mimeType="text/vtt" lang="{lang}">')
+        lines.append(f'    <AdaptationSet id="t{idx}" contentType="text" mimeType="text/vtt" lang={lang}>')
         lines.append(
             f'      <Representation id="sub_{idx}" bandwidth="1000"><BaseURL>{xml_escape(base_url)}</BaseURL></Representation>'
         )

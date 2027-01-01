@@ -266,7 +266,8 @@ async def updates_check_proxy(request: web.Request) -> web.Response:
 async def updates_asset_proxy(request: web.Request) -> web.StreamResponse:
     """Stream a release asset from private GitHub repo FaserF/Cevlon to Android/TV/Desktop clients."""
     asset_id = re.sub(r"[^0-9]", "", request.match_info.get("asset_id", ""))
-    filename = request.match_info.get("filename", f"asset-{asset_id}.bin")
+    raw_filename = request.match_info.get("filename", f"asset-{asset_id}.bin")
+    filename = re.sub(r"[^A-Za-z0-9._-]", "_", os.path.basename(raw_filename))[:200] or f"asset-{asset_id}.bin"
     if not asset_id:
         raise web.HTTPBadRequest(text="invalid asset_id")
 
