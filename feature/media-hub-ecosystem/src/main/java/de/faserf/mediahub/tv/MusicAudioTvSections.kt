@@ -408,7 +408,7 @@ internal fun SearchSection(
                     .border(if (inputFocused) 2.dp else 1.dp, if (inputFocused) M3ExpressiveTokens.AccentPrimary else Color.White.copy(alpha = 0.16f), RoundedCornerShape(12.dp))
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
-                if (query.isEmpty()) Text("Search songs, artists, albums…", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 14.sp)
+                if (query.isEmpty()) Text(stringResource(R.string.media_search_music_placeholder), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 14.sp)
                 BasicTextField(
                     value = query, onValueChange = { query = it }, singleLine = true,
                     textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
@@ -425,7 +425,7 @@ internal fun SearchSection(
         if (ui.catalogError.isNotBlank()) {
             Text(ui.catalogError, color = M3ExpressiveTokens.AccentDanger, fontSize = 13.sp, maxLines = 2)
         } else if (ui.isLoadingCatalog) {
-            Text("Searching…", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp)
+            Text(stringResource(R.string.media_searching), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp)
         } else if (ui.searchResults.isEmpty()) {
             Text(if (query.isBlank()) "Enter a query or pick a preset chip above." else "No results for \"$query\".", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp)
         } else {

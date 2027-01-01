@@ -86,4 +86,7 @@
     <string name="media_csv_check">CSV prüfen</string>
     <string name="media_export_diagnostic_report">Diagnosebericht exportieren</string>
     <string name="media_you_are_offline">Du bist offline</string>
+    <string name="media_clear_ab">A-B löschen</string>
+    <string name="media_search_music_placeholder">Songs, Künstler, Alben suchen…</string>
+    <string name="media_searching">Suche…</string>
 </resources>

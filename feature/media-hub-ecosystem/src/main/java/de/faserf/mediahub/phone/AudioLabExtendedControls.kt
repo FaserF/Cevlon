@@ -180,7 +180,7 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
                 modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).background(M3ExpressiveTokens.SurfaceContainer)
                     .clickable { controller.setAbLoopPoint(clear = true) }.padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text("Clear A-B", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp) }
+            ) { Text(stringResource(R.string.media_clear_ab), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp) }
         }
 
         Text(stringResource(R.string.mediahub_dsp_scenes_24), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 12.sp)
