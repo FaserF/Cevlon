@@ -287,7 +287,7 @@ fun NativeVideoPlayerScreen(
         onDispose {
             val finalPosMs = runCatching { player.currentPosition }.getOrDefault(0L).coerceAtLeast(latestPos)
             CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { VideoPlayerSessionHelper.reportWatchTimeSafely(controller, latestBundle, finalPosMs, latestStartPos, latestDur, "paused", latestIncog) }
-            VideoMedia3HardwareHelper.applyWindowHdrMode(activity?.window, false); runCatching { loudnessEnhancer?.release() }; loudnessEnhancer = null; VideoPlaybackService.detachPlayer(context, player); player.release()
+            VideoMedia3HardwareHelper.applyWindowHdrMode(activity?.window, false); runCatching { loudnessEnhancer?.release() }; loudnessEnhancer = null; VideoPlaybackService.detachPlayer(context, player, releasing = true); player.release()
         }
     }
     DisposableEffect(exoPlayer, settings.backgroundAudioEnabled) {

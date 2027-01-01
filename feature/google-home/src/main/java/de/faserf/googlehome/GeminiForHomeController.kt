@@ -140,22 +140,26 @@ class GeminiForHomeController(
         }
         return runCatching {
             stopVoiceRecognition()
-            val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+            val recognizer = SpeechRecognizer.createSpeechRecognizer(context.applicationContext)
             recognizer.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
+                    if (speechRecognizer !== recognizer) return
                     _state.value = _state.value.copy(isListening = true, errorMessage = null)
                 }
                 override fun onBeginningOfSpeech() = Unit
                 override fun onRmsChanged(rmsdB: Float) = Unit
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
                 override fun onEndOfSpeech() {
+                    if (speechRecognizer !== recognizer) return
                     _state.value = _state.value.copy(isListening = false)
                 }
                 override fun onError(error: Int) {
+                    if (speechRecognizer !== recognizer) return
                     FaserfLogger.d("GeminiForHome", "SpeechRecognizer error code=$error")
                     _state.value = _state.value.copy(isListening = false, errorMessage = "Voice input error ($error)")
                 }
                 override fun onResults(results: Bundle?) {
+                    if (speechRecognizer !== recognizer) return
                     val best = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
                     _state.value = _state.value.copy(isListening = false, lastTranscript = best)
                     if (best.isNotBlank()) onTranscript(best)
@@ -172,6 +176,7 @@ class GeminiForHomeController(
             recognizer.startListening(intent)
             true
         }.getOrElse { err ->
+            stopVoiceRecognition()
             FaserfLogger.w("GeminiForHome", "Failed to start SpeechRecognizer", err)
             _state.value = _state.value.copy(isListening = false, errorMessage = err.message)
             false

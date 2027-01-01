@@ -155,12 +155,13 @@ class VideoPlaybackService : MediaSessionService() {
             }
         }
 
-        fun detachPlayer(context: Context, player: Player?) {
+        fun detachPlayer(context: Context, player: Player?, releasing: Boolean = false) {
             val current = externalPlayerRef?.get()
-            if (current === player) {
+            val ownsPlayer = current === player
+            if (ownsPlayer) {
                 externalPlayerRef = null
             }
-            if (!backgroundAudioEnabled) {
+            if ((releasing && ownsPlayer) || (!backgroundAudioEnabled && (ownsPlayer || current == null))) {
                 stopServiceSafe(context)
             }
         }
