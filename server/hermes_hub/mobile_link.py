@@ -18,30 +18,14 @@ from server.common.query_params import parse_query_int
 from . import mobile_link_events
 from .cloud_storage import get_cloud_storage_status
 from .config import DATA_DIR
-from .devices import (
-    _DEVICES,
-    ensure_device_record,
-    get_all_registered_devices,
-    normalize_device_id,
-)
+from .devices import _DEVICES, ensure_device_record, get_all_registered_devices, normalize_device_id
 from .mobile_link_events import classify_mobile_action
+# ruff: noqa: I001
 from .mobile_link_helpers import (  # noqa: F401
-    apply_rpc_result_to_state,
-    build_discover_payload,
-    build_mobile_status_payload,
-    build_pair_payload,
-    build_session_gate_block,
-    check_github_apk_update_fallback,
-    dispatch_batcher_frame,
-    drain_ws_connections,
-    filter_debug_logs,
-    find_matching_ws_connection,
-    get_server_fingerprint,
-    handle_ws_text_frame,
-    is_paired_owner_bypass_allowed,
-    is_verified_owner_request,
-    is_virtual_device_id,
-    resolve_filter_script,
+    apply_rpc_result_to_state, build_discover_payload, build_mobile_status_payload, build_pair_payload,
+    build_session_gate_block, check_github_apk_update_fallback, dispatch_batcher_frame, drain_ws_connections,
+    filter_debug_logs, find_matching_ws_connection, get_server_fingerprint, handle_ws_text_frame,
+    is_paired_owner_bypass_allowed, is_verified_owner_request, is_virtual_device_id, resolve_filter_script,
 )
 from .mobile_link_helpers import check_mobile_auth as _check_mobile_auth
 from .mqtt_bridge import (
@@ -440,9 +424,11 @@ async def mobile_command_api(request: web.Request) -> web.Response:
         params["caller"] = body["caller"]
     if is_verified_owner_request(request):
         params["_owner_authenticated"] = True
-    res = await dispatch_mobile_command(
-        action=action, params=params, device_id=body.get("device_id"), timeout=float(body.get("timeout", 15.0))
-    )
+    try:
+        timeout_val = max(1.0, min(120.0, float(body.get("timeout", 15.0))))
+    except (TypeError, ValueError):
+        return web.json_response({"error": "invalid timeout"}, status=400)
+    res = await dispatch_mobile_command(action=action, params=params, device_id=body.get("device_id"), timeout=timeout_val)
     return web.json_response(res, status=403 if res.get("blocked") else (200 if res.get("ok") else 502))
 
 
@@ -451,10 +437,14 @@ async def mobile_session_approve(request: web.Request) -> web.Response:
     """Explicitly authorize a session ID for critical/privacy mobile operations."""
     if not _check_mobile_auth(request):
         return web.json_response({"error": "unauthorized"}, status=401)
+    if not is_verified_owner_request(request):
+        return web.json_response({"error": "owner authentication required"}, status=403)
     try:
         body = await request.json()
     except Exception:
         return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "invalid json object"}, status=400)
     session_id = str(body.get("session_id") or "").strip()
     if not session_id:
         return web.json_response({"error": "missing session_id"}, status=400)
@@ -481,6 +471,8 @@ async def mobile_pair(request: web.Request) -> web.Response:
         body = await request.json()
     except Exception:
         return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "invalid json object"}, status=400)
     client_id = str(body.get("client_id") or "windows-desktop").strip()
     return web.json_response(build_pair_payload(client_id, body.get("device_id")))
 

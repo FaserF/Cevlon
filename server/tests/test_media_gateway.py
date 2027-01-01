@@ -81,7 +81,10 @@ def test_stream_redirect_skips_strm_and_accel_routes_work() -> None:
         mkv_item = ItemInfo(path=f"/data/{rel}", codec="h264")
 
         async with TestClient(TestServer(app)) as client:
-            with patch.object(mg, "_get_jellyfin_item_info", new=AsyncMock(return_value=strm_item)):
+            with (
+                patch.object(mg, "JELLYFIN_API_KEY", "k"),
+                patch.object(mg, "_get_jellyfin_item_info", new=AsyncMock(return_value=strm_item)),
+            ):
                 resp = await client.get("/api/media/stream_redirect?item_id=abc&api_key=k", allow_redirects=False)
                 assert resp.status == 404
 
@@ -103,6 +106,7 @@ def test_stream_redirect_skips_strm_and_accel_routes_work() -> None:
             assert resp_or.headers["X-Accel-Redirect"] == f"/_oracle_transcode_internal/{quote(rel, safe='/')}"
 
             with (
+                patch.object(mg, "JELLYFIN_API_KEY", "k"),
                 patch.object(mg, "TAILNET_HOST_SUFFIX", "mesh.example.invalid"),
                 patch.object(mg, "HA_OFFLOAD_ENABLED", True),
                 patch.object(mg, "HA_GATEWAY_HTTPS_URL", "https://stream-ha.mesh.example.invalid:8443"),

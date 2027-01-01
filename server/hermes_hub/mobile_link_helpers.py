@@ -237,6 +237,8 @@ def is_windows_device_target(target_id: str, devices: dict[str, dict[str, Any]])
 def is_verified_owner_request(request: web.Request) -> bool:
     """Return True for authenticated interactive owner sessions or paired device tokens (never AI/MCP tokens)."""
     uid = auth.request_user(request)
+    if request.get("is_agent_token"):
+        return False
     if uid:
         from .users import has_perm
 

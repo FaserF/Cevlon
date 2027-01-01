@@ -128,6 +128,7 @@ def _resolve_bearer_token(tok: str, request: web.Request) -> str | None:
     if not tok:
         return None
     if verify_agent_token(tok):
+        request["is_agent_token"] = True
         tg_hdr = request.headers.get("X-Telegram-User-Id", "").strip()
         if tg_hdr and is_allowed(tg_hdr):
             return tg_hdr

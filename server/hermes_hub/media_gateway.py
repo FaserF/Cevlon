@@ -393,13 +393,10 @@ async def stream_redirect(request: web.Request) -> web.Response:
     is_authenticated = False
     if request_user(request):
         is_authenticated = True
-    elif candidate and JELLYFIN_API_KEY:
-        is_authenticated = (
-            hmac.compare_digest(candidate, JELLYFIN_API_KEY)
-            or await _validate_jellyfin_user_token(candidate)
-        )
     elif candidate:
-        is_authenticated = True
+        is_authenticated = (
+            bool(JELLYFIN_API_KEY) and hmac.compare_digest(candidate, JELLYFIN_API_KEY)
+        ) or await _validate_jellyfin_user_token(candidate)
     if not is_authenticated and not (is_lan or is_tailnet_ip):
         log.warning("Unauthenticated media stream redirect request from %s for item %s", client_ip, item_id)
         raise web.HTTPUnauthorized(text="Unauthorized: Jellyfin authentication required")
