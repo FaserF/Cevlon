@@ -3,6 +3,7 @@ package app.flick.tv.media
 
 import app.flick.tv.FaserfEcosystemHost
 import de.faserf.hamqtt.InternalMediaCommandBridge
+import de.faserf.videohub.service.VideoPlaybackService
 
 /**
  * Connects [InternalMediaCommandBridge] directly to Cevlon's internal Music and Video
@@ -15,7 +16,7 @@ object InternalMediaCommandRegistrar {
     fun ensureRegistered(ecosystem: FaserfEcosystemHost) {
         if (registered) return
         registered = true
-        InternalMediaCommandBridge.register { action, positionMs, deltaMs, _ ->
+        InternalMediaCommandBridge.register { action, positionMs, deltaMs, speed ->
             val musicUi = runCatching { ecosystem.playbackController.uiState.value }.getOrNull()
             val videoUi = runCatching { ecosystem.videoHubController.uiState.value }.getOrNull()
             val musicActive = musicUi?.track != null && (musicUi.isPlaying || videoUi?.activePlayingItem == null)
@@ -41,11 +42,15 @@ object InternalMediaCommandRegistrar {
                     when (action) {
                         "next" -> vctl.skipNext()
                         "previous", "prev" -> vctl.skipPrevious()
-                        "stop" -> { vctl.dismissPlayer(); true }
-                        else -> false
+                        "stop" -> {
+                            VideoPlaybackService.dispatchMediaCommand(action, positionMs, deltaMs, speed)
+                            vctl.dismissPlayer()
+                            true
+                        }
+                        else -> VideoPlaybackService.dispatchMediaCommand(action, positionMs, deltaMs, speed)
                     }
                 }
-                else -> false
+                else -> VideoPlaybackService.dispatchMediaCommand(action, positionMs, deltaMs, speed)
             }
         }
     }

@@ -138,7 +138,7 @@ private suspend fun FaserfPlaybackController.resolveHubTier(
     provider: MusicSourceProvider,
     bitrate: MusicBitratePreset,
 ): ResolvedPlayback? {
-    if (!directDeps.canUseHubSync()) return null
+    if (!directDeps.canUseHubStreamResolve()) return null
     return try {
         val resolved = multiProviderApi.resolveStreamUrl(
             trackId = enriched.id,

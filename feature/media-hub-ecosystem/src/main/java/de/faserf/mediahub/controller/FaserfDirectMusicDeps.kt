@@ -40,8 +40,22 @@ internal class FaserfDirectMusicDeps(
     fun canUseHubSync(): Boolean =
         credentialVault.readPrivacy().allowHubSync && configStore.current.mediaHubConfigured
 
+    /** Stateless Hub audio stream resolution works whenever a Hub is configured and incognito is off. */
+    fun canUseHubStreamResolve(): Boolean =
+        canUseHubStreamResolve(
+            mediaHubConfigured = configStore.current.mediaHubConfigured,
+            incognitoMode = isIncognito(),
+        )
+
     fun isIncognito(): Boolean =
         credentialVault.readPrivacy().incognitoMode
+
+    companion object {
+        internal fun canUseHubStreamResolve(
+            mediaHubConfigured: Boolean,
+            incognitoMode: Boolean,
+        ): Boolean = mediaHubConfigured && !incognitoMode
+    }
 
     fun allowSponsorBlock(): Boolean =
         credentialVault.readPrivacy().allowSponsorBlock && configStore.current.sponsorBlockEnabled

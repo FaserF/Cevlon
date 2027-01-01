@@ -194,7 +194,7 @@ internal class RemoteControlDispatcher(
         val action = event.action.lowercase()
         val posMs = event.positionMs ?: 0L
         val deltaMs = event.deltaMs ?: 0L
-        val spd = event.speed?.toFloat() ?: 1.0f
+        val spd = event.speed ?: 1.0f
         when (action) {
             "play_pause", "toggle_play", "play", "pause", "next", "previous", "stop" -> {
                 val cmd = if (action == "toggle_play") "play_pause" else action
@@ -212,8 +212,7 @@ internal class RemoteControlDispatcher(
                     LauncherNotificationListenerService.sendTransportCommand(context, "seek", it)
                 }
             }
-            "playback_speed" -> event.speed?.let {
-                val f = it.toFloat()
+            "playback_speed" -> event.speed?.let { f ->
                 if (!InternalMediaCommandBridge.dispatch("playback_speed", speed = f)) {
                     LauncherNotificationListenerService.setPlaybackSpeed(context, f)
                 }

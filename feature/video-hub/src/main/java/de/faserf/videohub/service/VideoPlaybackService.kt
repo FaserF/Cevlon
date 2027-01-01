@@ -8,6 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -364,6 +366,50 @@ class VideoPlaybackService : MediaSessionService() {
             }.onFailure { err ->
                 FaserfLogger.d(TAG, "Stop service skipped: ${err.message}")
             }
+        }
+
+        internal fun isRecognizedMediaCommand(action: String): Boolean = action.lowercase() in setOf(
+            "play",
+            "pause",
+            "play_pause",
+            "toggle",
+            "toggle_play",
+            "stop",
+            "seek",
+            "seek_delta",
+            "playback_speed",
+        )
+
+        /** Dispatches a media transport command onto the active Video/Cinema player's application looper. */
+        fun dispatchMediaCommand(
+            action: String,
+            positionMs: Long = 0L,
+            deltaMs: Long = 0L,
+            speed: Float = 1.0f,
+        ): Boolean {
+            val normalized = action.lowercase()
+            if (!isRecognizedMediaCommand(normalized)) return false
+            val player = activeSessionRef?.get()?.player ?: externalPlayerRef?.get() ?: return false
+            val run = {
+                runCatching {
+                    when (normalized) {
+                        "play" -> { player.playWhenReady = true; player.play() }
+                        "pause" -> player.pause()
+                        "play_pause", "toggle", "toggle_play" -> {
+                            if (player.isPlaying || player.playWhenReady) player.pause() else player.play()
+                        }
+                        "stop" -> { player.pause(); player.stop() }
+                        "seek" -> player.seekTo(positionMs.coerceAtLeast(0L))
+                        "seek_delta" -> player.seekTo((player.currentPosition + deltaMs).coerceAtLeast(0L))
+                        "playback_speed" -> player.setPlaybackSpeed(speed.coerceIn(0.25f, 3.0f))
+                    }
+                }.onFailure { err ->
+                    FaserfLogger.w(TAG, "dispatchMediaCommand($normalized) failed: ${err.message}")
+                }
+            }
+            val looper = player.applicationLooper
+            if (Looper.myLooper() == looper) run() else Handler(looper).post { run() }
+            return true
         }
 
         private fun startServiceSafe(

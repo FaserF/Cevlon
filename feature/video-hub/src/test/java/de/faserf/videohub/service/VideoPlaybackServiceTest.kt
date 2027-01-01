@@ -183,4 +183,20 @@ class VideoPlaybackServiceTest {
             ),
         )
     }
+
+    @Test
+    fun isRecognizedMediaCommand_matchesExpectedTransportActions() {
+        listOf("play", "PAUSE", "play_pause", "toggle", "toggle_play", "stop", "seek", "seek_delta", "playback_speed").forEach {
+            assertTrue("Expected $it to be recognized", VideoPlaybackService.isRecognizedMediaCommand(it))
+        }
+        assertFalse(VideoPlaybackService.isRecognizedMediaCommand("unknown_action"))
+        assertFalse(VideoPlaybackService.isRecognizedMediaCommand(""))
+    }
+
+    @Test
+    fun dispatchMediaCommand_returnsFalseWhenNoPlayerAttachedOrUnknown() {
+        assertFalse(VideoPlaybackService.dispatchMediaCommand("unknown_action"))
+        assertFalse(VideoPlaybackService.dispatchMediaCommand("play"))
+        assertFalse(VideoPlaybackService.dispatchMediaCommand("seek_delta", deltaMs = 10_000L))
+    }
 }
