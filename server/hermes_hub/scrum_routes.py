@@ -12,6 +12,8 @@ from typing import Any
 
 from aiohttp import web
 
+from server.common.query_params import parse_query_int
+
 from .auth import request_user
 from .scrum_service import (
     attach_jump_links,
@@ -91,7 +93,7 @@ async def scrum_list_tasks(request: web.Request) -> web.Response:
         kind=request.query.get("kind") or None,
         internal_only=internal_only,
         q=request.query.get("q") or None,
-        limit=min(int(request.query.get("limit", "250") or "250"), 500),
+        limit=parse_query_int(request.query, "limit", 250, min_value=1, max_value=500),
     )
     return web.json_response({"ok": True, "tasks": [attach_jump_links(t, peers) for t in tasks]})
 
@@ -339,7 +341,7 @@ async def scrum_open_issues(request: web.Request) -> web.Response:
     peers = resolve_peer_urls(store)
     res = store.list_open_internal_issues(
         repo=request.query.get("repo", ""),
-        limit=min(int(request.query.get("limit", "30") or "30"), 100),
+        limit=parse_query_int(request.query, "limit", 30, min_value=1, max_value=100),
         ui_base_url=peers.get("cevlon_board_url") or "",
     )
     return web.json_response(res)

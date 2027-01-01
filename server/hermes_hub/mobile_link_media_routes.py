@@ -9,6 +9,8 @@ from typing import Any
 
 from aiohttp import web
 
+from server.common.query_params import parse_query_int
+
 from .devices import normalize_device_id
 from .mobile_link import (
     _CALL_LOGS,
@@ -157,8 +159,8 @@ async def mobile_calls_dial(request: web.Request) -> web.Response:
 async def mobile_photos_list(request: web.Request) -> web.Response:
     if not check_mobile_auth(request):
         return web.json_response({"error": "unauthorized"}, status=401)
-    limit = max(1, min(int(request.query.get("limit", "30")), 100))
-    offset = max(0, int(request.query.get("offset", "0")))
+    limit = parse_query_int(request.query, "limit", 30, min_value=1, max_value=100)
+    offset = parse_query_int(request.query, "offset", 0, min_value=0)
     params = _owner_params(request, {"limit": limit, "offset": offset})
     res = await dispatch_mobile_command("list_photos", params, device_id=_dev_id(request), timeout=15.0)
     return web.json_response(res, status=_rpc_status(res))

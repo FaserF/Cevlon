@@ -9,6 +9,8 @@ import uuid
 
 from aiohttp import web
 
+from server.common.query_params import parse_query_int
+
 from .calls import get_vapid_keys
 from .config import ALLOWED_USER_ID, HERMES_DASHBOARD_URL, PASEO_WEB_URL, PUBLIC_URL
 from .ha_notify_failover import handle_ha_notify_failover
@@ -160,7 +162,7 @@ async def mcphub_servers(request: web.Request):
 @routes.get("/api/hermes/sessions")
 async def hermes_sessions(request: web.Request):
     uid = _uid(request)
-    limit = min(int(request.query.get("limit", "40")), 100)
+    limit = parse_query_int(request.query, "limit", 40, min_value=1, max_value=100)
     remote_items = []
     show_cron = request.query.get("cron") == "1" and has_perm(uid, "manage_cron")
     try:

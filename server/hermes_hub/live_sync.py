@@ -12,6 +12,8 @@ from typing import Any
 import aiohttp
 from aiohttp import web
 
+from server.common.query_params import parse_query_int
+
 from .auth import request_user
 
 log = logging.getLogger("hub.live_sync")
@@ -132,10 +134,7 @@ async def api_sync_delta(request: web.Request) -> web.Response:
     uid = request_user(request)
     if not uid:
         return web.json_response({"error": "unauthorized"}, status=401)
-    try:
-        since_seq = int(request.query.get("since_seq", "0"))
-    except ValueError:
-        since_seq = 0
+    since_seq = parse_query_int(request.query, "since_seq", 0, min_value=0)
     return web.json_response(get_sync_deltas(uid, since_seq=since_seq))
 
 
@@ -174,10 +173,7 @@ async def api_sync_ws(request: web.Request) -> web.StreamResponse:
         or f"client_{uuid.uuid4().hex[:6]}"
     )[:80]
     platform = str(request.query.get("platform") or "web")[:32]
-    try:
-        since_seq = int(request.query.get("since_seq", "0"))
-    except ValueError:
-        since_seq = 0
+    since_seq = parse_query_int(request.query, "since_seq", 0, min_value=0)
 
     from server.common.aiohttp_bridge import create_ws_response
 
