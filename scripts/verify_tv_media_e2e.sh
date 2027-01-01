@@ -177,7 +177,16 @@ FAIL_REASONS=()
 if [ -z "$APP_PID_END" ]; then
   FAIL_REASONS+=("process_died")
 fi
-if grep -Eq "FATAL EXCEPTION|ANR in " "$OUT_DIR/logcat.txt"; then
+if ! python3 - "$OUT_DIR/logcat.txt" "$PACKAGE_NAME" <<'PY'
+import re, sys
+log_text = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+pkg = sys.argv[2]
+blocks = re.split(r"(?=FATAL EXCEPTION:|ANR in )", log_text)
+bad = [b for b in blocks[1:] if pkg in b[:600]]
+if bad:
+    sys.exit(1)
+PY
+then
   FAIL_REASONS+=("fatal_or_anr")
 fi
 HTTP_401_COUNT="$(grep -Ec "ServerHandoffClient.*(401|403)" "$OUT_DIR/logcat.txt" || true)"

@@ -169,9 +169,15 @@ def _crawl_phone_home_long_press_menu(
     settle_sec: float,
 ) -> int:
     """Long-press empty home space to open PhoneHomeLongPressMenu and verify every row."""
+    import re
+
     adb.control("navigate", {"route": "home", "sub": ""})
     time.sleep(0.5)
-    adb.shell("input", "swipe", "540", "700", "540", "700", "650")
+    size_out = adb.shell("wm", "size")
+    m = re.search(r"(\d+)x(\d+)", size_out)
+    w, h = (int(m.group(1)), int(m.group(2))) if m else (1080, 1920)
+    lx, ly = str(w // 2), str(int(h * 0.36))
+    adb.shell("input", "swipe", lx, ly, lx, ly, "650")
     time.sleep(0.6)
     menu_nodes = parse_ui_nodes(adb.dump_ui_xml())
     menu_controls = [

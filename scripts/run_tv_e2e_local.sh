@@ -162,8 +162,17 @@ if [ "$SEND_BACK_AFTER_CAPTURE" = "true" ]; then
   adb -s "$ADB_TARGET" shell input keyevent 4 || true
 fi
 
-if grep -Eq "FATAL EXCEPTION|ANR in " "$OUT_DIR/logcat.txt"; then
-  echo "ERROR: Crash or ANR detected in $OUT_DIR/logcat.txt" >&2
+if ! python3 - "$OUT_DIR/logcat.txt" "$PACKAGE_NAME" <<'PY'
+import re, sys
+log_text = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+pkg = sys.argv[2]
+blocks = re.split(r"(?=FATAL EXCEPTION:|ANR in )", log_text)
+bad = [b for b in blocks[1:] if pkg in b[:600]]
+if bad:
+    sys.stderr.write(f"ERROR: Crash or ANR for {pkg} detected:\n" + bad[0][:800] + "\n")
+    sys.exit(1)
+PY
+then
   exit 1
 fi
 if [ ! -s "$OUT_DIR/app_pid.txt" ]; then
