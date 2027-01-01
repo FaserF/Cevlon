@@ -67,6 +67,7 @@ export interface CastDevice {
   name: string;
   model?: string;
   kind?: "chromecast" | "home_assistant" | string;
+  virtual?: boolean;
 }
 
 export interface TogetherRoom {
@@ -374,8 +375,12 @@ export async function sendPlaybackCommand(payload: {
   });
 }
 
-export async function fetchCastDevices(refresh = false): Promise<CastDevice[]> {
-  const res = await apiJson<{ devices?: CastDevice[] }>(`/api/v1/cast/devices${refresh ? "?refresh=true" : ""}`);
+export async function fetchCastDevices(refresh = false, includeVirtual = false): Promise<CastDevice[]> {
+  const params = new URLSearchParams();
+  if (refresh) params.set("refresh", "true");
+  if (includeVirtual) params.set("include_virtual", "true");
+  const qs = params.toString();
+  const res = await apiJson<{ devices?: CastDevice[] }>(`/api/v1/cast/devices${qs ? `?${qs}` : ""}`);
   return res.devices ?? [];
 }
 

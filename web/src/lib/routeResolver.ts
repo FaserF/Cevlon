@@ -176,6 +176,17 @@ export function parseHashRoute(hashRaw: string): {
   return { route: null, mediaTab: explicitTab, linkToken: null };
 }
 
+export function extractScrumIssueKeyFromHash(hashRaw: string): string | null {
+  const match = (hashRaw || "").match(/^#\/?scrum\/([^?#]+)/i);
+  if (!match) return null;
+  try {
+    const decoded = decodeURIComponent(match[1]).trim();
+    return /^[A-Za-z0-9_-]+$/.test(decoded) ? decoded : null;
+  } catch {
+    return null;
+  }
+}
+
 export function formatRouteHash(route: AppRouteId, mediaTab?: MediaSuiteTab): string {
   if (route === "home") return "";
   if (route === "media" && mediaTab && mediaTab !== "discover") {

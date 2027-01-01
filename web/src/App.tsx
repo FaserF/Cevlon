@@ -81,6 +81,7 @@ function AppShellInner() {
     mediaTab,
     setMediaTab,
     goMedia,
+    scrumIssueKey,
   } = useAppRouteState(initialCtx, routeHandlers);
   const [shellMode] = useState(initialCtx.mode);
   const [theme, setTheme] = useState<ThemeMode>(readStoredTheme);
@@ -359,6 +360,7 @@ function AppShellInner() {
               initialPluginSlug={pluginSlugParam}
               initialInstallRepoUrl={installRepoParam}
               initialSubAppTab={subAppTab}
+              scrumIssueKey={scrumIssueKey}
               initialSettingsPillar={settingsPillar}
               initialHubTab={pluginsHubTab}
               mergedHealth={mergedHealth}

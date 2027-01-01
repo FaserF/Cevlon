@@ -4,7 +4,7 @@ import { OverviewView } from "./OverviewView";
 import type { HubHealth, PresetId } from "../lib/api";
 import type { UniversalHandoffPayload } from "../lib/handoffTypes";
 import type { PluginsHubTab } from "../lib/appRoutes";
-import type { AppRouteId, MediaSuiteTab } from "../lib/routeResolver";
+import { extractScrumIssueKeyFromHash, type AppRouteId, type MediaSuiteTab } from "../lib/routeResolver";
 import type { UnifiedSettingsGroupId } from "../lib/uiCoreContracts";
 
 const MediaView = lazy(() => import("./MediaView").then((m) => ({ default: m.MediaView })));
@@ -42,6 +42,7 @@ export interface AppRouteContentProps {
   initialPluginSlug?: string | null;
   initialInstallRepoUrl?: string | null;
   initialSubAppTab?: string | null;
+  scrumIssueKey?: string | null;
   initialSettingsPillar?: UnifiedSettingsGroupId;
   initialHubTab?: PluginsHubTab;
   mergedHealth: HubHealth | null;
@@ -86,9 +87,10 @@ export function AppRouteContent(p: AppRouteContentProps) {
         {p.route === "scrum" && (
           <ScrumBoardView
             initialIssueKey={
-              typeof window !== "undefined"
-                ? (window.location.hash.match(/^#\/?scrum\/([A-Za-z0-9_-]+)/i)?.[1] ?? null)
-                : null
+              p.scrumIssueKey ??
+              (typeof window !== "undefined"
+                ? extractScrumIssueKeyFromHash(window.location.hash)
+                : null)
             }
           />
         )}

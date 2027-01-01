@@ -1,13 +1,18 @@
-import { useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, Cast, Link2, QrCode, Tv } from "lucide-react";
+import { X, Cast, Link2, QrCode, RefreshCw, Tv } from "lucide-react";
 import { approveTvQrCode, createPassQr, mintSignedCastUrl } from "../../media/mediaHubApi";
 import { useMediaPlayer } from "../../media/MediaPlayerContext";
 import { useDialogA11y } from "../../lib/useDialogA11y";
+import { castToTarget, fetchCastDevices, type CastDevice } from "../../lib/ecosystemApi";
 
 export function MediaCastModal() {
   const mp = useMediaPlayer();
   const [includeVirtual, setIncludeVirtual] = useState(false);
+  const [devices, setDevices] = useState<CastDevice[]>([]);
+  const [loadingDevices, setLoadingDevices] = useState(false);
+  const [castingId, setCastingId] = useState<string | null>(null);
+  const reqGenRef = useRef(0);
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
   const [passQr, setPassQr] = useState<string | null>(null);
   const [tvCode, setTvCode] = useState("");
@@ -16,7 +21,45 @@ export function MediaCastModal() {
 
   const dialogRef = useDialogA11y({ open: mp.castModalOpen, onClose: () => mp.setCastModalOpen(false) });
 
+  const loadDevices = useCallback(async (refresh = false) => {
+    const gen = ++reqGenRef.current;
+    setLoadingDevices(true);
+    try {
+      const list = await fetchCastDevices(refresh, includeVirtual);
+      if (gen === reqGenRef.current) setDevices(Array.isArray(list) ? list : []);
+    } catch {
+      if (gen === reqGenRef.current) {
+        setDevices([]);
+        setFeedback("Could not load cast devices.");
+      }
+    } finally {
+      if (gen === reqGenRef.current) setLoadingDevices(false);
+    }
+  }, [includeVirtual]);
+
+  useEffect(() => {
+    if (!mp.castModalOpen) {
+      reqGenRef.current += 1;
+      return;
+    }
+    void loadDevices(false);
+  }, [mp.castModalOpen, loadDevices]);
+
   if (!mp.castModalOpen) return null;
+
+  const handleCastDevice = async (device: CastDevice) => {
+    setCastingId(device.id);
+    try {
+      const rawUrl = mp.currentTrack?.stream_url;
+      const absStreamUrl = rawUrl && /^https?:\/\//i.test(rawUrl) ? rawUrl : (signedUrl ?? undefined);
+      await castToTarget(device, mp.currentTrack?.title || "Cevlon", absStreamUrl);
+      setFeedback(`Casting to ${device.name}.`);
+    } catch {
+      setFeedback(`Could not cast to ${device.name}.`);
+    } finally {
+      setCastingId((cur) => (cur === device.id ? null : cur));
+    }
+  };
 
   const handleMintUrl = async () => {
     if (!mp.currentTrack) return;
@@ -81,6 +124,47 @@ export function MediaCastModal() {
           <input type="checkbox" checked={includeVirtual} onChange={(e) => setIncludeVirtual(e.target.checked)} />
           <span>Show virtual Home Assistant media players</span>
         </label>
+
+        <div className="space-y-2 rounded-xl bg-surface-2/70 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-semibold">Cast Targets</span>
+            <button
+              type="button"
+              onClick={() => void loadDevices(true)}
+              disabled={loadingDevices}
+              className="flex items-center gap-1 rounded-lg bg-overlay/60 px-2.5 py-1 text-[11px] hover:bg-surface-3 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3 w-3 ${loadingDevices ? "animate-spin" : ""}`} /> Refresh
+            </button>
+          </div>
+          {loadingDevices && devices.length === 0 ? (
+            <div className="text-[11px] text-[var(--faserf-text-muted)]">Scanning cast targets…</div>
+          ) : devices.length === 0 ? (
+            <div className="text-[11px] text-[var(--faserf-text-muted)]">No cast targets found.</div>
+          ) : (
+            <ul className="max-h-44 space-y-1.5 overflow-y-auto">
+              {devices.map((d) => (
+                <li key={d.id} className="flex items-center justify-between gap-2 rounded-lg bg-overlay/50 px-2.5 py-1.5">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">{d.name}</div>
+                    <div className="flex items-center gap-1.5 text-[10px] text-[var(--faserf-text-muted)]">
+                      <span>{d.kind || "device"}</span>
+                      {d.virtual && <span className="rounded bg-surface-3 px-1 py-0.5 text-[9px] uppercase">Virtual</span>}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={castingId === d.id}
+                    onClick={() => void handleCastDevice(d)}
+                    className="shrink-0 rounded-lg bg-ok px-2.5 py-1 text-[11px] font-semibold text-on-accent disabled:opacity-50"
+                  >
+                    {castingId === d.id ? "Casting…" : "Cast"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
 
         <div className="grid gap-2 sm:grid-cols-2">
           <button type="button" onClick={() => void handleMintUrl()} className="flex items-center justify-center gap-1.5 rounded-xl bg-surface-2 px-3 py-2 font-medium hover:bg-surface-3">

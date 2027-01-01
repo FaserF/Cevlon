@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { isEditableTarget, matchesShortcutEvent } from "@faserf/pwa-core";
 import { resolveCanonicalRoute, type PluginsHubTab } from "./appRoutes";
 import {
+  extractScrumIssueKeyFromHash,
   formatRouteHash,
   parseHashRoute,
   resolveInitialShellContext,
@@ -27,6 +28,9 @@ export function useAppRouteState(
   const [installRepoParam, setInstallRepoParam] = useState<string | null>(initialCtx.initialInstallRepoUrl ?? null);
   const [subAppTab, setSubAppTab] = useState<string | null>(initialCtx.initialSubAppTab ?? null);
   const [mediaTab, setMediaTab] = useState<MediaSuiteTab>(initialCtx.initialMediaTab);
+  const [scrumIssueKey, setScrumIssueKey] = useState<string | null>(() =>
+    typeof window !== "undefined" ? extractScrumIssueKeyFromHash(window.location.hash) : null,
+  );
 
   const setRoute = useCallback((next: AppRouteId) => {
     const redirected = resolveCanonicalRoute(next);
@@ -58,6 +62,7 @@ export function useAppRouteState(
       if (next.initialSubAppTab !== undefined) setSubAppTab(next.initialSubAppTab ?? null);
       const parsed = parseHashRoute(window.location.hash);
       if (parsed.mediaTab) setMediaTab(parsed.mediaTab);
+      setScrumIssueKey(extractScrumIssueKeyFromHash(window.location.hash));
     };
     window.addEventListener("hashchange", onHashChange);
     window.addEventListener("popstate", onHashChange);
@@ -69,7 +74,7 @@ export function useAppRouteState(
 
   useEffect(() => {
     if (typeof window === "undefined" || window.location.hash.includes("tgWebAppData=")) return;
-    if (route === "scrum" && /^#\/?scrum\/[A-Za-z0-9_-]+/i.test(window.location.hash)) return;
+    if (route === "scrum" && extractScrumIssueKeyFromHash(window.location.hash)) return;
     const nextHash = formatRouteHash(route, mediaTab);
     if (nextHash !== window.location.hash) {
       window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${nextHash}`);
@@ -101,5 +106,6 @@ export function useAppRouteState(
     mediaTab,
     setMediaTab,
     goMedia,
+    scrumIssueKey,
   };
 }
