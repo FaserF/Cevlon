@@ -311,6 +311,8 @@ internal class AndroidControlTarget(
         "notif_hide" -> host.invokeExtendedAction("notif_hide.list", JSONObject()) ?: JSONObject().put("ok", false)
         "updater", "updates" -> host.updateStatus()
         "ambilight" -> host.ambilightStatus()
+        "auth" -> host.authState()
+        "accounts" -> host.accountsState()
         "virtual_apps" -> JSONObject().put("available", true).put("apps", host.listVirtualApps())
         else -> throw IllegalArgumentException("Unknown state scope '$scope'")
     }

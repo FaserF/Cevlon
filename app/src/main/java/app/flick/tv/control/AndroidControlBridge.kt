@@ -172,6 +172,22 @@ internal object AndroidControlBridge {
             return JSONObject().put("ok", true).put("action", "ha.sso.start")
         }
 
+        @Volatile private var lastAccountsSynced = false
+        @Volatile private var lastAccountsRevision = 0L
+
+        override fun authState(): JSONObject {
+            val cfg = host.configStore.current
+            val hasHubToken = cfg.mediaHubToken.isNotBlank()
+            val hasHaToken = cfg.haToken.isNotBlank()
+            return JSONObject()
+                .put("authenticated", hasHubToken || hasHaToken)
+                .put("auth_method", if (hasHubToken) "ha_oidc" else if (hasHaToken) "ha_token" else "none")
+        }
+
+        override fun accountsState(): JSONObject = JSONObject()
+            .put("synced", lastAccountsSynced)
+            .put("revision", lastAccountsRevision)
+
         override fun triggerAccountSync(): JSONObject {
             val baseUrl = host.configStore.current.mediaHubUrl.trimEnd('/')
             val token = host.configStore.current.mediaHubToken
@@ -186,6 +202,11 @@ internal object AndroidControlBridge {
                             .build()
                         syncHttpClient.newCall(req).execute().use { resp ->
                             FaserfLogger.i("ControlBridge", "Central account sync HTTP ${resp.code}")
+                            if (resp.isSuccessful) {
+                                val body = runCatching { JSONObject(resp.body?.string().orEmpty()) }.getOrNull()
+                                lastAccountsSynced = true
+                                lastAccountsRevision = body?.optLong("revision", lastAccountsRevision + 1L) ?: (lastAccountsRevision + 1L)
+                            }
                         }
                     }.onFailure { FaserfLogger.w("ControlBridge", "Central account sync failed: ${it.message}") }
                 }

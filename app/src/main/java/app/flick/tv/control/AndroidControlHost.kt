@@ -81,4 +81,6 @@ internal interface AndroidControlHost {
         .put("isPhone", isPhoneMode)
     fun uiTelemetrySnapshot(): JSONObject = uiPingState().put("events", JSONArray())
     fun uiTelemetryReset(): JSONObject = ControlTelemetryTracker.resetBaseline()
+    fun authState(): JSONObject = JSONObject().put("authenticated", false).put("auth_method", "none")
+    fun accountsState(): JSONObject = JSONObject().put("synced", false).put("revision", 0L)
 }
