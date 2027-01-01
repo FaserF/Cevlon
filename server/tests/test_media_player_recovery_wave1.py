@@ -9,8 +9,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from server.media_hub import lossless_sources, music_spotify_bridge, video_feed_routes
-from server.media_hub.cinema_watch_party import _CINEMA_USER_ID_CACHE, resolve_cinema_user_id
+from server.media_hub import lossless_sources, music_spotify_bridge
+from server.media_hub.cinema_watch_party import resolve_cinema_user_id
 from server.media_hub.routes_video import build_video_router
 
 
@@ -73,26 +73,23 @@ def test_soundcloud_ytdlp_skips_preview_and_picks_full_track() -> None:
 
 @pytest.mark.asyncio
 async def test_resolve_cinema_user_id_is_cached() -> None:
-    _CINEMA_USER_ID_CACHE.clear()
     fake_resp = MagicMock()
     fake_resp.raise_for_status = MagicMock()
     fake_resp.json.return_value = [{"Id": "user-123"}]
     mock_client = AsyncMock()
     mock_client.get = AsyncMock(return_value=fake_resp)
     srv = {"id": "jf-test", "url": "http://jf.local:8096", "api_key": "k"}
+    state = SimpleNamespace()
 
-    u1 = await resolve_cinema_user_id(mock_client, srv)
-    u2 = await resolve_cinema_user_id(mock_client, srv)
+    u1 = await resolve_cinema_user_id(mock_client, srv, state=state)
+    u2 = await resolve_cinema_user_id(mock_client, srv, state=state)
 
     assert u1 == "user-123"
     assert u2 == "user-123"
     assert mock_client.get.await_count == 1
-    _CINEMA_USER_ID_CACHE.clear()
 
 
 def test_video_feed_and_search_caches_hit_on_repeat() -> None:
-    video_feed_routes._FEED_CACHE.clear()
-    video_feed_routes._SEARCH_CACHE.clear()
     state = SimpleNamespace(
         options={},
         extensions=SimpleNamespace(call_ordered=lambda *a, **kw: None),
@@ -114,8 +111,22 @@ def test_video_feed_and_search_caches_hit_on_repeat() -> None:
         assert client.get("/api/v1/video/search?q=lofi&limit=5").status_code == 200
         assert m_search.await_count == 1
 
-    video_feed_routes._FEED_CACHE.clear()
-    video_feed_routes._SEARCH_CACHE.clear()
+
+def test_internal_cinema_urls_use_hub_proxy_paths() -> None:
+    from server.media_hub.cinema_watch_party import cinema_image_url, normalize_cinema_item
+
+    internal_srv = {"id": "jellyfin-primary", "url": "http://jellyfin:8096", "public_url": "", "api_key": "k", "is_primary": True}
+    ext_srv = {"id": "jellyfin-primary", "url": "https://jf.example.org", "public_url": "https://jf.example.org", "api_key": "k", "is_primary": True}
+
+    assert cinema_image_url("lib1", internal_srv) == "/api/v1/cinema/image/lib1?kind=Primary&maxWidth=640"
+    item_int = normalize_cinema_item({"Id": "m1", "Name": "Movie"}, internal_srv)
+    assert item_int["image_url"].startswith("/api/v1/cinema/image/m1")
+    assert item_int["stream_url"] == "/api/v1/cinema/stream/m1"
+    assert "jellyfin:8096" not in item_int["image_url"]
+    assert "jellyfin:8096" not in item_int["stream_url"]
+
+    item_ext = normalize_cinema_item({"Id": "m1", "Name": "Movie"}, ext_srv)
+    assert item_ext["image_url"].startswith("https://jf.example.org/")
 
 
 def test_video_playback_marks_ip_bound_googlevideo_for_proxy() -> None:

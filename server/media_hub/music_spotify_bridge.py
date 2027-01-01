@@ -161,7 +161,7 @@ async def _resolve_from_jellyfin_music(
         return None
     srv = servers[0]
     try:
-        uid = await resolve_cinema_user_id(client, srv)
+        uid = await resolve_cinema_user_id(client, srv, state=state)
         params: dict[str, Any] = {
             "SearchTerm": title,
             "IncludeItemTypes": "Audio",

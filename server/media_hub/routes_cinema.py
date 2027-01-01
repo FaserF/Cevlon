@@ -10,6 +10,7 @@ from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import Response, StreamingResponse
 
 from .auth import AuthPrincipal, require_principal
 from .cinema_passthrough_routes import attach_cinema_passthrough_routes
@@ -17,6 +18,7 @@ from .cinema_playback_profile import build_playback_info_payload, format_cinema_
 from .cinema_streamhub import attach_streamhub_routes
 from .cinema_watch_party import (
     build_watch_party_router,
+    cinema_image_url,
     configured_cinema_servers,
     normalize_cinema_item,
     pick_cinema_server,
@@ -85,14 +87,83 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
                 "id": str(f.get("ItemId") or ""),
                 "name": str(f.get("Name") or ""),
                 "collection_type": str(f.get("CollectionType") or ""),
-                "image_url": f"{srv['url']}/Items/{f.get('ItemId')}/Images/Primary?maxWidth=640"
-                if f.get("ItemId")
-                else "",
+                "image_url": cinema_image_url(str(f.get("ItemId") or ""), srv, kind="Primary", max_width=640),
             }
             for f in raw
             if isinstance(f, dict)
         ]
         return {"configured": True, "server_id": srv["id"], "libraries": libs}
+
+    @router.get("/image/{item_id}", dependencies=user_auth)
+    async def cinema_image_proxy(
+        item_id: str,
+        kind: str = Query("Primary"),
+        maxWidth: int = Query(640, ge=64, le=2560),
+        server_id: str = "",
+    ) -> Response:
+        clean_id = validate_cinema_id(item_id, "item_id")
+        clean_kind = kind if kind in ("Primary", "Backdrop", "Thumb", "Logo", "Banner") else "Primary"
+        srv = pick_cinema_server(state, server_id)
+        if srv is None:
+            raise HTTPException(status_code=503, detail="No Cinema server configured.")
+        try:
+            async with httpx.AsyncClient(timeout=8.0) as client:
+                resp = await client.get(
+                    f"{srv['url']}/Items/{quote(clean_id)}/Images/{clean_kind}",
+                    headers=jellyfin_auth_headers(srv["api_key"]),
+                    params={"maxWidth": maxWidth},
+                )
+                if resp.status_code == 404:
+                    raise HTTPException(status_code=404, detail="Image not found.")
+                resp.raise_for_status()
+        except HTTPException:
+            raise
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail=f"Cinema image error: {exc}") from exc
+        return Response(
+            content=resp.content,
+            media_type=resp.headers.get("content-type", "image/jpeg"),
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+
+    @router.api_route("/stream/{item_id}", methods=["GET", "HEAD"], dependencies=user_auth)
+    async def cinema_stream_proxy(
+        item_id: str,
+        request: Request,
+        hls: bool = Query(False),
+        server_id: str = "",
+    ) -> Response:
+        clean_id = validate_cinema_id(item_id, "item_id")
+        srv = pick_cinema_server(state, server_id)
+        if srv is None:
+            raise HTTPException(status_code=503, detail="No Cinema server configured.")
+        suffix = "master.m3u8" if hls else "stream?Static=true"
+        upstream = f"{srv['url']}/Videos/{quote(clean_id)}/{suffix}"
+        headers = jellyfin_auth_headers(srv["api_key"])
+        rng = request.headers.get("range")
+        if rng:
+            headers["Range"] = rng
+        client = httpx.AsyncClient(timeout=httpx.Timeout(connect=8.0, read=60.0, write=15.0, pool=10.0))
+        try:
+            req = client.build_request(request.method, upstream, headers=headers)
+            resp = await client.send(req, stream=True)
+        except httpx.HTTPError as exc:
+            await client.aclose()
+            raise HTTPException(status_code=502, detail=f"Cinema stream error: {exc}") from exc
+        out_headers = {
+            k: v for k, v in resp.headers.items()
+            if k.lower() in ("content-type", "content-length", "content-range", "accept-ranges", "cache-control")
+        }
+
+        async def _iter() -> Any:
+            try:
+                async for chunk in resp.aiter_bytes(65536):
+                    yield chunk
+            finally:
+                await resp.aclose()
+                await client.aclose()
+
+        return StreamingResponse(_iter(), status_code=resp.status_code, headers=out_headers)
 
     @router.get("/continue-watching", dependencies=user_auth)
     async def cinema_continue_watching(limit: int = Query(20, ge=1, le=50), server_id: str = "") -> dict[str, Any]:
@@ -101,7 +172,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
             return {"configured": False, "server_id": "", "items": []}
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
-                uid = await resolve_cinema_user_id(client, srv)
+                uid = await resolve_cinema_user_id(client, srv, state=state)
                 if not uid:
                     return {"configured": True, "server_id": srv["id"], "items": []}
                 resp = await client.get(
@@ -127,7 +198,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
             raise HTTPException(status_code=503, detail="No Cinema server configured.")
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
-                uid = await resolve_cinema_user_id(client, srv)
+                uid = await resolve_cinema_user_id(client, srv, state=state)
                 if not uid:
                     raise HTTPException(status_code=502, detail="Could not resolve Cinema user id.")
                 resp = await client.get(
@@ -163,7 +234,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
         headers = jellyfin_auth_headers(srv["api_key"])
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
-                uid = await resolve_cinema_user_id(client, srv)
+                uid = await resolve_cinema_user_id(client, srv, state=state)
                 if use_ai:
                     try:
                         ai_resp = await client.get(
@@ -231,7 +302,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
             )
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
-                uid = await resolve_cinema_user_id(client, srv)
+                uid = await resolve_cinema_user_id(client, srv, state=state)
                 resp = await client.post(
                     f"{srv['url']}/Items/{quote(clean_id)}/PlaybackInfo",
                     headers=jellyfin_auth_headers(srv["api_key"]),
@@ -270,7 +341,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
         try:
             async with httpx.AsyncClient(timeout=8.0) as client:
                 if action in ("played", "unplayed"):
-                    uid = await resolve_cinema_user_id(client, srv)
+                    uid = await resolve_cinema_user_id(client, srv, state=state)
                     if not uid:
                         raise HTTPException(status_code=502, detail="Could not resolve Cinema user id.")
                     resp = await client.request(

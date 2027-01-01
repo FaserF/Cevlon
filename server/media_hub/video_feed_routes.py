@@ -32,11 +32,17 @@ _BROWSE_KIND_MAP = {
     "feexplore": "trending",
     "fesubscriptions": "subscriptions",
 }
-_FEED_CACHE: dict[tuple[str, str, int], tuple[float, dict[str, Any]]] = {}
-_SEARCH_CACHE: dict[tuple[str, int], tuple[float, dict[str, Any]]] = {}
 _FEED_CACHE_TTL_S = 300.0
 _SEARCH_CACHE_TTL_S = 60.0
 _CACHE_MAX_ENTRIES = 64
+
+
+def _state_cache(state: Any, attr: str) -> dict[Any, tuple[float, dict[str, Any]]]:
+    store = getattr(state, attr, None)
+    if not isinstance(store, dict):
+        store = {}
+        setattr(state, attr, store)
+    return store
 
 
 def _cache_get(store: dict[Any, tuple[float, dict[str, Any]]], key: Any) -> dict[str, Any] | None:
@@ -127,8 +133,9 @@ def attach_video_feed_routes(
         clean_kind = _BROWSE_KIND_MAP.get(browse_id.strip().lower(), kind.strip().lower() or "trending")
         clean_region = re.sub(r"[^A-Za-z]", "", region)[:2].upper() or "DE"
         cache_key = (clean_kind, clean_region, limit)
+        feed_cache = _state_cache(state, "_video_feed_cache")
         if clean_kind != "subscriptions":
-            cached = _cache_get(_FEED_CACHE, cache_key)
+            cached = _cache_get(feed_cache, cache_key)
             if cached is not None:
                 return cached
         ext_ans = await asyncio.to_thread(
@@ -139,7 +146,7 @@ def attach_video_feed_routes(
             if isinstance(ext_items, list) and ext_items:
                 res = {"kind": clean_kind, "source": "extension", "items": ext_items[:limit]}
                 if clean_kind != "subscriptions":
-                    _cache_put(_FEED_CACHE, cache_key, res, _FEED_CACHE_TTL_S)
+                    _cache_put(feed_cache, cache_key, res, _FEED_CACHE_TTL_S)
                 return res
 
         sub_channels = read_user_subscription_channel_ids(principal) if clean_kind == "subscriptions" else None
@@ -164,7 +171,7 @@ def attach_video_feed_routes(
                 "items": ytdlp_items[:limit],
             }
             if clean_kind != "subscriptions":
-                _cache_put(_FEED_CACHE, cache_key, res, _FEED_CACHE_TTL_S)
+                _cache_put(feed_cache, cache_key, res, _FEED_CACHE_TTL_S)
             return res
         if clean_kind == "subscriptions":
             return {"kind": clean_kind, "source": "subscriptions", "items": []}
@@ -190,26 +197,27 @@ def attach_video_feed_routes(
     async def video_search(q: str = Query(..., min_length=1), limit: int = Query(24, ge=1, le=60)) -> dict[str, Any]:
         query = q.strip()
         cache_key = (query.lower(), limit)
-        cached = _cache_get(_SEARCH_CACHE, cache_key)
+        search_cache = _state_cache(state, "_video_search_cache")
+        cached = _cache_get(search_cache, cache_key)
         if cached is not None:
             return cached
         if resolve_youtube_backend(state) == "jellyfin_plugin":
             plugin_items = await try_plugin_search(state, query, limit=limit)
             if plugin_items is not None:
                 res = {"query": query, "source": "jellyfin_plugin", "items": plugin_items[:limit]}
-                _cache_put(_SEARCH_CACHE, cache_key, res, _SEARCH_CACHE_TTL_S)
+                _cache_put(search_cache, cache_key, res, _SEARCH_CACHE_TTL_S)
                 return res
         ext_ans = await asyncio.to_thread(state.extensions.call_ordered, "video-search", {"q": query, "limit": limit})
         if ext_ans and isinstance(ext_ans.get("result"), dict):
             ext_items = ext_ans["result"].get("items")
             if isinstance(ext_items, list) and ext_items:
                 res = {"query": query, "source": "extension", "items": ext_items[:limit]}
-                _cache_put(_SEARCH_CACHE, cache_key, res, _SEARCH_CACHE_TTL_S)
+                _cache_put(search_cache, cache_key, res, _SEARCH_CACHE_TTL_S)
                 return res
         ytdlp_items = await search_ytdlp(query, limit)
         if ytdlp_items:
             res = {"query": query, "source": "ytdlp", "items": ytdlp_items[:limit]}
-            _cache_put(_SEARCH_CACHE, cache_key, res, _SEARCH_CACHE_TTL_S)
+            _cache_put(search_cache, cache_key, res, _SEARCH_CACHE_TTL_S)
             return res
         async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
             for base in piped_bases_fn(state):

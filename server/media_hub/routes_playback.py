@@ -196,6 +196,10 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
                     ans["result"]["proxy_url"] = proxied
                     ans["result"]["url"] = proxied
                     ans["result"]["is_proxied"] = True
+                    if _is_hls_url(upstream_url):
+                        # stream_helpers transcodes HLS playlists via ffmpeg to MP3.
+                        ans["result"]["mime_type"] = "audio/mpeg"
+                        ans["result"]["is_hls"] = False
             ckey = await state.cache.record_play(
                 track,
                 provider=str(ans.get("extension_id") or ""),

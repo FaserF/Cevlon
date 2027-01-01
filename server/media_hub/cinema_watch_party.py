@@ -39,10 +39,43 @@ def validate_plugin_subpath(subpath: str) -> str:
     return clean
 
 
+_INTERNAL_HOSTS = frozenset({"jellyfin", "emby", "localhost", "127.0.0.1", "0.0.0.0"})
+
+
+def _is_internal_cinema_url(raw_url: str) -> bool:
+    from urllib.parse import urlsplit
+
+    host = (urlsplit(raw_url.strip()).hostname or "").lower().rstrip(".")
+    return host in _INTERNAL_HOSTS or host.endswith((".local", ".internal"))
+
+
+def _resolve_public_url(srv: dict[str, Any]) -> str:
+    pub = str(srv.get("public_url") or "").strip().rstrip("/")
+    if pub:
+        return pub
+    url = str(srv.get("url") or "").strip().rstrip("/")
+    return "" if _is_internal_cinema_url(url) else url
+
+
+def cinema_image_url(item_id: str, srv: dict[str, Any], *, kind: str = "Primary", max_width: int = 640) -> str:
+    if not item_id:
+        return ""
+    pub = _resolve_public_url(srv)
+    if pub:
+        return f"{pub}/Items/{item_id}/Images/{kind}?maxWidth={max_width}"
+    srv_q = f"&server_id={srv['id']}" if srv.get("id") and not srv.get("is_primary") else ""
+    return f"/api/v1/cinema/image/{item_id}?kind={kind}&maxWidth={max_width}{srv_q}"
+
+
 def configured_cinema_servers(state: Any) -> list[dict[str, Any]]:
     opts = getattr(state, "options", None) or {}
     servers: list[dict[str, Any]] = []
     jf_url = str(opts.get("jellyfin_url") or os.getenv("JELLYFIN_URL") or os.getenv("JELLYFIN_INTERNAL_URL") or "").strip().rstrip("/")
+    jf_pub = str(opts.get("jellyfin_public_url") or os.getenv("JELLYFIN_PUBLIC_URL") or "").strip().rstrip("/")
+    if not jf_pub:
+        ext_candidate = str(opts.get("jellyfin_url") or os.getenv("JELLYFIN_URL") or "").strip().rstrip("/")
+        if ext_candidate and not _is_internal_cinema_url(ext_candidate):
+            jf_pub = ext_candidate
     jf_key = str(opts.get("jellyfin_api_key") or os.getenv("JELLYFIN_API_KEY") or "").strip()
     if jf_url and jf_key:
         servers.append(
@@ -51,6 +84,7 @@ def configured_cinema_servers(state: Any) -> list[dict[str, Any]]:
                 "name": str(opts.get("jellyfin_name") or os.getenv("JELLYFIN_NAME") or "Jellyfin"),
                 "type": "jellyfin",
                 "url": jf_url,
+                "public_url": jf_pub,
                 "api_key": jf_key,
                 "is_primary": True,
                 "iptv_enabled": bool(opts.get("jellyfin_iptv_enabled", True)),
@@ -103,32 +137,46 @@ def pick_cinema_server(state: Any, server_id: str = "") -> dict[str, Any] | None
     return servers[0]
 
 
-_CINEMA_USER_ID_CACHE: dict[tuple[str, str], tuple[str, float]] = {}
 _CINEMA_USER_ID_TTL_S = 600.0
 
 
-async def resolve_cinema_user_id(client: httpx.AsyncClient, srv: dict[str, Any]) -> str:
+async def resolve_cinema_user_id(client: httpx.AsyncClient, srv: dict[str, Any], *, state: Any = None) -> str:
+    cache: dict[tuple[str, str], tuple[str, float]] | None = None
     cache_key = (str(srv.get("id") or ""), str(srv.get("url") or "").rstrip("/"))
-    now = time.monotonic()
-    cached = _CINEMA_USER_ID_CACHE.get(cache_key)
-    if cached and cached[1] > now:
-        return cached[0]
+    if state is not None:
+        raw_cache = getattr(state, "_cinema_user_id_cache", None)
+        if not isinstance(raw_cache, dict):
+            raw_cache = {}
+            state._cinema_user_id_cache = raw_cache
+        cache = raw_cache
+        cached = cache.get(cache_key)
+        if cached and cached[1] > time.monotonic():
+            return cached[0]
     resp = await client.get(f"{srv['url']}/Users", headers=jellyfin_auth_headers(srv["api_key"]))
     resp.raise_for_status()
     users = resp.json() or []
     uid = str((users[0] or {}).get("Id") or "").strip() if isinstance(users, list) and users else ""
-    if uid:
-        _CINEMA_USER_ID_CACHE[cache_key] = (uid, now + _CINEMA_USER_ID_TTL_S)
+    if uid and cache is not None:
+        cache[cache_key] = (uid, time.monotonic() + _CINEMA_USER_ID_TTL_S)
     return uid
 
 
 def normalize_cinema_item(it: dict[str, Any], srv: dict[str, Any]) -> dict[str, Any]:
-    iid, base, key = str(it.get("Id") or ""), srv["url"], srv["api_key"]
+    iid, key = str(it.get("Id") or ""), srv["api_key"]
+    pub = _resolve_public_url(srv)
     key_qs = urlencode({"api_key": key})
     static_qs = urlencode({"api_key": key, "Static": "true"})
     user_data = it.get("UserData") or {}
     pos_ticks = int(user_data.get("PlaybackPositionTicks") or 0)
     run_ticks = int(it.get("RunTimeTicks") or 0)
+    if pub:
+        stream_url = f"{pub}/Videos/{iid}/stream?{static_qs}" if iid else ""
+        hls_url = f"{pub}/Videos/{iid}/master.m3u8?{key_qs}" if iid else ""
+    else:
+        srv_q = f"?server_id={srv['id']}" if srv.get("id") and not srv.get("is_primary") else ""
+        hls_sep = "&" if srv_q else "?"
+        stream_url = f"/api/v1/cinema/stream/{iid}{srv_q}" if iid else ""
+        hls_url = f"/api/v1/cinema/stream/{iid}{srv_q}{hls_sep}hls=true" if iid else ""
     return {
         "id": iid,
         "title": str(it.get("Name") or ""),
@@ -140,10 +188,10 @@ def normalize_cinema_item(it: dict[str, Any], srv: dict[str, Any]) -> dict[str, 
         "production_year": it.get("ProductionYear"),
         "community_rating": it.get("CommunityRating"),
         "official_rating": str(it.get("OfficialRating") or ""),
-        "image_url": f"{base}/Items/{iid}/Images/Primary?maxWidth=640" if iid else "",
-        "backdrop_url": f"{base}/Items/{iid}/Images/Backdrop?maxWidth=1280" if iid else "",
-        "stream_url": f"{base}/Videos/{iid}/stream?{static_qs}" if iid else "",
-        "hls_url": f"{base}/Videos/{iid}/master.m3u8?{key_qs}" if iid else "",
+        "image_url": cinema_image_url(iid, srv, kind="Primary", max_width=640),
+        "backdrop_url": cinema_image_url(iid, srv, kind="Backdrop", max_width=1280),
+        "stream_url": stream_url,
+        "hls_url": hls_url,
         "position_ticks": pos_ticks,
         "runtime_ticks": run_ticks,
         "progress_pct": round((pos_ticks / run_ticks) * 100, 1) if run_ticks > 0 else 0.0,
