@@ -6,8 +6,8 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
-import os
 import secrets
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -15,7 +15,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .auth import AuthPrincipal
-from .vault import _xor_stream, mask_secret
+from .vault import _xor_stream, atomic_write_secret_bytes, mask_secret
 
 TRACKER_PROVIDERS = frozenset({
     "trakt",
@@ -34,6 +34,7 @@ class CinemaTrackersVault:
     def __init__(self, vault_file: Path, secret: bytes) -> None:
         self.vault_file = vault_file
         self._key = hashlib.sha256(secret + b":cinema-trackers-vault-v1").digest()
+        self._lock = threading.RLock()
 
     def _load(self) -> dict[str, dict[str, Any]]:
         if not self.vault_file.is_file():
@@ -41,12 +42,14 @@ class CinemaTrackersVault:
         try:
             raw_bytes = self.vault_file.read_bytes()
             if raw_bytes.startswith(b"v2:"):
-                packed = base64.b64decode(raw_bytes[3:])
+                packed = base64.b64decode(raw_bytes[3:], validate=True)
+                if len(packed) < 16:
+                    return {}
                 nonce, ct = packed[:16], packed[16:]
                 per_key = hashlib.sha256(self._key + nonce).digest()
                 raw = _xor_stream(ct, per_key).decode("utf-8")
             else:
-                enc = base64.b64decode(raw_bytes)
+                enc = base64.b64decode(raw_bytes, validate=True)
                 raw = _xor_stream(enc, self._key).decode("utf-8")
             data = json.loads(raw)
             return data if isinstance(data, dict) else {}
@@ -54,48 +57,47 @@ class CinemaTrackersVault:
             return {}
 
     def _save(self, data: dict[str, dict[str, Any]]) -> None:
-        self.vault_file.parent.mkdir(parents=True, exist_ok=True)
         raw = json.dumps(data, separators=(",", ":"), sort_keys=True).encode("utf-8")
         nonce = secrets.token_bytes(16)
         per_key = hashlib.sha256(self._key + nonce).digest()
         enc = b"v2:" + base64.b64encode(nonce + _xor_stream(raw, per_key))
-        self.vault_file.write_bytes(enc)
-        try:
-            os.chmod(self.vault_file, 0o600)
-        except OSError:
-            return
+        atomic_write_secret_bytes(self.vault_file, enc)
 
     def upsert(self, provider: str, fields: dict[str, str], *, enabled: bool = True) -> dict[str, Any]:
         prov = provider.strip().lower()
         if prov not in TRACKER_PROVIDERS:
             raise ValueError(f"Unsupported tracker provider: {prov}")
         clean_fields = {k.strip(): str(v).strip() for k, v in fields.items() if k.strip() and str(v).strip()}
-        data = self._load()
-        data[prov] = {
-            "provider": prov,
-            "enabled": bool(enabled),
-            "fields": clean_fields,
-            "updated_at": int(time.time()),
-        }
-        self._save(data)
-        return self._masked_entry(prov, data[prov])
+        with self._lock:
+            data = self._load()
+            data[prov] = {
+                "provider": prov,
+                "enabled": bool(enabled),
+                "fields": clean_fields,
+                "updated_at": int(time.time()),
+            }
+            self._save(data)
+            return self._masked_entry(prov, data[prov])
 
     def delete(self, provider: str) -> bool:
         prov = provider.strip().lower()
-        data = self._load()
-        if prov not in data:
-            return False
-        data.pop(prov, None)
-        self._save(data)
-        return True
+        with self._lock:
+            data = self._load()
+            if prov not in data:
+                return False
+            data.pop(prov, None)
+            self._save(data)
+            return True
 
     def list_masked(self) -> list[dict[str, Any]]:
-        data = self._load()
+        with self._lock:
+            data = self._load()
         return [self._masked_entry(prov, data.get(prov) or {}) for prov in sorted(TRACKER_PROVIDERS)]
 
     def get_raw(self, provider: str) -> dict[str, str]:
         prov = provider.strip().lower()
-        entry = self._load().get(prov) or {}
+        with self._lock:
+            entry = self._load().get(prov) or {}
         fields = entry.get("fields")
         return dict(fields) if isinstance(fields, dict) else {}
 

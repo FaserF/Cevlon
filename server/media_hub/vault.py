@@ -4,11 +4,41 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import json
+import logging
 import os
+import secrets
+import tempfile
+import threading
 import time
 from pathlib import Path
 from typing import Any
+
+
+def atomic_write_secret_bytes(path: Path, data: bytes) -> None:
+    """Atomically write sensitive bytes with ``0o600`` mode and fsync before replace."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
+    tmp_path = Path(tmp_name)
+    try:
+        if hasattr(os, "fchmod"):
+            os.fchmod(fd, 0o600)
+        else:
+            os.chmod(tmp_path, 0o600)
+        with os.fdopen(fd, "wb") as handle:
+            fd = -1
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, path)
+    except BaseException:
+        try:
+            if fd >= 0:
+                os.close(fd)
+        finally:
+            tmp_path.unlink(missing_ok=True)
+        raise
 
 SUPPORTED_PROVIDERS = frozenset(
     {
@@ -27,6 +57,7 @@ SUPPORTED_PROVIDERS = frozenset(
     }
 )
 
+_LOGGER = logging.getLogger("media_hub.vault")
 _SENSITIVE_COOKIE_KEYS = ("sapisid", "__secure-", "sp_dc", "sp_key", "cookie", "token", "secret", "api_key")
 
 
@@ -103,27 +134,42 @@ class ProviderVault:
     def __init__(self, vault_file: Path, secret: bytes) -> None:
         self.vault_file = vault_file
         self._key = hashlib.sha256(secret + b":media-hub-vault-v1").digest()
+        self._mac_key = hashlib.sha256(secret + b":media-hub-vault-mac-v2").digest()
+        self._lock = threading.RLock()
 
     def _load(self) -> dict[str, dict[str, Any]]:
         if not self.vault_file.is_file():
             return {}
         try:
-            enc = base64.b64decode(self.vault_file.read_bytes())
-            raw = _xor_stream(enc, self._key).decode("utf-8")
+            raw_bytes = self.vault_file.read_bytes()
+            if raw_bytes.startswith(b"v2:"):
+                packed = base64.b64decode(raw_bytes[3:], validate=True)
+                if len(packed) < 48:
+                    _LOGGER.warning("ProviderVault v2 payload truncated for %s", self.vault_file.name)
+                    return {}
+                nonce, tag, ct = packed[:16], packed[16:48], packed[48:]
+                expected = hmac.new(self._mac_key, nonce + ct, hashlib.sha256).digest()
+                if not hmac.compare_digest(tag, expected):
+                    _LOGGER.warning("ProviderVault v2 MAC mismatch for %s", self.vault_file.name)
+                    return {}
+                per_key = hashlib.sha256(self._key + nonce).digest()
+                raw = _xor_stream(ct, per_key).decode("utf-8")
+            else:
+                enc = base64.b64decode(raw_bytes, validate=True)
+                raw = _xor_stream(enc, self._key).decode("utf-8")
             data = json.loads(raw)
             return data if isinstance(data, dict) else {}
         except (OSError, ValueError):
             return {}
 
     def _save(self, data: dict[str, dict[str, Any]]) -> None:
-        self.vault_file.parent.mkdir(parents=True, exist_ok=True)
         raw = json.dumps(data, separators=(",", ":"), sort_keys=True).encode("utf-8")
-        enc = base64.b64encode(_xor_stream(raw, self._key))
-        self.vault_file.write_bytes(enc)
-        try:
-            os.chmod(self.vault_file, 0o600)
-        except OSError:
-            return
+        nonce = secrets.token_bytes(16)
+        per_key = hashlib.sha256(self._key + nonce).digest()
+        ct = _xor_stream(raw, per_key)
+        tag = hmac.new(self._mac_key, nonce + ct, hashlib.sha256).digest()
+        enc = b"v2:" + base64.b64encode(nonce + tag + ct)
+        atomic_write_secret_bytes(self.vault_file, enc)
 
     def set_secret(
         self, provider: str, value: str, *, expires_at: float | None = None, note: str = ""
@@ -131,38 +177,42 @@ class ProviderVault:
         prov = provider.strip().lower()
         if prov not in SUPPORTED_PROVIDERS:
             raise ValueError(f"Unsupported vault provider: {prov}")
-        data = self._load()
-        entry: dict[str, Any] = {
-            "provider": prov,
-            "value": value,
-            "updated_at": int(time.time()),
-            "note": note[:120],
-        }
-        if expires_at is not None:
-            entry["expires_at"] = float(expires_at)
-        data[prov] = entry
-        self._save(data)
+        with self._lock:
+            data = self._load()
+            entry: dict[str, Any] = {
+                "provider": prov,
+                "value": value,
+                "updated_at": int(time.time()),
+                "note": note[:120],
+            }
+            if expires_at is not None:
+                entry["expires_at"] = float(expires_at)
+            data[prov] = entry
+            self._save(data)
         return {"provider": prov, "configured": bool(value), "preview": mask_secret(value)}
 
     def get_secret(self, provider: str) -> str:
         """Return the raw stored secret for internal server-side outbound calls only."""
         prov = provider.strip().lower()
-        entry = self._load().get(prov)
+        with self._lock:
+            entry = self._load().get(prov)
         if not isinstance(entry, dict):
             return ""
         return str(entry.get("value") or "")
 
     def delete_secret(self, provider: str) -> bool:
         prov = provider.strip().lower()
-        data = self._load()
-        if prov not in data:
-            return False
-        data.pop(prov, None)
-        self._save(data)
-        return True
+        with self._lock:
+            data = self._load()
+            if prov not in data:
+                return False
+            data.pop(prov, None)
+            self._save(data)
+            return True
 
     def list_masked(self) -> list[dict[str, Any]]:
-        data = self._load()
+        with self._lock:
+            data = self._load()
         items: list[dict[str, Any]] = []
         for prov in sorted(SUPPORTED_PROVIDERS):
             entry = data.get(prov) or {}
@@ -180,17 +230,19 @@ class ProviderVault:
         return items
 
     def export_encrypted(self) -> dict[str, Any]:
-        return {"version": 1, "exported_at": int(time.time()), "vault": self._load()}
+        with self._lock:
+            return {"version": 1, "exported_at": int(time.time()), "vault": self._load()}
 
     def import_sanitized(self, payload: dict[str, Any]) -> dict[str, Any]:
         clean, removed = sanitize_backup_payload(payload)
         imported = clean.get("vault")
         count = 0
         if isinstance(imported, dict):
-            current = self._load()
-            for prov, entry in imported.items():
-                if prov in SUPPORTED_PROVIDERS and isinstance(entry, dict) and entry.get("value"):
-                    current[prov] = entry
-                    count += 1
-            self._save(current)
+            with self._lock:
+                current = self._load()
+                for prov, entry in imported.items():
+                    if prov in SUPPORTED_PROVIDERS and isinstance(entry, dict) and entry.get("value"):
+                        current[prov] = entry
+                        count += 1
+                self._save(current)
         return {"imported": count, "sanitized_removed": removed}

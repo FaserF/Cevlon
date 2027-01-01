@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { apiFetch, apiJson } from "../api";
+import { buildWsUrl } from "../handoffBusHelpers";
 import { downloadBlob } from "../webUtils";
 import type {
   NexScoreActiveSave,
@@ -343,14 +344,18 @@ export function connectRoomSocket(
     callbacks.onError?.();
     return { sendState: () => {}, sendSudokuClaim: () => {}, sendEvent: () => {}, close: () => {} };
   }
-  const proto = typeof window !== "undefined" && window.location.protocol === "https:" ? "wss:" : "ws:";
-  const host = typeof window !== "undefined" ? window.location.host : "localhost";
   const qs = new URLSearchParams();
   if (callbacks.playerName) qs.set("player_name", callbacks.playerName);
   if (callbacks.playerId) qs.set("player_id", callbacks.playerId);
   const query = qs.toString() ? `?${qs.toString()}` : "";
-  const base = callbacks.hubWsUrl ? callbacks.hubWsUrl.replace(/\/$/, "") : `${proto}//${host}`;
-  const url = `${base}/api/v1/nexscore/rooms/${cleanCode}/ws${query}`;
+  const wsPath = `/api/v1/nexscore/rooms/${cleanCode}/ws${query}`;
+  const url = callbacks.hubWsUrl
+    ? `${callbacks.hubWsUrl.replace(/\/$/, "")}${wsPath}`
+    : buildWsUrl(wsPath);
+  if (!url) {
+    callbacks.onError?.();
+    return { sendState: () => {}, sendSudokuClaim: () => {}, sendEvent: () => {}, close: () => {} };
+  }
   let ws: WebSocket | null = null;
   try {
     ws = new WebSocket(url);

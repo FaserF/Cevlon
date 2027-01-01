@@ -9,6 +9,7 @@ import {
 } from "../lib/ecosystemApi";
 import { UpdateChangelogSheet } from "./UpdateChangelogSheet";
 import { hasSessionAuth } from "../lib/sessionAuth";
+import { buildWsUrl } from "../lib/handoffBusHelpers";
 import { useDialogA11y } from "../lib/useDialogA11y";
 
 interface UpdateNotificationBannerProps {
@@ -56,35 +57,65 @@ export function UpdateNotificationBanner({
     };
     if (win.FaserfDemo || win.__FASERF_DEMO_CONFIG__ || win.__FASERF_DEMO_RUNTIME_LOADED__) return;
     let ws: WebSocket | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let backoffResetTimer: ReturnType<typeof setTimeout> | null = null;
+    let backoffMs = 3000;
     let cancelled = false;
-    void hasSessionAuth().then((authed) => {
-      if (cancelled || !authed) return;
-      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-      ws = new WebSocket(`${proto}//${window.location.host}/api/ws/updates`);
-      ws.onmessage = (ev) => {
-        try {
-          const msg = JSON.parse(String(ev.data)) as {
-            type?: string;
-            item?: ManagedUpdateItem;
-            items?: ManagedUpdateItem[];
-            channel?: string;
-          };
-          if (msg.channel) setChannel(msg.channel);
-          if (msg.type === "update_available" && msg.item?.has_update) {
-            setAvailable(msg.item);
-            setDismissed(false);
-          } else if (msg.type === "snapshot" && Array.isArray(msg.items)) {
-            const hit = msg.items.find((i) => i.has_update && i.provider_id === "update-source-launcher-ota");
-            if (hit) setAvailable(hit);
+    const connect = () => {
+      if (cancelled || typeof WebSocket === "undefined") return;
+      const wsUrl = buildWsUrl("/api/ws/updates");
+      if (!wsUrl) return;
+      try {
+        const sock = new WebSocket(wsUrl);
+        ws = sock;
+        sock.onopen = () => {
+          if (ws !== sock) return;
+          if (backoffResetTimer) clearTimeout(backoffResetTimer);
+          backoffResetTimer = setTimeout(() => { backoffMs = 3000; }, 5000);
+        };
+        sock.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(String(ev.data)) as {
+              type?: string;
+              item?: ManagedUpdateItem;
+              items?: ManagedUpdateItem[];
+              channel?: string;
+            };
+            if (msg.channel) setChannel(msg.channel);
+            if (msg.type === "update_available" && msg.item?.has_update) {
+              setAvailable(msg.item);
+              setDismissed(false);
+            } else if (msg.type === "snapshot" && Array.isArray(msg.items)) {
+              const hit = msg.items.find((i) => i.has_update && i.provider_id === "update-source-launcher-ota");
+              if (hit) setAvailable(hit);
+            }
+          } catch {
+            // Ignore malformed WS payloads.
           }
-        } catch {
-          // Ignore malformed WS payloads.
-        }
-      };
-    });
+        };
+        sock.onerror = () => { if (ws === sock) { try { sock.close(); } catch { /* ignore */ } } };
+        sock.onclose = (ev) => {
+          if (ws !== sock) return;
+          ws = null;
+          if (backoffResetTimer) { clearTimeout(backoffResetTimer); backoffResetTimer = null; }
+          const code = ev?.code;
+          if (cancelled || code === 1008 || code === 4401 || code === 4403) return;
+          if (reconnectTimer) clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(() => {
+            void hasSessionAuth().then((authed) => { if (!cancelled && authed) connect(); }).catch(() => undefined);
+          }, backoffMs);
+          backoffMs = Math.min(backoffMs * 2, 30_000);
+        };
+      } catch {
+        // Ignore WS connection errors in isolated environments.
+      }
+    };
+    void hasSessionAuth().then((authed) => { if (!cancelled && authed) connect(); }).catch(() => undefined);
     return () => {
       cancelled = true;
-      ws?.close();
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (backoffResetTimer) clearTimeout(backoffResetTimer);
+      try { ws?.close(); } catch { /* ignore */ }
     };
   }, []);
 

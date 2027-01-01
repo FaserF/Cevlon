@@ -12,6 +12,7 @@ import {
   type SyncedPluginItem,
 } from "../lib/pluginsApi";
 import { hasSessionAuth } from "../lib/sessionAuth";
+import { buildWsUrl } from "../lib/handoffBusHelpers";
 import { PluginsSyncView } from "./PluginsSyncView";
 import { UpdatesHubPanel } from "./UpdatesHubPanel";
 
@@ -84,20 +85,46 @@ export function PluginsAndUpdatesHub({
     };
     if (win.FaserfDemo || win.__FASERF_DEMO_CONFIG__ || win.__FASERF_DEMO_RUNTIME_LOADED__) return;
     let ws: WebSocket | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let backoffResetTimer: ReturnType<typeof setTimeout> | null = null;
+    let backoffMs = 3000;
     let cancelled = false;
-    void hasSessionAuth().then((authed) => {
-      if (cancelled || !authed) return;
+    const connect = () => {
+      if (cancelled) return;
+      const wsUrl = buildWsUrl("/api/ws/updates");
+      if (!wsUrl) return;
       try {
-        const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-        ws = new WebSocket(`${proto}//${window.location.host}/api/ws/updates`);
-        ws.onmessage = () => void refreshUpdateCount();
+        const sock = new WebSocket(wsUrl);
+        ws = sock;
+        sock.onopen = () => {
+          if (ws !== sock) return;
+          if (backoffResetTimer) clearTimeout(backoffResetTimer);
+          backoffResetTimer = setTimeout(() => { backoffMs = 3000; }, 5000);
+        };
+        sock.onmessage = () => void refreshUpdateCount();
+        sock.onerror = () => { if (ws === sock) { try { sock.close(); } catch { /* ignore */ } } };
+        sock.onclose = (ev) => {
+          if (ws !== sock) return;
+          ws = null;
+          if (backoffResetTimer) { clearTimeout(backoffResetTimer); backoffResetTimer = null; }
+          const code = ev?.code;
+          if (cancelled || code === 1008 || code === 4401 || code === 4403) return;
+          if (reconnectTimer) clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(() => {
+            void hasSessionAuth().then((authed) => { if (!cancelled && authed) connect(); }).catch(() => undefined);
+          }, backoffMs);
+          backoffMs = Math.min(backoffMs * 2, 30_000);
+        };
       } catch {
         // Ignore WS errors in environments without backend WS
       }
-    });
+    };
+    void hasSessionAuth().then((authed) => { if (!cancelled && authed) connect(); }).catch(() => undefined);
     return () => {
       cancelled = true;
-      ws?.close();
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (backoffResetTimer) clearTimeout(backoffResetTimer);
+      try { ws?.close(); } catch { /* ignore */ }
     };
   }, [refreshUpdateCount]);
 
