@@ -224,12 +224,16 @@ class DesktopDeviceMeshBridge(
 
     private fun saveFileDrop(env: MeshHandoffEnvelope): MeshHandoffAck {
         val rawName = env.fileName?.trim().orEmpty().ifBlank { "shared_file_${System.currentTimeMillis()}" }
-        val safeName = Paths.get(rawName).fileName.toString()
+        val normalizedName = rawName.replace('\\', '/')
+        val safeName = Paths.get(normalizedName).fileName?.toString()?.takeIf { it.isNotBlank() && it != "." && it != ".." }
+            ?: "shared_file_${System.currentTimeMillis()}"
         val b64 = env.fileBase64
         if (!b64.isNullOrBlank()) {
             return runCatching {
                 Files.createDirectories(downloadsDir)
-                val dest = downloadsDir.resolve(safeName)
+                val baseDir = downloadsDir.toAbsolutePath().normalize()
+                val dest = baseDir.resolve(safeName).normalize()
+                require(dest.startsWith(baseDir)) { "Rejected unsafe file path" }
                 Files.write(dest, Base64.getDecoder().decode(b64))
                 onToast("Saved $safeName to Downloads")
                 MeshHandoffAck(env.handoffId, localDeviceId, true, "Saved $safeName")

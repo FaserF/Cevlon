@@ -79,10 +79,13 @@ class HandoffLiveActivityPublisher(
         if (job?.isActive == true) return
         job = scope.launch {
             localEnvelopeFlow.collectLatest { env ->
+                val emittedAtMs = System.currentTimeMillis()
                 publishEnvelope(env)
                 while (env.isActive && env.isPlaying) {
                     delay(HEARTBEAT_INTERVAL_MS)
-                    publishEnvelope(env, forceHeartbeat = true)
+                    val elapsed = (System.currentTimeMillis() - emittedAtMs).coerceAtLeast(0L)
+                    val projected = if (env.durationMs > 0L) (env.positionMs + elapsed).coerceAtMost(env.durationMs) else env.positionMs + elapsed
+                    publishEnvelope(env.copy(positionMs = projected), forceHeartbeat = true)
                 }
             }
         }

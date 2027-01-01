@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.desktop.state
 
+import de.faserf.desktop.DesktopLog
 import de.faserf.plugin.AssistantJobResult
 import de.faserf.plugin.AssistantTriageResult
 import de.faserf.plugin.AudioSourceProvider
@@ -184,11 +185,18 @@ internal class DesktopPluginFacetBinder(
             }
 
             override suspend fun onReflexFeedback(patternId: String, approved: Boolean) {
+                val decision = when (source.manifest.slug) {
+                    "noise-janitor-digest" -> if (approved) "allow_next_time" else "keep_dismissed_7d"
+                    "otp-parcel-extractor" -> if (approved) "confirm" else "reject_source"
+                    "smart-reply-drafter" -> if (approved) "allow_next_time" else "reject_source"
+                    else -> if (approved) "approve_routine" else "deny_routine"
+                }
                 val feedback = JSONObject()
                     .put("pattern_id", patternId)
                     .put("approved", approved)
-                    .put("decision", if (approved) "approve_routine" else "deny_routine")
+                    .put("decision", decision)
                 invokeTwoArg(source, "onReflexFeedback", feedback, "reflexFeedback")
+                    .onFailure { err -> DesktopLog.w("DesktopPluginFacetBinder", err) { "onReflexFeedback failed for ${source.manifest.slug}" } }
             }
         }
     }

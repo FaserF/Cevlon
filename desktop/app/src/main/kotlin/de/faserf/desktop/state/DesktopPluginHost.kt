@@ -418,11 +418,12 @@ class DesktopPluginHost(
                                 record = rec,
                                 repoClient = repoClient,
                                 installPackage = ::installRemotePackage,
-                            ).onFailure { err ->
+                            ).onSuccess {
+                                applied++
+                            }.onFailure { err ->
                                 DesktopLog.w(TAG, err) { "Failed installing synced plugin ${d.slug} from ${rec.sourceUrl}" }
                             }
                         }
-                        applied++
                     }
                     else -> Unit
                 }

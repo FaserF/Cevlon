@@ -2,7 +2,7 @@
 // Built-in opt-in notification_source plugin: MyDealz Deals (schema v2.0)
 
 var TEMP_RE = /(-?\d{1,5})\s*(?:°|deg(?:rees)?)/i;
-var FREEBIE_RE = /\b(freebie|free|kostenlos|gratis|0(?:[.,]00)?\s*€)\b/i;
+var FREEBIE_RE = /\b(freebie|free(?!\s+(?:shipping|delivery|returns?|trial|gift\s+wrap|upgrade|trial))\b|kostenlos(?!e[rn]?\s+(?:versand|lieferung))|gratis(?!\s+(?:versand|lieferung))|0(?:[.,]00)?\s*€)\b/i;
 
 function _opts(ctx) {
   if (typeof options !== 'undefined' && options && typeof options.all === 'function') {
