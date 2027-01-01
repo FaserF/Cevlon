@@ -1,6 +1,7 @@
 package de.faserf.cinema.engine
 
 import de.faserf.cinema.engine.mpv.EngineLog
+import de.faserf.cinema.engine.mpv.MpvConfigValidator
 import de.faserf.cinema.engine.mpv.MpvStateParser
 import de.faserf.cinema.engine.mpv.MpvUserConfig
 
@@ -8,9 +9,10 @@ import de.faserf.cinema.engine.mpv.MpvUserConfig
  * Translates [CinemaEngineConfig] into startup properties and validated user `mpv.conf`.
  */
 object CinemaMpvStartup {
-    val APP_OWNED_SETTINGS: Map<String, String> = listOf("hdr-enabled", "hdr-tone-mapping").associateWith {
-        "controlled by Cinema HDR settings, not mpv.conf"
-    }
+    val APP_OWNED_SETTINGS: Map<String, String> =
+        MpvConfigValidator.APP_OWNED_KEYS + listOf("hdr-enabled", "hdr-tone-mapping").associateWith {
+            "controlled by Cinema HDR settings, not mpv.conf"
+        }
 
     const val SCREENSHOT_DIRECTORY = "~/Pictures"
 

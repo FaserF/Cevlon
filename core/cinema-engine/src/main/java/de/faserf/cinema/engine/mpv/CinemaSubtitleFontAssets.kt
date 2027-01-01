@@ -37,8 +37,19 @@ class MpvSubtitleFontStore(private val fontsDir: File) {
         require(size in 1L..MAX_FONT_BYTES.toLong()) { "Invalid font size ($size bytes)" }
         val cleanName = sanitizeFontFileName(targetName ?: source.name)
         val target = File(ensureDir(), cleanName)
-        source.inputStream().buffered().use { input ->
-            target.outputStream().buffered().use { output -> input.copyTo(output) }
+        if (source.canonicalPath == target.canonicalPath) return@runCatching target
+        val tmp = File(target.parentFile, ".$cleanName.tmp")
+        try {
+            source.inputStream().buffered().use { input ->
+                tmp.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            if (!tmp.renameTo(target)) {
+                tmp.copyTo(target, overwrite = true)
+                tmp.delete()
+            }
+        } catch (e: Throwable) {
+            tmp.delete()
+            throw e
         }
         target
     }

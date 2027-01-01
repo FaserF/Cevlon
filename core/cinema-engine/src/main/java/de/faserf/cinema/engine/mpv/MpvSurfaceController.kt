@@ -17,6 +17,7 @@ internal class MpvSurfaceController(
 ) {
     private val videoGenCounter = AtomicLong(0L)
     private val osdGenCounter = AtomicLong(0L)
+    private val frameRateLock = Any()
     private val frameRateVote = SurfaceFrameRateVote<Surface> { surface, rate ->
         MpvTrackAndAudioOps.applySurfaceFrameRate(surface, rate)
     }
@@ -37,9 +38,11 @@ internal class MpvSurfaceController(
     }
 
     fun onStateChanged(state: EngineState, heldForDisplay: Boolean) {
-        frameRateVote.onFrameRate((state.video?.fps ?: 0.0).toFloat())
-        frameRateVote.onPlaybackSpeed(state.speed.toFloat())
-        frameRateVote.onRunning(state.loaded && !state.paused && !heldForDisplay)
+        synchronized(frameRateLock) {
+            frameRateVote.onFrameRate((state.video?.fps ?: 0.0).toFloat())
+            frameRateVote.onPlaybackSpeed(state.speed.toFloat())
+            frameRateVote.onRunning(state.loaded && !state.paused && !heldForDisplay)
+        }
     }
 
     fun applySurfaceHints(hints: SurfaceHints) {
@@ -53,7 +56,7 @@ internal class MpvSurfaceController(
         view.setHostListener(object : MpvVideoView.HostListener {
             override fun onVideoSurfaceAvailable(surface: Surface, width: Int, height: Int) {
                 videoSurface = surface
-                frameRateVote.onSurfaceChanged(surface)
+                synchronized(frameRateLock) { frameRateVote.onSurfaceChanged(surface) }
                 rebindSurfaces()
             }
 
@@ -63,7 +66,7 @@ internal class MpvSurfaceController(
 
             override fun onVideoSurfaceDestroyed() {
                 videoSurface = null
-                frameRateVote.onSurfaceChanged(null)
+                synchronized(frameRateLock) { frameRateVote.onSurfaceChanged(null) }
                 rebindSurfaces()
             }
 
@@ -85,7 +88,7 @@ internal class MpvSurfaceController(
             videoView = null
             videoSurface = null
             osdSurface = null
-            frameRateVote.onSurfaceChanged(null)
+            synchronized(frameRateLock) { frameRateVote.onSurfaceChanged(null) }
             rebindSurfaces()
         }
     }
@@ -101,7 +104,7 @@ internal class MpvSurfaceController(
                 osdSurface = targetOsd,
                 videoGeneration = videoGenCounter.incrementAndGet(),
                 osdGeneration = osdGenCounter.incrementAndGet(),
-                videoOutput = currentVoProvider(),
+                videoOutput = null,
             )
         }
     }

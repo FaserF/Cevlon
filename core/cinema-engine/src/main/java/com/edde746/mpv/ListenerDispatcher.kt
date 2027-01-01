@@ -150,14 +150,15 @@ internal class ListenerDispatcher(
     }
 
     private fun deliverHook(hook: Hook) {
-        if (hookTimeoutMillis > 0) {
-            lock.withLock {
-                if (unanswered.containsKey(hook.id)) {
-                    val timeout = Runnable { expire(hook) }
-                    unanswered[hook.id] = timeouts.schedule(timeout, hookTimeoutMillis, TimeUnit.MILLISECONDS)
-                }
+        val active = lock.withLock {
+            if (closed) return@withLock false
+            if (hookTimeoutMillis > 0 && unanswered.containsKey(hook.id)) {
+                val timeout = Runnable { expire(hook) }
+                unanswered[hook.id] = timeouts.schedule(timeout, hookTimeoutMillis, TimeUnit.MILLISECONDS)
             }
+            true
         }
+        if (!active) return
         try {
             target.onHook(hook.name, hook.id)
         } catch (e: Exception) {

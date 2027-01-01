@@ -103,7 +103,11 @@ class CinemaPlaybackOutput(
         val mqCaps = runCatching { TvDisplayQualityBridge.probe(appContext) }.getOrNull()
         if (mqCaps?.mediaQualityServiceAvailable == true) {
             val profile = if (plan.hdr || plan.hdrOutput) "HDR" else "Cinema"
-            mediaQualityProfileApplied = TvDisplayQualityBridge.selectMediaQualityProfile(appContext, profile)
+            mediaQualityProfileApplied = runCatching {
+                TvDisplayQualityBridge.selectMediaQualityProfile(appContext, profile)
+            }.onFailure {
+                Log.w(TAG, "Failed selecting MediaQuality profile '$profile'", it)
+            }.getOrDefault(false)
         }
         val resolvedPlan = if (plan.mode == null && plan.frameRate != null && plan.frameRate > 0.0 && mqCaps != null) {
             val best = selectBestDisplayMode(mqCaps.availableModes, plan.frameRate.toFloat(), preferSeamless = true)

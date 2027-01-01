@@ -223,20 +223,16 @@ class MpvPlayerEngine(
     override fun addExternalSubtitle(url: String, title: String?, language: String?, select: Boolean) =
         submit("sub-add") { trackAudioOps.addExternalSubtitle(it, url, title, language, select) }
 
-    override fun setShaders(paths: List<String>) {
+    override fun setShaders(paths: List<String>) = submit("shaders") { p ->
         voController.setUserShaders(paths)
-        submit("shaders") { p ->
-            voController.applyShaderChain(p)
-            voController.applyVoTarget(p, observer.state.video?.codec, observer.state.hwdec)
-        }
+        voController.applyShaderChain(p)
+        voController.applyVoTarget(p, observer.state.video?.codec, observer.state.hwdec)
     }
 
-    override fun setAmbientLighting(shaderPath: String?) {
+    override fun setAmbientLighting(shaderPath: String?) = submit("ambient") { p ->
         voController.setAmbientShader(shaderPath)
-        submit("ambient") { p ->
-            voController.applyShaderChain(p)
-            voController.applyVoTarget(p, observer.state.video?.codec, observer.state.hwdec)
-        }
+        voController.applyShaderChain(p)
+        voController.applyVoTarget(p, observer.state.video?.codec, observer.state.hwdec)
     }
 
     override fun setAudioNormalization(enabled: Boolean) =
@@ -251,7 +247,10 @@ class MpvPlayerEngine(
         activeUserConfig = result.config
         voController.userConfig = result.config
         submit("reload-user-config") { p ->
-            result.config.entries.forEach { (key, value) -> p.setProperty(key, value) }
+            result.config.entries.forEach { (key, value) ->
+                runCatching { p.setProperty(key, value) }
+                    .onFailure { log.w(TAG, "Skipped invalid mpv.conf property '$key' on hot-reload", it) }
+            }
         }
         return result
     }
@@ -281,17 +280,15 @@ class MpvPlayerEngine(
 
     override fun setAudioDevice(name: String) = submit("audio-device") { trackAudioOps.setAudioDevice(it, name) }
 
-    override fun setHdrOutput(enabled: Boolean) {
+    override fun setHdrOutput(enabled: Boolean) = submit("hdr-output") { p ->
         voController.setHdrOutput(enabled)
         surfaceController.applySurfaceHints(voController.surfaceHints())
-        submit("hdr-output") { p -> trackAudioOps.applyHdrState(p, voController, observer.state) }
+        trackAudioOps.applyHdrState(p, voController, observer.state)
     }
 
-    override fun setDolbyVisionConversion(conversion: DolbyVisionConversion) {
+    override fun setDolbyVisionConversion(conversion: DolbyVisionConversion) = submit("dv-conversion") { p ->
         voController.setDolbyVisionConversion(conversion)
-        submit("dv-conversion") { p ->
-            voController.applyDolbyVisionDecoderOptions(p, observer.state.video?.dolbyVisionProfile, engineDecoderOptions)
-        }
+        voController.applyDolbyVisionDecoderOptions(p, observer.state.video?.dolbyVisionProfile, engineDecoderOptions)
     }
 
     override fun getProperty(name: String): String? = player?.getString(name)
