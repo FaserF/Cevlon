@@ -19,6 +19,7 @@ internal class MpvPropertyObserver(
     private val currentLoadId: () -> Long,
     private val onOpenFailure: (errorCode: Int?, reason: String) -> Unit = { _, _ -> },
     private val onLogMessage: (prefix: String, level: String, redactedText: String) -> Unit = { _, _, _ -> },
+    private val onEndFile: (loadId: Long, redirect: Boolean) -> Unit = { _, _ -> },
 ) : MpvPlayer.Listener {
 
     @Volatile
@@ -105,6 +106,7 @@ internal class MpvPropertyObserver(
                 if (redactedMsg != null) {
                     onOpenFailure(event.error?.code, redactedMsg)
                 }
+                onEndFile(currentLoadId(), event.reason == EndFileReason.Redirect)
             }
             is MpvEvent.LogMessage -> onLogMessage(
                 event.prefix,

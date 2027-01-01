@@ -90,7 +90,7 @@ class MpvPlayerEngine(
                 val cur = state()
                 voController.applyPreOpenCodecRouting(p, cur.video?.codec, cur.video?.codecProfile)
                 voController.applyDolbyVisionDecoderOptions(p, doviProfile, engineDecoderOptions, cur.hwdec)
-                voController.updateToneMappingReason(gamma, dolbyVisionDecoder = doviProfile != null, hwdecCurrent = cur.hwdec)
+                voController.updateToneMappingReason(gamma, dolbyVisionDecoder = doviProfile != null && doviProfile > 0, hwdecCurrent = cur.hwdec)
                 voController.applyVoTarget(p, currentCodec = cur.video?.codec, currentHwdec = cur.hwdec)
             }
         },
@@ -119,6 +119,7 @@ class MpvPlayerEngine(
                 options.events?.onLogError(prefix, redactedText)
             }
         },
+        onEndFile = { loadId, redirect -> decoderHolds.onFileEnded(loadId, redirect) },
     )
 
     init {
@@ -248,6 +249,7 @@ class MpvPlayerEngine(
     fun reloadUserConfig(text: String?): MpvConfigValidationResult {
         val result = MpvConfigValidator.validate(text, log)
         activeUserConfig = result.config
+        voController.userConfig = result.config
         submit("reload-user-config") { p ->
             result.config.entries.forEach { (key, value) -> p.setProperty(key, value) }
         }
@@ -363,6 +365,7 @@ class MpvPlayerEngine(
             if (active == null) {
                 if (label == "load") {
                     val reason = lastInitError ?: "MPV native engine unavailable"
+                    decoderHolds.onLoadRefused(currentLoadId)
                     openFailureLog.record(url = lastRequestedUrl, reason = reason)
                     observer.update { it.copy(error = reason, buffering = false) }
                 }
@@ -374,6 +377,7 @@ class MpvPlayerEngine(
                 val redacted = MpvRedactor.redact(error.message.orEmpty())
                 log.w(TAG, "mpv action '$label' failed: $redacted", error)
                 if (label == "load") {
+                    decoderHolds.onLoadRefused(currentLoadId)
                     openFailureLog.record(
                         url = lastRequestedUrl,
                         reason = error.message ?: error.javaClass.simpleName,

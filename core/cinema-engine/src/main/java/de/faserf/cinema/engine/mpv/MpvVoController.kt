@@ -13,7 +13,7 @@ import com.edde746.mpv.MpvPlayer
  */
 internal class MpvVoController(
     private val context: Context,
-    private val userConfig: MpvUserConfig,
+    @Volatile var userConfig: MpvUserConfig,
     private val hdrToSdr: HdrToSdr,
     private val dolbyVisionOutputAllowed: Boolean,
     private val log: EngineLog,
