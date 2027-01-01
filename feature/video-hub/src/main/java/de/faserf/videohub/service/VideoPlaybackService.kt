@@ -10,6 +10,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -17,11 +18,13 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import de.faserf.common.FaserfLogger
 import de.faserf.mediacore.engine.FaserfMediaSessionController
 import java.lang.ref.WeakReference
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Foreground Media3 [MediaSessionService] keeping video audio alive in background playback,
@@ -42,11 +45,25 @@ class VideoPlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        ensureFallbackNotificationChannel()
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider.Builder(this)
+                .setChannelId(FALLBACK_CHANNEL_ID)
+                .setNotificationId(FALLBACK_NOTIFICATION_ID)
+                .build(),
+        )
+        if (pendingForegroundStart.compareAndSet(true, false)) {
+            // Satisfy Android O+ startForegroundService() contract immediately even if
+            // stopService() races before onStartCommand() or player setup is slow.
+            promoteToForegroundSafely()
+        }
         val player = externalPlayerRef?.get() ?: buildDefaultPlayer().also { ownedPlayer = it }
-        mediaSession = MediaSession.Builder(this, player)
+        val session = MediaSession.Builder(this, player)
             .setId(SESSION_ID)
             .build()
-        activeSessionRef = WeakReference(mediaSession)
+        mediaSession = session
+        addSession(session)
+        activeSessionRef = WeakReference(session)
         standbyController = FaserfMediaSessionController(
             context = this,
             onPausePlayback = {
@@ -62,13 +79,23 @@ class VideoPlaybackService : MediaSessionService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val startedForeground = intent?.getBooleanExtra(EXTRA_STARTED_FOREGROUND, false) == true
-        if (startedForeground) {
+        val consumedPendingForeground = pendingForegroundStart.getAndSet(false)
+        if (shouldPromoteInOnStartCommand(startedForeground || consumedPendingForeground, Build.VERSION.SDK_INT)) {
             // Android requires startForeground() promptly after startForegroundService(),
             // even before Media3 posts its asynchronous MediaNotification or when stopping immediately.
             promoteToForegroundSafely()
         }
         super.onStartCommand(intent, flags, startId)
         when (intent?.action) {
+            null -> {
+                val currentPlayer = mediaSession?.player
+                val hasActiveMedia = externalPlayerRef?.get() != null ||
+                    (currentPlayer != null && runCatching { currentPlayer.mediaItemCount > 0 }.getOrDefault(false))
+                if (!hasActiveMedia) {
+                    stopForegroundAndSelf()
+                    return START_NOT_STICKY
+                }
+            }
             ACTION_STOP -> {
                 mediaSession?.player?.pause()
                 stopForegroundAndSelf()
@@ -84,30 +111,33 @@ class VideoPlaybackService : MediaSessionService() {
                 }
             }
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val player = mediaSession?.player
-        val keepAlive = backgroundAudioEnabled &&
-            player != null &&
-            player.playWhenReady &&
-            player.mediaItemCount > 0 &&
-            player.playbackState != Player.STATE_ENDED
+        val keepAlive = player != null && shouldKeepAliveOnTaskRemoved(
+            backgroundAudioEnabled = backgroundAudioEnabled,
+            playWhenReady = player.playWhenReady,
+            mediaItemCount = player.mediaItemCount,
+            playbackState = player.playbackState,
+        )
         if (!keepAlive) {
             player?.pause()
-            stopSelf()
+            stopForegroundAndSelf()
         }
     }
 
     override fun onDestroy() {
+        pendingForegroundStart.set(false)
         standbyListenerPlayer?.removeListener(standbyPlayerListener)
         standbyListenerPlayer = null
         standbyController?.stop()
         standbyController = null
         activeSessionRef = null
-        mediaSession?.run {
-            release()
+        mediaSession?.let { session ->
+            runCatching { removeSession(session) }
+            session.release()
         }
         mediaSession = null
         ownedPlayer?.release()
@@ -124,11 +154,20 @@ class VideoPlaybackService : MediaSessionService() {
 
     private fun rebindSessionPlayer(player: Player) {
         runCatching {
-            mediaSession?.release()
-            mediaSession = MediaSession.Builder(this, player)
+            mediaSession?.let { old ->
+                runCatching { removeSession(old) }
+                old.release()
+            }
+            if (ownedPlayer != null && ownedPlayer !== player) {
+                runCatching { ownedPlayer?.release() }
+                ownedPlayer = null
+            }
+            val session = MediaSession.Builder(this, player)
                 .setId(SESSION_ID)
                 .build()
-            activeSessionRef = WeakReference(mediaSession)
+            mediaSession = session
+            addSession(session)
+            activeSessionRef = WeakReference(session)
             attachStandbyListener(player)
         }.onFailure { err ->
             FaserfLogger.w(TAG, "Failed rebinding MediaSession player: ${err.message}", err)
@@ -153,11 +192,12 @@ class VideoPlaybackService : MediaSessionService() {
 
     private fun buildFallbackNotification(): Notification {
         ensureFallbackNotificationChannel()
-        val title = runCatching { mediaSession?.player?.mediaMetadata?.title?.toString() }
+        val activePlayer = mediaSession?.player ?: externalPlayerRef?.get()
+        val title = runCatching { activePlayer?.mediaMetadata?.title?.toString() }
             .getOrNull()
             ?.takeIf { it.isNotBlank() }
             ?: "Video Playback"
-        val artist = runCatching { mediaSession?.player?.mediaMetadata?.artist?.toString() }
+        val artist = runCatching { activePlayer?.mediaMetadata?.artist?.toString() }
             .getOrNull()
             .orEmpty()
         return NotificationCompat.Builder(this, FALLBACK_CHANNEL_ID)
@@ -175,22 +215,24 @@ class VideoPlaybackService : MediaSessionService() {
     private fun promoteToForegroundSafely(): Boolean =
         runCatching {
             val notification = buildFallbackNotification()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(
-                    FALLBACK_NOTIFICATION_ID,
-                    notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
-                )
+            val serviceType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
             } else {
-                startForeground(FALLBACK_NOTIFICATION_ID, notification)
+                0
             }
+            ServiceCompat.startForeground(
+                this,
+                FALLBACK_NOTIFICATION_ID,
+                notification,
+                serviceType,
+            )
             true
         }.onFailure { err ->
             FaserfLogger.w(TAG, "Unable to promote VideoPlaybackService to foreground: ${err.message}", err)
         }.getOrDefault(false)
 
     private fun stopForegroundAndSelf() {
-        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+        runCatching { ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE) }
         stopSelf()
     }
 
@@ -211,10 +253,12 @@ class VideoPlaybackService : MediaSessionService() {
         private const val FALLBACK_CHANNEL_ID = "faserf_video_playback"
         // Matches Media3 DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID so its
         // full media controls notification atomically replaces this placeholder in place.
-        private const val FALLBACK_NOTIFICATION_ID = 1001
+        private const val FALLBACK_NOTIFICATION_ID = DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID
         const val ACTION_SYNC_PLAYER = "de.faserf.videohub.action.SYNC_PLAYER"
         const val ACTION_STOP = "de.faserf.videohub.action.STOP_PLAYBACK"
         const val EXTRA_STARTED_FOREGROUND = "de.faserf.videohub.extra.STARTED_FOREGROUND"
+
+        private val pendingForegroundStart = AtomicBoolean(false)
 
         @Volatile
         var backgroundAudioEnabled: Boolean = true
@@ -225,6 +269,15 @@ class VideoPlaybackService : MediaSessionService() {
         @Volatile
         private var activeSessionRef: WeakReference<MediaSession>? = null
 
+        internal enum class ServiceStartMode {
+            NONE,
+            NORMAL,
+            FOREGROUND_FALLBACK,
+        }
+
+        internal fun isPlaybackStateActive(playWhenReady: Boolean, playbackState: Int): Boolean =
+            playWhenReady && playbackState != Player.STATE_IDLE && playbackState != Player.STATE_ENDED
+
         internal fun shouldStartAsForeground(
             hasMedia: Boolean,
             isPlaying: Boolean,
@@ -232,17 +285,43 @@ class VideoPlaybackService : MediaSessionService() {
             allowBackgroundAudio: Boolean,
         ): Boolean = allowBackgroundAudio && (hasMedia || isPlaying || playWhenReady)
 
+        internal fun resolveStartMode(
+            allowBackgroundAudio: Boolean,
+            hasPlayer: Boolean,
+            isActivelyPlaying: Boolean,
+            normalStartRejectedByBackgroundRestriction: Boolean,
+            sdkInt: Int,
+        ): ServiceStartMode {
+            if (!allowBackgroundAudio || !hasPlayer) return ServiceStartMode.NONE
+            if (!normalStartRejectedByBackgroundRestriction) return ServiceStartMode.NORMAL
+            return if (isActivelyPlaying && sdkInt >= Build.VERSION_CODES.O) {
+                ServiceStartMode.FOREGROUND_FALLBACK
+            } else {
+                ServiceStartMode.NONE
+            }
+        }
+
+        internal fun shouldPromoteInOnStartCommand(startedForeground: Boolean, sdkInt: Int): Boolean =
+            startedForeground && sdkInt >= Build.VERSION_CODES.O
+
+        internal fun shouldKeepAliveOnTaskRemoved(
+            backgroundAudioEnabled: Boolean,
+            playWhenReady: Boolean,
+            mediaItemCount: Int,
+            playbackState: Int,
+        ): Boolean = backgroundAudioEnabled &&
+            playWhenReady &&
+            mediaItemCount > 0 &&
+            playbackState != Player.STATE_ENDED
+
         fun attachPlayer(context: Context, player: Player?, allowBackgroundAudio: Boolean) {
             backgroundAudioEnabled = allowBackgroundAudio
             externalPlayerRef = player?.let(::WeakReference)
             if (player != null && allowBackgroundAudio) {
-                val foreground = shouldStartAsForeground(
-                    hasMedia = runCatching { player.mediaItemCount > 0 }.getOrDefault(false),
-                    isPlaying = runCatching { player.isPlaying }.getOrDefault(false),
-                    playWhenReady = runCatching { player.playWhenReady }.getOrDefault(false),
-                    allowBackgroundAudio = allowBackgroundAudio,
-                )
-                startServiceSafe(context, ACTION_SYNC_PLAYER, foreground = foreground)
+                val activePlayback = runCatching {
+                    player.isPlaying || isPlaybackStateActive(player.playWhenReady, player.playbackState)
+                }.getOrDefault(false)
+                startServiceSafe(context, ACTION_SYNC_PLAYER, allowForegroundFallback = activePlayback)
             }
         }
 
@@ -287,21 +366,55 @@ class VideoPlaybackService : MediaSessionService() {
             }
         }
 
-        private fun startServiceSafe(context: Context, action: String, foreground: Boolean) {
+        private fun startServiceSafe(
+            context: Context,
+            action: String,
+            allowForegroundFallback: Boolean,
+        ) {
             val appCtx = context.applicationContext
-            val intent = Intent(appCtx, VideoPlaybackService::class.java)
+            val normalMode = resolveStartMode(
+                allowBackgroundAudio = backgroundAudioEnabled,
+                hasPlayer = externalPlayerRef?.get() != null,
+                isActivelyPlaying = allowForegroundFallback,
+                normalStartRejectedByBackgroundRestriction = false,
+                sdkInt = Build.VERSION.SDK_INT,
+            )
+            if (normalMode == ServiceStartMode.NONE) return
+            val normalIntent = Intent(appCtx, VideoPlaybackService::class.java)
                 .setAction(action)
-                .putExtra(EXTRA_STARTED_FOREGROUND, foreground)
+                .putExtra(EXTRA_STARTED_FOREGROUND, false)
+            val normalError = runCatching {
+                appCtx.startService(normalIntent)
+            }.exceptionOrNull() ?: return
+            if (normalError !is IllegalStateException) {
+                FaserfLogger.w(TAG, "Unable to start VideoPlaybackService: ${normalError.message}", normalError)
+                return
+            }
+            val fallbackMode = resolveStartMode(
+                allowBackgroundAudio = backgroundAudioEnabled,
+                hasPlayer = externalPlayerRef?.get() != null,
+                isActivelyPlaying = allowForegroundFallback,
+                normalStartRejectedByBackgroundRestriction = true,
+                sdkInt = Build.VERSION.SDK_INT,
+            )
+            if (fallbackMode != ServiceStartMode.FOREGROUND_FALLBACK || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                FaserfLogger.d(
+                    TAG,
+                    "Skipped foreground fallback for idle VideoPlaybackService: ${normalError.message}",
+                )
+                return
+            }
+            val foregroundIntent = Intent(appCtx, VideoPlaybackService::class.java)
+                .setAction(action)
+                .putExtra(EXTRA_STARTED_FOREGROUND, true)
+            pendingForegroundStart.set(true)
             runCatching {
-                if (foreground && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    appCtx.startForegroundService(intent)
-                } else {
-                    appCtx.startService(intent)
-                }
+                appCtx.startForegroundService(foregroundIntent)
             }.onFailure { err ->
+                pendingForegroundStart.set(false)
                 FaserfLogger.w(
                     TAG,
-                    "Unable to start ${if (foreground) "foreground " else ""}VideoPlaybackService: ${err.message}",
+                    "Unable to start foreground VideoPlaybackService: ${err.message}",
                     err,
                 )
             }
