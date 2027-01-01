@@ -19,6 +19,7 @@ from .oidc import (
     exchange_callback_code_with_redirect,
     oidc_config_summary,
 )
+from .provision_claim import build_provision_claim_router
 from .routes_auth_helpers import (
     NO_CACHE_HEADERS,
     LoginRequest,
@@ -57,6 +58,7 @@ def build_auth_router(state: MediaHubState) -> APIRouter:
     tv_pairing = TvPairingStore()
     native_handoff = NativeAuthHandoffStore()
     router.include_router(build_tv_pair_router(state, tv_pairing))
+    router.include_router(build_provision_claim_router(state))
 
     def _guest_enabled() -> bool:
         fn = getattr(state, "effective_guest_mode_enabled", None)
