@@ -135,8 +135,16 @@ class NativeVideoHubGateway(
         return if (cfg.updatedAt.isNotBlank()) "v${cfg.version} (${cfg.updatedAt})" else "v${cfg.version}"
     }
 
+    private suspend inline fun <T> suspendRunCatching(block: () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (ce: kotlinx.coroutines.CancellationException) {
+        throw ce
+    } catch (t: Throwable) {
+        Result.failure(t)
+    }
+
     override suspend fun refreshRuntimeConfig(settings: VideoSettingsConfig): String {
-        runCatching {
+        suspendRunCatching {
             runtimeConfigStore.refresh(settings.runtimeConfigUrl, mediaHubUrlProvider(), mediaHubTokenProvider())
         }.onFailure { err -> FaserfLogger.w(TAG, "Runtime extractor config refresh failed: ${err.message}", err) }
         return getRuntimeConfigVersion()
@@ -153,7 +161,7 @@ class NativeVideoHubGateway(
         if (settings.backendMode == VideoBackendMode.EXTERNAL_BRIDGE) return emptyList<VideoFeedCard>() to ""
         val tier = currentAccountTier()
         val strict = isStrictFreeTierFiltering()
-        return runCatching {
+        return suspendRunCatching {
             val (cards, next) = extractorRouter.resolveFeed(browseId = browseId, continuation = continuation, settings = settings)
             VideoHubPolicyHelper.filterCardsForTier(cards, tier, strict) to next
         }
@@ -172,7 +180,7 @@ class NativeVideoHubGateway(
         if (settings.backendMode == VideoBackendMode.EXTERNAL_BRIDGE) return emptyList<VideoFeedCard>() to ""
         val tier = currentAccountTier()
         val strict = isStrictFreeTierFiltering()
-        return runCatching {
+        return suspendRunCatching {
             val (cards, next) = extractorRouter.search(query = query, continuation = continuation, settings = settings)
             VideoHubPolicyHelper.filterCardsForTier(cards, tier, strict) to next
         }
@@ -187,7 +195,7 @@ class NativeVideoHubGateway(
         if (native.isNotEmpty()) return native
         val tier = currentAccountTier()
         val strict = isStrictFreeTierFiltering()
-        return runCatching { VideoHubPolicyHelper.filterCardsForTier(extractorRouter.channelRssFeed(clean), tier, strict) }
+        return suspendRunCatching { VideoHubPolicyHelper.filterCardsForTier(extractorRouter.channelRssFeed(clean), tier, strict) }
             .onFailure { err -> FaserfLogger.w(TAG, "Channel RSS fallback failed for $clean: ${err.message}", err) }
             .getOrDefault(emptyList())
     }
@@ -197,7 +205,7 @@ class NativeVideoHubGateway(
         ensureFreshAuthToken(settings)
         val tier = currentAccountTier()
         val strict = isStrictFreeTierFiltering()
-        return runCatching {
+        return suspendRunCatching {
             extractorRouter.resolvePlayback(videoId = videoId, settings = settings)
                 ?.let { VideoHubPolicyHelper.filterBundleForTier(it, tier, strict) }
         }
@@ -211,19 +219,19 @@ class NativeVideoHubGateway(
         settings: VideoSettingsConfig,
     ): Pair<List<VideoComment>, String> {
         if (settings.backendMode == VideoBackendMode.EXTERNAL_BRIDGE) return emptyList<VideoComment>() to ""
-        return runCatching { extractorRouter.fetchComments(videoId, continuation, settings) }
+        return suspendRunCatching { extractorRouter.fetchComments(videoId, continuation, settings) }
             .onFailure { err -> FaserfLogger.w(TAG, "Fetching comments failed for $videoId: ${err.message}", err) }
             .getOrDefault(emptyList<VideoComment>() to "")
     }
 
     override suspend fun fetchLiveChat(continuation: String): Pair<List<VideoLiveChatMessage>, String> {
         if (continuation.isBlank()) return emptyList<VideoLiveChatMessage>() to ""
-        return runCatching { innerTubeClient.getLiveChat(continuation) }
+        return suspendRunCatching { innerTubeClient.getLiveChat(continuation) }
             .onFailure { err -> FaserfLogger.w(TAG, "Fetching live chat failed: ${err.message}", err) }
             .getOrDefault(emptyList<VideoLiveChatMessage>() to "")
     }
 
-    override suspend fun checkHealthStatus(): String = runCatching {
+    override suspend fun checkHealthStatus(): String = suspendRunCatching {
         extractorRouter.checkHealth().joinToString(" · ") { h ->
             "${h.tier}: ${if (h.available) "${h.latencyMs}ms" else h.detail.ifBlank { "OFF" }}"
         }

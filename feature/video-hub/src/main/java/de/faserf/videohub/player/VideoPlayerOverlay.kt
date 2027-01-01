@@ -6,12 +6,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -116,7 +118,8 @@ internal fun VideoPlayerOverlay(
     modifier: Modifier = Modifier,
 ) {
     val tvTier = rememberTvGraphicsCapabilityTier()
-    Box(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val isCompactTopBar = maxWidth < 560.dp
         if (showControls) {
             Row(
                 modifier = Modifier
@@ -138,7 +141,7 @@ internal fun VideoPlayerOverlay(
                                 color = if (onOpenChannel != null) VideoHubDesign.AccentBlue else Color.White.copy(alpha = 0.75f),
                                 fontSize = 12.sp,
                                 maxLines = 1,
-                                modifier = if (onOpenChannel != null) Modifier.clickable(onClick = onOpenChannel) else Modifier,
+                                modifier = if (onOpenChannel != null) Modifier.heightIn(min = 48.dp).clickable(onClick = onOpenChannel).padding(vertical = 4.dp) else Modifier,
                             )
                         }
                         if (bundle.deArrow != null) {
@@ -149,7 +152,7 @@ internal fun VideoPlayerOverlay(
                         }
                     }
                 }
-                if (onListenInMusic != null) {
+                if (onListenInMusic != null && !isCompactTopBar) {
                     Row(
                         modifier = Modifier
                             .tvAdaptiveGlass(tier = tvTier, shape = RoundedCornerShape(VideoHubDesign.PillRadius), baseFill = VideoHubDesign.AccentTeal.copy(alpha = 0.24f))
@@ -163,18 +166,20 @@ internal fun VideoPlayerOverlay(
                     }
                     Spacer(Modifier.width(4.dp))
                 }
-                if (onCastHandoff != null) {
+                if (onCastHandoff != null && !isCompactTopBar) {
                     IconButton(onClick = onCastHandoff) { Icon(Icons.Default.Cast, "Handoff", tint = Color.White) }
                 }
-                if (onAudioOnlyHandoff != null) {
+                if (onAudioOnlyHandoff != null && !isCompactTopBar) {
                     IconButton(onClick = onAudioOnlyHandoff) { Icon(Icons.Default.Headphones, stringResource(R.string.video_audio_only), tint = Color.White) }
                 }
-                IconButton(onClick = onToggleZoomFill) {
-                    Icon(
-                        Icons.Default.AspectRatio,
-                        contentDescription = stringResource(if (zoomToFill) R.string.video_zoom_fit else R.string.video_zoom_fill),
-                        tint = if (zoomToFill) VideoHubDesign.AccentAmber else Color.White,
-                    )
+                if (!isCompactTopBar) {
+                    IconButton(onClick = onToggleZoomFill) {
+                        Icon(
+                            Icons.Default.AspectRatio,
+                            contentDescription = stringResource(if (zoomToFill) R.string.video_zoom_fit else R.string.video_zoom_fill),
+                            tint = if (zoomToFill) VideoHubDesign.AccentAmber else Color.White,
+                        )
+                    }
                 }
                 if (onEnterPip != null) {
                     IconButton(onClick = onEnterPip) { Icon(Icons.Default.PictureInPictureAlt, stringResource(R.string.video_pip), tint = Color.White) }
@@ -242,7 +247,8 @@ internal fun VideoPlayerOverlay(
                         fontSize = 12.sp,
                     )
                     if (activeChapter.isNotBlank()) {
-                        Text(activeChapter, color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.width(12.dp))
+                        Text(activeChapter, color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     }
                 }
                 if (scrubPreviewMs != null) {

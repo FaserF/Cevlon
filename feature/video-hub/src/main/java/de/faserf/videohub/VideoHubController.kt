@@ -489,9 +489,9 @@ class VideoHubController(
 
     private fun ensureActiveBackend(): InstalledVideoBackend? = resolvedBackend ?: run { refreshActiveBackend(); resolvedBackend }
     private fun missingBackendResult(): VideoHubActionResult = VideoHubActionResult(false, message = "No supported video backend installed.").also { r -> _uiState.update { it.copy(errorMessage = r.message) } }
-    private inline fun <T> safeCall(label: String, block: () -> List<T>): List<T> = try { block() } catch (e: RuntimeException) { FaserfLogger.w(TAG, "Failed $label", e); emptyList() }
-    private inline fun <T> safePairCall(label: String, block: () -> Pair<List<T>, String>): Pair<List<T>, String> = try { block() } catch (e: RuntimeException) { FaserfLogger.w(TAG, "Failed $label", e); emptyList<T>() to "" }
-    private inline fun <T> safeCallNullable(label: String, block: () -> T?): T? = try { block() } catch (e: RuntimeException) { FaserfLogger.w(TAG, "Failed $label", e); null }
+    private inline fun <T> safeCall(label: String, block: () -> List<T>): List<T> = try { block() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: RuntimeException) { FaserfLogger.w(TAG, "Failed $label", e); emptyList() }
+    private inline fun <T> safePairCall(label: String, block: () -> Pair<List<T>, String>): Pair<List<T>, String> = try { block() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: RuntimeException) { FaserfLogger.w(TAG, "Failed $label", e); emptyList<T>() to "" }
+    private inline fun <T> safeCallNullable(label: String, block: () -> T?): T? = try { block() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: RuntimeException) { FaserfLogger.w(TAG, "Failed $label", e); null }
 
     private companion object {
         const val TAG = "VideoHubController"
