@@ -126,7 +126,7 @@ object MusicOfflineCacheProvider {
             cache ?: run {
                 val appCtx = context.applicationContext
                 val dir = File(appCtx.cacheDir, CACHE_DIR_NAME)
-                val evictor = LeastRecentlyUsedCacheEvictor(MAX_CACHE_BYTES)
+                val evictor = LeastRecentlyUsedCacheEvictor(ensureBudgetLoaded(appCtx))
                 SimpleCache(dir, evictor, getDatabaseProvider(appCtx)).also { created ->
                     cache = created
                     seedMirrorAsync(created)

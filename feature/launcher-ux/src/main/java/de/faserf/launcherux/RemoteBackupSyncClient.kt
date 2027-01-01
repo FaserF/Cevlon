@@ -51,7 +51,7 @@ class RemoteBackupSyncClient(
         val base = configStore.current.mediaHubUrl.trimEnd('/')
         if (base.isBlank()) return@withContext Result.failure(IllegalStateException("Media Hub not configured"))
         runCatching {
-            val url = "$base/api/v1/launcher/backups/latest?device_id=${configStore.current.deviceId}"
+            val url = "$base/api/v1/launcher/backups/latest?device_id=${android.net.Uri.encode(configStore.current.deviceId)}"
             val req = authHeaders(Request.Builder().url(url).get()).build()
             http.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) error("Backup download HTTP ${resp.code}")

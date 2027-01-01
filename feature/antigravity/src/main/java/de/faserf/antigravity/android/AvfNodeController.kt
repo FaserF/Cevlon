@@ -170,7 +170,13 @@ class AvfNodeController(
                 clusterToken = clusterToken,
                 nodeId = nodeId,
             )
-            val ok = runCatching { shizukuRunner(cmds) }.getOrDefault(false)
+            val ok = try {
+                shizukuRunner(cmds)
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (err: Exception) {
+                false
+            }
             if (ok) {
                 return@withContext AvfOnboardingOutcome(
                     ok = true,

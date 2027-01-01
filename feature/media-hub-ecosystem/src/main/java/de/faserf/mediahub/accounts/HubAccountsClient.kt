@@ -132,7 +132,7 @@ class HubAccountsClient(
         if (base.isBlank()) return@withContext false
         runCatching {
             val req = Request.Builder()
-                .url("$base/api/v1/accounts/sync/$provider?device_id=$deviceId")
+                .url("$base/api/v1/accounts/sync/${android.net.Uri.encode(provider)}?device_id=${android.net.Uri.encode(deviceId)}")
                 .delete()
                 .withAuth()
                 .build()

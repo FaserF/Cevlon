@@ -138,7 +138,7 @@ class AgyFeatureController(
     fun setSourceFilter(filter: String) = _state.update { it.copy(sourceFilter = filter) }
     fun openQuickAnswer(session: AgyChatSession?) = _state.update { it.copy(quickAnswerSession = session, tvHudSession = null) }
     fun dismissTvHud() = _state.update { it.copy(tvHudSession = null) }
-    fun answerSession(session: AgyChatSession, text: String? = null, optionIndices: List<Int>? = null, approve: Boolean? = null) { scope.launch { AgyFleetActions.answerSession(wsClient, serviceClient, configProvider(), session, text, optionIndices, approve).onSuccess { _state.update { s -> s.copy(quickAnswerSession = null, tvHudSession = null, toastMessage = "Sent to ${session.title}") } } } }
+    fun answerSession(session: AgyChatSession, text: String? = null, optionIndices: List<Int>? = null, approve: Boolean? = null) { scope.launch { AgyFleetActions.answerSession(wsClient, serviceClient, configProvider(), session, text, optionIndices, approve).onSuccess { _state.update { s -> s.copy(quickAnswerSession = null, tvHudSession = null, toastMessage = "Sent to ${session.title}") } }.onFailure { err -> _state.update { s -> s.copy(toastMessage = "Reply failed: ${err.message ?: "error"}") } } } }
 
     fun updateMediaContext(musicPlaying: Boolean, cinemaPlaying: Boolean, weatherCondition: String? = null) {
         val nextWeather = if (weatherCondition != null) ZeroGWeather.fromCondition(weatherCondition) else _state.value.weather

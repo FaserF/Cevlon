@@ -139,7 +139,7 @@ private suspend fun FaserfPlaybackController.resolveHubTier(
     bitrate: MusicBitratePreset,
 ): ResolvedPlayback? {
     if (!directDeps.canUseHubSync()) return null
-    return runCatching {
+    return try {
         val resolved = multiProviderApi.resolveStreamUrl(
             trackId = enriched.id,
             provider = provider,
@@ -152,9 +152,13 @@ private suspend fun FaserfPlaybackController.resolveHubTier(
         )
         val url = resolved?.url?.takeIf { it.isNotBlank() }
             ?: resolved?.proxyFallbackUrl?.takeIf { it.isNotBlank() }
-            ?: return@runCatching null
+            ?: return null
         ResolvedPlayback(url = url, headers = resolved?.headers.orEmpty(), tier = StreamSourceTier.MEDIA_HUB_SERVER, mimeType = resolved?.mimeType.orEmpty())
-    }.getOrNull()
+    } catch (ce: kotlinx.coroutines.CancellationException) {
+        throw ce
+    } catch (_: Exception) {
+        null
+    }
 }
 
 private suspend fun FaserfPlaybackController.resolveInnerTubeTier(enriched: PlaybackTrack): ResolvedPlayback? =
