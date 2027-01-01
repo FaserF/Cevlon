@@ -281,9 +281,10 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
       }
     };
 
+    let staticPreview = false;
     let previewMode = true;
     const triggerReconnect = () => {
-      if (closed || previewMode) return;
+      if (closed || staticPreview) return;
       const cur = wsRef.current;
       if (cur && (cur.readyState === WebSocket.OPEN || cur.readyState === WebSocket.CONNECTING)) {
         return;
@@ -294,6 +295,7 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
       }
       attempts = 0;
       void Promise.all([isPreviewMode(), hasSessionAuth()]).then(([preview, authed]) => {
+        staticPreview = preview;
         previewMode = preview || !authed;
         if (!previewMode && !closed) connect();
       });
@@ -302,6 +304,7 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
     window.addEventListener("online", triggerReconnect);
     window.addEventListener("focus", triggerReconnect);
     void Promise.all([isPreviewMode(), hasSessionAuth()]).then(([preview, authed]) => {
+      staticPreview = preview;
       previewMode = preview || !authed;
       if (!previewMode && !closed) connect();
     });
@@ -424,8 +427,8 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
     if (!pendingApproval) return;
     const req = pendingApproval;
     setPendingApproval(null);
-    await approveHandoff(req.handoff_id);
-    incomingRef.current?.(req.payload);
+    const res = await approveHandoff(req.handoff_id);
+    if (res.ok) incomingRef.current?.(req.payload);
   }, [pendingApproval]);
 
   const rejectPending = useCallback(async () => {

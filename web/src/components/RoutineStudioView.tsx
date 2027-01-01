@@ -57,7 +57,6 @@ export function RoutineStudioView() {
             schema_version: 2,
             device_id: "web_pwa",
             base_revision: revision,
-            force: true,
             rule_count: nextRules.length,
             routines: nextRules,
           }),
@@ -110,8 +109,8 @@ export function RoutineStudioView() {
       const entry = `Triggered: ${rule.name}`;
       setStatusMsg(entry);
       setActivityLog((prev) => [entry, ...prev].slice(0, 30));
-    } catch {
-      const entry = `Queued locally: ${rule.name}`;
+    } catch (err) {
+      const entry = `Trigger failed: ${rule.name} (${err instanceof Error ? err.message : "offline"})`;
       setStatusMsg(entry);
       setActivityLog((prev) => [entry, ...prev].slice(0, 30));
     }

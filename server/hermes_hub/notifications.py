@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import html
 import json
 import logging
 import os
@@ -241,8 +242,8 @@ async def api_notification_action(request: web.Request) -> web.Response:
         session_approved = True
         _send_telegram(
             f"✅ <b>Session Approved via Notification Action</b>\n"
-            f"<b>Device:</b> <code>{device_id}</code>\n"
-            f"<b>Session ID:</b> <code>{session_id}</code>",
+            f"<b>Device:</b> <code>{html.escape(device_id)}</code>\n"
+            f"<b>Session ID:</b> <code>{html.escape(session_id)}</code>",
             thread_id=TOPIC_OFFICE,
         )
 

@@ -34,7 +34,14 @@ export function detectTelegramMiniApp(): { isTelegram: boolean; initData: string
   const wa = window.Telegram?.WebApp;
   const hashRaw = window.location.hash || "";
   const hashMatch = hashRaw.match(/(?:^|[#&])tgWebAppData=([^&]+)/);
-  const hashData = hashMatch ? decodeURIComponent(hashMatch[1]) : "";
+  let hashData = "";
+  if (hashMatch) {
+    try {
+      hashData = decodeURIComponent(hashMatch[1]);
+    } catch {
+      hashData = "";
+    }
+  }
   const initData = (wa?.initData || hashData || "").trim();
   const isTelegram = Boolean(initData || wa?.ready);
   const colorScheme = wa?.colorScheme === "light" || wa?.colorScheme === "dark" ? wa.colorScheme : null;

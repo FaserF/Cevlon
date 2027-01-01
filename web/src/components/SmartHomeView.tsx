@@ -126,6 +126,7 @@ export function SmartHomeView({
     try {
       await toggleSmartHomeEntity(eid);
     } catch {
+      setEntityStates((s) => ({ ...s, [key]: prev }));
       setFeedback(t("common.error"));
     }
   };
