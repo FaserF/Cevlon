@@ -213,7 +213,7 @@ class PluginStoreController(
             syncIfBuiltin(plugin.manifest)
             _uiState.update { it.copy(statusMessage = "Reinstalled ${plugin.manifest.name}.", errorMessage = null) }
             refreshPluginCards()
-            if (triggerSync) triggerBackgroundSync()
+            triggerBackgroundSync()
         }.onFailure { err ->
             _uiState.update { it.copy(errorMessage = err.message ?: "Failed to reinstall ${plugin.manifest.name}.") }
         }

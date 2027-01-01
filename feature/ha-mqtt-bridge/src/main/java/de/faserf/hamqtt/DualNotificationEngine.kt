@@ -366,7 +366,7 @@ class DualNotificationEngine(
     private fun loadSnapshotInto(url: String, target: ImageView, noticeId: String) {
         scope.launch(Dispatchers.IO) {
             if (activeOverlayId != noticeId) return@launch
-            val bmp: Bitmap? = runCatching {
+            val bmp: Bitmap = runCatching {
                 http.newCall(Request.Builder().url(url).build()).execute().use { resp ->
                     if (!resp.isSuccessful) return@use null
                     val stream = resp.body?.byteStream() ?: return@use null
