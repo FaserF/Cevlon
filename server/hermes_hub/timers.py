@@ -81,53 +81,56 @@ def _send_telegram_with_silent(
 
 
 async def _fire_timer_when_due(timer_id: str) -> None:
-    record = _ACTIVE_TIMERS.get(timer_id)
-    if not record:
-        return
-    delay_sec = max(0.0, float(record["fires_at"]) - time.time())
     try:
-        await asyncio.sleep(delay_sec)
-    except asyncio.CancelledError:
-        return
+        record = _ACTIVE_TIMERS.get(timer_id)
+        if not record:
+            return
+        delay_sec = max(0.0, float(record["fires_at"]) - time.time())
+        try:
+            await asyncio.sleep(delay_sec)
+        except asyncio.CancelledError:
+            return
 
-    record = _ACTIVE_TIMERS.get(timer_id)
-    if not record or record.get("status") != "running":
-        return
+        record = _ACTIVE_TIMERS.get(timer_id)
+        if not record or record.get("status") != "running":
+            return
 
-    record["status"] = "completed"
-    _persist_timers()
-    origin_device = str(record.get("origin_device_id") or "all").strip()
-    origin_platform = str(record.get("origin_platform") or "web").lower()
-    label = str(record.get("label") or "Hermes Timer")
-    kind = str(record.get("kind") or "timer")
-    dur_str = format_duration(int(record.get("seconds") or 0))
-    icon = "🔔" if kind == "reminder" else "⏱️"
-    title = f"{icon} {label} ({dur_str})"
-    body = f"Your {kind} '{label}' ({dur_str}) requested on {origin_device} has finished!"
+        record["status"] = "completed"
+        _persist_timers()
+        origin_device = str(record.get("origin_device_id") or "all").strip()
+        origin_platform = str(record.get("origin_platform") or "web").lower()
+        label = str(record.get("label") or "Hermes Timer")
+        kind = str(record.get("kind") or "timer")
+        dur_str = format_duration(int(record.get("seconds") or 0))
+        icon = "🔔" if kind == "reminder" else "⏱️"
+        title = f"{icon} {label} ({dur_str})"
+        body = f"Your {kind} '{label}' ({dur_str}) requested on {origin_device} has finished!"
 
-    log.info("Timer %s fired! Origin=%s (%s)", timer_id, origin_device, origin_platform)
+        log.info("Timer %s fired! Origin=%s (%s)", timer_id, origin_device, origin_platform)
 
-    if origin_platform == "telegram" or origin_device == "telegram":
-        _send_telegram_with_silent(
-            f"{icon} <b>{html.escape(title)}</b>\n{html.escape(body)}",
-            thread_id=TOPIC_OFFICE,
-            silent=False,
-        )
-    else:
-        await dispatch_push_notification(
-            target=origin_device if origin_device and origin_device != "web" else "all",
-            title=title,
-            body=body,
-            category="timer_alert",
-            data={"timer_id": timer_id, "origin_device_id": origin_device, "loud": True},
-            notify_telegram=False,
-        )
-        _send_telegram_with_silent(
-            f"🔕 <i>[Silent Sync • {html.escape(origin_device)}]</i>\n"
-            f"{icon} <b>{html.escape(title)}</b>\n{html.escape(body)}",
-            thread_id=TOPIC_OFFICE,
-            silent=True,
-        )
+        if origin_platform == "telegram" or origin_device == "telegram":
+            _send_telegram_with_silent(
+                f"{icon} <b>{html.escape(title)}</b>\n{html.escape(body)}",
+                thread_id=TOPIC_OFFICE,
+                silent=False,
+            )
+        else:
+            await dispatch_push_notification(
+                target=origin_device if origin_device and origin_device != "web" else "all",
+                title=title,
+                body=body,
+                category="timer_alert",
+                data={"timer_id": timer_id, "origin_device_id": origin_device, "loud": True},
+                notify_telegram=False,
+            )
+            _send_telegram_with_silent(
+                f"🔕 <i>[Silent Sync • {html.escape(origin_device)}]</i>\n"
+                f"{icon} <b>{html.escape(title)}</b>\n{html.escape(body)}",
+                thread_id=TOPIC_OFFICE,
+                silent=True,
+            )
+    finally:
+        _TIMER_TASKS.pop(timer_id, None)
 
 
 def schedule_cross_device_timer(

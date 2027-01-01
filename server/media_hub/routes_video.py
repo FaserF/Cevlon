@@ -113,110 +113,116 @@ def build_video_router(state: Any, get_user: Any) -> APIRouter:
             sponsor_task = asyncio.create_task(fetch_sponsor_segments(client, video_id)) if with_enhancements else None
             dearrow_task = asyncio.create_task(fetch_dearrow(client, video_id)) if with_enhancements else None
             ryd_task = asyncio.create_task(fetch_ryd(client, video_id)) if with_enhancements else None
+            try:
+                stream_url, mime_type, title, channel, channel_id = "", "", "", "", ""
+                headers: dict[str, str] = {}
+                duration_ms, is_live, source_tier = 0, False, "none"
+                thumbnail = f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
+                formats, audio_tracks, subtitles, chapters = [], [], [], []
 
-            stream_url, mime_type, title, channel, channel_id = "", "", "", "", ""
-            headers: dict[str, str] = {}
-            duration_ms, is_live, source_tier = 0, False, "none"
-            thumbnail = f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
-            formats, audio_tracks, subtitles, chapters = [], [], [], []
+                tried_tiers: list[str] = []
+                if ext_ans and isinstance(ext_ans.get("result"), dict):
+                    tried_tiers.append("extension")
+                    res = ext_ans["result"]
+                    stream_url = str(res.get("url") or "").strip()
+                    if stream_url:
+                        source_tier = "extension"
+                        mime_type = str(res.get("mime_type") or "")
+                        if isinstance(res.get("headers"), dict):
+                            headers = {str(k): str(v) for k, v in res["headers"].items() if k and v is not None}
+                        title, channel, channel_id = (
+                            str(res.get("title") or ""),
+                            str(res.get("channel_name") or ""),
+                            str(res.get("channel_id") or ""),
+                        )
+                        duration_ms, thumbnail, is_live = (
+                            int(res.get("duration_ms") or 0),
+                            str(res.get("thumbnail_url") or thumbnail),
+                            bool(res.get("is_live", False)),
+                        )
+                        formats = list(res.get("formats") or []) if isinstance(res.get("formats"), list) else []
+                        audio_tracks = (
+                            list(res.get("audio_tracks") or []) if isinstance(res.get("audio_tracks"), list) else []
+                        )
+                        subtitles = list(res.get("subtitles") or []) if isinstance(res.get("subtitles"), list) else []
+                        chapters = list(res.get("chapters") or []) if isinstance(res.get("chapters"), list) else []
 
-            tried_tiers: list[str] = []
-            if ext_ans and isinstance(ext_ans.get("result"), dict):
-                tried_tiers.append("extension")
-                res = ext_ans["result"]
-                stream_url = str(res.get("url") or "").strip()
-                if stream_url:
-                    source_tier = "extension"
-                    mime_type = str(res.get("mime_type") or "")
-                    if isinstance(res.get("headers"), dict):
-                        headers = {str(k): str(v) for k, v in res["headers"].items() if k and v is not None}
-                    title, channel, channel_id = (
-                        str(res.get("title") or ""),
-                        str(res.get("channel_name") or ""),
-                        str(res.get("channel_id") or ""),
+                if not stream_url:
+                    tried_tiers.append("ytdlp")
+                    ytdlp_res = await resolve_video_ytdlp(
+                        video_id,
+                        audio_only=audio_only,
+                        max_height=eff_height,
+                        pot_base_url=str(state.options.get("bgutil_pot_base_url") or ""),
                     )
-                    duration_ms, thumbnail, is_live = (
-                        int(res.get("duration_ms") or 0),
-                        str(res.get("thumbnail_url") or thumbnail),
-                        bool(res.get("is_live", False)),
-                    )
-                    formats = list(res.get("formats") or []) if isinstance(res.get("formats"), list) else []
-                    audio_tracks = (
-                        list(res.get("audio_tracks") or []) if isinstance(res.get("audio_tracks"), list) else []
-                    )
-                    subtitles = list(res.get("subtitles") or []) if isinstance(res.get("subtitles"), list) else []
-                    chapters = list(res.get("chapters") or []) if isinstance(res.get("chapters"), list) else []
+                    if ytdlp_res and str(ytdlp_res.get("url") or "").strip():
+                        source_tier = "ytdlp"
+                        stream_url = str(ytdlp_res["url"]).strip()
+                        mime_type = str(ytdlp_res.get("mime_type") or "")
+                        headers = dict(ytdlp_res.get("headers") or {})
+                        title = str(ytdlp_res.get("title") or title)
+                        channel = str(ytdlp_res.get("channel_name") or channel)
+                        channel_id = str(ytdlp_res.get("channel_id") or channel_id)
+                        duration_ms = int(ytdlp_res.get("duration_ms") or 0)
+                        thumbnail = str(ytdlp_res.get("thumbnail_url") or thumbnail)
+                        is_live = bool(ytdlp_res.get("is_live", False))
+                        formats = list(ytdlp_res.get("formats") or [])
+                        audio_tracks = list(ytdlp_res.get("audio_tracks") or [])
+                        subtitles = list(ytdlp_res.get("subtitles") or [])
+                        chapters = list(ytdlp_res.get("chapters") or [])
 
-            if not stream_url:
-                tried_tiers.append("ytdlp")
-                ytdlp_res = await resolve_video_ytdlp(
-                    video_id,
-                    audio_only=audio_only,
-                    max_height=eff_height,
-                    pot_base_url=str(state.options.get("bgutil_pot_base_url") or ""),
+                if not stream_url:
+                    tried_tiers.append("innertube")
+                    it_res = await resolve_video_innertube(
+                        video_id, audio_only=audio_only, max_height=eff_height, client=client
+                    )
+                    if it_res and str(it_res.get("url") or "").strip():
+                        source_tier, stream_url = str(it_res.get("source") or "innertube"), str(it_res["url"]).strip()
+                        mime_type, headers = str(it_res.get("mime_type") or ""), dict(it_res.get("headers") or {})
+                        title, channel = str(it_res.get("title") or title), str(it_res.get("channel_name") or channel)
+                        channel_id, duration_ms = (
+                            str(it_res.get("channel_id") or channel_id),
+                            int(it_res.get("duration_ms") or 0),
+                        )
+                        thumbnail, is_live = (
+                            str(it_res.get("thumbnail_url") or thumbnail),
+                            bool(it_res.get("is_live", False)),
+                        )
+                        formats, audio_tracks = list(it_res.get("formats") or []), list(it_res.get("audio_tracks") or [])
+
+                if not stream_url:
+                    tried_tiers.append("piped")
+                    for base in _piped_bases(state):
+                        try:
+                            resp = await client.get(f"{base}/streams/{quote(video_id)}", timeout=4.0)
+                            if resp.status_code != 200:
+                                continue
+                            data = resp.json()
+                            if not isinstance(data, dict):
+                                continue
+                            stream_url, mime_type = pick_best_piped_stream(data)
+                            if stream_url:
+                                source_tier = "piped"
+                                title, channel = str(data.get("title") or title), str(data.get("uploader") or channel)
+                                duration_ms = max(0, int(data.get("duration") or 0)) * 1000
+                                thumbnail = str(data.get("thumbnailUrl") or thumbnail)
+                                is_live = bool(data.get("livestream", False))
+                                formats, audio_tracks = extract_piped_tracks(data)
+                                break
+                        except (httpx.HTTPError, ValueError, TypeError) as exc:
+                            _LOGGER.debug("Piped stream resolve failed via %s for %s: %s", base, video_id, exc)
+
+                segments, dearrow, ryd = (
+                    await asyncio.gather(sponsor_task, dearrow_task, ryd_task)
+                    if (sponsor_task and dearrow_task and ryd_task)
+                    else ([], {}, {})
                 )
-                if ytdlp_res and str(ytdlp_res.get("url") or "").strip():
-                    source_tier = "ytdlp"
-                    stream_url = str(ytdlp_res["url"]).strip()
-                    mime_type = str(ytdlp_res.get("mime_type") or "")
-                    headers = dict(ytdlp_res.get("headers") or {})
-                    title = str(ytdlp_res.get("title") or title)
-                    channel = str(ytdlp_res.get("channel_name") or channel)
-                    channel_id = str(ytdlp_res.get("channel_id") or channel_id)
-                    duration_ms = int(ytdlp_res.get("duration_ms") or 0)
-                    thumbnail = str(ytdlp_res.get("thumbnail_url") or thumbnail)
-                    is_live = bool(ytdlp_res.get("is_live", False))
-                    formats = list(ytdlp_res.get("formats") or [])
-                    audio_tracks = list(ytdlp_res.get("audio_tracks") or [])
-                    subtitles = list(ytdlp_res.get("subtitles") or [])
-                    chapters = list(ytdlp_res.get("chapters") or [])
-
-            if not stream_url:
-                tried_tiers.append("innertube")
-                it_res = await resolve_video_innertube(
-                    video_id, audio_only=audio_only, max_height=eff_height, client=client
-                )
-                if it_res and str(it_res.get("url") or "").strip():
-                    source_tier, stream_url = str(it_res.get("source") or "innertube"), str(it_res["url"]).strip()
-                    mime_type, headers = str(it_res.get("mime_type") or ""), dict(it_res.get("headers") or {})
-                    title, channel = str(it_res.get("title") or title), str(it_res.get("channel_name") or channel)
-                    channel_id, duration_ms = (
-                        str(it_res.get("channel_id") or channel_id),
-                        int(it_res.get("duration_ms") or 0),
-                    )
-                    thumbnail, is_live = (
-                        str(it_res.get("thumbnail_url") or thumbnail),
-                        bool(it_res.get("is_live", False)),
-                    )
-                    formats, audio_tracks = list(it_res.get("formats") or []), list(it_res.get("audio_tracks") or [])
-
-            if not stream_url:
-                tried_tiers.append("piped")
-                for base in _piped_bases(state):
-                    try:
-                        resp = await client.get(f"{base}/streams/{quote(video_id)}", timeout=4.0)
-                        if resp.status_code != 200:
-                            continue
-                        data = resp.json()
-                        if not isinstance(data, dict):
-                            continue
-                        stream_url, mime_type = pick_best_piped_stream(data)
-                        if stream_url:
-                            source_tier = "piped"
-                            title, channel = str(data.get("title") or title), str(data.get("uploader") or channel)
-                            duration_ms = max(0, int(data.get("duration") or 0)) * 1000
-                            thumbnail = str(data.get("thumbnailUrl") or thumbnail)
-                            is_live = bool(data.get("livestream", False))
-                            formats, audio_tracks = extract_piped_tracks(data)
-                            break
-                    except (httpx.HTTPError, ValueError, TypeError) as exc:
-                        _LOGGER.debug("Piped stream resolve failed via %s for %s: %s", base, video_id, exc)
-
-            segments, dearrow, ryd = (
-                await asyncio.gather(sponsor_task, dearrow_task, ryd_task)
-                if (sponsor_task and dearrow_task and ryd_task)
-                else ([], {}, {})
-            )
+            finally:
+                pending = [t for t in (sponsor_task, dearrow_task, ryd_task) if t is not None and not t.done()]
+                for t in pending:
+                    t.cancel()
+                if pending:
+                    await asyncio.gather(*pending, return_exceptions=True)
 
         if original_audio and audio_tracks:
             audio_tracks = sorted(

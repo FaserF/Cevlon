@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import socket
+import threading
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -88,6 +89,7 @@ class CevlonMqttBus:
         self._subscriptions: list[tuple[str, MqttCallback]] = []
         self._on_connect_callbacks: list[Callable[[], Awaitable[None]]] = []
         self._device_availability: dict[str, str] = {}
+        self._availability_lock = threading.Lock()
 
     @property
     def connected(self) -> bool:
@@ -95,10 +97,12 @@ class CevlonMqttBus:
 
     def is_device_online(self, device_id: str) -> bool:
         norm = str(device_id or "").strip().lower()
-        return self._connected and self._device_availability.get(norm) == "online"
+        with self._availability_lock:
+            return self._connected and self._device_availability.get(norm) == "online"
 
     def online_devices(self) -> list[str]:
-        return sorted(dev for dev, state in self._device_availability.items() if state == "online")
+        with self._availability_lock:
+            return sorted(dev for dev, state in self._device_availability.items() if state == "online")
 
     def on_connect(self, callback: Callable[[], Awaitable[None]]) -> None:
         self._on_connect_callbacks.append(callback)
@@ -135,7 +139,8 @@ class CevlonMqttBus:
             return
         device_id = topic[len(prefix) : -len("/availability")].strip().lower()
         if device_id:
-            self._device_availability[device_id] = payload.strip().lower()
+            with self._availability_lock:
+                self._device_availability[device_id] = payload.strip().lower()
 
     def _dispatch_message(self, topic: str, payload: str) -> None:
         self._record_availability(topic, payload)
@@ -218,7 +223,8 @@ class CevlonMqttBus:
                 _LOGGER.debug("MQTT stop error: %s", exc)
             self._client = None
         self._connected = False
-        self._device_availability.clear()
+        with self._availability_lock:
+            self._device_availability.clear()
 
     def status(self) -> dict[str, Any]:
         return {

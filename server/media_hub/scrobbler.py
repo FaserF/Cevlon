@@ -144,13 +144,12 @@ class ScrobbleQueue:
         if not self._items or not api_key or not api_secret or not session_key:
             return 0
         flushed = 0
-        remaining: list[dict[str, Any]] = []
+        succeeded_ids: set[int] = set()
         owns = client is None
         http = client or httpx.AsyncClient(timeout=8.0)
         try:
-            for item in self._items:
+            for item in list(self._items):
                 if str(item.get("target") or "lastfm") != "lastfm":
-                    remaining.append(item)
                     continue
                 ok = await submit_lastfm_scrobble(
                     ScrobbleTrack(
@@ -167,13 +166,13 @@ class ScrobbleQueue:
                 )
                 if ok:
                     flushed += 1
-                else:
-                    remaining.append(item)
+                    succeeded_ids.add(id(item))
         finally:
             if owns:
                 await http.aclose()
-        self._items = remaining
-        self._save()
+        if succeeded_ids:
+            self._items = [it for it in self._items if id(it) not in succeeded_ids]
+            self._save()
         return flushed
 
     async def flush_listenbrainz(
@@ -187,7 +186,6 @@ class ScrobbleQueue:
         if not self._items or not token.strip():
             return 0
         lb_items = [it for it in self._items if str(it.get("target") or "lastfm") == "listenbrainz"]
-        other_items = [it for it in self._items if str(it.get("target") or "lastfm") != "listenbrainz"]
         if not lb_items:
             return 0
         tracks = [
@@ -203,21 +201,22 @@ class ScrobbleQueue:
         owns = client is None
         http = client or httpx.AsyncClient(timeout=8.0)
         flushed = 0
-        remaining_lb: list[dict[str, Any]] = []
+        succeeded_ids: set[int] = set()
         try:
             if await submit_listenbrainz_batch(tracks, token=token, api_url=api_url, client=http):
                 flushed = len(lb_items)
+                succeeded_ids.update(id(it) for it in lb_items)
             else:
                 for item, tr in zip(lb_items, tracks, strict=True):
                     if await submit_listenbrainz_listen(tr, token=token, api_url=api_url, client=http):
                         flushed += 1
-                    else:
-                        remaining_lb.append(item)
+                        succeeded_ids.add(id(item))
         finally:
             if owns:
                 await http.aclose()
-        self._items = [*other_items, *remaining_lb]
-        self._save()
+        if succeeded_ids:
+            self._items = [it for it in self._items if id(it) not in succeeded_ids]
+            self._save()
         return flushed
 
 

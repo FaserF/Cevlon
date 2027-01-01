@@ -71,6 +71,8 @@ class NotificationBatcher:
                 elapsed = now - self._first_seen[key]
                 if elapsed < self.max_hold:
                     self._tasks[key].cancel()
+                else:
+                    return
 
             self._tasks[key] = asyncio.create_task(self._wait_and_flush(key))
 

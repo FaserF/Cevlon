@@ -110,7 +110,17 @@ class CdpBridge:
                         try:
                             res = cb(msg.get("params") or {})
                             if asyncio.iscoroutine(res):
-                                asyncio.create_task(res)
+                                task = asyncio.create_task(res)
+                                tasks = getattr(self, "_event_tasks", None)
+                                if tasks is None:
+                                    tasks = set()
+                                    self._event_tasks = tasks
+                                tasks.add(task)
+                                def _on_done(t: asyncio.Task[Any], method_name: str = m, task_set: set[asyncio.Task[Any]] = tasks) -> None:
+                                    task_set.discard(t)
+                                    if not t.cancelled() and (exc := t.exception()) is not None:
+                                        _LOGGER.debug("CDP event listener %s error: %s", method_name, exc)
+                                task.add_done_callback(_on_done)
                         except Exception as exc:  # noqa: BLE001
                             _LOGGER.debug("CDP event listener %s failed: %s", m, exc)
         except Exception as exc:  # noqa: BLE001
@@ -131,12 +141,20 @@ class CdpBridge:
         loop = asyncio.get_running_loop()
         fut: asyncio.Future[dict[str, Any]] = loop.create_future()
         self._pending[req_id] = fut
-        await self._ws.send(json.dumps({"id": req_id, "method": method, "params": params or {}}))
-        return await asyncio.wait_for(fut, timeout=timeout_s)
+        try:
+            await self._ws.send(json.dumps({"id": req_id, "method": method, "params": params or {}}))
+            return await asyncio.wait_for(fut, timeout=timeout_s)
+        finally:
+            self._pending.pop(req_id, None)
 
     async def close(self) -> None:
         if self._reader_task:
+            import contextlib
+
             self._reader_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._reader_task
+            self._reader_task = None
         if self._ws is not None:
             try:
                 await self._ws.close()
