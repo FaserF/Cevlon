@@ -92,47 +92,72 @@ fun MusicCastBar(
     }
 
     val isPlaying = snap?.state == CastPlaybackState.PLAYING
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(M3ExpressiveTokens.SurfaceBase.copy(alpha = 0.90f))
             .border(1.dp, accent.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
-        Icon(
-            imageVector = if (connected) Icons.Default.CastConnected else Icons.Default.Cast,
-            contentDescription = "Cast",
-            tint = accent,
-            modifier = Modifier.size(22.dp).focusRingClickable(onClick = onOpenPicker).padding(2.dp),
-        )
-        Column(Modifier.weight(1f).focusRingClickable(onClick = onOpenPicker).padding(horizontal = 4.dp, vertical = 2.dp)) {
-            Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val detail = snap?.title?.takeIf { it.isNotBlank() } ?: if (connected) "Ready to cast queue" else "Tap to manage Cast"
-            Text(detail, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (connected) {
-            Icon(Icons.Default.SkipPrevious, "Previous", tint = Color.White, modifier = Modifier.size(26.dp).focusRingClickable { bridge.previous() }.padding(3.dp))
-            Icon(
-                if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                "Play or pause",
-                tint = accent,
-                modifier = Modifier.size(28.dp).focusRingClickable { if (isPlaying) bridge.pause() else bridge.play() }.padding(3.dp),
-            )
-            Icon(Icons.Default.SkipNext, "Next", tint = Color.White, modifier = Modifier.size(26.dp).focusRingClickable { bridge.next() }.padding(3.dp))
-            Icon(Icons.Default.Stop, "Stop", tint = M3ExpressiveTokens.OnSurfaceMuted, modifier = Modifier.size(24.dp).focusRingClickable { bridge.stop() }.padding(3.dp))
-            if (isTvTarget && onToggleAudioOnly != null) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier.size(48.dp).focusRingClickable(onClick = onOpenPicker),
+                contentAlignment = Alignment.Center,
+            ) {
                 Icon(
-                    imageVector = Icons.Default.NightlightRound,
-                    contentDescription = "Audio Only",
-                    tint = if (audioOnlyActive) accent else Color.White,
-                    modifier = Modifier.size(26.dp).focusRingClickable { onToggleAudioOnly() }.padding(3.dp),
+                    imageVector = if (connected) Icons.Default.CastConnected else Icons.Default.Cast,
+                    contentDescription = "Cast",
+                    tint = accent,
+                    modifier = Modifier.size(22.dp),
                 )
             }
+            Column(Modifier.weight(1f).focusRingClickable(onClick = onOpenPicker).padding(horizontal = 4.dp, vertical = 6.dp)) {
+                Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val detail = snap?.title?.takeIf { it.isNotBlank() } ?: if (connected) "Ready to cast queue" else "Tap to manage Cast"
+                Text(detail, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Box(
+                modifier = Modifier.size(48.dp).focusRingClickable { bridge.disconnect() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Default.Close, "Disconnect", tint = M3ExpressiveTokens.OnSurfaceSubtle, modifier = Modifier.size(20.dp))
+            }
         }
-        Icon(Icons.Default.Close, "Disconnect", tint = M3ExpressiveTokens.OnSurfaceSubtle, modifier = Modifier.size(24.dp).focusRingClickable { bridge.disconnect() }.padding(3.dp))
+        if (connected) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(48.dp).focusRingClickable { bridge.previous() }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.SkipPrevious, "Previous", tint = Color.White, modifier = Modifier.size(22.dp))
+                }
+                Box(Modifier.size(48.dp).focusRingClickable { if (isPlaying) bridge.pause() else bridge.play() }, contentAlignment = Alignment.Center) {
+                    Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, "Play or pause", tint = accent, modifier = Modifier.size(24.dp))
+                }
+                Box(Modifier.size(48.dp).focusRingClickable { bridge.next() }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.SkipNext, "Next", tint = Color.White, modifier = Modifier.size(22.dp))
+                }
+                Box(Modifier.size(48.dp).focusRingClickable { bridge.stop() }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Stop, "Stop", tint = M3ExpressiveTokens.OnSurfaceMuted, modifier = Modifier.size(20.dp))
+                }
+                if (isTvTarget && onToggleAudioOnly != null) {
+                    Box(Modifier.size(48.dp).focusRingClickable { onToggleAudioOnly() }, contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.NightlightRound,
+                            contentDescription = "Audio Only",
+                            tint = if (audioOnlyActive) accent else Color.White,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -160,7 +185,9 @@ fun MusicCastPickerDialog(
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.media_cast_music_queue), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Icon(Icons.Default.Close, "Close", tint = Color.White, modifier = Modifier.size(26.dp).focusRingClickable(onClick = onDismiss).padding(3.dp))
+                Box(Modifier.size(48.dp).focusRingClickable(onClick = onDismiss), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Close, "Close", tint = Color.White, modifier = Modifier.size(22.dp))
+                }
             }
             if (session is CastSessionState.PairingRequired) {
                 val pair = session as CastSessionState.PairingRequired

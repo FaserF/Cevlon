@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cast
@@ -55,6 +57,7 @@ import de.faserf.cinemaproto.api.EpgGridWindow
 import de.faserf.cinemaproto.api.LiveTvChannel
 import de.faserf.cinemaproto.api.LiveTvProgram
 import de.faserf.common.FaserfLogger
+import de.faserf.designsystem.dpad.faserfFocus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.Duration
@@ -98,8 +101,20 @@ fun LiveTvEpgTab(
         isLoading = true
         try {
             if (showDvrTimers) {
-                dvrTimers = runCatching { client.liveTvDvr.getTimers() }.getOrDefault(emptyList())
-                dvrSeriesTimers = runCatching { client.liveTvDvr.getSeriesTimers() }.getOrDefault(emptyList())
+                dvrTimers = try {
+                    client.liveTvDvr.getTimers()
+                } catch (ex: CancellationException) {
+                    throw ex
+                } catch (_: Exception) {
+                    emptyList()
+                }
+                dvrSeriesTimers = try {
+                    client.liveTvDvr.getSeriesTimers()
+                } catch (ex: CancellationException) {
+                    throw ex
+                } catch (_: Exception) {
+                    emptyList()
+                }
             } else {
                 val chPage = client.liveTv.getChannels(limit = 120, isFavorite = if (favoritesOnly) true else null)
                 channels = chPage.items
@@ -275,21 +290,30 @@ fun LiveTvEpgTab(
                                 coordinator.handoffItem(srv, CastItem.LiveTv(ch.id, ch.number), ch.name, ch.logoUrl.orEmpty())
                             }) { Icon(Icons.Rounded.Cast, "Cast channel", tint = CinemaColors.Accent) }
                         }
-                        Icon(
-                            imageVector = if (ch.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                            contentDescription = "Favorite",
-                            tint = CinemaColors.BadgeHdr,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .clickable {
-                                    val client = coordinator.vaultManager.clientForServerId(ch.serverId) ?: return@clickable
-                                    scope.launch {
-                                        runCatching { client.liveTv.setChannelFavorite(ch.id, !ch.isFavorite) }
-                                            .onSuccess { fav -> channels = channels.map { if (it.id == ch.id) it.copy(isFavorite = fav) else it } }
+                        IconButton(
+                            onClick = {
+                                val client = coordinator.vaultManager.clientForServerId(ch.serverId) ?: return@IconButton
+                                scope.launch {
+                                    try {
+                                        val fav = client.liveTv.setChannelFavorite(ch.id, !ch.isFavorite)
+                                        channels = channels.map { if (it.id == ch.id) it.copy(isFavorite = fav) else it }
+                                    } catch (ex: CancellationException) {
+                                        throw ex
+                                    } catch (ex: Exception) {
+                                        FaserfLogger.w("LiveTvEpgTab", "Failed toggling channel favorite", ex)
                                     }
                                 }
-                                .padding(4.dp),
-                        )
+                            },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .let { if (isTv) it.faserfFocus(CircleShape, accent = CinemaColors.Accent, borderWidth = 2.dp) else it },
+                        ) {
+                            Icon(
+                                imageVector = if (ch.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                                contentDescription = "Favorite",
+                                tint = CinemaColors.BadgeHdr,
+                            )
+                        }
                     }
 
                     Row(modifier = Modifier.weight(1f).horizontalScroll(hScroll)) {

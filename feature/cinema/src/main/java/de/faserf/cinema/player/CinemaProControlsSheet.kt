@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.cinema.player
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -36,6 +41,7 @@ import de.faserf.cinema.engine.mpv.TrackInfo
  * - Precision `10 ms` Audio & `50 ms` Subtitle delay sliders + `±1 s` buttons + Reset + Scope
  * - Quality/Transcode preset switcher, Deinterlace, Stats-for-Nerds, Sleep at End of Video
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CinemaProControlsSection(
     audioTracks: List<TrackInfo>,
@@ -63,7 +69,12 @@ fun CinemaProControlsSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
         // Sync Scope selector
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(stringResource(R.string.cinema_sync_scope), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             SyncOffsetScope.entries.forEach { scope ->
                 val labelRes = when (scope) {
@@ -196,15 +207,20 @@ fun CinemaProControlsSection(
         }
 
         // Toggles: Deinterlace, Stats for Nerds, Sleep at End of Media
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.cinema_deinterlace), color = Color.White, fontSize = 12.sp)
-            Switch(checked = deinterlaceEnabled, onCheckedChange = onToggleDeinterlace)
-            Text(stringResource(R.string.cinema_stats_for_nerds), color = Color.White, fontSize = 12.sp)
-            Switch(checked = statsVisible, onCheckedChange = onToggleStats)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.cinema_deinterlace), color = Color.White, fontSize = 12.sp)
+                Switch(checked = deinterlaceEnabled, onCheckedChange = onToggleDeinterlace)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.cinema_stats_for_nerds), color = Color.White, fontSize = 12.sp)
+                Switch(checked = statsVisible, onCheckedChange = onToggleStats)
+            }
             OutlinedButton(onClick = onSleepAtEndOfMedia) {
                 Text(stringResource(R.string.cinema_sleep_end_of_media), fontSize = 11.sp)
             }
@@ -221,14 +237,19 @@ private fun SyncDelayRow(
     onSlider: (Float) -> Unit,
     onReset: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("$title: ${CinemaTrackAndSyncHelper.formatOffsetMs(valueMs)}", color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
-            OutlinedButton(onClick = { onStep(-CinemaTrackAndSyncHelper.LONG_STRIDE_MS) }) { Text("-1s", fontSize = 10.sp) } // i18n-ignore
-            OutlinedButton(onClick = { onStep(-stepMs) }) { Text("-${stepMs}", fontSize = 10.sp) } // i18n-ignore
-            OutlinedButton(onClick = { onStep(stepMs) }) { Text("+${stepMs}", fontSize = 10.sp) } // i18n-ignore
-            OutlinedButton(onClick = { onStep(CinemaTrackAndSyncHelper.LONG_STRIDE_MS) }) { Text("+1s", fontSize = 10.sp) } // i18n-ignore
-            OutlinedButton(onClick = onReset) { Text(stringResource(R.string.cinema_reset), fontSize = 10.sp) }
+    val compactPad = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("$title: ${CinemaTrackAndSyncHelper.formatOffsetMs(valueMs)}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            OutlinedButton(onClick = { onStep(-CinemaTrackAndSyncHelper.LONG_STRIDE_MS) }, contentPadding = compactPad) { Text("-1s", fontSize = 10.sp) } // i18n-ignore
+            OutlinedButton(onClick = { onStep(-stepMs) }, contentPadding = compactPad) { Text("-${stepMs}", fontSize = 10.sp) } // i18n-ignore
+            OutlinedButton(onClick = { onStep(stepMs) }, contentPadding = compactPad) { Text("+${stepMs}", fontSize = 10.sp) } // i18n-ignore
+            OutlinedButton(onClick = { onStep(CinemaTrackAndSyncHelper.LONG_STRIDE_MS) }, contentPadding = compactPad) { Text("+1s", fontSize = 10.sp) } // i18n-ignore
+            OutlinedButton(onClick = onReset, contentPadding = compactPad) { Text(stringResource(R.string.cinema_reset), fontSize = 10.sp) }
         }
         Slider(
             value = valueMs.toFloat(),

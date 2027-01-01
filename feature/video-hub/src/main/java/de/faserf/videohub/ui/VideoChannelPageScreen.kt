@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.videohub.ui
 
+import de.faserf.designsystem.dpad.faserfFocus
 import de.faserf.designsystem.dpad.rememberIsReducedMotion
 import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
 import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
@@ -16,10 +17,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items as lazyItems
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -116,7 +120,10 @@ fun VideoChannelPageScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconButton(onClick = onBack) {
+            IconButton(
+                onClick = onBack,
+                modifier = if (isTv) Modifier.faserfFocus(CircleShape, accent = VideoHubDesign.AccentBrand, borderWidth = 2.dp) else Modifier,
+            ) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.video_back), tint = Color.White)
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -132,13 +139,17 @@ fun VideoChannelPageScreen(
             }
             Button(
                 onClick = onToggleSubscribe,
+                modifier = if (isTv) Modifier.faserfFocus(RoundedCornerShape(VideoHubDesign.PillRadius), accent = VideoHubDesign.AccentBrand, borderWidth = 2.dp) else Modifier,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (isSubscribed) VideoHubDesign.SurfaceElevated else VideoHubDesign.AccentRed,
                 ),
             ) {
                 Text(stringResource(if (isSubscribed) R.string.video_subscribed else R.string.video_subscribe), fontSize = 12.sp)
             }
-            OutlinedButton(onClick = onToggleWhitelist) {
+            OutlinedButton(
+                onClick = onToggleWhitelist,
+                modifier = if (isTv) Modifier.faserfFocus(RoundedCornerShape(VideoHubDesign.PillRadius), accent = VideoHubDesign.AccentTeal, borderWidth = 2.dp) else Modifier,
+            ) {
                 Text(
                     text = if (isWhitelisted) "SB Allowed" else stringResource(R.string.video_sb_whitelist_channel),
                     color = if (isWhitelisted) VideoHubDesign.AccentTeal else Color.White,
@@ -157,6 +168,7 @@ fun VideoChannelPageScreen(
                     onClick = { activeTab = tab },
                     label = { Text(stringResource(tab.labelRes), fontSize = 12.sp) },
                     shape = RoundedCornerShape(VideoHubDesign.PillRadius),
+                    modifier = if (isTv) Modifier.faserfFocus(RoundedCornerShape(VideoHubDesign.PillRadius), accent = VideoHubDesign.AccentBrand, borderWidth = 2.dp) else Modifier,
                 )
             }
         }
@@ -178,8 +190,11 @@ fun VideoChannelPageScreen(
                     if (playlists.isEmpty()) {
                         Text(stringResource(R.string.video_empty_playlists), color = Color.White.copy(alpha = 0.65f), modifier = Modifier.align(Alignment.Center))
                     } else {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            playlists.forEach { pl ->
+                        LazyColumn(
+                            contentPadding = PaddingValues(vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            lazyItems(playlists, key = { it.id }) { pl ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth().background(VideoHubDesign.CardFill, RoundedCornerShape(12.dp)).padding(12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -190,7 +205,10 @@ fun VideoChannelPageScreen(
                                         Text(pl.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                         Text(stringResource(R.string.video_playlist_items_count, pl.itemIds.size), color = Color.White.copy(alpha = 0.65f), fontSize = 11.sp)
                                     }
-                                    OutlinedButton(onClick = { onPlayPlaylist(pl) }) {
+                                    OutlinedButton(
+                                        onClick = { onPlayPlaylist(pl) },
+                                        modifier = if (isTv) Modifier.faserfFocus(RoundedCornerShape(VideoHubDesign.PillRadius), accent = VideoHubDesign.AccentBlue, borderWidth = 2.dp) else Modifier,
+                                    ) {
                                         Text(stringResource(R.string.video_play_playlist), fontSize = 11.sp)
                                     }
                                 }

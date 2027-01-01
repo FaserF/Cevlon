@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.mediahub.phone
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +53,7 @@ fun PhoneRelatedTracksSheet(
     onDismiss: () -> Unit,
 ) {
     val ui by controller.uiState.collectAsState()
+    BackHandler(onBack = onDismiss)
     LaunchedEffect(ui.track?.id) {
         if (ui.relatedTracks.isEmpty()) controller.loadRelatedTracks()
     }
@@ -176,13 +178,13 @@ fun PhoneRelatedTracksSheet(
                             }
                             IconButton(
                                 onClick = { controller.playNext(track) },
-                                modifier = Modifier.size(36.dp),
+                                modifier = Modifier.size(48.dp),
                             ) {
                                 Icon(Icons.Rounded.QueuePlayNext, "Play Next", tint = Color(0xFFCBD5E1), modifier = Modifier.size(18.dp))
                             }
                             IconButton(
                                 onClick = { controller.addToQueue(track) },
-                                modifier = Modifier.size(36.dp),
+                                modifier = Modifier.size(48.dp),
                             ) {
                                 Icon(Icons.Rounded.Add, "Add to Queue", tint = Color(0xFFCBD5E1), modifier = Modifier.size(18.dp))
                             }
