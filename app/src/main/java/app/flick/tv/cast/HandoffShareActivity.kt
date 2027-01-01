@@ -196,7 +196,21 @@ class HandoffShareActivity : Activity() {
                     return null
                 }
                 android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
-                    tmp.outputStream().use { out -> input.copyTo(out) }
+                    val maxBytes = 100L * 1024L * 1024L
+                    var total = 0L
+                    val buf = ByteArray(16 * 1024)
+                    tmp.outputStream().use { out ->
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n <= 0) break
+                            total += n
+                            if (total > maxBytes) {
+                                FaserfLogger.w("HandoffShare", "Rejected oversized file drop (>100 MB)")
+                                return null
+                            }
+                            out.write(buf, 0, n)
+                        }
+                    }
                 }
             }
             val url = app.ecosystem.universalHandoff.serverClient.uploadFile(tmp, fileName, mimeType) ?: return null

@@ -144,7 +144,20 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch(Dispatchers.IO) {
             runCatching {
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Cannot read file")
+                val maxBytes = 16 * 1024 * 1024
+                val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buf = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n <= 0) break
+                        total += n
+                        if (total > maxBytes) error("Backup exceeds 16 MB limit")
+                        out.write(buf, 0, n)
+                    }
+                    out.toByteArray()
+                } ?: error("Cannot read file")
                 val asText = String(bytes, Charsets.UTF_8)
                 val isZip = bytes.size >= 4 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()
                 if (isZip) null to LauncherConfigBundle.read(bytes).document else asText to null
@@ -340,7 +353,9 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
                                 scope.launch {
                                     val res = adapter.importDocument(doc, selectedSections.ifEmpty { ConfigSection.ALL }, passphrase = passphrase.ifBlank { null })
                                     pendingDoc = null
-                                    status = if (res.optBoolean("ok")) "Restored ${res.optJSONArray("appliedSections")?.length() ?: 0} sections" else "Restore failed"
+                                    val warnings = res.optJSONArray("warnings")
+                                    val warnNote = if (warnings != null && warnings.length() > 0) " (${warnings.length()} warning(s): ${warnings.optString(0)})" else ""
+                                    status = if (res.optBoolean("ok")) "Restored ${res.optJSONArray("appliedSections")?.length() ?: 0} sections$warnNote" else "Restore failed$warnNote"
                                 }
                             },
                             onError = { err -> status = "Authentication required: $err" },

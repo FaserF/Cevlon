@@ -68,7 +68,7 @@ object PhoneAppSearchIndexer {
 
     suspend fun indexApps(context: Context, apps: List<AppEntry>) = withContext(Dispatchers.IO) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@withContext
-        runCatching {
+        try {
             val session = getOrOpenSession(context.applicationContext) ?: return@withContext
             if (!schemaConfigured) {
                 configureSchema(session)
@@ -86,9 +86,11 @@ object PhoneAppSearchIndexer {
                     .build()
             }
             if (docs.isNotEmpty()) putDocuments(session, docs)
-        }.onFailure {
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
+        } catch (err: Exception) {
             closeSession()
-            FaserfLogger.d("AppSearch", "Indexing skipped: ${it.message}")
+            FaserfLogger.d("AppSearch", "Indexing skipped: ${err.message}")
         }
     }
 
@@ -96,15 +98,18 @@ object PhoneAppSearchIndexer {
         withContext(Dispatchers.IO) {
             val q = query.trim()
             if (q.isEmpty() || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return@withContext emptyList()
-            runCatching {
+            try {
                 val session = getOrOpenSession(context.applicationContext) ?: return@withContext emptyList()
                 val spec = SearchSpec.Builder()
                     .setResultCountPerPage(limit.coerceIn(1, 20))
                     .setTermMatch(SearchSpec.TERM_MATCH_PREFIX)
                     .build()
                 val results = session.search(q, spec)
-                val page = nextPage(results)
-                results.close()
+                val page = try {
+                    nextPage(results)
+                } finally {
+                    runCatching { results.close() }
+                }
                 page.mapNotNull { hit ->
                     val doc = hit.genericDocument
                     val pkg = doc.getPropertyString(PROP_PKG).orEmpty()
@@ -113,10 +118,13 @@ object PhoneAppSearchIndexer {
                     if (pkg.isBlank() || label.isBlank()) null
                     else IndexedSearchHit(pkg, label, isShortcut = scId.isNotBlank(), shortcutId = scId)
                 }
-            }.onFailure {
+            } catch (ce: kotlinx.coroutines.CancellationException) {
+                throw ce
+            } catch (err: Exception) {
                 closeSession()
-                FaserfLogger.d("AppSearch", "Query failed: ${it.message}")
-            }.getOrDefault(emptyList())
+                FaserfLogger.d("AppSearch", "Query failed: ${err.message}")
+                emptyList()
+            }
         }
 
     @RequiresApi(Build.VERSION_CODES.S)
@@ -128,7 +136,8 @@ object PhoneAppSearchIndexer {
         }
         val searchContext = AppSearchManager.SearchContext.Builder(DB_NAME).build()
         asm.createSearchSession(searchContext, executor) { result ->
-            if (cont.isActive) cont.resume(if (result.isSuccess) result.resultValue else null)
+            val session = if (result.isSuccess) result.resultValue else null
+            if (cont.isActive) cont.resume(session) else runCatching { session?.close() }
         }
     }
 

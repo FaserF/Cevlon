@@ -24,6 +24,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
@@ -72,6 +74,7 @@ class AmbilightController(
     private var directPaletteJob: Job? = null
     private var statePollJob: Job? = null
     private var calibrationJob: Job? = null
+    private val lifecycleMutex = kotlinx.coroutines.sync.Mutex()
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context, intent: Intent) {
@@ -138,7 +141,9 @@ class AmbilightController(
                 ?: RoomPresets.defaultAdaptiveLightingSwitch(cfg.ambilightRoomProfile)
         }
 
-    private suspend fun startSync() {
+    private suspend fun startSync() = lifecycleMutex.withLock { startSyncLocked() }
+
+    private suspend fun startSyncLocked() {
         val cfg = tuningStore.current
         if (!cfg.ambilightEnabled || active) return
         active = true
@@ -425,7 +430,9 @@ class AmbilightController(
         }
     }
 
-    private suspend fun stopAndRestore(reason: String) {
+    private suspend fun stopAndRestore(reason: String) = lifecycleMutex.withLock { stopAndRestoreLocked(reason) }
+
+    private suspend fun stopAndRestoreLocked(reason: String) {
         active = false
         lastCaptureLaunchMs = 0L
         workerJob?.cancel(); workerJob = null
