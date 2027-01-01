@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import os
+import threading
 import time
 import uuid
 from typing import Any
@@ -21,6 +22,7 @@ receipt_routes = web.RouteTableDef()
 RECEIPTS_FILE = os.path.join(DATA_DIR, "action_receipts.jsonl")
 _MAX_MEMORY_RECEIPTS = 250
 _receipts_cache: list[dict[str, Any]] = []
+_receipts_lock = threading.RLock()
 
 
 def _sign_receipt(receipt_id: str, action: str, timestamp: float) -> str:
@@ -29,12 +31,22 @@ def _sign_receipt(receipt_id: str, action: str, timestamp: float) -> str:
 
 def _load_receipts_from_disk() -> list[dict[str, Any]]:
     global _receipts_cache
-    if _receipts_cache:
-        return _receipts_cache
-    if not os.path.isfile(RECEIPTS_FILE):
-        return []
-    _receipts_cache = read_jsonl_tail(RECEIPTS_FILE, max_bytes=131072, max_lines=_MAX_MEMORY_RECEIPTS)
-    return _receipts_cache
+    with _receipts_lock:
+        if _receipts_cache:
+            return list(_receipts_cache)
+        if not os.path.isfile(RECEIPTS_FILE):
+            return []
+        _receipts_cache = read_jsonl_tail(RECEIPTS_FILE, max_bytes=131072, max_lines=_MAX_MEMORY_RECEIPTS)
+        return list(_receipts_cache)
+
+
+def _persist_receipts_atomic(items: list[dict[str, Any]]) -> None:
+    os.makedirs(DATA_DIR, exist_ok=True)
+    tmp_path = f"{RECEIPTS_FILE}.{uuid.uuid4().hex}.tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        for item in items:
+            f.write(json.dumps(item, ensure_ascii=False) + "\n")
+    os.replace(tmp_path, RECEIPTS_FILE)
 
 
 def record_receipt(
@@ -63,17 +75,18 @@ def record_receipt(
         "created_at": now,
     }
 
-    _load_receipts_from_disk()
-    _receipts_cache.append(receipt)
-    if len(_receipts_cache) > _MAX_MEMORY_RECEIPTS:
-        _receipts_cache.pop(0)
-
-    try:
-        os.makedirs(DATA_DIR, exist_ok=True)
-        with open(RECEIPTS_FILE, "a", encoding="utf-8") as f:
-            f.write(json.dumps(receipt, ensure_ascii=False) + "\n")
-    except OSError as exc:
-        log.warning("Failed appending receipt to disk: %s", exc)
+    with _receipts_lock:
+        if not _receipts_cache and os.path.isfile(RECEIPTS_FILE):
+            _receipts_cache.extend(read_jsonl_tail(RECEIPTS_FILE, max_bytes=131072, max_lines=_MAX_MEMORY_RECEIPTS))
+        _receipts_cache.append(receipt)
+        if len(_receipts_cache) > _MAX_MEMORY_RECEIPTS:
+            _receipts_cache.pop(0)
+        try:
+            os.makedirs(DATA_DIR, exist_ok=True)
+            with open(RECEIPTS_FILE, "a", encoding="utf-8") as f:
+                f.write(json.dumps(receipt, ensure_ascii=False) + "\n")
+        except OSError as exc:
+            log.warning("Failed appending receipt to disk: %s", exc)
 
     return receipt
 
@@ -150,7 +163,7 @@ async def get_receipts(request: web.Request) -> web.Response:
     """Return recent action receipts for auditing in the hub UI."""
     limit_str = request.query.get("limit", "50")
     try:
-        limit = min(int(limit_str), 100)
+        limit = max(1, min(int(limit_str), 100))
     except ValueError:
         limit = 50
     receipts = await asyncio.to_thread(_load_receipts_from_disk)
@@ -180,19 +193,26 @@ async def rollback_receipt_route(request: web.Request) -> web.Response:
 
     success, msg = await execute_rollback(target)
     if success:
-        target["status"] = "rolled_back"
-        target["rolled_back_at"] = time.time()
-
-        # Persist updated status
-        def _persist_receipts() -> None:
-            with open(RECEIPTS_FILE, "w", encoding="utf-8") as f:
-                for item in receipts:
-                    f.write(json.dumps(item, ensure_ascii=False) + "\n")
+        def _mark_and_persist() -> dict[str, Any]:
+            with _receipts_lock:
+                for item in _receipts_cache:
+                    if item.get("receipt_id") == receipt_id:
+                        item["status"] = "rolled_back"
+                        item["rolled_back_at"] = time.time()
+                        target_copy = dict(item)
+                        break
+                else:
+                    target["status"] = "rolled_back"
+                    target["rolled_back_at"] = time.time()
+                    target_copy = dict(target)
+                _persist_receipts_atomic(list(_receipts_cache))
+                return target_copy
 
         try:
-            await asyncio.to_thread(_persist_receipts)
+            updated = await asyncio.to_thread(_mark_and_persist)
         except OSError as exc:
             log.warning("Failed updating receipts file on rollback: %s", exc)
-        return web.json_response({"ok": True, "message": msg, "receipt": target})
+            updated = {**target, "status": "rolled_back"}
+        return web.json_response({"ok": True, "message": msg, "receipt": updated})
 
     return web.json_response({"error": msg}, status=500)

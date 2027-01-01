@@ -87,7 +87,7 @@ internal fun buildNotificationChannelsEntry(
     context: Context,
     visibleOn: Set<SettingsFormFactor> = SettingsEntry.ALL_FORM_FACTORS,
 ): SettingsEntry.Action {
-    val isDe = Locale.getDefault().language.equals("de", ignoreCase = true)
+    val isDe = (context.resources.configuration.locales.get(0) ?: Locale.ENGLISH).language.equals("de", ignoreCase = true)
     return SettingsEntry.Action(
         id = "open_notification_channels",
         title = if (isDe) "Benachrichtigungskanäle" else "Notification Channels",

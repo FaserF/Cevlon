@@ -329,7 +329,11 @@ async def github_pr_webhook(request: web.Request) -> web.Response:
 
     pr_obj = payload.get("pull_request") or {}
     issue_obj = payload.get("issue") or {}
-    pr_num = int(pr_obj.get("number") or issue_obj.get("number") or payload.get("pr") or 0)
+    raw_pr = pr_obj.get("number") or issue_obj.get("number") or payload.get("pr") or 0
+    try:
+        pr_num = int(raw_pr)
+    except (TypeError, ValueError):
+        pr_num = 0
     pr_url = str(pr_obj.get("html_url") or issue_obj.get("html_url") or f"https://github.com/{repo}/pull/{pr_num}")
     is_draft = bool(pr_obj.get("draft", False))
 
@@ -429,15 +433,18 @@ async def youtube_webhook(request: web.Request) -> web.Response:
             log.info("YouTube WebSub challenge confirmed for topic=%s", request.query.get("hub.topic"))
             return web.Response(text=challenge, content_type="text/plain", status=200)
         return web.json_response({"ok": True, "service": "youtube-websub"})
-    raw_body = await request.text()
+    if err := _check_webhook_guard(request, "youtube"):
+        return err
+    raw_bytes = await request.read()
     yt_secret = (os.getenv("YOUTUBE_WEBHOOK_SECRET") or os.getenv("HUB_SHARED_SECRET", "")).strip()
     if yt_secret:
         sig_hdr = (request.headers.get("X-Hub-Signature") or request.headers.get("X-Hub-Signature-256") or "").strip()
         algo, _, provided_hex = sig_hdr.partition("=")
         digest_fn = hashlib.sha256 if algo.lower() == "sha256" else hashlib.sha1
-        expected_hex = hmac.new(yt_secret.encode("utf-8"), raw_body.encode("utf-8"), digest_fn).hexdigest()
+        expected_hex = hmac.new(yt_secret.encode("utf-8"), raw_bytes, digest_fn).hexdigest()
         if not provided_hex or not hmac.compare_digest(provided_hex.lower(), expected_hex.lower()):
             return web.json_response({"error": "invalid signature"}, status=401)
+    raw_body = raw_bytes.decode("utf-8", errors="replace")
     err_kind, parsed = parse_youtube_webhook_payload(raw_body)
     if err_kind in {"invalid_json", "invalid_xml"}:
         return web.Response(text="Invalid JSON" if err_kind == "invalid_json" else "Invalid XML", status=400)

@@ -220,8 +220,12 @@ async def arr_webhook(request: web.Request) -> web.Response:
     event_type = data.get("eventType")
     app_name = data.get("instanceName") or ("Sonarr" if "series" in data else "Radarr" if "movie" in data else "Arr")
     if event_type in ("Download", "Upgrade"):
-        title = (data.get("movie") or {}).get("title") or (data.get("series") or {}).get("title") or "Medientitel"
-        quality = (data.get("movieFile") or {}).get("quality") or (data.get("episodeFile") or {}).get("quality") or ""
+        movie = data.get("movie") if isinstance(data.get("movie"), dict) else {}
+        series = data.get("series") if isinstance(data.get("series"), dict) else {}
+        mfile = data.get("movieFile") if isinstance(data.get("movieFile"), dict) else {}
+        efile = data.get("episodeFile") if isinstance(data.get("episodeFile"), dict) else {}
+        title = movie.get("title") or series.get("title") or "Medientitel"
+        quality = mfile.get("quality") or efile.get("quality") or ""
         if str(app_name).strip().lower() != "sonarr":
             _send_telegram(
                 f"🎬 <b>{html.escape(str(app_name))} Import abgeschlossen</b>\n\n<b>Titel:</b> {html.escape(str(title))}\n<b>Qualität:</b> <code>{html.escape(str(quality))}</code>\n<i>Bereit auf Jellyfin für Direct Play.</i>",
@@ -291,10 +295,10 @@ async def homeassistant_webhook(request: web.Request) -> web.Response:
     except Exception:
         return web.Response(text="Invalid JSON", status=400)
 
-    event = data.get("event", "alert")
-    title = data.get("title", "Home Assistant Meldung")
-    message = data.get("message", "")
-    severity = data.get("severity", "info").lower()
+    event = str(data.get("event") or "alert")
+    title = str(data.get("title") or "Home Assistant Meldung")
+    message = str(data.get("message") or "")
+    severity = str(data.get("severity") or "info").lower()
 
     icon = "🚨" if severity == "critical" else "⚠️" if severity == "warning" else "🏠"
     thread = TOPIC_INFRA if severity in ("critical", "warning") else TOPIC_MEDIA
@@ -380,9 +384,9 @@ async def oci_webhook(request: web.Request) -> web.Response:
             if isinstance(raw_message, str) and raw_message.startswith(("{", "["))
             else raw_message
         )
-        if isinstance(parsed, dict) and (
-            ev := parsed.get("eventType") or parsed.get("alarmMetaData", [{}])[0].get("alarmName")
-        ):
+        alarm_meta = parsed.get("alarmMetaData") if isinstance(parsed, dict) else None
+        alarm_name = alarm_meta[0].get("alarmName") if isinstance(alarm_meta, list) and alarm_meta and isinstance(alarm_meta[0], dict) else None
+        if isinstance(parsed, dict) and (ev := parsed.get("eventType") or alarm_name):
             subject = f"{subject} ({ev})"
         details_str = (
             json.dumps(parsed, indent=2, ensure_ascii=False)[:1200]

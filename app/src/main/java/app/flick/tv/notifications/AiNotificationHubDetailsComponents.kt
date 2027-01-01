@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,10 +56,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-internal fun formatHubClockTime(timestampMs: Long): String {
+internal fun formatHubClockTime(timestampMs: Long, locale: Locale = Locale.ENGLISH): String {
     if (timestampMs <= 0L) return ""
     return runCatching {
-        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(timestampMs))
+        SimpleDateFormat("HH:mm", locale).format(Date(timestampMs))
     }.getOrDefault("")
 }
 
@@ -85,7 +86,9 @@ internal fun UnifiedHubInboxCard(
         envelope.topic.equals("smarthome", ignoreCase = true) -> Icons.Rounded.Home
         else -> Icons.Rounded.NotificationsActive
     }
-    val timeLabel = remember(envelope.timestampMs) { formatHubClockTime(envelope.timestampMs) }
+    val config = LocalConfiguration.current
+    val locale = config.locales.get(0) ?: Locale.ENGLISH
+    val timeLabel = remember(envelope.timestampMs, locale) { formatHubClockTime(envelope.timestampMs, locale) }
     val badge = envelope.badge.ifBlank { envelope.topic.uppercase(Locale.ROOT) }
     val fullDetails = envelope.expandableDetails.trim().takeIf {
         it.isNotBlank() && !it.equals(envelope.message.trim(), ignoreCase = true)
@@ -206,7 +209,9 @@ internal fun SubNotificationItemRow(
     val scheme = MaterialTheme.colorScheme
     var replyOpen by remember(item.id) { mutableStateOf(false) }
     var replyText by remember(item.id) { mutableStateOf("") }
-    val timeLabel = remember(item.timestampMs) { formatHubClockTime(item.timestampMs) }
+    val config = LocalConfiguration.current
+    val locale = config.locales.get(0) ?: Locale.ENGLISH
+    val timeLabel = remember(item.timestampMs, locale) { formatHubClockTime(item.timestampMs, locale) }
     val header = item.conversationTitle.ifBlank { item.title.ifBlank { item.sender.ifBlank { item.appLabel } } }
 
     Column(
