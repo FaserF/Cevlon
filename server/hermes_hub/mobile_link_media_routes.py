@@ -239,9 +239,12 @@ async def mobile_files_download(request: web.Request) -> web.Response:
     payload = res.get("result") if isinstance(res.get("result"), dict) else res
     if request.query.get("raw") in ("1", "true"):
         b64 = str(payload.get("content_b64") or "")
-        raw = base64.b64decode(b64) if b64 else b""
-        mime = str(payload.get("mime") or "application/octet-stream")
-        safe_name = filename.replace('"', "").replace("/", "_").replace("\\", "_")
+        try:
+            raw = base64.b64decode(b64, validate=True) if b64 else b""
+        except (binascii.Error, ValueError):
+            return web.json_response({"error": "invalid base64 file content"}, status=502)
+        mime = str(payload.get("mime") or "application/octet-stream").replace("\r", "").replace("\n", "")
+        safe_name = "".join(ch for ch in filename if ch not in '"\r\n/\\')[:200] or "download"
         return web.Response(
             body=raw,
             content_type=mime,

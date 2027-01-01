@@ -161,7 +161,7 @@ async def v1_tv_shell(request: web.Request) -> web.Response:
     command = str(body.get("command") or "").strip()
     if not command or not any(command == p.strip() or command.startswith(p) for p in _ALLOWED_SHELL_PREFIXES):
         return web.json_response({"ok": False, "error": "command_not_allowlisted"}, status=403)
-    if any(tok in command for tok in (";", "&&", "||", "|", "`", "$(")):
+    if any(tok in command for tok in (";", "&&", "||", "|", "`", "$(", "${", "\n", "\r", "&", ">", "<")):
         return web.json_response({"ok": False, "error": "shell_metacharacters_blocked"}, status=400)
     serial = await _resolve_target_serial(request, body)
     if not serial:

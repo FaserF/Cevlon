@@ -52,7 +52,9 @@ async def _apply_single_command(mini_app: str, payload: dict[str, Any]) -> tuple
                 tags=list(payload.get("tags") or []),
             )
             return True, "memory note saved"
-        set_memory_note_pin_local(str(payload.get("note_id", "")), bool(payload.get("pinned", False)))
+        updated = set_memory_note_pin_local(str(payload.get("note_id", "")), bool(payload.get("pinned", False)))
+        if updated is None:
+            return False, "memory note not found"
         return True, "memory pin updated"
 
     if mini_app == "news" and "article_id" in payload:
@@ -79,7 +81,7 @@ async def _apply_single_command(mini_app: str, payload: dict[str, Any]) -> tuple
         get_scrum_store().upsert_task({"task_id": str(payload.get("task_id", "")), "status": col})
         return True, "scrum task moved"
 
-    return True, f"queued command acknowledged for {mini_app}"
+    return False, f"unsupported command: {mini_app}/{action}"
 
 
 @sync_commands_routes.post("/api/v1/sync/commands")

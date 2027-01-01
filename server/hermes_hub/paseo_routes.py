@@ -189,7 +189,7 @@ async def paseo_prompt(request: web.Request):
                 json={"action": "message", "message": prompt},
             ) as r:
                 res = await r.json(content_type=None)
-                return web.json_response({"ok": True, "result": res})
+                return web.json_response({"ok": r.status < 400, "result": res}, status=r.status)
         except Exception as exc:
             return web.json_response({"error": str(exc)}, status=502)
 
@@ -204,6 +204,8 @@ async def paseo_prompt(request: web.Request):
 async def paseo_action(request: web.Request):
     _require_perm(request, "manage_paseo")
     aid, action = _id(request, "aid"), request.match_info["action"]
+    if action not in ("approve", "deny", "cancel", "stop"):
+        return web.json_response({"ok": False, "error": f"unsupported action: {action}"}, status=400)
     if aid.startswith("cloud_"):
         base = OMNIROUTE_URL.rsplit("/v1", 1)[0]
         ext_id = aid.replace("cloud_", "")
@@ -214,7 +216,7 @@ async def paseo_action(request: web.Request):
                 f"{base}/api/v1/agents/tasks/{ext_id}", headers=headers, json={"action": omni_action}
             ) as r:
                 res = await r.json(content_type=None)
-                return web.json_response({"ok": True, "result": res})
+                return web.json_response({"ok": r.status < 400, "result": res}, status=r.status)
         except Exception as exc:
             return web.json_response({"error": str(exc)}, status=502)
 

@@ -375,7 +375,9 @@ async def v1_cron_jobs(_request: web.Request) -> web.Response:
 async def v1_cron_action(request: web.Request) -> web.Response:
     from .upstream import upstream
 
-    jid, action = request.match_info["job_id"], request.match_info["action"]
+    jid, action = request.match_info["job_id"].strip(), request.match_info["action"].strip().lower()
+    if not jid or len(jid) > 128 or not all(c.isalnum() or c in "_.:-" for c in jid) or action not in ("run", "pause", "resume"):
+        return web.json_response({"ok": False, "error": "invalid job_id or action"}, status=400)
     try:
         res = await upstream.hermes("POST", f"/api/jobs/{jid}/{action}", {})
     except Exception as exc:

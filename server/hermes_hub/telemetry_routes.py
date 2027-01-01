@@ -73,7 +73,12 @@ async def spotify_oauth_callback(request: web.Request) -> web.Response:
     try:
         await upstream.mcphub_call_tool("spotify", "spotify_exchange_code", {"code": code})
     except Exception as exc:
-        log.info("Spotify code received (manual/MCP exchange note: %s)", exc)
+        log.warning("Spotify code exchange failed: %s", exc)
+        return web.Response(
+            text="<html><body style='background:#0f172a;color:#f87171;font-family:sans-serif;padding:40px'><h2>Spotify Connection Failed</h2><p>Token exchange failed; please try connecting again.</p></body></html>",
+            content_type="text/html",
+            status=502,
+        )
     return web.Response(
         text="<html><body style='background:#0f172a;color:#34d399;font-family:sans-serif;padding:40px'><h2>Spotify Connected Successfully!</h2><p>You can close this window and return to Hermes.</p></body></html>",
         content_type="text/html",
