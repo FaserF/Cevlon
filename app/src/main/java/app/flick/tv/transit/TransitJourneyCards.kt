@@ -156,21 +156,7 @@ internal fun TransitJourneyCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (onToggleTrack != null && !dep.isCancelled) {
-            IconButton(onClick = onToggleTrack, modifier = Modifier.size(34.dp)) {
-                Icon(
-                    imageVector = if (isTracked) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationAdd,
-                    contentDescription = if (isTracked) {
-                        if (german) "Verfolgung beenden" else "Stop tracking"
-                    } else {
-                        if (german) "Live verfolgen" else "Track live"
-                    },
-                    tint = if (isTracked) Color(0xFFFBBF24) else Color(0xFF94A3B8),
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-        if (mapsUrl.isNotBlank()) {
+            if (mapsUrl.isNotBlank()) {
                 Spacer(Modifier.width(8.dp))
                 OutlinedButton(
                     onClick = { onOpenUrl(mapsUrl) },
