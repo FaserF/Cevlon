@@ -48,7 +48,7 @@ async def test_innertube_falls_back_through_ladder() -> None:
         body = json.loads(request.content)
         cname = body["context"]["client"]["clientName"]
         seen_clients.append(cname)
-        if cname == "ANDROID_VR":
+        if cname == "VISIONOS":
             return httpx.Response(200, json={"playabilityStatus": {"status": "UNPLAYABLE"}})
         return httpx.Response(
             200,
@@ -86,8 +86,8 @@ async def test_innertube_falls_back_through_ladder() -> None:
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
         res = await resolve_video_innertube("dQw4w9WgXcQ", client=client)
     assert res is not None
-    assert seen_clients[:2] == ["ANDROID_VR", "IOS"]
-    assert res["source"] == "innertube_ios"
+    assert seen_clients[:2] == ["VISIONOS", "TVHTML5_SIMPLY_EMBEDDED_PLAYER"]
+    assert res["source"] == "innertube_tvhtml5_simply_embedded_player"
     assert res["description"] == "Demo desc"
     assert res["storyboard_spec"] == "https://example.invalid/sb"
     assert res["subtitles"][0]["lang"] == "de"
