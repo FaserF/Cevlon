@@ -250,7 +250,7 @@ def _proxy_ref(raw_url: str, headers: dict[str, str] | None = None) -> str:
     return f"/api/v1/video/proxy?url={quote(raw_url, safe='')}"
 
 
-def _safe_pos_float(val: Any, default: float, max_val: float = 1e9) -> float:
+def _safe_pos_float(val: Any, default: float, max_val: float = 2_000_000.0) -> float:
     try:
         parsed = float(val if val is not None else default)
     except (TypeError, ValueError, OverflowError):
@@ -296,7 +296,8 @@ def build_synthetic_dash_mpd(
             continue
         codecs = _normalize_codec(str(fmt.get("vcodec") or ""), is_audio=False)
         fps = _safe_pos_float(fmt.get("fps"), 0.0, 240.0)
-        fps_attr = f" frameRate={quoteattr(str(round(fps)))}" if fps > 0 else ""
+        fps_int = round(fps)
+        fps_attr = f" frameRate={quoteattr(str(fps_int))}" if fps_int > 0 else ""
         dim_attrs = f" width={quoteattr(str(width))} height={quoteattr(str(height))}" if width and height else ""
         base_url = _proxy_ref(url, headers) if use_proxy else url
         video_reps.append(

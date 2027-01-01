@@ -372,17 +372,24 @@ async def api_mesh_ingest(request: web.Request) -> web.Response:
     return web.json_response(res)
 
 
+async def _read_json_obj(request: web.Request) -> dict[str, Any] | None:
+    if not request.can_read_body:
+        return {}
+    try:
+        body = await request.json()
+    except (ValueError, TypeError, UnicodeDecodeError):
+        return None
+    return body if isinstance(body, dict) else None
+
+
 @notification_mesh_routes.post("/api/v1/notifications/mesh/{id}/dismiss")
 async def api_mesh_dismiss(request: web.Request) -> web.Response:
     uid = _authorized_user(request)
     if not uid:
         return web.json_response({"error": "unauthorized"}, status=401)
-    try:
-        body = await request.json() if request.can_read_body else {}
-    except (ValueError, TypeError):
-        body = {}
-    if not isinstance(body, dict):
-        return web.json_response({"error": "json object required"}, status=400)
+    body = await _read_json_obj(request)
+    if body is None:
+        return web.json_response({"error": "invalid json object"}, status=400)
     mode = str(body.get("mode") or "user")
     reason = str(body.get("reason") or "")
     res = await dismiss_mesh_notification(request.match_info["id"], mode=mode, reason=reason, user_id=uid)
@@ -412,12 +419,9 @@ async def api_mesh_send_draft(request: web.Request) -> web.Response:
     item = _MESH_ITEMS.get(mid)
     if item is None:
         return web.json_response({"error": "not found"}, status=404)
-    try:
-        body = await request.json() if request.can_read_body else {}
-    except (ValueError, TypeError):
-        body = {}
-    if not isinstance(body, dict):
-        return web.json_response({"error": "json object required"}, status=400)
+    body = await _read_json_obj(request)
+    if body is None:
+        return web.json_response({"error": "invalid json object"}, status=400)
     text = str(body.get("text") or item.get("ai_draft_reply") or "").strip()
     if not text:
         return web.json_response({"error": "no draft reply text provided"}, status=400)
@@ -446,12 +450,9 @@ async def api_mesh_reflex(request: web.Request) -> web.Response:
     item = _MESH_ITEMS.get(mid)
     if item is None:
         return web.json_response({"error": "not found"}, status=404)
-    try:
-        body = await request.json() if request.can_read_body else {}
-    except (ValueError, TypeError):
-        body = {}
-    if not isinstance(body, dict):
-        return web.json_response({"error": "json object required"}, status=400)
+    body = await _read_json_obj(request)
+    if body is None:
+        return web.json_response({"error": "invalid json object"}, status=400)
     pattern = str(body.get("pattern") or item.get("title") or "").strip()
     action = str(body.get("action") or "allow").strip().lower()
     rule = await learner.save_reflex_playbook(

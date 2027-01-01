@@ -17,13 +17,22 @@ class _DummyPayload:
         return False
 
 
-def _json_request(method: str, path: str, payload: Any = None, *, raw_error: Exception | None = None, can_read: bool = True):
+def _json_request(
+    method: str,
+    path: str,
+    payload: Any = None,
+    *,
+    raw_error: Exception | None = None,
+    can_read: bool = True,
+    match_info: dict[str, str] | None = None,
+) -> Any:
     headers = {"Content-Type": "application/json", "Content-Length": str(len(json.dumps(payload)))} if can_read else {}
-    req = make_mocked_request(
+    req: Any = make_mocked_request(
         method,
         path,
         headers=headers,
         payload=_DummyPayload() if can_read else EmptyStreamReader(),
+        match_info=match_info or {},
     )
 
     async def _json() -> Any:
@@ -31,7 +40,7 @@ def _json_request(method: str, path: str, payload: Any = None, *, raw_error: Exc
             raise raw_error
         return payload
 
-    req.json = _json  # type: ignore[method-assign]
+    req.json = _json
     return req
 
 
@@ -42,6 +51,8 @@ async def test_non_dict_json_returns_400_across_wave21_routes(
     bad_payload: Any,
 ) -> None:
     monkeypatch.setattr(notification_mesh, "_authorized_user", lambda _req: "user-1")
+    monkeypatch.setattr(notification_mesh, "_load_mesh", lambda: None)
+    monkeypatch.setattr(notification_mesh, "_MESH_ITEMS", {"m1": {"ai_draft_reply": "ok", "title": "hi"}})
 
     async def _fail_kill(**_kwargs: Any) -> dict[str, Any]:
         raise AssertionError("kill_active_agents must not be called on non-dict JSON")
@@ -54,6 +65,16 @@ async def test_non_dict_json_returns_400_across_wave21_routes(
             _json_request("POST", "/api/v1/notifications/mesh/m1/dismiss", bad_payload)
         )
     ).status == 400
+    assert (
+        await notification_mesh.api_mesh_send_draft(
+            _json_request("POST", "/api/v1/notifications/mesh/m1/send_draft", bad_payload, match_info={"id": "m1"})
+        )
+    ).status == 400
+    assert (
+        await notification_mesh.api_mesh_reflex(
+            _json_request("POST", "/api/v1/notifications/mesh/m1/reflex", bad_payload, match_info={"id": "m1"})
+        )
+    ).status == 400
     assert (await conductor.create_task(_json_request("POST", "/conductor/v1/tasks", bad_payload))).status == 400
     assert (await conductor.execute_conductor_dag(_json_request("POST", "/conductor/v1/dag", bad_payload))).status == 400
     assert (await webrtc_signaling.handle_webrtc_offer(_json_request("POST", "/api/voice/webrtc/offer", bad_payload))).status == 400
@@ -63,6 +84,19 @@ async def test_non_dict_json_returns_400_across_wave21_routes(
     assert (
         await webrtc_signaling.handle_webrtc_voice_turn(_json_request("POST", "/api/voice/webrtc/turn", bad_payload))
     ).status == 400
+
+
+@pytest.mark.asyncio
+async def test_notification_mesh_invalid_json_returns_400(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(notification_mesh, "_authorized_user", lambda _req: "user-1")
+    monkeypatch.setattr(notification_mesh, "_load_mesh", lambda: None)
+    monkeypatch.setattr(notification_mesh, "_MESH_ITEMS", {"m1": {"ai_draft_reply": "should not send", "title": "hi"}})
+
+    def bad(path: str) -> Any:
+        return _json_request("POST", path, raw_error=ValueError("corrupt"), match_info={"id": "m1"})
+    assert (await notification_mesh.api_mesh_dismiss(bad("/api/v1/notifications/mesh/m1/dismiss"))).status == 400
+    assert (await notification_mesh.api_mesh_send_draft(bad("/api/v1/notifications/mesh/m1/send_draft"))).status == 400
+    assert (await notification_mesh.api_mesh_reflex(bad("/api/v1/notifications/mesh/m1/reflex"))).status == 400
 
 
 @pytest.mark.asyncio
@@ -87,7 +121,7 @@ async def test_kill_switch_invalid_json_returns_400_and_empty_body_defaults(monk
 @pytest.mark.asyncio
 async def test_conductor_create_task_tolerates_non_dict_nested_fields(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(conductor, "broadcast_conductor_event", lambda _evt, _data: None)
-    conductor.TASKS.clear()
+    monkeypatch.setattr(conductor, "TASKS", {})
 
     req = _json_request(
         "POST",

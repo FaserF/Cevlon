@@ -154,8 +154,15 @@ def test_dash_mpd_handles_nan_inf_and_invalid_numbers() -> None:
         root2 = ET.fromstring(mpd2)
         rep1 = root1.find(".//{urn:mpeg:dash:schema:mpd:2011}Representation")
         assert rep1 is not None and int(rep1.attrib["frameRate"]) == 30 and int(rep1.attrib["bandwidth"]) == 1_000_000
+        vid2 = root2.find(".//{urn:mpeg:dash:schema:mpd:2011}AdaptationSet[@id='0']/{urn:mpeg:dash:schema:mpd:2011}Representation")
+        assert vid2 is not None and int(vid2.attrib["bandwidth"]) == 128_000 and "frameRate" not in vid2.attrib
         aud2 = root2.find(".//{urn:mpeg:dash:schema:mpd:2011}AdaptationSet[@id='1']/{urn:mpeg:dash:schema:mpd:2011}Representation")
         assert aud2 is not None and int(aud2.attrib["bandwidth"]) == 128_000
+
+    edge_fmt = {"format_id": "v_edge", "mime_type": "video/mp4", "width": 640, "height": 360, "fps": 0.25, "tbr": 5_000_000, "url": "https://example.com/v.mp4"}
+    edge_root = ET.fromstring(video_proxy.build_synthetic_dash_mpd("vid1", formats=[edge_fmt], audio_tracks=[], duration_ms=10_000, use_proxy=False))
+    edge_rep = edge_root.find(".//{urn:mpeg:dash:schema:mpd:2011}Representation")
+    assert edge_rep is not None and "frameRate" not in edge_rep.attrib and int(edge_rep.attrib["bandwidth"]) <= 2_000_000_000
 
 
 def test_is_safe_redirect_honors_public_url(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -171,3 +178,7 @@ def test_is_safe_redirect_honors_public_url(monkeypatch: pytest.MonkeyPatch) -> 
     assert auth_pages._is_safe_redirect("https://evil.example.invalid/phish") is False
     monkeypatch.setenv("PUBLIC_URL", "http://[bad-ipv6")
     assert auth_pages._is_safe_redirect("https://localhost/ok") is True
+    monkeypatch.setenv("PUBLIC_URL", "//bare.example.org")
+    assert auth_pages._is_safe_redirect("https://bare.example.org/ok") is True
+    monkeypatch.setattr(auth_pages, "ALLOWED_REDIRECT_DOMAINS", {"localhost"})
+    assert auth_pages._is_safe_redirect("https://sub.hub.example.com/ok") is False

@@ -68,7 +68,7 @@ def is_allowed_video_proxy_url(raw_url: str, *, extra_allowed_suffixes: tuple[st
     return host in _ALLOWED_PROXY_EXACT or any(host.endswith(suffix) for suffix in suffixes)
 
 
-def _safe_pos_float(val: Any, default: float, max_val: float = 1e9) -> float:
+def _safe_pos_float(val: Any, default: float, max_val: float = 2_000_000.0) -> float:
     try:
         f = float(val if val is not None else default)
     except (TypeError, ValueError, OverflowError):

@@ -16,11 +16,12 @@ ALLOWED_REDIRECT_DOMAINS = {
 
 def _allowed_redirect_hosts() -> tuple[set[str], tuple[str, ...]]:
     exact = set(ALLOWED_REDIRECT_DOMAINS)
-    suffixes: list[str] = [".hub.example.com"]
+    suffixes: list[str] = [f".{d}" for d in sorted(ALLOWED_REDIRECT_DOMAINS) if d != "localhost" and "." in d]
     raw_pub = os.getenv("PUBLIC_URL", "").strip()
     if raw_pub:
         try:
-            pub_host = (urlparse(raw_pub if "://" in raw_pub else f"https://{raw_pub}").hostname or "").strip().lower()
+            normalized = raw_pub if ("://" in raw_pub or raw_pub.startswith("//")) else f"https://{raw_pub}"
+            pub_host = (urlparse(normalized).hostname or "").strip().lower()
             if pub_host:
                 exact.add(pub_host)
         except ValueError as exc:
