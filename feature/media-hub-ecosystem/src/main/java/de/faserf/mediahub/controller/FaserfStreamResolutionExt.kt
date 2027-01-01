@@ -213,16 +213,32 @@ internal fun FaserfPlaybackController.loadTrackIntoMediaController(
     pushDspState()
     mc.prepare()
     mc.play()
-    directDeps.failureTracker.recordSuccess()
-    if (_uiState.value.suggestEmergencyPwa) {
-        _uiState.value = _uiState.value.copy(suggestEmergencyPwa = false)
-    }
 }
+
+internal fun isNonRecoverableDeviceAudioError(errorCode: Int): Boolean =
+    errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED ||
+        errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED ||
+        errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
+        errorCode == PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED
 
 internal fun FaserfPlaybackController.handlePlaybackErrorWithRecovery(error: PlaybackException) {
     val curTrack = _uiState.value.track ?: return
     val resumePosMs = (mediaController?.currentPosition?.takeIf { it > 0L } ?: _positionMsFlow.value).coerceAtLeast(0L)
     FaserfLogger.w(FaserfPlaybackController.TAG, "Audio playback error for '${curTrack.title}' at ${resumePosMs}ms: ${error.message}", error)
+    if (isNonRecoverableDeviceAudioError(error.errorCode)) {
+        directDeps.failureTracker.recordFailure()
+        val suggestPwa = directDeps.failureTracker.shouldSuggestEmergencyPwa()
+        playbackGuard.resetSkips()
+        progressClock.update(resumePosMs, _uiState.value.durationMs, false, _uiState.value.playbackSpeed)
+        _uiState.value = _uiState.value.copy(
+            isPlaying = false,
+            positionMs = resumePosMs,
+            suggestEmergencyPwa = suggestPwa,
+            statusMessage = "Audio output error (${error.errorCodeName}) — tap Retry",
+        )
+        drawSignal.invalidate()
+        return
+    }
     val gen = playbackGuard.currentGeneration()
     scope.launch {
         val bitrate = MusicNetworkBitratePolicy.resolveEffectivePreset(appContext, manualBitrateOverride)

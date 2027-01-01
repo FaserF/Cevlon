@@ -51,7 +51,8 @@ object InternalMediaCommandRegistrar {
                 VideoPlaybackService.isActivelyPlaying() -> dispatchVideo()
                 musicUi?.isPlaying == true -> dispatchMusic()
                 CinemaMediaSessionBridge.isActive() -> CinemaMediaSessionBridge.dispatchMediaCommand(action, positionMs, deltaMs)
-                videoUi?.activePlayingItem != null || VideoPlaybackService.hasActivePlayer() -> dispatchVideo()
+                videoUi?.activePlayingItem != null || VideoPlaybackService.hasActivePlayer() ->
+                    dispatchVideo() || (musicUi?.track != null && dispatchMusic())
                 musicUi?.track != null -> dispatchMusic()
                 else -> false
             }

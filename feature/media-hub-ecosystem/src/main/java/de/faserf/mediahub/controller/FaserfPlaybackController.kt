@@ -196,11 +196,12 @@ class FaserfPlaybackController(
                     ctrl.addListener(object : Player.Listener {
                         override fun onIsPlayingChanged(isPlaying: Boolean) {
                             if (_uiState.value.outputMode != PlaybackOutputMode.LOCAL_MEDIA3) return
+                            if (isPlaying) directDeps.failureTracker.recordSuccess()
                             val pos = ctrl.currentPosition.coerceAtLeast(0L)
                             val dur = ctrl.duration.takeIf { it > 0L } ?: _uiState.value.durationMs
                             progressClock.update(pos, dur, isPlaying, _uiState.value.playbackSpeed)
                             _positionMsFlow.value = pos
-                            _uiState.value = _uiState.value.copy(isPlaying = isPlaying, positionMs = pos, durationMs = dur)
+                            _uiState.value = _uiState.value.copy(isPlaying = isPlaying, positionMs = pos, durationMs = dur, suggestEmergencyPwa = if (isPlaying) false else _uiState.value.suggestEmergencyPwa)
                             drawSignal.invalidate()
                         }
                         override fun onPlaybackStateChanged(playbackState: Int) {

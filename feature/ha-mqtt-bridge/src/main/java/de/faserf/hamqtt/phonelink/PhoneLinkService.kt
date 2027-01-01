@@ -162,8 +162,10 @@ class PhoneLinkService : Service() {
             .replaceFirst("https://", "wss://")
             .replaceFirst("http://", "ws://")
         val token = config.hubToken
-        val wsUrl = "$wsBase/api/v1/mobile/link?device_id=${config.deviceId}" +
-            if (token.isNotBlank()) "&token=$token" else ""
+        if (token.isBlank()) {
+            return
+        }
+        val wsUrl = "$wsBase/api/v1/mobile/link?device_id=${config.deviceId}&token=$token"
         val req = Request.Builder().url(wsUrl).build()
         activeWs = client.newWebSocket(
             req,
