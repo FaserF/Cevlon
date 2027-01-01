@@ -134,7 +134,7 @@ async def api_sync_delta(request: web.Request) -> web.Response:
     uid = request_user(request)
     if not uid:
         return web.json_response({"error": "unauthorized"}, status=401)
-    since_seq = parse_query_int(request.query, "since_seq", 0, min_value=0)
+    since_seq = parse_query_int(request.query, "since_seq", 0, min_value=0, max_value=2_147_483_647)
     return web.json_response(get_sync_deltas(uid, since_seq=since_seq))
 
 
@@ -173,7 +173,7 @@ async def api_sync_ws(request: web.Request) -> web.StreamResponse:
         or f"client_{uuid.uuid4().hex[:6]}"
     )[:80]
     platform = str(request.query.get("platform") or "web")[:32]
-    since_seq = parse_query_int(request.query, "since_seq", 0, min_value=0)
+    since_seq = parse_query_int(request.query, "since_seq", 0, min_value=0, max_value=2_147_483_647)
 
     from server.common.aiohttp_bridge import create_ws_response
 

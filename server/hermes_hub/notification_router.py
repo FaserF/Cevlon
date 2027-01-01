@@ -215,8 +215,7 @@ async def api_list_notifications(request: web.Request) -> web.Response:
     pushed_items = [n for n in reversed(get_recent_notifications(limit=100)) if str(n.get("id")) not in seen_ids]
     merged = inbox_items + pushed_items
     limit = parse_query_int(request.query, "limit", 100, min_value=1, max_value=500)
-    if limit > 0:
-        merged = merged[:limit]
+    merged = merged[:limit]
     return web.json_response({"ok": True, "count": len(merged), "notifications": merged})
 
 

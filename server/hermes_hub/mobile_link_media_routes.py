@@ -160,7 +160,7 @@ async def mobile_photos_list(request: web.Request) -> web.Response:
     if not check_mobile_auth(request):
         return web.json_response({"error": "unauthorized"}, status=401)
     limit = parse_query_int(request.query, "limit", 30, min_value=1, max_value=100)
-    offset = parse_query_int(request.query, "offset", 0, min_value=0)
+    offset = parse_query_int(request.query, "offset", 0, min_value=0, max_value=1_000_000)
     params = _owner_params(request, {"limit": limit, "offset": offset})
     res = await dispatch_mobile_command("list_photos", params, device_id=_dev_id(request), timeout=15.0)
     return web.json_response(res, status=_rpc_status(res))

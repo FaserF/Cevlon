@@ -41,29 +41,48 @@ class CinemaTrackersVault:
         self._mac_key = hashlib.sha256(secret + b":cinema-trackers-vault-mac-v2").digest()
         self._lock = threading.RLock()
 
-    def _load(self) -> dict[str, dict[str, Any]]:
+    def _load(self, *, strict: bool = False) -> dict[str, dict[str, Any]]:
         if not self.vault_file.is_file():
             return {}
         try:
             raw_bytes = self.vault_file.read_bytes()
-            if raw_bytes.startswith(b"v2:"):
+            if raw_bytes.startswith(b"v3:"):
                 packed = base64.b64decode(raw_bytes[3:], validate=True)
                 if len(packed) < 48:
-                    _LOGGER.warning("CinemaTrackersVault v2 payload truncated for %s", self.vault_file.name)
+                    _LOGGER.warning("CinemaTrackersVault v3 payload truncated for %s", self.vault_file.name)
+                    if strict:
+                        raise ValueError("Cinema vault payload truncated; refusing to overwrite")
                     return {}
                 nonce, tag, ct = packed[:16], packed[16:48], packed[48:]
                 expected = hmac.new(self._mac_key, nonce + ct, hashlib.sha256).digest()
                 if not hmac.compare_digest(tag, expected):
-                    _LOGGER.warning("CinemaTrackersVault v2 MAC mismatch for %s", self.vault_file.name)
+                    _LOGGER.warning("CinemaTrackersVault v3 MAC mismatch for %s", self.vault_file.name)
+                    if strict:
+                        raise ValueError("Cinema vault integrity check failed; refusing to overwrite")
                     return {}
+                per_key = hashlib.sha256(self._key + nonce).digest()
+                raw = _xor_stream(ct, per_key).decode("utf-8")
+            elif raw_bytes.startswith(b"v2:"):
+                packed = base64.b64decode(raw_bytes[3:], validate=True)
+                if len(packed) < 16:
+                    if strict:
+                        raise ValueError("Cinema vault legacy v2 payload truncated; refusing to overwrite")
+                    return {}
+                nonce, ct = packed[:16], packed[16:]
                 per_key = hashlib.sha256(self._key + nonce).digest()
                 raw = _xor_stream(ct, per_key).decode("utf-8")
             else:
                 enc = base64.b64decode(raw_bytes, validate=True)
                 raw = _xor_stream(enc, self._key).decode("utf-8")
             data = json.loads(raw)
-            return data if isinstance(data, dict) else {}
+            if not isinstance(data, dict):
+                if strict:
+                    raise ValueError("Cinema vault payload is not an object; refusing to overwrite")
+                return {}
+            return data
         except (OSError, ValueError):
+            if strict:
+                raise
             return {}
 
     def _save(self, data: dict[str, dict[str, Any]]) -> None:
@@ -72,7 +91,7 @@ class CinemaTrackersVault:
         per_key = hashlib.sha256(self._key + nonce).digest()
         ct = _xor_stream(raw, per_key)
         tag = hmac.new(self._mac_key, nonce + ct, hashlib.sha256).digest()
-        enc = b"v2:" + base64.b64encode(nonce + tag + ct)
+        enc = b"v3:" + base64.b64encode(nonce + tag + ct)
         atomic_write_secret_bytes(self.vault_file, enc)
 
     def upsert(self, provider: str, fields: dict[str, str], *, enabled: bool = True) -> dict[str, Any]:
@@ -81,7 +100,7 @@ class CinemaTrackersVault:
             raise ValueError(f"Unsupported tracker provider: {prov}")
         clean_fields = {k.strip(): str(v).strip() for k, v in fields.items() if k.strip() and str(v).strip()}
         with self._lock:
-            data = self._load()
+            data = self._load(strict=True)
             data[prov] = {
                 "provider": prov,
                 "enabled": bool(enabled),
@@ -94,7 +113,7 @@ class CinemaTrackersVault:
     def delete(self, provider: str) -> bool:
         prov = provider.strip().lower()
         with self._lock:
-            data = self._load()
+            data = self._load(strict=True)
             if prov not in data:
                 return False
             data.pop(prov, None)
@@ -172,7 +191,10 @@ def build_cinema_vault_router(state: Any, get_user: Any) -> APIRouter:
         user: AuthPrincipal = Depends(get_user),
     ) -> dict[str, Any]:
         _require_admin(user)
-        removed = _get_vault(state).delete(provider)
+        try:
+            removed = _get_vault(state).delete(provider)
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         return {"ok": True, "removed": removed}
 
     return router
