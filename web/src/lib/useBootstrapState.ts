@@ -16,7 +16,7 @@ export function useBootstrapState(refreshHealth: () => void) {
   const [setupStatus, setSetupStatus] = useState<SetupConfig | null>(null);
   const [bootstrap, setBootstrap] = useState<ClientBootstrapPayload | null>(null);
   const [activePreset, setActivePreset] = useState<PresetId>("default");
-  const [hideUnavailableFeatures, setHideUnavailableFeatures] = useState<boolean>(true);
+  const [hideUnavailableFeatures, setHideUnavailableFeatures] = useState<boolean>(() => readHideUnavailable());
   const [wizardDismissed, setWizardDismissed] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
 
@@ -34,7 +34,9 @@ export function useBootstrapState(refreshHealth: () => void) {
       setBootstrap(bootRes.value);
       if (bootRes.value.preset) setActivePreset(bootRes.value.preset);
       const webHide = bootRes.value.client_defaults?.web?.hide_unavailable_features;
-      if (typeof webHide === "boolean" && localStorage.getItem("shl.hideUnavailableFeatures") === null) {
+      let storedHide: string | null = null;
+      try { storedHide = localStorage.getItem("shl.hideUnavailableFeatures"); } catch { storedHide = null; }
+      if (typeof webHide === "boolean" && storedHide === null) {
         setHideUnavailableFeatures(webHide);
       }
     }

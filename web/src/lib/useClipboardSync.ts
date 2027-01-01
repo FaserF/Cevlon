@@ -112,6 +112,9 @@ export function useClipboardSync(params: {
         setFilterWarning(res.reason ?? "blocked");
         return { ok: false, blocked: true, reason: res.reason };
       }
+      if (!res.ok) {
+        return { ok: false, blocked: false, reason: res.reason };
+      }
       mergeEntries([res.entry ?? optimistic]);
       return { ok: true, blocked: false, entry: res.entry ?? optimistic };
     },

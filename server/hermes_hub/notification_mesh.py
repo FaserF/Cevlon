@@ -350,8 +350,13 @@ async def api_mesh_list(request: web.Request) -> web.Response:
     if not _authorized_user(request):
         return web.json_response({"error": "unauthorized"}, status=401)
     tab = str(request.query.get("tab") or "active")
+    if str(request.query.get("include_dismissed") or "").lower() in {"1", "true", "yes"} and tab == "active":
+        tab = "all"
     source = str(request.query.get("source") or "all")
-    limit = int(request.query.get("limit") or 100)
+    try:
+        limit = max(1, min(int(request.query.get("limit") or 100), 200))
+    except ValueError:
+        limit = 100
     items = list_mesh_notifications(tab=tab, source=source, limit=limit)
     return web.json_response({"ok": True, "tab": tab, "source": source, "count": len(items), "items": items})
 
@@ -450,7 +455,8 @@ async def api_mesh_reflex(request: web.Request) -> web.Response:
         action=action,
         metadata={"origin_mesh_id": mid, "created_by": uid},
     )
-    if (body or {}).get("restore", True) and item.get("state") == "dismissed_ai":
+    should_restore = bool((body or {}).get("restore", action == "allow"))
+    if should_restore and item.get("state") == "dismissed_ai":
         await restore_mesh_notification(mid, user_id=uid)
     return web.json_response({"ok": True, "reflex": rule})
 

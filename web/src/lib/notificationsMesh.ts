@@ -170,7 +170,7 @@ export async function respondToMeshReflex(
 ): Promise<{ ok?: boolean }> {
   return apiJson<{ ok?: boolean }>(`/api/v1/notifications/mesh/${encodeURIComponent(id)}/reflex`, {
     method: "POST",
-    body: JSON.stringify({ pattern: patternId, action: approved ? "allow" : "block" }),
+    body: JSON.stringify({ pattern: patternId, action: approved ? "allow" : "block", restore: approved }),
   });
 }
 

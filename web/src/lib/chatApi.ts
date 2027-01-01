@@ -58,6 +58,11 @@ export async function sendThreadMessage(
     while (idx >= 0) {
       const line = buf.slice(0, idx).trim();
       buf = buf.slice(idx + 1);
+      if (!line) {
+        currentEvent = "message";
+        idx = buf.indexOf("\n");
+        continue;
+      }
       if (line.startsWith("event:")) {
         currentEvent = line.slice(6).trim();
       } else if (line.startsWith("data:")) {
