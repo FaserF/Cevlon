@@ -48,4 +48,9 @@ test("demo-site/dist mounts real React SPA directly with hidden demo bar", () =>
   assert.match(html, /__FASERF_DEMO_CONFIG__/, "index missing injected demo config");
   assert.match(html, /"demoBarPosition":"hidden"/, "demo bar should be hidden by default");
   assert.ok(!fs.existsSync(path.join(DIST_DIR, "web-hub", "index.html")), "obsolete nested web-hub should not exist");
+  const raw = fs.readFileSync(path.join(DEMO_DIR, "demo-data.json"), "utf-8") + fs.readFileSync(path.join(DEMO_DIR, "demo-fixture.json"), "utf-8");
+  const refs = new Set([...raw.matchAll(/"\.\/(assets\/[^"]+)"/g)].map((m) => m[1]));
+  for (const rel of refs) {
+    assert.ok(fs.existsSync(path.join(DIST_DIR, rel)), `missing referenced demo asset in dist: ${rel}`);
+  }
 });

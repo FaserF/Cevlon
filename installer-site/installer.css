@@ -13,9 +13,9 @@
     --faserf-border-strong: light-dark(oklch(0.141 0.005 286 / 0.25), oklch(1 0 0 / 0.22));
     --faserf-glass-elevated: light-dark(oklch(1 0 0 / 0.92), oklch(0.17 0.015 260 / 0.9));
     --faserf-glass-blur-heavy: blur(20px) saturate(180%);
-    --faserf-accent: oklch(0.62 0.16 205);
-    --faserf-accent-hover: oklch(0.68 0.16 205);
-    --faserf-on-accent: oklch(0.99 0.005 205);
+    --faserf-accent: light-dark(oklch(0.46 0.14 205), oklch(0.68 0.14 205));
+    --faserf-accent-hover: light-dark(oklch(0.40 0.14 205), oklch(0.74 0.14 205));
+    --faserf-on-accent: light-dark(oklch(0.99 0.005 205), oklch(0.12 0.02 220));
     --faserf-focus-ring: light-dark(oklch(0.46 0.16 205), oklch(0.75 0.14 205));
     --faserf-space-md: 1rem;
     --faserf-text-sm: clamp(0.84rem, 0.82rem + 0.12vw, 0.875rem);
@@ -399,6 +399,10 @@
 
     .target-cards {
       grid-template-columns: 1fr;
+    }
+
+    .toast {
+      bottom: 5.5rem;
     }
   }
 }

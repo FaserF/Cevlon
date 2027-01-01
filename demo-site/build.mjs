@@ -76,7 +76,7 @@ function main() {
   const indexPath = path.join(DIST_DIR, "index.html");
   const cfgScript = `<style>#faserf-demo-bar{display:none!important}</style><script>window.__FASERF_DEMO_CONFIG__=${safeCfg};</script><script src="./faserf-demo-runtime.js"></script>`;
   let html = fs.readFileSync(indexPath, "utf-8");
-  html = html.includes("</head>") ? html.replace("</head>", `${cfgScript}</head>`) : `${cfgScript}${html}`;
+  html = html.includes("</head>") ? html.replace("</head>", () => `${cfgScript}</head>`) : `${cfgScript}${html}`;
   fs.writeFileSync(indexPath, html, "utf-8");
 
   const dataSrc = path.join(__dirname, "demo-data.json");

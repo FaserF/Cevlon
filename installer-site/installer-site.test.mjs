@@ -3,8 +3,9 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
-const DEMO_DIR = path.dirname(new URL(import.meta.url).pathname);
+const DEMO_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.join(DEMO_DIR, "dist");
 
 test("installer-site dist contains required files", () => {
@@ -53,13 +54,20 @@ test("macos-opencore-dualboot.sh is executable", () => {
   assert.ok(stat.mode & 0o111, "macos-opencore-dualboot.sh should be executable");
 });
 
-test("installer.css is valid CSS syntax", () => {
+test("installer.css is valid CSS syntax and keeps toast above mobile dock", () => {
   const cssContent = fs.readFileSync(path.join(DIST_DIR, "installer.css"), "utf-8");
   assert.ok(cssContent.length > 0, "installer.css should not be empty");
+  const openBraces = (cssContent.match(/\{/g) || []).length;
+  const closeBraces = (cssContent.match(/\}/g) || []).length;
+  assert.strictEqual(openBraces, closeBraces, "CSS braces should be balanced");
+  assert.match(cssContent, /bottom:\s*5\.5rem/, "mobile toast offset should clear bottom dock");
 });
 
-test("installer.js is valid JS syntax", () => {
+test("installer.js uses case-sensitive /Cevlon/ URL and valid syntax", () => {
   const full = path.join(DEMO_DIR, "installer.js");
   assert.ok(fs.existsSync(full), "installer.js should exist in demo dir");
+  const src = fs.readFileSync(full, "utf-8");
+  assert.ok(!src.includes("faserf.github.io/cevlon/"), "must use case-sensitive /Cevlon/ GitHub Pages path");
+  assert.ok(!src.includes("cevlon-x86_64.img.zst"), "must not hardcode unversioned 404 .img.zst URL");
   execFileSync(process.execPath, ["--check", full], { stdio: "pipe" });
 });

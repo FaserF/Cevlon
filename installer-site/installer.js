@@ -1,6 +1,6 @@
 /* Installer PWA - Main JavaScript */
 const REPO_URL = 'https://github.com/FaserF/Cevlon';
-const INSTALLER_BASE_URL = 'https://faserf.github.io/cevlon/installer';
+const INSTALLER_BASE_URL = 'https://faserf.github.io/Cevlon/installer';
 const THEME_CYCLE = ['auto', 'dark', 'light'];
 
 const I18N = {
@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!installContainer) return;
 
   const storedMode = localStorage.getItem('uiMode');
-  const initialMode = storedMode || 'auto';
+  const initialMode = storedMode || 'desktop';
   setUiMode(initialMode);
 
   document.querySelectorAll('.mode-btn').forEach((btn) => {
@@ -124,13 +124,13 @@ function initThemeToggle() {
     }
   };
 
-  applyTheme(localStorage.getItem('faserfTheme') || 'auto');
+  applyTheme(localStorage.getItem('faserf-theme') || localStorage.getItem('faserfTheme') || 'auto');
 
   if (!toggleBtn) return;
   toggleBtn.addEventListener('click', () => {
     const cur = document.documentElement.dataset.faserfTheme || 'auto';
     const next = THEME_CYCLE[(THEME_CYCLE.indexOf(cur) + 1) % THEME_CYCLE.length];
-    localStorage.setItem('faserfTheme', next);
+    localStorage.setItem('faserf-theme', next);
     applyTheme(next);
   });
 }
@@ -222,9 +222,12 @@ function initLanguageSwitcher() {
 
 function setupDpadFocus() {
   document.addEventListener('keydown', (e) => {
-    const mode = document.documentElement.dataset.uiMode || 'auto';
-    if (mode !== 'tv' && mode !== 'auto') return;
+    const mode = document.documentElement.dataset.uiMode || 'desktop';
+    if (mode !== 'tv') return;
     if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    const tag = (document.activeElement?.tagName || '').toLowerCase();
+    if (['input', 'textarea', 'select'].includes(tag)) return;
+    if (document.querySelector('#faserf-lang-menu:popover-open, #faserf-lang-menu.is-open')) return;
 
     const focusables = Array.from(
       document.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
@@ -281,8 +284,11 @@ function getCommandForTarget(target) {
   switch (target) {
     case 'imac':
       return `curl -fsSL ${INSTALLER_BASE_URL}/macos-opencore-dualboot.sh -o macos-opencore-dualboot.sh && bash macos-opencore-dualboot.sh --dry-run`;
-    case 'debian':
-      return `curl -fsSL ${INSTALLER_BASE_URL}/install-linux.sh | sudo bash -s -- --hdmi-only`;
+    case 'debian': {
+      const mode = document.documentElement.dataset.uiMode || 'desktop';
+      const flag = mode === 'tv' ? '--hdmi-only' : mode === 'mobile' ? '--mobile' : mode === 'web' ? '--web-only' : '--desktop';
+      return `curl -fsSL ${INSTALLER_BASE_URL}/install-linux.sh | sudo bash -s -- ${flag}`;
+    }
     case 'ha':
       return `Home Assistant Add-on repo: ${REPO_URL} (slug: cevlon) | Windows: ${REPO_URL}/releases/latest/download/cevlon-windows-x64.exe | Companion Remote: LAN :8765`;
     case 'pc':
@@ -295,7 +301,7 @@ function getCommandForTarget(target) {
 function triggerDownload(target) {
   switch (target) {
     case 'pc':
-      window.location.href = `${REPO_URL}/releases/latest/download/cevlon-x86_64.img.zst`; // @allow-window-location
+      window.location.href = `${REPO_URL}/releases/latest`; // @allow-window-location
       break;
     case 'ha':
       copyToClipboard(getCommandForTarget('ha')).then((ok) => {

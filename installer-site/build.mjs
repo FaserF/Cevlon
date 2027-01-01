@@ -25,12 +25,22 @@ const scriptPairs = [
   [path.join(TEMPLATE_TVOS, "packaging", "install-linux.sh"), "install-linux.sh"],
   [path.join(TEMPLATE_TVOS, "image", "macos-opencore-dualboot.sh"), "macos-opencore-dualboot.sh"],
 ];
+const allowMissingScripts = process.env.INSTALLER_ALLOW_MISSING_SCRIPTS === "1";
 for (const [src, destName] of scriptPairs) {
   const dst = path.join(DIST_DIR, destName);
   if (fs.existsSync(src)) {
     fs.copyFileSync(src, dst);
     fs.chmodSync(dst, 0o755);
+  } else if (!allowMissingScripts) {
+    throw new Error(`Missing required upstream installer script: ${src} (set INSTALLER_ALLOW_MISSING_SCRIPTS=1 to bypass)`);
   }
+}
+
+const iconSrc = [path.join(ROOT, "assets", "logo.png"), path.join(ROOT, "docs", "assets", "logo.png")].find((p) => fs.existsSync(p));
+const icons = [];
+if (iconSrc) {
+  fs.copyFileSync(iconSrc, path.join(DIST_DIR, "icon-512.png"));
+  icons.push({ src: "./icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" });
 }
 
 const manifest = {
@@ -42,13 +52,19 @@ const manifest = {
   background_color: "#070a0f",
   theme_color: "#38bdf8",
   lang: "en",
+  icons,
 };
 fs.writeFileSync(path.join(DIST_DIR, "manifest.webmanifest"), `${JSON.stringify(manifest, null, 2)}\n`, "utf-8");
 
-const sw = `const CACHE_NAME = "cevlon-installer-v1";
+const sw = `const CACHE_NAME = "cevlon-installer-v2";
 const ASSETS = ["./", "./index.html", "./installer.css", "./installer.js", "./manifest.webmanifest"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));
+});
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))),
+  );
 });
 self.addEventListener("fetch", (e) => {
   e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
