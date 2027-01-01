@@ -70,7 +70,12 @@ internal fun TvFloatingMiniPlayerPill(
             Text(track.artist, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         de.faserf.designsystem.media.AnimatedPlayingEqIcon(isPlaying = isPlaying, color = M3ExpressiveTokens.AccentPrimary)
-        IconButton(onClick = onTogglePlay, modifier = Modifier.size(TvPlayerHudTokens.FOCUS_TARGET_MIN_DP.dp)) {
+        IconButton(
+            onClick = onTogglePlay,
+            modifier = Modifier
+                .size(TvPlayerHudTokens.FOCUS_TARGET_MIN_DP.dp)
+                .faserfFocus(CircleShape, accent = M3ExpressiveTokens.AccentPrimary),
+        ) {
             Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play or pause", tint = Color.White)
         }
     }

@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Lock
@@ -39,6 +42,7 @@ import de.faserf.cinema.state.CinemaVaultManager
 import de.faserf.cinemaproto.vault.DiscoveredMediaServer
 import de.faserf.cinemaproto.vault.MediaServerConfig
 import de.faserf.cinemaproto.vault.MediaServerKind
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -70,7 +74,13 @@ fun ServerVaultWizard(
         containerColor = CinemaColors.SurfaceElevated,
         title = { Text(stringResource(R.string.cinema_servers_profiles), color = CinemaColors.TextPrimary) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 vault.servers.forEach { srv ->
                     Surface(
                         modifier = Modifier.fillMaxWidth().clickable { onSwitchProfile(srv) },
@@ -96,7 +106,13 @@ fun ServerVaultWizard(
                     OutlinedButton(onClick = {
                         scope.launch {
                             statusMsg = "Scanning LAN..."
-                            discovered = runCatching { vaultManager.lanDiscovery.discover() }.getOrDefault(emptyList())
+                            discovered = try {
+                                vaultManager.lanDiscovery.discover()
+                            } catch (ex: CancellationException) {
+                                throw ex
+                            } catch (_: Exception) {
+                                emptyList()
+                            }
                             statusMsg = if (discovered.isEmpty()) "No servers found on LAN" else "Found ${discovered.size} server(s)"
                         }
                     }) { Text(stringResource(R.string.cinema_scan_lan)) }
@@ -120,7 +136,7 @@ fun ServerVaultWizard(
                         val urls = urlsText.split(',').map { it.trim() }.filter { it.isNotEmpty() }
                         val primary = urls.firstOrNull() ?: run { statusMsg = "Enter a server URL"; return@Button }
                         scope.launch {
-                            runCatching {
+                            try {
                                 val deviceId = UUID.randomUUID().toString()
                                 val session = vaultManager.authClient.authenticateByName(primary, username, password, deviceId)
                                 val cfg = MediaServerConfig(
@@ -134,8 +150,13 @@ fun ServerVaultWizard(
                                     token = session.accessToken,
                                 )
                                 vaultManager.upsertServer(cfg, setActive = true)
-                            }.onSuccess { statusMsg = "Signed in!"; onDismiss() }
-                                .onFailure { statusMsg = it.message ?: "Sign-in failed" }
+                                statusMsg = "Signed in!"
+                                onDismiss()
+                            } catch (ex: CancellationException) {
+                                throw ex
+                            } catch (ex: Exception) {
+                                statusMsg = ex.message ?: "Sign-in failed"
+                            }
                         }
                     }) { Text(stringResource(R.string.cinema_sign_in)) }
 
@@ -144,7 +165,7 @@ fun ServerVaultWizard(
                             val primary = urlsText.split(',').map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: return@OutlinedButton
                             val urls = urlsText.split(',').map { it.trim() }.filter { it.isNotEmpty() }
                             scope.launch {
-                                runCatching {
+                                try {
                                     val deviceId = UUID.randomUUID().toString()
                                     val init = vaultManager.authClient.initiateQuickConnect(primary, deviceId)
                                     quickCode = init.code
@@ -171,7 +192,11 @@ fun ServerVaultWizard(
                                             return@launch
                                         }
                                     }
-                                }.onFailure { statusMsg = it.message ?: "Quick Connect failed" }
+                                } catch (ex: CancellationException) {
+                                    throw ex
+                                } catch (ex: Exception) {
+                                    statusMsg = ex.message ?: "Quick Connect failed"
+                                }
                             }
                         }) { Text(stringResource(R.string.cinema_quick_connect)) }
                     }

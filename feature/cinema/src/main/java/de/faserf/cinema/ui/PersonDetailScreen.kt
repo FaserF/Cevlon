@@ -111,10 +111,17 @@ fun PersonDetailScreen(
                     onClick = {
                         val client = coordinator.vaultManager.clientForServerId(serverId) ?: return@IconButton
                         scope.launch {
-                            runCatching { client.browse.setFavorite(person.id, !person.isFavorite) }
-                                .onSuccess { fav -> detail = person.copy(isFavorite = fav) }
+                            try {
+                                val fav = client.browse.setFavorite(person.id, !person.isFavorite)
+                                detail = person.copy(isFavorite = fav)
+                            } catch (ex: kotlinx.coroutines.CancellationException) {
+                                throw ex
+                            } catch (_: Exception) {
+                                // Ignore transient favorite toggle errors
+                            }
                         }
                     },
+                    modifier = Modifier.faserfFocus(shape = CircleShape),
                 ) {
                     Icon(
                         if (person.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,

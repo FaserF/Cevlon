@@ -186,20 +186,24 @@ internal fun AudioLabSection(
                     }
                 }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            item(key = "karaoke_lbl") {
                 Text(stringResource(R.string.mediahub_karaoke_label), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                KaraokeMode.entries.forEach { mode ->
-                    val eff = OnnxAudioSeparationProvider.resolveMode(mode)
-                    ActionChip(MediaHubDspEngine.formatKaraokeLabel(eff), selected = ui.audioLab.karaokeMode == mode) {
-                        controller.updateAudioLab { it.copy(karaokeMode = mode, vocalSuppress = mode != KaraokeMode.OFF) }
-                    }
+            }
+            items(KaraokeMode.entries, key = { "karaoke_${it.name}" }) { mode ->
+                val eff = OnnxAudioSeparationProvider.resolveMode(mode)
+                ActionChip(MediaHubDspEngine.formatKaraokeLabel(eff), selected = ui.audioLab.karaokeMode == mode) {
+                    controller.updateAudioLab { it.copy(karaokeMode = mode, vocalSuppress = mode != KaraokeMode.OFF) }
                 }
+            }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf(0.75f, 1.0f, 1.25f, 1.5f).forEach { spd ->
-                    ActionChip("${spd}x", selected = ui.playbackSpeed == spd) { controller.setSpeedAndPitch(spd, ui.playbackPitch) }
-                }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            items(listOf(0.75f, 1.0f, 1.25f, 1.5f), key = { "spd_$it" }) { spd ->
+                ActionChip("${spd}x", selected = ui.playbackSpeed == spd) { controller.setSpeedAndPitch(spd, ui.playbackPitch) }
+            }
+            item(key = "skip_silence") {
                 ActionChip(if (ui.skipSilence) "Skip Silence: ON" else "Skip Silence: OFF", selected = ui.skipSilence) { controller.setSkipSilence(!ui.skipSilence) }
+            }
         }
         val tvCtx = LocalContext.current
         var cacheSnap by remember { mutableStateOf<OfflineStorageSnapshot?>(null) }

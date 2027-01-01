@@ -188,9 +188,14 @@ fun ExternalTrackersSettingsDialog(onDismiss: () -> Unit) {
                         val cfg = currentConfig()
                         val active = toggles.enabledProviders(cfg)
                         scope.launch {
-                            runCatching { ExternalTrackersClient(cfg).syncWatchlist(active) }
-                                .onSuccess { list -> status = "Synced ${list.size} watchlist entries" }
-                                .onFailure { status = it.message ?: "Watchlist sync failed" }
+                            try {
+                                val list = ExternalTrackersClient(cfg).syncWatchlist(active)
+                                status = "Synced ${list.size} watchlist entries"
+                            } catch (ex: kotlinx.coroutines.CancellationException) {
+                                throw ex
+                            } catch (ex: Exception) {
+                                status = ex.message ?: "Watchlist sync failed"
+                            }
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),

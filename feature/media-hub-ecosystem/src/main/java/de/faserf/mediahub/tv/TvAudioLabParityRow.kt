@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,12 +52,12 @@ fun TvAudioLabParityRow(controller: FaserfPlaybackController, modifier: Modifier
         abLoop.startMs != null -> "A-B Start Set (Reset)"
         else -> "A-B Reset"
     }
-    Row(
+    LazyRow(
         modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        listOf(0, 15, 30, 45, 60).forEach { mins ->
+        items(listOf(0, 15, 30, 45, 60), key = { "sleep_$it" }) { mins ->
             val sel = ui.sleepTimerMinutes == mins
             val label = when {
                 mins == 0 -> "Sleep Off"
@@ -69,26 +71,32 @@ fun TvAudioLabParityRow(controller: FaserfPlaybackController, modifier: Modifier
                 onClick = { controller.setSleepTimerMinutes(mins) },
             )
         }
-        TvLabChip(
-            label = if (ui.audioLab.vocalSuppress) "Vocal Cut: ON" else "Vocal Cut: OFF",
-            active = ui.audioLab.vocalSuppress,
-            activeColor = M3ExpressiveTokens.AccentPrimary,
-            onClick = { controller.updateAudioLab { it.copy(vocalSuppress = !it.vocalSuppress) } },
-        )
-        TvLabChip(
-            label = abLabel,
-            active = abActive,
-            activeColor = M3ExpressiveTokens.AccentSecondary,
-            onClick = { controller.setAbLoopPoint(clear = true) },
-        )
-        TvLabChip(
-            label = "Clear Queue",
-            active = false,
-            activeColor = M3ExpressiveTokens.AccentDanger,
-            labelColor = M3ExpressiveTokens.AccentDanger,
-            bgOverride = M3ExpressiveTokens.AccentDanger.copy(alpha = 0.22f),
-            onClick = { controller.clearPlaybackQueue() },
-        )
+        item(key = "vocal_cut") {
+            TvLabChip(
+                label = if (ui.audioLab.vocalSuppress) "Vocal Cut: ON" else "Vocal Cut: OFF",
+                active = ui.audioLab.vocalSuppress,
+                activeColor = M3ExpressiveTokens.AccentPrimary,
+                onClick = { controller.updateAudioLab { it.copy(vocalSuppress = !it.vocalSuppress) } },
+            )
+        }
+        item(key = "ab_reset") {
+            TvLabChip(
+                label = abLabel,
+                active = abActive,
+                activeColor = M3ExpressiveTokens.AccentSecondary,
+                onClick = { controller.setAbLoopPoint(clear = true) },
+            )
+        }
+        item(key = "clear_queue") {
+            TvLabChip(
+                label = "Clear Queue",
+                active = false,
+                activeColor = M3ExpressiveTokens.AccentDanger,
+                labelColor = M3ExpressiveTokens.AccentDanger,
+                bgOverride = M3ExpressiveTokens.AccentDanger.copy(alpha = 0.22f),
+                onClick = { controller.clearPlaybackQueue() },
+            )
+        }
     }
 }
 
