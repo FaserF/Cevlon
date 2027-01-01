@@ -216,6 +216,7 @@ def _extract_soundcloud_via_ytdlp_sync(
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
+        "ignoreerrors": True,
         "format": "bestaudio/best",
         "socket_timeout": 8,
     }

@@ -301,3 +301,37 @@ def test_cinema_playback_profile_proxies_internal_server_without_api_key_leak() 
     assert "super-secret" not in internal_pb["hls_url"]
     assert "jellyfin:8096" not in internal_pb["direct_stream_url"]
     assert "jellyfin:8096" not in internal_pb["hls_url"]
+
+
+def test_soundcloud_ytdlp_sets_ignoreerrors_and_skips_none_drm_entries() -> None:
+    captured_opts: dict = {}
+    fake_info = {
+        "entries": [
+            None,
+            {
+                "title": "No Scrubs",
+                "uploader": "TLC",
+                "duration": 213.9,
+                "url": "https://cdn.example/noscrubs/playlist.m3u8",
+                "ext": "m4a",
+                "abr": 160,
+                "protocol": "m3u8_native",
+            },
+        ]
+    }
+    fake_ydl = MagicMock()
+    fake_ydl.__enter__.return_value.extract_info.return_value = fake_info
+
+    def _fake_ydl(opts: dict):
+        captured_opts.update(opts)
+        return fake_ydl
+
+    fake_mod = SimpleNamespace(YoutubeDL=_fake_ydl)
+    with patch.dict("sys.modules", {"yt_dlp": fake_mod}):
+        res = music_spotify_bridge._extract_soundcloud_via_ytdlp_sync(
+            "TLC No Scrubs", "No Scrubs", "TLC", 214.0
+        )
+
+    assert captured_opts.get("ignoreerrors") is True
+    assert res is not None
+    assert res["result"]["url"] == "https://cdn.example/noscrubs/playlist.m3u8"
