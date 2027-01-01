@@ -120,6 +120,7 @@ fun AppStoreScreen(
     var selectedApp by remember { mutableStateOf<StoreAppListing?>(null) }
     var showTosDialog by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("") }
+    var isInstalling by remember { mutableStateOf(false) }
     val tosAcceptedMsg = stringResource(R.string.app_store_tos_accepted_status)
     val playUnavailableMsg = stringResource(R.string.app_store_play_unavailable)
     val entryFocus = remember { FocusRequester() }
@@ -304,15 +305,21 @@ fun AppStoreScreen(
                 AppListColumn(featuredApps, bottomInset = bottomInset, accent = accent, onSelect = { selectedApp = it })
             }
             StoreTab.UPDATES -> UpdatesTabContent(updates, bottomInset = bottomInset) { notice ->
+                if (isInstalling) return@UpdatesTabContent
                 scope.launch {
-                    val res = plugin.install(InstallRequest(notice.appId, notice.backend, notice.title, downloadUrl = notice.downloadUrl))
-                    statusMessage = "${notice.title}: ${res.message}"
+                    isInstalling = true
+                    try {
+                        val res = runCatching { plugin.install(InstallRequest(notice.appId, notice.backend, notice.title, downloadUrl = notice.downloadUrl)) }
+                        statusMessage = res.fold({ "${notice.title}: ${it.message}" }, { "${notice.title}: ${it.message ?: "Install failed"}" })
+                    } finally {
+                        isInstalling = false
+                    }
                 }
             }
             StoreTab.SEARCH -> {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FaserfGlassSearchBar(query = searchQuery, onQueryChange = { searchQuery = it }, onSubmit = { scope.launch { searchResults = plugin.searchCatalog(searchQuery) } }, placeholder = stringResource(R.string.app_store_search_placeholder), accentColor = accent, modifier = Modifier.weight(1f))
-                    Button(onClick = { scope.launch { searchResults = plugin.searchCatalog(searchQuery) } }) {
+                    FaserfGlassSearchBar(query = searchQuery, onQueryChange = { searchQuery = it }, onSubmit = { scope.launch { runCatching { plugin.searchCatalog(searchQuery) }.onSuccess { searchResults = it }.onFailure { statusMessage = it.message ?: "Search failed" } } }, placeholder = stringResource(R.string.app_store_search_placeholder), accentColor = accent, modifier = Modifier.weight(1f))
+                    Button(onClick = { scope.launch { runCatching { plugin.searchCatalog(searchQuery) }.onSuccess { searchResults = it }.onFailure { statusMessage = it.message ?: "Search failed" } } }) {
                         Text(stringResource(R.string.app_store_search_action), maxLines = 1, softWrap = false)
                     }
                 }
@@ -337,20 +344,32 @@ fun AppStoreScreen(
                 if (!openInGooglePlay(context, app.id)) statusMessage = playUnavailableMsg
             },
             onInstall = {
+                if (isInstalling) return@AppDetailDialog
                 scope.launch {
-                    val detailed = plugin.standard.details(app.id) ?: app
-                    val res = plugin.install(
-                        InstallRequest(
-                            appId = detailed.id,
-                            backend = detailed.backend,
-                            title = detailed.title,
-                            versionCode = detailed.versionCode,
-                            versionName = detailed.versionName,
-                            downloadUrl = detailed.downloadUrl,
-                        ),
-                    )
-                    statusMessage = "${detailed.title}: ${res.message}"
-                    selectedApp = null
+                    isInstalling = true
+                    try {
+                        val detailed = if (app.backend == StoreBackend.GITHUB_RELEASES || app.backend == StoreBackend.FDROID || app.backend == StoreBackend.PLAY_MARKET) {
+                            runCatching { plugin.standard.details(app.id) }.getOrNull() ?: app
+                        } else {
+                            app
+                        }
+                        val res = runCatching {
+                            plugin.install(
+                                InstallRequest(
+                                    appId = detailed.id,
+                                    backend = detailed.backend,
+                                    title = detailed.title,
+                                    versionCode = detailed.versionCode,
+                                    versionName = detailed.versionName,
+                                    downloadUrl = detailed.downloadUrl,
+                                ),
+                            )
+                        }
+                        statusMessage = res.fold({ "${detailed.title}: ${it.message}" }, { "${detailed.title}: ${it.message ?: "Install failed"}" })
+                        selectedApp = null
+                    } finally {
+                        isInstalling = false
+                    }
                 }
             },
         )

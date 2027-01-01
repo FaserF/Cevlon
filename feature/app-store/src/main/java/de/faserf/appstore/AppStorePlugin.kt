@@ -109,11 +109,17 @@ class AppStorePlugin(
         val status = when (cmd.action) {
             RemoteInstallProtocol.ACTION_UPDATE_ALL -> {
                 val updates = checkAllUpdates()
+                var installed = 0
+                val failures = mutableListOf<String>()
+                for (notice in updates) {
+                    val res = install(InstallRequest(notice.appId, notice.backend, notice.title, downloadUrl = notice.downloadUrl))
+                    if (res.state == InstallState.FAILED) failures += notice.title else installed++
+                }
                 InstallStatus(
                     appId = "all",
                     backend = StoreBackend.REMOTE_FLEET,
-                    state = InstallState.COMPLETED,
-                    message = "Found ${updates.size} available update(s).",
+                    state = if (failures.isNotEmpty() && installed == 0) InstallState.FAILED else InstallState.COMPLETED,
+                    message = if (updates.isEmpty()) "All apps up to date." else "Processed $installed/${updates.size} update(s)${if (failures.isNotEmpty()) " (failed: ${failures.joinToString()})" else ""}.",
                     progressPct = 100,
                 )
             }

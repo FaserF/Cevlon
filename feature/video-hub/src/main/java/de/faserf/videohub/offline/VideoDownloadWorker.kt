@@ -154,6 +154,7 @@ class VideoDownloadWorker(
                 var copied = 0L
                 var lastPct = -1
                 var headerValidated = false
+                val headerBuf = java.io.ByteArrayOutputStream(16)
                 body.byteStream().use { input ->
                     FileOutputStream(tmpFile).use { output ->
                         val buf = ByteArray(16 * 1024)
@@ -161,10 +162,15 @@ class VideoDownloadWorker(
                             val read = input.read(buf)
                             if (read <= 0) break
                             if (!headerValidated) {
-                                if (!VideoDownloadValidator.isValidMediaHeader(buf, read)) {
-                                    throw IllegalStateException("Rejected non-container payload (manifest or HTML text)")
+                                val need = (8 - headerBuf.size()).coerceAtLeast(0).coerceAtMost(read)
+                                headerBuf.write(buf, 0, need)
+                                if (headerBuf.size() >= 8) {
+                                    val probe = headerBuf.toByteArray()
+                                    if (!VideoDownloadValidator.isValidMediaHeader(probe, probe.size)) {
+                                        throw IllegalStateException("Rejected non-container payload (manifest or HTML text)")
+                                    }
+                                    headerValidated = true
                                 }
-                                headerValidated = true
                             }
                             output.write(buf, 0, read)
                             copied += read

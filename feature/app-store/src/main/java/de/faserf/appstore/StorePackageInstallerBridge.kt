@@ -162,17 +162,34 @@ class StorePackageInstallerBridge(
         errThread.join(2_000L)
         check(create.waitFor() == 0) { "pm install-create failed" }
         val sid = Regex("""\[(\d+)]""").find(out)?.groupValues?.get(1) ?: error("No session ID in: $out")
-        apks.forEachIndexed { idx, file ->
-            val w = newProc.invoke(
-                null,
-                arrayOf("pm", "install-write", "-S", file.length().toString(), sid, "split_$idx.apk", file.absolutePath),
-                null,
-                null,
-            ) as Process
-            check(w.waitFor() == 0) { "pm install-write failed for ${file.name}" }
+        var committed = false
+        try {
+            apks.forEachIndexed { idx, file ->
+                val w = newProc.invoke(
+                    null,
+                    arrayOf("pm", "install-write", "-S", file.length().toString(), sid, "split_$idx.apk", file.absolutePath),
+                    null,
+                    null,
+                ) as Process
+                val wErr = Thread { runCatching { w.errorStream.bufferedReader().use { it.readText() } } }.apply { isDaemon = true; start() }
+                runCatching { w.inputStream.bufferedReader().use { it.readText() } }
+                wErr.join(2_000L)
+                check(w.waitFor() == 0) { "pm install-write failed for ${file.name}" }
+            }
+            val commit = newProc.invoke(null, arrayOf("pm", "install-commit", sid), null, null) as Process
+            val cErr = Thread { runCatching { commit.errorStream.bufferedReader().use { it.readText() } } }.apply { isDaemon = true; start() }
+            runCatching { commit.inputStream.bufferedReader().use { it.readText() } }
+            cErr.join(2_000L)
+            check(commit.waitFor() == 0) { "pm install-commit failed" }
+            committed = true
+        } finally {
+            if (!committed) {
+                runCatching {
+                    val ab = newProc.invoke(null, arrayOf("pm", "install-abandon", sid), null, null) as Process
+                    ab.inputStream.close(); ab.errorStream.close(); ab.waitFor()
+                }
+            }
         }
-        val commit = newProc.invoke(null, arrayOf("pm", "install-commit", sid), null, null) as Process
-        check(commit.waitFor() == 0) { "pm install-commit failed" }
     }
 
     private fun installViaRoot(apks: List<File>): Result<Unit> = runCatching {
@@ -181,8 +198,11 @@ class StorePackageInstallerBridge(
             val escaped = file.absolutePath.replace("'", "'\\''")
             "cat '$escaped' | pm install-write -S ${file.length()} \$sid split_$idx.apk -"
         }.joinToString(" && ")
-        val cmd = "sid=$(pm install-create -r -S $total | grep -oE '[0-9]+' | head -n1) && test -n \"\$sid\" && $writes && pm install-commit \$sid"
+        val cmd = "sid=\$(pm install-create -r -S $total | grep -oE '[0-9]+' | head -n1) && test -n \"\$sid\" && ( $writes && pm install-commit \$sid || { pm install-abandon \$sid >/dev/null 2>&1; exit 1; } )"
         val proc = ProcessBuilder("su", "-c", cmd).start()
+        val rErr = Thread { runCatching { proc.errorStream.bufferedReader().use { it.readText() } } }.apply { isDaemon = true; start() }
+        runCatching { proc.inputStream.bufferedReader().use { it.readText() } }
+        rErr.join(2_000L)
         check(proc.waitFor() == 0) { "Root multi-APK pm install failed" }
     }
 

@@ -114,8 +114,8 @@ class CinemaDownloadWorker(
             tree.findFile(fileName) ?: tree.createFile("application/octet-stream", fileName)
         }
         val targetFile = File(store.downloadsDir, fileName)
-        val resolvedLocalPath = targetDoc?.uri?.toString() ?: targetFile.absolutePath
-        val existingBytes = if (targetDoc != null) targetDoc.length() else if (targetFile.exists()) targetFile.length() else 0L
+        var actualLocalPath = targetDoc?.uri?.toString() ?: targetFile.absolutePath
+        val existingBytes = if (useTranscode) 0L else if (targetDoc != null) targetDoc.length() else if (targetFile.exists()) targetFile.length() else 0L
         return try {
             val downloadUrl = if (useTranscode) {
                 // Build progressive MPEG-TS transcode profile when a capped offline quality is chosen.
@@ -126,15 +126,14 @@ class CinemaDownloadWorker(
                 val maxBps = profile.optLong("MaxStreamingBitrate", quality.maxBitrateBps ?: 10_000_000L)
                 client.transport.buildUrl(
                     "/Videos/$itemId/stream.ts",
-                    mapOf(
-                        "Static" to "false",
-                        "MediaSourceId" to mediaSourceId,
-                        "VideoCodec" to "h264",
-                        "AudioCodec" to "aac",
-                        "VideoBitrate" to maxBps.toString(),
-                        "MaxAudioChannels" to "2",
-                        "api_key" to resolvedServer.token,
-                    ),
+                    buildMap {
+                        put("Static", "false")
+                        put("MediaSourceId", mediaSourceId)
+                        put("VideoCodec", "h264")
+                        put("AudioCodec", "aac")
+                        put("VideoBitrate", maxBps.toString())
+                        put("MaxAudioChannels", "2")
+                    },
                 )
             } else {
                 client.playback.buildDirectStreamUrl(
@@ -164,9 +163,16 @@ class CinemaDownloadWorker(
                 var lastPct = -1
                 resp.body?.byteStream()?.use { input ->
                     val outStream = if (targetDoc != null) {
-                        applicationContext.contentResolver.openOutputStream(targetDoc.uri, if (append) "wa" else "w")
-                            ?: FileOutputStream(targetFile, append)
+                        val docOut = applicationContext.contentResolver.openOutputStream(targetDoc.uri, if (append) "wa" else "w")
+                        if (docOut != null) {
+                            actualLocalPath = targetDoc.uri.toString()
+                            docOut
+                        } else {
+                            actualLocalPath = targetFile.absolutePath
+                            FileOutputStream(targetFile, append)
+                        }
                     } else {
+                        actualLocalPath = targetFile.absolutePath
                         FileOutputStream(targetFile, append)
                     }
                     outStream.use { output ->
@@ -187,7 +193,7 @@ class CinemaDownloadWorker(
                                         serverId = serverId,
                                         state = OfflineDownloadState.DOWNLOADING,
                                         progressPercent = pct,
-                                        localPath = resolvedLocalPath,
+                                        localPath = actualLocalPath,
                                         sizeBytes = written,
                                         qualityPreset = quality,
                                         lastUpdatedEpochMs = System.currentTimeMillis(),
@@ -205,7 +211,7 @@ class CinemaDownloadWorker(
                         serverId = serverId,
                         state = OfflineDownloadState.COMPLETED,
                         progressPercent = 100,
-                        localPath = resolvedLocalPath,
+                        localPath = actualLocalPath,
                         sizeBytes = written,
                         qualityPreset = quality,
                         lastUpdatedEpochMs = System.currentTimeMillis(),
@@ -223,7 +229,7 @@ class CinemaDownloadWorker(
                     seriesId = seriesId ?: details?.seriesId,
                     serverId = serverId,
                     state = OfflineDownloadState.FAILED,
-                    localPath = targetFile.absolutePath,
+                    localPath = actualLocalPath,
                     sizeBytes = existingBytes,
                     qualityPreset = quality,
                     lastUpdatedEpochMs = System.currentTimeMillis(),

@@ -272,19 +272,21 @@ class TvCompanionActions(
             val sessionId = Regex("""\[(\d+)\]""").find(create)?.groupValues?.get(1)
                 ?: return@withContext JSONObject().put("ok", false).put("error", "Could not parse session id: $create")
             val remoteList = mutableListOf<String>()
+            var committed = false
             try {
                 for ((idx, apk) in apkFiles.withIndex()) {
                     val remote = "/data/local/tmp/split_${sessionId}_$idx.apk"
-                    val pushed = adb.pushFile(apk, remote, adbHost(), adbPort())
-                    if (pushed.isFailure) return@withContext JSONObject().put("ok", false).put("error", "ADB push failed for split ${apk.name}")
+                    if (adb.pushFile(apk, remote, adbHost(), adbPort()).isFailure) return@withContext JSONObject().put("ok", false).put("error", "ADB push failed for split ${apk.name}")
                     remoteList.add(remote)
-                    adb.shell("pm install-write -S ${apk.length()} $sessionId ${idx}_split.apk '$remote'", adbHost(), adbPort())
+                    val writeRes = adb.shell("pm install-write -S ${apk.length()} $sessionId ${idx}_split.apk '$remote'", adbHost(), adbPort())
+                    if (writeRes.isFailure || writeRes.getOrDefault("").contains("Error", true)) return@withContext JSONObject().put("ok", false).put("error", "pm install-write failed for ${apk.name}")
                 }
                 val commit = adb.shell("pm install-commit $sessionId", adbHost(), adbPort()).getOrDefault("")
-                JSONObject().put("ok", commit.contains("Success", true)).put("via", "adb-split").put("output", commit.trim())
+                committed = commit.contains("Success", true); JSONObject().put("ok", committed).put("via", "adb-split").put("output", commit.trim())
             } finally {
-                if (remoteList.isNotEmpty()) {
-                    adb.shell("rm -f ${remoteList.joinToString(" ") { "'$it'" }}", adbHost(), adbPort())
+                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                    if (!committed) runCatching { adb.shell("pm install-abandon $sessionId", adbHost(), adbPort()) }
+                    if (remoteList.isNotEmpty()) runCatching { adb.shell("rm -f ${remoteList.joinToString(" ") { "'$it'" }}", adbHost(), adbPort()) }
                 }
             }
         } finally {
