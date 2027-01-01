@@ -75,6 +75,8 @@ internal object DesktopDeviceMeshFactory {
         controller.haLightClient.close()
         controller.universalHandoff.close()
         controller.clipboardSync.close()
+        controller.dnd.close()
+        controller.switchCraft.stopAgentLoop()
         controller.cast.close()
         controller.mpvHost.close()
     }

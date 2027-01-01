@@ -53,6 +53,7 @@ import de.faserf.desktop.shell.FaserfNavigationScaffold
 import de.faserf.desktop.shell.LocalFaserfPalette
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopRoute
+import de.faserf.desktop.state.toggleNotificationCenter
 import de.faserf.desktop.style.DesktopWallpaperStyleStore
 import de.faserf.desktop.windows.GamepadButton
 import de.faserf.desktop.windows.GamepadEvents
@@ -188,11 +189,13 @@ fun DesktopShell(
                     "toggleMute" -> controller.toggleMute()
                     "back" -> when {
                         state.showQuickSearch -> controller.toggleQuickSearch(false)
+                        state.showNotificationCenter -> controller.toggleNotificationCenter(false)
+                        showShortcutsModal -> showShortcutsModal = false
+                        showImmersiveMusic -> showImmersiveMusic = false
+                        musicState.audioLabOpen -> controller.musicController.setAudioLabOpen(false)
+                        musicState.shortcutsOpen -> controller.musicController.setShortcutsOpen(false)
                         showSetupWizard -> showSetupWizard = false
-                        handoffOpen || state.showCastSheet -> {
-                            controller.universalHandoff.closeModal()
-                            controller.toggleCastSheet(false)
-                        }
+                        handoffOpen || state.showCastSheet -> { controller.universalHandoff.closeModal(); controller.toggleCastSheet(false) }
                         state.playback != null -> controller.stopPlayback()
                         else -> controller.toggleCastSheet(false)
                     }
@@ -200,10 +203,7 @@ fun DesktopShell(
                     "openShortcuts" -> showShortcutsModal = !showShortcutsModal
                     "openSettings" -> controller.navigate(DesktopRoute.SETTINGS)
                     "toggleTvMode" -> controller.toggleForceTvMode()
-                    "toggleCastOnlyMode" -> {
-                        controller.updatePreferences { it.copy(castOnlyMode = true) }
-                        controller.setUiMode(de.faserf.tvshell.AdaptiveUiMode.TV)
-                    }
+                    "toggleCastOnlyMode" -> { controller.updatePreferences { it.copy(castOnlyMode = true) }; controller.setUiMode(de.faserf.tvshell.AdaptiveUiMode.TV) }
                     "toggleCast" -> controller.toggleCastSheet(!state.showCastSheet)
                     else -> return false
                 }

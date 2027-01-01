@@ -122,56 +122,49 @@ class DesktopMusicController(
         onSeekSec(clamped)
     }
 
+    private var fadeInJob: Job? = null
+
     fun setVolume(volume01: Float) {
+        fadeInJob?.cancel(); fadeInJob = null
         val v = volume01.coerceIn(0f, 1f)
         _state.update { it.copy(volume = v) }
         onSetVolume(v * 100.0)
     }
 
+    private fun resetTrackRuntimeState(s: DesktopMusicUiState) {
+        lastTrackStartSec = 0.0; lastTrackScrobbleSubmittedId = ""; guard.nextGeneration()
+        onApplyMpvProps(MpvAudioLabBuilder.buildMpvProperties(s.audioLab))
+    }
+
     fun next() {
+        fadeInJob?.cancel(); fadeInJob = null
         val s = _state.value
         if (s.queue.isEmpty()) return
-        val nextIdx = if (s.shuffle && s.queue.size > 1) {
-            (s.queue.indices - s.queueIndex).random()
-        } else {
-            (s.queueIndex + 1) % s.queue.size
+        if (s.repeatMode == "one") {
+            val cur = s.currentTrack ?: s.queue.getOrNull(s.queueIndex) ?: return
+            _state.update { it.copy(currentTrack = cur, isPlaying = true, positionSec = 0.0, durationSec = cur.durationSec, isCrossfading = false, transitionProgress = 0f) }
+            onPlayAudio(cur, 0.0); resetTrackRuntimeState(s); return
         }
+        val nextIdx = if (s.shuffle && s.queue.size > 1) (s.queue.indices - s.queueIndex).random()
+        else if (s.queueIndex + 1 >= s.queue.size) {
+            if (s.repeatMode == "off") { _state.update { it.copy(isPlaying = false, isCrossfading = false, transitionProgress = 0f) }; onSetPaused(true); return }
+            0
+        } else s.queueIndex + 1
         val nextTrack = s.queue[nextIdx]
         val nextDeck = if (s.activeDeck == "A") "B" else "A"
-        _state.update {
-            it.copy(
-                currentTrack = nextTrack,
-                queueIndex = nextIdx,
-                isPlaying = true,
-                positionSec = 0.0,
-                durationSec = nextTrack.durationSec,
-                activeDeck = nextDeck,
-                isCrossfading = false,
-                transitionProgress = 0f,
-            )
-        }
-        onPlayAudio(nextTrack, 0.0)
+        _state.update { it.copy(currentTrack = nextTrack, queueIndex = nextIdx, isPlaying = true, positionSec = 0.0, durationSec = nextTrack.durationSec, activeDeck = nextDeck, isCrossfading = false, transitionProgress = 0f) }
+        onPlayAudio(nextTrack, 0.0); resetTrackRuntimeState(s)
     }
 
     fun previous() {
+        fadeInJob?.cancel(); fadeInJob = null
         val s = _state.value
         if (s.queue.isEmpty()) return
-        if (s.positionSec > 5.0) {
-            seekTo(0.0)
-            return
-        }
+        if (s.positionSec > 5.0) { seekTo(0.0); return }
         val prevIdx = (s.queueIndex - 1 + s.queue.size) % s.queue.size
         val prevTrack = s.queue[prevIdx]
-        _state.update {
-            it.copy(
-                currentTrack = prevTrack,
-                queueIndex = prevIdx,
-                isPlaying = true,
-                positionSec = 0.0,
-                durationSec = prevTrack.durationSec,
-            )
-        }
-        onPlayAudio(prevTrack, 0.0)
+        _state.update { it.copy(currentTrack = prevTrack, queueIndex = prevIdx, isPlaying = true, positionSec = 0.0, durationSec = prevTrack.durationSec) }
+        onPlayAudio(prevTrack, 0.0); resetTrackRuntimeState(s)
     }
 
     fun toggleShuffle() = _state.update { it.copy(shuffle = !it.shuffle) }
@@ -292,7 +285,8 @@ class DesktopMusicController(
             val targetVol = s.volume
             next()
             // Smooth incoming deck fade-in ramp over 1.2s
-            scope.launch {
+            fadeInJob?.cancel()
+            fadeInJob = scope.launch {
                 val steps = 12
                 for (i in 1..steps) {
                     val gain = sin((i.toFloat() / steps) * PI * 0.5).toFloat()

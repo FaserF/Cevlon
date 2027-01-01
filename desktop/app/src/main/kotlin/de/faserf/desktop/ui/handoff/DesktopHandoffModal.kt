@@ -34,6 +34,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -75,17 +76,20 @@ fun DesktopHandoffModal(
     val activeRemote by handoff.activeRemoteSession.collectAsState()
     val scope = rememberCoroutineScope()
 
+    val uiState by controller.state.collectAsState()
     val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
     val selectedMultiRoom = remember { mutableStateMapOf<String, Boolean>() }
     var quickInput by remember { mutableStateOf("") }
     var togetherEnabled by remember { mutableStateOf(togetherRoom != null) }
     var togetherCode by remember { mutableStateOf("") }
+    LaunchedEffect(togetherRoom) { togetherEnabled = togetherRoom != null }
 
+    val activePb = uiState.playback
     val fallbackPayload = draft ?: UniversalHandoffPayload(
-        kind = HandoffContentKind.MUSIC_AUDIO,
-        title = controller.state.value.playback?.title ?: "Desktop Session",
-        streamUrl = controller.state.value.playback?.streamUrl.orEmpty(),
-        positionMs = ((controller.state.value.playback?.positionSeconds ?: 0.0) * 1000.0).toLong(),
+        kind = if (activePb != null && !activePb.isAudioOnly) HandoffContentKind.CINEMA_VIDEO else HandoffContentKind.MUSIC_AUDIO,
+        title = activePb?.title ?: "Desktop Session",
+        streamUrl = activePb?.streamUrl.orEmpty(),
+        positionMs = ((activePb?.positionSeconds ?: 0.0) * 1000.0).toLong(),
     )
 
     AlertDialog(
