@@ -26,8 +26,8 @@ class CinemaTrackAndSyncHelperTest {
         val lbl = CinemaTrackAndSyncHelper.formatTrackLabel(track, Locale.ENGLISH)
         assertTrue(lbl.primary.contains("German", ignoreCase = true))
         assertTrue(lbl.secondary!!.contains("ASS"))
-        assertTrue(lbl.secondary!!.contains("Forced"))
-        assertTrue(lbl.secondary!!.contains("SDH"))
+        assertTrue(lbl.secondary.contains("Forced"))
+        assertTrue(lbl.secondary.contains("SDH"))
     }
 
     @Test

@@ -86,10 +86,10 @@ internal fun MusicHeroSpotlight(
     val (badgeText, accent) = resolveMusicSourceBadge(item?.source, sourceLabel)
     val title = item?.title?.takeIf { it.isNotBlank() } ?: "AI DJ Mix · $activeMood"
     val artistLine = buildString {
-        if (!item?.artist.isNullOrBlank()) append(item?.artist)
+        if (!item?.artist.isNullOrBlank()) append(item.artist)
         if (!item?.album.isNullOrBlank()) {
             if (isNotEmpty()) append(" · ")
-            append(item?.album)
+            append(item.album)
         }
         if (isEmpty()) append("Personalized soundtrack ready")
     }
@@ -108,9 +108,9 @@ internal fun MusicHeroSpotlight(
             val ctx = LocalContext.current
             val glassTier = LocalFaserfGlassTier.current
             val allowBlur = glassTier == FaserfGlassTier.ULTRA_LENS || glassTier == FaserfGlassTier.FROST_BLUR
-            val req = remember(item?.artworkUrl, ctx) {
+            val req = remember(item.artworkUrl, ctx) {
                 ImageRequest.Builder(ctx)
-                    .data(item?.artworkUrl)
+                    .data(item.artworkUrl)
                     .size(640, 240)
                     .crossfade(false)
                     .allowHardware(true)
