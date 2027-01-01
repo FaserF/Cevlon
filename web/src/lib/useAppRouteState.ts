@@ -55,7 +55,8 @@ export function useAppRouteState(
   useEffect(() => {
     const onHashChange = () => {
       const next = resolveInitialShellContext();
-      if (next.initialRoute !== "home" || window.location.hash.toLowerCase().startsWith("#home")) {
+      const rawHash = window.location.hash.toLowerCase();
+      if (next.initialRoute !== "home" || !rawHash || rawHash === "#" || rawHash === "#/" || rawHash.startsWith("#home") || rawHash.startsWith("#/home")) {
         setRoute(next.initialRoute);
       }
       if (next.initialPluginSlug) setPluginSlugParam(next.initialPluginSlug);

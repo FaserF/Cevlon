@@ -177,8 +177,9 @@ export function HermesView({
         setMessages((prev) => (prev.some((x) => x.msg_id === reply.msg_id) ? prev : [...prev, reply]));
       }
     } catch {
+      setPrompt(text);
       setMessages((prev) => [
-        ...prev,
+        ...prev.filter((x) => x.msg_id !== optimistic.msg_id),
         { msg_id: `err_${Date.now()}`, thread_id: activeThread.thread_id, role: "assistant", content: t("common.error") },
       ]);
     } finally {

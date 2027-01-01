@@ -122,16 +122,15 @@ export function AntigravityView({ onHandoff, initialTab }: { onHandoff?: (payloa
   };
 
   const dispatchTask = async () => {
-    const prompt = applyExecutionModePrefix(draft, execMode);
+    const rawDraft = draft;
+    const prompt = applyExecutionModePrefix(rawDraft, execMode);
     if (!prompt) return;
     setDraft("");
     try {
       await apiJson("/api/hmas/dispatch", { method: "POST", body: JSON.stringify({ prompt }) });
       setStatusMsg("Task dispatched to fleet.");
       await refresh();
-    } catch (err) {
-      setStatusMsg(`Dispatch failed: ${formatErr(err)}`);
-    }
+    } catch (err) { setDraft(rawDraft); setStatusMsg(`Dispatch failed: ${formatErr(err)}`); }
   };
 
   const answerOption = async (s: FleetSessionItem, optionIndex: number, label: string) => {

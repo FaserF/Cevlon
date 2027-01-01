@@ -132,6 +132,10 @@ export function ClientOnlyBackupSection({
   };
 
   const handleStartDeviceFlow = async () => {
+    if (pollTimerRef.current !== null) {
+      window.clearTimeout(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
     setBusy(true);
     try {
       const start = await startWebGistDeviceFlow();

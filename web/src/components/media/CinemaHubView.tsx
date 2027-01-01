@@ -159,6 +159,14 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
     if (pbRes.status === "fulfilled") setPlayback(pbRes.value);
     setLoadingPlayer(false);
   };
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    const itemId = url.searchParams.get("item")?.trim();
+    if (!itemId) return;
+    url.searchParams.delete("item"); window.history.replaceState({}, "", url.toString());
+    void openCinemaItem({ id: itemId, title: "", type: "Movie" } as CinemaItem);
+  }, []);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
