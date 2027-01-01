@@ -26,11 +26,11 @@ interface MemoryResponse {
 
 const NODE_COLORS = [
   "var(--faserf-accent)",
-  "#38bdf8",
-  "#34d399",
-  "#fbbf24",
-  "#a78bfa",
-  "#fb7185",
+  "var(--faserf-info)",
+  "var(--faserf-ok)",
+  "var(--faserf-warn)",
+  "var(--faserf-accent-2)",
+  "var(--faserf-err)",
 ];
 
 function buildRadialLayout(facts: GraphFact[]) {
@@ -239,7 +239,7 @@ export function MemoryGraphPanel() {
                   <line key={`l-leaf-${idx}`} x1={lv.px} y1={lv.py} x2={lv.x} y2={lv.y} stroke={lv.color} strokeOpacity="0.45" strokeWidth="1" />
                 ))}
                 <circle cx={layout.cx} cy={layout.cy} r="22" fill="var(--faserf-accent)" />
-                <text x={layout.cx} y={layout.cy + 4} textAnchor="middle" fill="#0b1220" fontSize="10" fontWeight="700">
+                <text x={layout.cx} y={layout.cy + 4} textAnchor="middle" fill="var(--faserf-on-accent)" fontSize="10" fontWeight="700">
                   Memory
                 </text>
                 {layout.hubs.map((h) => (
@@ -253,8 +253,22 @@ export function MemoryGraphPanel() {
                 {layout.leaves.map((lv, idx) => {
                   const isSel = selected?.name === lv.fact.name;
                   return (
-                    <g key={`leaf-${lv.fact.name}-${idx}`} className="cursor-pointer" onClick={() => setSelected(lv.fact)}>
-                      <circle cx={lv.x} cy={lv.y} r={isSel ? 9 : 6} fill={lv.color} stroke={isSel ? "#ffffff" : "none"} strokeWidth="2" />
+                    <g
+                      key={`leaf-${lv.fact.name}-${idx}`}
+                      className="cursor-pointer focus:outline-none focus-visible:ring-2"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${lv.fact.name}${lv.fact.label ? ` (${lv.fact.label})` : ""}`}
+                      aria-pressed={isSel}
+                      onClick={() => setSelected(lv.fact)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelected(lv.fact);
+                        }
+                      }}
+                    >
+                      <circle cx={lv.x} cy={lv.y} r={isSel ? 9 : 6} fill={lv.color} stroke={isSel ? "var(--faserf-text)" : "none"} strokeWidth="2" />
                       <title>{`${lv.fact.name}${lv.fact.summary ? `: ${lv.fact.summary}` : ""}`}</title>
                     </g>
                   );
