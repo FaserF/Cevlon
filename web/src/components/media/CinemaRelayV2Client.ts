@@ -33,6 +33,7 @@ type FrameListener = (frame: Record<string, unknown>) => void;
 export class CinemaRelayV2Client {
   private ws: WebSocket | null = null;
   private listeners = new Set<FrameListener>();
+  private pendingFrames: Array<Record<string, unknown>> = [];
   public reconnectToken: string | undefined;
   public room: RelayRoomSnapshot | null = null;
 
@@ -60,7 +61,13 @@ export class CinemaRelayV2Client {
   connect(): void {
     this.disconnect();
     const socket = new WebSocket(CinemaRelayV2Client.resolveWsUrl(this.relayUrl));
+    socket.onopen = () => {
+      if (this.ws !== socket) return;
+      const queued = this.pendingFrames.splice(0);
+      for (const frame of queued) this.send(frame);
+    };
     socket.onmessage = (ev) => {
+      if (this.ws !== socket) return;
       try {
         const msg = JSON.parse(String(ev.data)) as Record<string, unknown>;
         this.applyFrame(msg);
@@ -69,13 +76,18 @@ export class CinemaRelayV2Client {
         return;
       }
     };
+    socket.onclose = () => {
+      if (this.ws === socket) this.ws = null;
+    };
     this.ws = socket;
   }
 
   disconnect(): void {
+    this.pendingFrames = [];
     if (this.ws) {
-      this.ws.close(1000, "client_close");
+      const prev = this.ws;
       this.ws = null;
+      prev.close(1000, "client_close");
     }
   }
 
@@ -85,8 +97,17 @@ export class CinemaRelayV2Client {
     return true;
   }
 
+  private sendOrQueue(frame: Record<string, unknown>): boolean {
+    if (this.ws?.readyState === WebSocket.OPEN) return this.send(frame);
+    if (this.ws?.readyState === WebSocket.CONNECTING) {
+      this.pendingFrames.push(frame);
+      return true;
+    }
+    return false;
+  }
+
   create(sessionId?: string, locked = false): boolean {
-    return this.send({
+    return this.sendOrQueue({
       type: "create",
       sessionId: sessionId || undefined,
       peerId: this.peerId,
@@ -98,7 +119,7 @@ export class CinemaRelayV2Client {
   }
 
   join(sessionId: string): boolean {
-    return this.send({
+    return this.sendOrQueue({
       type: "join",
       sessionId: sessionId.trim().toUpperCase(),
       peerId: this.peerId,

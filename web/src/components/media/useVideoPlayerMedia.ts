@@ -27,6 +27,8 @@ export interface RuntimeHls {
 export interface RuntimeDash {
   initialize(el: HTMLMediaElement, url: string, autoPlay: boolean): void;
   reset(): void;
+  on?(event: string, cb: () => void): void;
+  off?(event: string, cb: () => void): void;
   getTracksFor?(type: string): Array<{ index?: number; lang?: string; labels?: Array<{ text?: string }> }>;
   setCurrentTrack?(track: unknown): void;
   getBitrateInfoListFor?(type: string): Array<{ qualityIndex?: number; height?: number; bitrate?: number }>;
@@ -108,10 +110,15 @@ export function useAdaptiveMediaAttach(
         const factory = win.dashjs ?? (mod as unknown as { MediaPlayer?: () => { create(): RuntimeDash } } | null);
         if (factory?.MediaPlayer) {
           const dash = factory.MediaPlayer().create();
+          const onDashInit = () => {
+            if (!cancelled) applySelections();
+          };
+          dash.on?.("streamInitialized", onDashInit);
           dash.initialize(el, source.url, false);
           dashRef.current = dash;
           applySelections();
           cleanup = () => {
+            dash.off?.("streamInitialized", onDashInit);
             dashRef.current = null;
             dash.reset();
           };
@@ -125,6 +132,9 @@ export function useAdaptiveMediaAttach(
         const HlsCtor = win.Hls ?? (mod?.default as unknown as { isSupported(): boolean; new (): RuntimeHls } | undefined);
         if (HlsCtor?.isSupported()) {
           const hls = new HlsCtor();
+          hls.on?.("hlsManifestParsed", () => {
+            if (!cancelled) applySelections();
+          });
           hls.loadSource(source.url);
           hls.attachMedia(el);
           hlsRef.current = hls;
@@ -137,6 +147,11 @@ export function useAdaptiveMediaAttach(
         }
       }
       el.src = source.url;
+      cleanup = () => {
+        el.pause();
+        el.removeAttribute("src");
+        el.load();
+      };
     };
 
     void attach();

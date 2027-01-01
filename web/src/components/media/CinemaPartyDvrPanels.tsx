@@ -2,7 +2,11 @@
 import { useState } from "react";
 import { LogOut, Plus, Radio, Trash2, Users } from "lucide-react";
 import type { DvrTimer, WatchPartyRoom } from "../../media/cinemaApi";
-import { getSharedRelayV2Client, PUBLIC_OWP_RELAY_URL } from "./CinemaRelayV2Client";
+import {
+  getActiveRelayV2Client,
+  getSharedRelayV2Client,
+  PUBLIC_OWP_RELAY_URL,
+} from "./CinemaRelayV2Client";
 
 export interface CinemaPartyDvrPanelsProps {
   watchParties: WatchPartyRoom[];
@@ -33,21 +37,27 @@ export function CinemaPartyDvrPanels({
   const connectAndCreate = () => {
     const client = getSharedRelayV2Client(relayUrl);
     client.connect();
-    setTimeout(() => {
-      client.create(joinCode || undefined);
-      setRelayStatus(`Creating via ${relayUrl}`);
-    }, 150);
+    client.create(joinCode.trim().toUpperCase() || undefined);
+    setRelayStatus(`Creating via ${relayUrl}`);
     onCreateParty();
   };
 
   const connectAndJoin = (code: string) => {
+    const normalized = code.trim().toUpperCase();
+    if (!normalized) return;
     const client = getSharedRelayV2Client(relayUrl);
     client.connect();
-    setTimeout(() => {
-      client.join(code);
-      setRelayStatus(`Joining ${code} via ${relayUrl}`);
-    }, 150);
-    onJoinParty(code);
+    client.join(normalized);
+    setRelayStatus(`Joining ${normalized} via ${relayUrl}`);
+    onJoinParty(normalized);
+  };
+
+  const handleLeaveParty = () => {
+    const client = getActiveRelayV2Client();
+    client?.leave();
+    client?.disconnect();
+    setRelayStatus("");
+    onLeaveParty();
   };
 
   return (
@@ -95,7 +105,7 @@ export function CinemaPartyDvrPanels({
             </div>
             <button
               type="button"
-              onClick={onLeaveParty}
+              onClick={handleLeaveParty}
               className="inline-flex items-center gap-1 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-3 py-1 text-[var(--faserf-text)]"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" /> Leave
@@ -134,7 +144,7 @@ export function CinemaPartyDvrPanels({
                 </span>
                 <button
                   type="button"
-                  onClick={() => onJoinParty(room.code)}
+                  onClick={() => connectAndJoin(room.code)}
                   className="font-semibold text-[var(--faserf-accent)]"
                 >
                   Join

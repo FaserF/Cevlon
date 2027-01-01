@@ -181,16 +181,51 @@ export function WebPhoneLinkPanel() {
     }
   };
 
+  const runAction = async (fn: () => Promise<{ ok: boolean; error?: string; blocked?: boolean }>, okMsg: string, failMsg: string, onOk?: () => void) => {
+    try {
+      const res = await fn();
+      if (res.ok) {
+        onOk?.();
+        if (okMsg) setStatus(okMsg);
+      } else {
+        setStatus(res.error || (res.blocked ? `${failMsg} (approval required)` : failMsg));
+      }
+    } catch {
+      setStatus(failMsg);
+    }
+  };
+
+  const runRemoteInput = (action: string, params: Record<string, unknown> = {}) =>
+    deviceId ? runAction(() => sendRemoteInput(deviceId, action, params), "", "Remote input failed") : Promise.resolve();
+  const pushClipboard = () =>
+    deviceId ? runAction(() => sendMobileCommand(deviceId, "set_clipboard", { text: clipText }), "Clipboard pushed", "Clipboard push failed") : Promise.resolve();
+  const handleSendSms = () =>
+    deviceId && smsTo && smsBody ? runAction(() => sendMobileSms(deviceId, smsTo, smsBody), "SMS sent", "SMS failed", () => setSmsBody("")) : Promise.resolve();
+  const handleDial = () =>
+    deviceId && dialNum ? runAction(() => dialMobileCall(deviceId, dialNum), `Dialing ${dialNum}`, "Call failed") : Promise.resolve();
+  const handleDismissNotif = (notifKey: string) =>
+    deviceId && notifKey
+      ? runAction(() => dismissMobileNotification(deviceId, notifKey), "Notification dismissed", "Failed to dismiss notification", () =>
+          setNotifs((prev) => prev.filter((item) => (item.key || item.id) !== notifKey)))
+      : Promise.resolve();
+  const handleReplyNotif = (notifKey: string) => {
+    const txt = replyDrafts[notifKey];
+    return deviceId && notifKey && txt
+      ? runAction(() => replyMobileNotification(deviceId, notifKey, txt), "Reply sent", "Reply failed", () =>
+          setReplyDrafts((p) => ({ ...p, [notifKey]: "" })))
+      : Promise.resolve();
+  };
+
   const handleScreenClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (!deviceId) return;
     if (e.detail === 0) {
-      void sendRemoteInput(deviceId, "ui_tap_pct", { x_pct: 0.5, y_pct: 0.5 });
+      void runRemoteInput("ui_tap_pct", { x_pct: 0.5, y_pct: 0.5 });
       return;
     }
     const rect = e.currentTarget.getBoundingClientRect();
     const xPct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const yPct = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-    void sendRemoteInput(deviceId, "ui_tap_pct", { x_pct: xPct, y_pct: yPct });
+    void runRemoteInput("ui_tap_pct", { x_pct: xPct, y_pct: yPct });
   };
 
   return (
@@ -262,7 +297,7 @@ export function WebPhoneLinkPanel() {
         />
         <button
           type="button"
-          onClick={() => deviceId && void sendMobileCommand(deviceId, "set_clipboard", { text: clipText })}
+          onClick={() => void pushClipboard()}
           className="rounded-lg border border-border bg-surface-2 px-2.5 py-1 text-xs text-text"
         >
           Push Clip
@@ -278,11 +313,7 @@ export function WebPhoneLinkPanel() {
             <input aria-label="SMS body" value={smsBody} onChange={(e) => setSmsBody(e.target.value)} placeholder="SMS message..." className="flex-1 rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs text-text" />
             <button
               type="button"
-              onClick={() => {
-                if (!deviceId || !smsTo || !smsBody) return;
-                void sendMobileSms(deviceId, smsTo, smsBody).then((r) => setStatus(r.ok ? "SMS sent" : r.error || "Failed"));
-                setSmsBody("");
-              }}
+              onClick={() => void handleSendSms()}
               className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent"
             >
               <Send className="h-3.5 w-3.5" aria-hidden="true" /> Send SMS
@@ -292,7 +323,7 @@ export function WebPhoneLinkPanel() {
             <input aria-label="Call number" value={dialNum} onChange={(e) => setDialNum(e.target.value)} placeholder="Dial number..." className="flex-1 rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs text-text" />
             <button
               type="button"
-              onClick={() => deviceId && dialNum && void dialMobileCall(deviceId, dialNum)}
+              onClick={() => void handleDial()}
               className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-xs text-text"
             >
               <Phone className="h-3.5 w-3.5" aria-hidden="true" /> Call
@@ -318,9 +349,10 @@ export function WebPhoneLinkPanel() {
       {tab === "notifs" && (
         <div className="space-y-2">
           {notifs.map((n, i) => {
-            const key = n.key || n.id || String(i);
+            const notifKey = n.key || n.id || "";
+            const reactKey = notifKey || `${n.pkg || "n"}-${i}`;
             return (
-              <div key={key} className="space-y-2 rounded-xl border border-border bg-bg/60 p-3 text-xs">
+              <div key={reactKey} className="space-y-2 rounded-xl border border-border bg-bg/60 p-3 text-xs">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -329,23 +361,34 @@ export function WebPhoneLinkPanel() {
                     </div>
                     <div className="text-text-muted">{n.text}</div>
                   </div>
-                  <button type="button" onClick={() => deviceId && void dismissMobileNotification(deviceId, key)} className="rounded bg-surface-2 px-2 py-1 text-text">Dismiss</button>
+                  <button
+                    type="button"
+                    disabled={!notifKey || !deviceId}
+                    onClick={() => void handleDismissNotif(notifKey)}
+                    className="rounded bg-surface-2 px-2 py-1 text-text disabled:opacity-40"
+                  >
+                    Dismiss
+                  </button>
                 </div>
-                {n.ai_draft_reply && (
+                {n.ai_draft_reply && notifKey && (
                   <MeshDraftReplyBox
-                    id={key}
+                    id={notifKey}
                     draft={n.ai_draft_reply}
                     onSendDraft={(id, text) =>
-                      void sendMeshDraftReply(id, text, normalizeNotificationSource(n.source)).catch(() => undefined)
+                      void sendMeshDraftReply(id, text, normalizeNotificationSource(n.source)).catch(() =>
+                        setStatus("Draft reply failed"),
+                      )
                     }
                   />
                 )}
-                {n.ai_reflex_prompt && (
+                {n.ai_reflex_prompt && notifKey && (
                   <MeshReflexPromptBox
-                    id={key}
+                    id={notifKey}
                     prompt={n.ai_reflex_prompt}
                     onRespond={(id, patternId, approved) =>
-                      void respondToMeshReflex(id, patternId, approved).catch(() => undefined)
+                      void respondToMeshReflex(id, patternId, approved).catch(() =>
+                        setStatus("Reflex response failed"),
+                      )
                     }
                   />
                 )}
@@ -353,20 +396,17 @@ export function WebPhoneLinkPanel() {
                   <div className="flex gap-2">
                     <input
                       aria-label={`Reply to ${n.title || "notification"}`}
-                      value={replyDrafts[key] || ""}
-                      onChange={(e) => setReplyDrafts((p) => ({ ...p, [key]: e.target.value }))}
+                      disabled={!notifKey}
+                      value={notifKey ? replyDrafts[notifKey] || "" : ""}
+                      onChange={(e) => notifKey && setReplyDrafts((p) => ({ ...p, [notifKey]: e.target.value }))}
                       placeholder="Reply inline..."
-                      className="flex-1 rounded border border-border bg-surface px-2 py-1 text-text"
+                      className="flex-1 rounded border border-border bg-surface px-2 py-1 text-text disabled:opacity-40"
                     />
                     <button
                       type="button"
-                      onClick={() => {
-                        const txt = replyDrafts[key];
-                        if (!txt || !deviceId) return;
-                        void replyMobileNotification(deviceId, key, txt);
-                        setReplyDrafts((p) => ({ ...p, [key]: "" }));
-                      }}
-                      className="rounded bg-accent px-2.5 py-1 font-medium text-on-accent"
+                      disabled={!notifKey || !deviceId}
+                      onClick={() => void handleReplyNotif(notifKey)}
+                      className="rounded bg-accent px-2.5 py-1 font-medium text-on-accent disabled:opacity-40"
                     >
                       Reply
                     </button>
@@ -409,9 +449,9 @@ export function WebPhoneLinkPanel() {
             <button type="button" onClick={() => void toggleStream()} className="inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent">
               <Monitor className="h-3.5 w-3.5" aria-hidden="true" /> {sessionId ? "Stop Stream" : "Start Screen Stream"}
             </button>
-            <button type="button" onClick={() => deviceId && void sendRemoteInput(deviceId, "ui_press_back")} className="rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-text">Back</button>
-            <button type="button" onClick={() => deviceId && void sendRemoteInput(deviceId, "ui_press_home")} className="rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-text">Home</button>
-            <button type="button" onClick={() => deviceId && void sendRemoteInput(deviceId, "ui_press_recents")} className="rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-text">Recents</button>
+            <button type="button" onClick={() => void runRemoteInput("ui_press_back")} className="rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-text">Back</button>
+            <button type="button" onClick={() => void runRemoteInput("ui_press_home")} className="rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-text">Home</button>
+            <button type="button" onClick={() => void runRemoteInput("ui_press_recents")} className="rounded-lg border border-border bg-surface-2 px-2.5 py-1.5 text-xs text-text">Recents</button>
           </div>
           <div className="flex min-h-[260px] items-center justify-center rounded-xl border border-border bg-bg p-2">
             {frameSrc ? (
