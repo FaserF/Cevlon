@@ -113,7 +113,6 @@ data class TvDrawerState(
     val settingsSection: String = "root",
     val showNotifications: Boolean = false,
     val showAllApps: Boolean = false,
-    val showProfiles: Boolean = false,
     val showOobe: Boolean = false,
     val oobeStep: TvOobeStep = TvOobeStep.PAIRING_REMOTE,
 )

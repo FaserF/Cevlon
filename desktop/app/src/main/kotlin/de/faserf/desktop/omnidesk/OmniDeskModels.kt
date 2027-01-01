@@ -182,10 +182,11 @@ data class HallEffectConfig(
     val rapidTriggerEnabled: Boolean = false,
     val rapidTriggerPressMm: Float = 0.2f,
     val rapidTriggerReleaseMm: Float = 0.2f,
+    val releaseMm: Float = actuationMm,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("actuation_mm", actuationMm.toDouble())
-        .put("release_mm", actuationMm.toDouble())
+        .put("release_mm", releaseMm.toDouble())
         .put("rapid_trigger", rapidTriggerEnabled)
         .put("rt_press_mm", rapidTriggerPressMm.toDouble())
         .put("rt_lift_mm", rapidTriggerReleaseMm.toDouble())

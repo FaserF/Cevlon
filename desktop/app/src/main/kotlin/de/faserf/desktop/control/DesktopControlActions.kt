@@ -26,9 +26,9 @@ object DesktopControlActions {
         return when (actionId) {
             "music.play" -> {
                 val trackId = args.optString("id", "").ifBlank { "ctl-track" }
-                val title = args.optString("title", "Track")
+                val title = args.optString("title", "").ifBlank { args.optString("query", "Track") }
                 val artist = args.optString("artist", "Artist")
-                val providerWire = args.optString("provider", "all").lowercase()
+                val providerWire = args.optString("provider", "").ifBlank { args.optString("source", "all") }.lowercase()
                 val provider = DesktopMusicProvider.entries.firstOrNull { it.wire == providerWire }
                     ?: DesktopMusicProvider.ALL
                 val track = DesktopMusicTrack(

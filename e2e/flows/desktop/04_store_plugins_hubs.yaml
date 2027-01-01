@@ -8,13 +8,13 @@ steps:
   - action:
       id: plugin.install
       args:
-        plugin_id: e2e-sample-plugin
+        id: e2e-sample-plugin
   - snapshot:
       name: desktop_store_plugins
   - action:
       id: plugin.uninstall
       args:
-        plugin_id: e2e-sample-plugin
+        id: e2e-sample-plugin
   - navigate:
       route: store
       sub: streaming

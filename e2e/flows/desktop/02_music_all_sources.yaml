@@ -13,8 +13,10 @@ steps:
   - action:
       id: music.play
       args:
-        source: youtube_music
-        query: E2E Track
+        id: e2e-ytm-1
+        title: E2E Track
+        artist: E2E Artist
+        provider: youtube_music
   - action:
       id: music.pause
       args: {}
