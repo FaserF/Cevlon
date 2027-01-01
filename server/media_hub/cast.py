@@ -10,6 +10,7 @@ import time
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
+from .audio_pipeline import MIME_TYPES
 from .auth import AuthManager
 from .jellyfin_auth import jellyfin_auth_headers
 from .stream_helpers import assert_safe_public_url
@@ -173,6 +174,14 @@ async def proxy_signed_cast_stream(state: Any, token: str, request: Any) -> Any:
     target_url = str(claims.get("url") or "")
     if not target_url:
         raise HTTPException(status_code=404, detail="Stream URL missing")
+    default_mime = str(claims.get("mime_type") or "audio/mpeg")
+    if str(claims.get("source_kind") or "") == "pulse_audio":
+        chosen = state.audio.default_format
+        mime = MIME_TYPES.get(chosen, default_mime)
+        hdrs = dict(DLNA_STREAM_HEADERS)
+        if request.method == "HEAD":
+            return Response(status_code=200, media_type=mime, headers=hdrs)
+        return StreamingResponse(state.audio.stream_pulse_audio(chosen), media_type=mime, headers=hdrs)
     upstream_headers: dict[str, str] = {}
     range_hdr = request.headers.get("range")
     if range_hdr:
@@ -182,7 +191,6 @@ async def proxy_signed_cast_stream(state: Any, token: str, request: Any) -> Any:
         if jf_key:
             upstream_headers.update(jellyfin_auth_headers(jf_key))
 
-    default_mime = str(claims.get("mime_type") or "audio/mpeg")
     raw_opts = getattr(state, "options", {}) or {}
     trusted = tuple(str(raw_opts.get(k) or "").strip().rstrip("/") for k in ("jellyfin_url", "emby_url") if raw_opts.get(k))
 

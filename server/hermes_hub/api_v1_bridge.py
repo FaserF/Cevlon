@@ -31,11 +31,14 @@ from .api_v1_local_store import (
     _read_json,
     append_memory_note_local,
     broadcast_v1_event,
+    execute_fleet_service_action,
+    fetch_coding_agents_live,
     fetch_cron_jobs_live,
     fetch_fleet_status_live,
     fetch_ha_automations_live,
     import_automation_xml_local,
     load_omnidesk_state_local,
+    load_timers_local,
     save_omnidesk_state_local,
     set_memory_note_pin_local,
     set_news_bookmark_local,
@@ -70,13 +73,13 @@ async def v1_fleet_status(_request: web.Request) -> web.Response:
 @api_v1_routes.post("/api/v1/fleet/services/{service_id}/{action}")
 @require_bridge_auth
 async def v1_fleet_service_action(request: web.Request) -> web.Response:
-    sid = request.match_info["service_id"]
-    action = request.match_info["action"]
-    receipt = record_receipt(
-        f"fleet.{action}", f"Fleet {action} requested for {sid}", actor="fleet", parameters={"service_id": sid}
-    )
+    sid, action = request.match_info["service_id"], request.match_info["action"]
+    ok, status, res = await execute_fleet_service_action(sid, action)
+    if not ok:
+        return web.json_response({"ok": False, "service_id": sid, "action": action, "error": res}, status=status)
+    receipt = record_receipt(f"fleet.{action}", f"Fleet {action} executed for {sid}", actor="fleet", parameters={"service_id": sid}, rollback_handler="komodo")
     broadcast_v1_event("fleet_action", {"service_id": sid, "action": action, "receipt": receipt})
-    return web.json_response({"ok": True, "service_id": sid, "action": action, "receipt": receipt})
+    return web.json_response({"ok": True, "service_id": sid, "action": action, "result": res, "receipt": receipt})
 
 
 @api_v1_routes.get("/api/agy/overview")
@@ -105,7 +108,7 @@ async def v1_get_routines(_request: web.Request) -> web.Response:
     except Exception as exc:
         log.warning("load_all_routines unavailable: %s", exc)
         routines = []
-    return web.json_response({"routines": routines, "timers": []})
+    return web.json_response({"routines": routines, "timers": load_timers_local()})
 
 
 @api_v1_routes.post("/api/v1/routines/{routine_id}/run")
@@ -141,7 +144,8 @@ async def v1_set_news_bookmark(request: web.Request) -> web.Response:
 @require_bridge_auth
 async def v1_coding_sessions(_request: web.Request) -> web.Response:
     jules_list = await jules_adapter.list_sessions()
-    return web.json_response({"sessions": jules_list, "pull_requests": []})
+    paseo_agents = await fetch_coding_agents_live()
+    return web.json_response({"sessions": [*jules_list, *paseo_agents], "pull_requests": []})
 
 
 @api_v1_routes.post("/api/v1/coding/dispatch")

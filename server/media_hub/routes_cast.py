@@ -173,11 +173,24 @@ def build_cast_router(state: Any, get_user: Any) -> APIRouter:
         return {"ok": True, "entity_id": entity_id, "stream_url": media_url}
 
     @router.post("/api/v1/cast/play", dependencies=user_auth)
-    async def cast_to_device(req: CastPlayRequest, request: Request) -> dict[str, Any]:
+    async def cast_to_device(
+        req: CastPlayRequest,
+        request: Request,
+        principal: AuthPrincipal = user_dep,
+    ) -> dict[str, Any]:
         root = _routable_base(state, request)
         if not root:
             raise HTTPException(status_code=503, detail="No routable LAN or public HTTPS URL available for casting")
-        stream_url = f"{root}/api/v1/audio/stream"
+        if hasattr(state, "cast"):
+            signed = state.cast.create_signed_stream_url(
+                user_id=principal.user_id,
+                track_url="pulse://default",
+                base_url=root,
+                source_kind="pulse_audio",
+            )
+            stream_url = signed["stream_url"]
+        else:
+            stream_url = f"{root}/api/v1/audio/stream"
         ok = state.audio.cast_url(req.device_id, stream_url, title=req.title)
         if not ok:
             raise HTTPException(status_code=404, detail="Cast target unreachable")

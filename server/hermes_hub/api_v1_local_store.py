@@ -181,3 +181,45 @@ def import_automation_xml_local(xml_text: str, user_id: str, filename: str) -> d
     flows[str(flow.get("flow_id") or flow.get("id"))] = flow
     _save_flows(flows)
     return flow
+
+
+_KOMODO_STACK_OPS = {
+    "start": "StartStack",
+    "stop": "StopStack",
+    "restart": "RestartStack",
+    "deploy": "DeployStack",
+}
+
+
+async def execute_fleet_service_action(service_id: str, action: str) -> tuple[bool, int, Any]:
+    from .upstream import upstream
+
+    op = _KOMODO_STACK_OPS.get(action.strip().lower())
+    if not op:
+        return False, 400, f"unsupported_action:{action}"
+    try:
+        res = await upstream.komodo(op, {"stack": service_id})
+    except Exception as exc:
+        return False, 502, str(exc)
+    return True, 200, res
+
+
+def load_timers_local() -> list[dict[str, Any]]:
+    from .timers import load_timers_from_disk
+
+    try:
+        raw = load_timers_from_disk()
+    except Exception:
+        return []
+    return list(raw.values()) if isinstance(raw, dict) else []
+
+
+async def fetch_coding_agents_live() -> list[dict[str, Any]]:
+    from .agents_unified import get_unified_agents_snapshot
+
+    try:
+        snap = await get_unified_agents_snapshot(include_archived=False)
+    except Exception:
+        return []
+    agents = snap.get("agents") if isinstance(snap, dict) else None
+    return [a for a in agents if isinstance(a, dict)] if isinstance(agents, list) else []

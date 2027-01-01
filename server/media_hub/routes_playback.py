@@ -15,21 +15,12 @@ from server.security_utils import validate_outbound_url, validate_safe_redirect
 
 from .audio_pipeline import MIME_TYPES
 from .auth import AuthPrincipal
+from .cache import canonical_track_key
 from .cinema_watch_party import configured_cinema_servers
-from .download_pipeline import (
-    build_ffmpeg_remux_args,
-    build_tag_pipeline_metadata,
-    detect_stream_packaging,
-)
-from .music_spotify_bridge import (
-    is_spotify_ref as _is_spotify_ref,
-)
-from .music_spotify_bridge import (
-    normalize_spotify_track as _normalize_spotify_track,
-)
-from .music_spotify_bridge import (
-    resolve_music_fallback_async as _resolve_music_fallback_async,
-)
+from .download_pipeline import build_ffmpeg_remux_args, build_tag_pipeline_metadata, detect_stream_packaging
+from .music_spotify_bridge import is_spotify_ref as _is_spotify_ref
+from .music_spotify_bridge import normalize_spotify_track as _normalize_spotify_track
+from .music_spotify_bridge import resolve_music_fallback_async as _resolve_music_fallback_async
 from .source_waterfall import SourceCandidate, resolve_waterfall_async
 from .stream_helpers import _is_trusted_origin
 from .stream_helpers import assert_safe_public_url as _assert_safe_public_url
@@ -250,6 +241,8 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         url = str(res.get("upstream_url") or res.get("url") or "").strip() if isinstance(res, dict) else ""
         if not url and hasattr(state, "cache"):
             cached = await state.cache.get_cached_stream(track_id)
+            if not cached and (title or artist):
+                cached = await state.cache.get_cached_stream(canonical_track_key(artist, title, 0, ""))
             if cached and str(cached.get("stream_url") or "").strip():
                 url = str(cached["stream_url"]).strip()
                 res = {"url": url, "headers": cached.get("headers") or {}, "quality": cached.get("quality") or "auto"}

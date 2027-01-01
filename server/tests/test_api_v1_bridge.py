@@ -267,3 +267,26 @@ async def test_bridge_stub_fixes_and_read_only_omnidesk(tmp_path, monkeypatch):
         # Invalid HA automation entity_id rejected
         r = await client.post("/api/v1/ha/automations/turn_on", json={"entity_id": "light.bad"}, cookies=cookies)
         assert r.status == 400
+
+        # Unsupported fleet action rejected with 400
+        r = await client.post("/api/v1/fleet/services/demo/nuke", cookies=cookies)
+        assert r.status == 400
+
+        # Valid fleet action calls Komodo RestartStack
+        mock_komodo = AsyncMock(return_value={"ok": True})
+        with patch("server.hermes_hub.upstream.upstream.komodo", mock_komodo):
+            r = await client.post("/api/v1/fleet/services/demo/restart", cookies=cookies)
+            assert r.status == 200
+            data = await r.json()
+            assert data["ok"] is True
+            assert data["receipt"]["receipt_id"]
+            mock_komodo.assert_awaited_once_with("RestartStack", {"stack": "demo"})
+
+        # Routines endpoint returns live timers from disk loader
+        with (
+            patch("server.hermes_hub.routines_routes.load_all_routines", return_value=[]),
+            patch("server.hermes_hub.timers.load_timers_from_disk", return_value={"t1": {"id": "t1", "label": "Tea"}}),
+        ):
+            r = await client.get("/api/v1/routines", cookies=cookies)
+            assert r.status == 200
+            assert (await r.json())["timers"] == [{"id": "t1", "label": "Tea"}]
