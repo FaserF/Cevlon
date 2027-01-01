@@ -109,12 +109,12 @@ fun DesktopMessagingPanel(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(tr("desk_msg_title"), color = Color(0xFFEEF2F9), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(tr("desk_msg_title"), color = DesktopColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 de.faserf.desktop.ui.handoff.HandoffActionButton(onClick = { onHandoff(selectedThreadId) })
                 Text(
                     text = if (isRelayEnabled) tr("desk_msg_relay_active") else tr("desk_msg_relay_disabled"),
-                    color = if (isRelayEnabled) Color(0xFF34D399) else Color(0xFF94A3B8),
+                    color = if (isRelayEnabled) Color(0xFF34D399) else DesktopColors.TextMuted,
                     fontSize = 12.sp,
                 )
             }
@@ -124,7 +124,7 @@ fun DesktopMessagingPanel(
             return@Column
         }
         if (!isRelayEnabled) {
-            Text(tr("desk_msg_enable_hint"), color = Color(0xFF94A3B8))
+            Text(tr("desk_msg_enable_hint"), color = DesktopColors.TextMuted)
             return@Column
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -145,7 +145,7 @@ fun DesktopMessagingPanel(
             if (selectedApp == null) threads else threads.filter { it.app == selectedApp }
         }
         if (visible.isEmpty()) {
-            Text(tr("desk_msg_empty"), color = Color(0xFF94A3B8))
+            Text(tr("desk_msg_empty"), color = DesktopColors.TextMuted)
             return@Column
         }
         LazyColumn(
@@ -156,8 +156,8 @@ fun DesktopMessagingPanel(
                 val isSelected = selectedThreadId == thread.threadId
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = if (isSelected) Color(0xFF132238) else Color(0xFF0E1422),
-                    border = BorderStroke(1.dp, if (isSelected) Color(0xFF38BDF8) else Color(0x336D8DFF)),
+                    color = if (isSelected) DesktopColors.SurfaceHighlight else DesktopColors.SurfaceElevated,
+                    border = BorderStroke(1.dp, if (isSelected) DesktopColors.BorderStrong else DesktopColors.Border),
                     modifier = Modifier.fillMaxWidth().clickable { selectedThreadId = thread.threadId },
                 ) {
                     Row(
@@ -166,14 +166,14 @@ fun DesktopMessagingPanel(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("${thread.title} · ${thread.app.displayName}", color = Color(0xFFEEF2F9), fontWeight = FontWeight.Bold)
+                            Text("${thread.title} · ${thread.app.displayName}", color = DesktopColors.TextPrimary, fontWeight = FontWeight.Bold)
                             Text(
                                 text = if (thread.redacted) {
                                     MessagingPrivacyPolicy.REDACTED_PREVIEW
                                 } else {
                                     thread.previewText.ifBlank { thread.sender }
                                 },
-                                color = Color(0xFF94A3B8),
+                                color = DesktopColors.TextMuted,
                                 fontSize = 12.sp,
                             )
                         }

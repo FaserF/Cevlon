@@ -134,10 +134,10 @@ fun DesktopAppStorePanel(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column {
-                Text(tr("desk_app_store_title"), color = Color(0xFFEEF2F9), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(tr("desk_app_store_title"), color = DesktopColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text(
                     text = if (enableWinget) tr("desk_app_store_winget_sub") else tr("desk_app_store_web_sub"),
-                    color = Color(0xFF94A3B8),
+                    color = DesktopColors.TextMuted,
                     fontSize = 12.sp,
                 )
             }
@@ -269,8 +269,8 @@ private fun DesktopAppCard(
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFF0E1422),
-        border = BorderStroke(1.dp, Color(0x336D8DFF)),
+        color = DesktopColors.SurfaceElevated,
+        border = BorderStroke(1.dp, DesktopColors.Border),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
@@ -278,9 +278,9 @@ private fun DesktopAppCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(app.title, color = Color(0xFFEEF2F9), fontWeight = FontWeight.Bold)
-                Text("${app.developer} · ${app.category.label}", color = Color(0xFF94A3B8), fontSize = 12.sp)
-                Text(app.summary, color = Color(0xFFCBD5E1), fontSize = 12.sp)
+                Text(app.title, color = DesktopColors.TextPrimary, fontWeight = FontWeight.Bold)
+                Text("${app.developer} · ${app.category.label}", color = DesktopColors.TextMuted, fontSize = 12.sp)
+                Text(app.summary, color = DesktopColors.TextMuted, fontSize = 12.sp)
             }
             Spacer(Modifier.width(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

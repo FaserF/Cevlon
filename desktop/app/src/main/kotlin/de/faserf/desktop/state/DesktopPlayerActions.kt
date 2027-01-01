@@ -55,9 +55,13 @@ fun DesktopAppController.attachVideoSurface(hwnd: Long) {
         url = pb.streamUrl,
         title = pb.title,
         startSeconds = pb.positionSeconds,
+        tokenHeader = pb.tokenHeader,
         audioStreamIndex = pb.selectedAudioTrackId,
         subtitleStreamIndex = pb.selectedSubTrackId,
+        extraHeaders = pb.extraHeaders,
         playbackSpeed = pb.speed,
+        audioLanguage = pb.audioLanguage,
+        statsForNerds = pb.statsVisible,
         audioStreamUrl = pb.audioStreamUrl,
         audioOnly = false,
     )
@@ -90,6 +94,11 @@ fun DesktopAppController.toggleAudioVideoMode() {
         url = if (nextAudioOnly && !pb.audioStreamUrl.isNullOrBlank()) pb.audioStreamUrl else pb.streamUrl,
         title = pb.title,
         startSeconds = pb.positionSeconds,
+        tokenHeader = pb.tokenHeader,
+        extraHeaders = pb.extraHeaders,
+        playbackSpeed = pb.speed,
+        audioLanguage = pb.audioLanguage,
+        statsForNerds = pb.statsVisible,
         audioStreamUrl = if (nextAudioOnly) null else pb.audioStreamUrl,
         audioOnly = nextAudioOnly,
     )
@@ -423,6 +432,7 @@ internal fun DesktopAppController.playVideoImpl(
         passthroughActive = cinema.audioPassthroughEnabled, hdrActive = !cinema.hdrToSdrToneMapping && cinema.dolbyVisionEnabled,
         selectedAudioTrackId = effectiveAudio, selectedSubTrackId = effectiveSub, qualityPreset = qualityPreset,
         mediaItemId = mediaItemId, videoId = videoId, audioStreamUrl = audioStreamUrl, videoSponsorSegments = sponsorSegments,
+        tokenHeader = tokenHeader, extraHeaders = extraHeaders, audioLanguage = effectiveLang,
     )
     _state.update { it.copy(musicSkipSegments = emptyList(), playback = nextPlayback) }
     startMpvPlayback(

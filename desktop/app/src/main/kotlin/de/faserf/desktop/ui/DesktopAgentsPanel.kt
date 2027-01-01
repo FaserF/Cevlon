@@ -162,8 +162,8 @@ fun DesktopAgentsPanel(
     Column(modifier = modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column {
-                Text("Antigravity", color = Color(0xFFEEF2F9), fontSize = 20.sp, fontWeight = FontWeight.Bold) // i18n-ignore
-                Text("${snapshot.runningCount + paseoWorkers.size} active · ${snapshot.instances.size} node(s) · ${backendSource.uppercase()}", color = Color(0xFF94A3B8), fontSize = 12.sp)
+                Text("Antigravity", color = DesktopColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold) // i18n-ignore
+                Text("${snapshot.runningCount + paseoWorkers.size} active · ${snapshot.instances.size} node(s) · ${backendSource.uppercase()}", color = DesktopColors.TextMuted, fontSize = 12.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 de.faserf.desktop.ui.handoff.HandoffActionButton(onClick = onHandoff)

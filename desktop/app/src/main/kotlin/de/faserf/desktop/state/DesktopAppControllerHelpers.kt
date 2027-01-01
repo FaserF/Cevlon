@@ -81,6 +81,7 @@ data class ActivePlaybackState(
     val trickplayPreviewUrl: String? = null,
     val mpvConfDraft: String = "",
     val videoSponsorSegments: List<DesktopSponsorSegment> = emptyList(),
+    val tokenHeader: String? = null, val extraHeaders: Map<String, String> = emptyMap(), val audioLanguage: String? = null,
 )
 
 data class DesktopUiState(
