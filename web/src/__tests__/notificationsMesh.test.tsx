@@ -212,7 +212,7 @@ describe("notifications mesh & Wave 3 web integration", () => {
       expect(fetchMock).toHaveBeenCalledWith(
         expect.stringContaining("/api/v1/notifications/mesh/c-n1/reflex"),
         expect.objectContaining({
-          body: JSON.stringify({ pattern: "pat-win", action: "allow" }),
+          body: JSON.stringify({ pattern: "pat-win", action: "allow", restore: true }),
         }),
       ),
     );
