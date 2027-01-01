@@ -151,7 +151,7 @@ export function MediaCastModal() {
               disabled={loadingDevices}
               className="flex items-center gap-1 rounded-lg bg-overlay/60 px-2.5 py-1 text-[11px] hover:bg-surface-3 disabled:opacity-50"
             >
-              <RefreshCw className={`h-3 w-3 ${loadingDevices ? "animate-spin" : ""}`} /> Refresh
+              <RefreshCw className={`h-3 w-3 ${loadingDevices ? "faserf-nonlinear-spin" : ""}`} /> Refresh
             </button>
           </div>
           {loadingDevices && devices.length === 0 ? (
