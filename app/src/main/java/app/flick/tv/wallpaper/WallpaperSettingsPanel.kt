@@ -77,7 +77,7 @@ internal fun WallpaperSettingsPanel(settings: WallpaperSettings, onSave: (Wallpa
                 icon = Icons.Default.FolderOpen, modifier = Modifier.focusRequester(folderFocus), onClick = onChooseFolder)
             if (settings.folderUri != null) TvSettingRow("Remove photo folder", icon = Icons.Default.Remove,
                 onClick = {
-                    folderFocus.requestFocus()
+                    runCatching { folderFocus.requestFocus() }
                     save(settings.copy(folderUri = null))
                 })
             if (settings.photos.isNotEmpty()) TvSettingRow("Selected photos", detail = "${settings.photos.size} selected", icon = Icons.Default.Collections,

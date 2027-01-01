@@ -44,6 +44,6 @@ internal fun TvDialog(
                 content()
             }
         }
-        LaunchedEffect(Unit) { if (requestInitialFocus) focus.requestFocus() }
+        LaunchedEffect(Unit) { if (requestInitialFocus) runCatching { focus.requestFocus() } }
     }
 }

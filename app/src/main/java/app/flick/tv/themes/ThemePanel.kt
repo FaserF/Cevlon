@@ -30,7 +30,7 @@ fun ThemePanel(appearance: AppearanceSettings, onSelect: (String) -> Unit,
         }
         if (appearance.importedThemes.any { it.id == selected.id }) item(key = "remove") {
             TvSettingRow("Remove imported theme", icon = Icons.Default.DeleteOutline,
-                onClick = { exportFocus.requestFocus(); onRemove(selected.id) })
+                onClick = { runCatching { exportFocus.requestFocus() }; onRemove(selected.id) })
         }
     }
 }

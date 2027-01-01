@@ -93,7 +93,7 @@ internal fun FourDigitPin(title: String, entryKey: String, error: String?, onBac
             onDispose { lifecycle.removeObserver(observer); numberPress.cancel() }
         }
         LaunchedEffect(entryKey, windowFocused) {
-            if (windowFocused) initialFocus.requestFocus() else numberPress.cancel()
+            if (windowFocused) runCatching { initialFocus.requestFocus() } else numberPress.cancel()
         }
         LaunchedEffect(completion) {
             val finished = completion ?: return@LaunchedEffect
@@ -102,7 +102,7 @@ internal fun FourDigitPin(title: String, entryKey: String, error: String?, onBac
                 pending = false
                 input = ProfilePinInput()
                 inputError = it.message?.take(160) ?: "PIN could not be checked. Try again."
-                if (windowFocused) initialFocus.requestFocus()
+                if (windowFocused) runCatching { initialFocus.requestFocus() }
             })
         }
         Column(Modifier.fillMaxWidth()

@@ -52,7 +52,7 @@ internal fun NativeTextField(label: String, value: String, onValueChange: (Strin
     var restoreFocus by remember { mutableStateOf(false) }
     fun close() { draft = ""; editing = false; restoreFocus = true }
     LaunchedEffect(editing, restoreFocus, windowFocused) {
-        if (!editing && restoreFocus && windowFocused) { rowFocus.requestFocus(); restoreFocus = false }
+        if (!editing && restoreFocus && windowFocused) { runCatching { rowFocus.requestFocus() }; restoreFocus = false }
     }
     TvSettingRow(label,
         detail = if (value.isEmpty()) "Select to enter" else if (secret) "Entered" else value,

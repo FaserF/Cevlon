@@ -17,16 +17,16 @@ import androidx.compose.ui.unit.dp
 internal fun <T> TvChoiceDialog(title: String, values: List<T>, current: T,
     label: (T) -> String, onSelect: (T) -> Unit, onDismiss: () -> Unit) {
     val focus = remember { FocusRequester() }
-    val initial = values.firstOrNull { it == current } ?: values.firstOrNull()
+    val initialIndex = values.indexOfFirst { it == current }.let { if (it >= 0) it else if (values.isNotEmpty()) 0 else -1 }
     TvDialog(title, onDismiss, requestInitialFocus = false) {
         Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            values.forEach { value ->
+            values.forEachIndexed { idx, value ->
                 TvChoiceRow(label(value), selected = value == current,
-                    modifier = if (value == initial) Modifier.focusRequester(focus) else Modifier,
+                    modifier = if (idx == initialIndex) Modifier.focusRequester(focus) else Modifier,
                     onClick = { onSelect(value); onDismiss() })
             }
         }
-        LaunchedEffect(initial) { if (initial != null) focus.requestFocus() }
+        LaunchedEffect(initialIndex) { if (initialIndex >= 0) runCatching { focus.requestFocus() } }
     }
 }
