@@ -77,12 +77,23 @@ export function selectAdaptiveVideoSource(
   const hlsUrl = resolved.hls_manifest_url || resolved.hls_url || "";
   if (dashUrl && hasDashSupport) return { url: dashUrl, kind: "dash" };
   if (hlsUrl && hasHlsSupport) return { url: hlsUrl, kind: "hls" };
+  const rawLower = (resolved.stream_url || "").toLowerCase();
+  const isIpBound =
+    Boolean(resolved.is_ip_bound) ||
+    (rawLower.includes("googlevideo.com") && (rawLower.includes("&ip=") || rawLower.includes("?ip=")));
+  const preferredDirect =
+    resolved.recommended_stream_url ||
+    (isIpBound && resolved.proxy_stream_url ? resolved.proxy_stream_url : resolved.stream_url) ||
+    resolved.proxy_stream_url ||
+    "";
   if (resolved.mime_type.toLowerCase().includes("mpegurl") && !hasHlsSupport) {
     const mp4 = resolved.formats?.find((f) => !f.video_only && f.mime_type.includes("mp4"));
-    return { url: mp4?.url || resolved.proxy_stream_url || resolved.stream_url, kind: "progressive" };
+    const mp4Lower = (mp4?.url || "").toLowerCase();
+    const mp4IpBound = mp4Lower.includes("googlevideo.com") && (mp4Lower.includes("&ip=") || mp4Lower.includes("?ip="));
+    const url = (!mp4IpBound && mp4?.url) || resolved.proxy_stream_url || preferredDirect;
+    return { url, kind: "progressive" };
   }
-  const url = resolved.stream_url || resolved.proxy_stream_url || "";
-  return { url, kind: url ? "progressive" : "none" };
+  return { url: preferredDirect, kind: preferredDirect ? "progressive" : "none" };
 }
 
 export function VideoPlayerPanel({

@@ -144,6 +144,8 @@ export interface VideoResolveResponse {
   video_id: string;
   stream_url: string;
   proxy_stream_url?: string;
+  recommended_stream_url?: string;
+  is_ip_bound?: boolean;
   dash_manifest_url?: string;
   manifest_url?: string;
   hls_manifest_url?: string;

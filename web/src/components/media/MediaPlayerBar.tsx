@@ -1,16 +1,54 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Cast, Heart, ListMusic, PlaySquare, Sliders, Tv, Volume2, VolumeX } from "lucide-react";
 import { FloatingMiniPlayer } from "@faserf/addon-ui";
 import { useMediaPlaybackTime, useMediaPlayer } from "../../media/MediaPlayerContext";
 import { sendTvRemoteCommand } from "../../lib/ecosystemApi";
+import { controlHandoff, fetchHandoffTargets, type HandoffControlAction } from "../../lib/handoffApi";
 import { FloatingRemoteDrawer } from "../remote/FloatingRemoteDrawer";
+
+const HANDOFF_CMD_MAP: Record<string, HandoffControlAction> = {
+  play: "play",
+  pause: "pause",
+  stop: "stop",
+  next: "next",
+  previous: "previous",
+  media_play: "play",
+  media_pause: "pause",
+  media_stop: "stop",
+  media_next: "next",
+  media_previous: "previous",
+};
 
 export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" }) {
   const mp = useMediaPlayer();
   const { positionSec, durationSec } = useMediaPlaybackTime();
   const [remoteOpen, setRemoteOpen] = useState(false);
   const [tvEntity, setTvEntity] = useState("remote.living_room_tv");
+  const [handoffTargetId, setHandoffTargetId] = useState("");
+
+  useEffect(() => {
+    if (!remoteOpen) return;
+    let cancelled = false;
+    void fetchHandoffTargets()
+      .then((res) => {
+        if (cancelled || !res?.targets?.length) return;
+        const tv =
+          res.targets.find((t) => (t.device_type || "").toLowerCase().includes("tv") && t.online !== false) ??
+          res.targets.find((t) => (t.device_type || "").toLowerCase().includes("tv")) ??
+          res.targets.find((t) => t.online !== false) ??
+          res.targets[0];
+        if (!tv) return;
+        if (tv.id) setHandoffTargetId(tv.id);
+        const maybeEntity = typeof tv.active_state?.entity_id === "string" ? tv.active_state.entity_id : "";
+        if (maybeEntity) setTvEntity(maybeEntity);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [remoteOpen]);
+
   if (!mp.currentTrack) return null;
 
   const isLiked = mp.likedIds.has(mp.currentTrack.id);
@@ -122,6 +160,13 @@ export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" 
       tvEntity={tvEntity}
       onChangeTvEntity={setTvEntity}
       onTvCommand={(command) => {
+        const mapped = HANDOFF_CMD_MAP[command.toLowerCase()];
+        if (mapped && handoffTargetId) {
+          void controlHandoff(handoffTargetId, mapped).then((r) => {
+            if (!r.ok) void sendTvRemoteCommand(command, tvEntity).catch(() => undefined);
+          });
+          return;
+        }
         void sendTvRemoteCommand(command, tvEntity).catch(() => undefined);
       }}
     />
