@@ -1,4 +1,3 @@
-import { apiUrl } from "./api";
 import type { RemoteControlCommand, UniversalHandoffPayload } from "./handoffTypes";
 
 export interface UseHandoffBusOptions {
@@ -11,16 +10,50 @@ export interface UseHandoffBusOptions {
   exportLocalState?: () => UniversalHandoffPayload;
 }
 
+function resolveWsBasePath(): string {
+  const pathname = window.location.pathname || "/";
+  const ingressMatch = pathname.match(/^(\/api\/hassio_ingress\/[^/]+)(?:\/|$)/);
+  if (ingressMatch) {
+    return `${ingressMatch[1]}/`;
+  }
+  if (typeof document !== "undefined") {
+    const baseEl = document.querySelector("base[href]");
+    const rawHref = baseEl?.getAttribute("href");
+    if (rawHref) {
+      try {
+        const resolved = new URL(rawHref, window.location.href);
+        if (resolved.origin === window.location.origin) {
+          const baseIngress = resolved.pathname.match(/^(\/api\/hassio_ingress\/[^/]+)(?:\/|$)/);
+          if (baseIngress) return `${baseIngress[1]}/`;
+          const p = resolved.pathname;
+          if (p.endsWith("/")) return p;
+          if (/\.(?:html?|php)$/i.test(p)) return p.slice(0, p.lastIndexOf("/") + 1) || "/";
+          return `${p}/`;
+        }
+      } catch {
+        // Fall through to root SPA base path
+      }
+    }
+  }
+  return "/";
+}
+
 export function buildWsUrl(path: string): string | null {
   if (typeof window === "undefined" || typeof WebSocket === "undefined") return null;
+  if (!path || path.includes("\\") || /^[a-z][a-z0-9+.-]*:/i.test(path.trim())) return null;
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-  const pathname = window.location.pathname || "/";
-  const baseDir = pathname.endsWith("/") ? pathname : `${pathname.slice(0, pathname.lastIndexOf("/") + 1)}`;
-  const rel = apiUrl(path);
+  const expectedOrigin = `${proto}//${window.location.host}`;
+  const basePath = resolveWsBasePath();
+  const cleanPath = path.replace(/^(?:\.\/)+/, "").replace(/^\/+/, "");
+  if (!cleanPath) return null;
   try {
-    return new URL(rel, `${proto}//${window.location.host}${baseDir}`).toString();
+    const resolved = new URL(cleanPath, `${expectedOrigin}${basePath}`);
+    if (resolved.origin !== expectedOrigin || !resolved.pathname.startsWith(basePath)) {
+      return null;
+    }
+    return resolved.toString();
   } catch {
-    return `${proto}//${window.location.host}${baseDir}${path.replace(/^\/+/, "")}`;
+    return null;
   }
 }
 
