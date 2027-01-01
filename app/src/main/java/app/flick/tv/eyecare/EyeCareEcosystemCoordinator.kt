@@ -39,6 +39,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
@@ -67,7 +70,14 @@ class EyeCareEcosystemCoordinator(
         HybridEyeCareDriver(
             appContext,
             isTvDevice = isTv,
-            privilegedShellExecutor = { cmd -> EyeCarePrivilegedShell.execute(isTv, cmd) },
+            privilegedShellExecutor = { cmd ->
+                val cfg = ecosystem.configStore.current
+                EyeCarePrivilegedShell.execute(
+                    appContext, isTv, cfg.localAdbEnabled,
+                    cfg.localAdbHost.ifBlank { "127.0.0.1" },
+                    cfg.localAdbPort.takeIf { it > 0 } ?: 5555, cmd,
+                )
+            },
         )
     }
     private val edgeDot by lazy { Peripheral202020Overlay(appContext) }
@@ -100,8 +110,11 @@ class EyeCareEcosystemCoordinator(
     private val _inWindowOverlayArgb = MutableStateFlow(0)
     val inWindowOverlayArgb: StateFlow<Int> = _inWindowOverlayArgb.asStateFlow()
     @Volatile
-    private var launcherForeground: Boolean = false
+    private var launcherForeground: Boolean = ecosystem.isLauncherActivityForeground
     private var foregroundRoutingJob: Job? = null
+    private val routingMutex = Mutex()
+    @Volatile private var lastRouteKey: String = ""
+    @Volatile private var hardwareProbeAttempted: Boolean = false
     private val _enrichment = MutableStateFlow(LauncherEnrichmentProfile())
     val enrichment: StateFlow<LauncherEnrichmentProfile> = _enrichment.asStateFlow()
 
@@ -156,7 +169,8 @@ class EyeCareEcosystemCoordinator(
 
     fun start() {
         if (started) return
-        started = true; snoozeLedger.loadFromJson(prefs.getString(KEY_SNOOZES, "").orEmpty())
+        started = true; launcherForeground = ecosystem.isLauncherActivityForeground
+        snoozeLedger.loadFromJson(prefs.getString(KEY_SNOOZES, "").orEmpty())
         prefs.getString(KEY_ENRICHMENT, null)?.let { raw ->
             runCatching { applyEnrichment(LauncherEnrichmentProfile.fromJson(JSONObject(raw))) }
         }
@@ -187,46 +201,48 @@ class EyeCareEcosystemCoordinator(
     }
 
     /**
-     * Switches EyeCare on Android TV between:
-     * - In-window single-pass draw (detaches the separate `WindowManager` overlay so
-     *   SurfaceFlinger can use HWC direct scanout with zero extra GLES alpha pass)
-     * - System overlay (re-attaches seamlessly when leaving the launcher for YouTube/Jellyfin/etc.)
+     * Switches EyeCare on Android TV between hardware color matrix, in-window single-pass draw
+     * (HWC direct scanout with zero extra overlay), and system overlay outside the launcher.
      */
     fun setLauncherForeground(foreground: Boolean) {
         if (launcherForeground == foreground) return
         launcherForeground = foreground
         foregroundRoutingJob?.cancel()
         val delayMs = resolveEyeCareForegroundDelayMs(isTv = isTv, foreground = foreground)
-        if (delayMs <= 0L) { applyDriverRouting(_targetState.value); return }
-        foregroundRoutingJob = scope.launch { delay(delayMs); if (launcherForeground == foreground) applyDriverRouting(_targetState.value) }
-    }
-
-    private fun applyDriverRouting(evaluated: CircadianTargetState) {
-        val hwMode = driver.currentStatus.mode == "hardware_native" || driver.currentStatus.mode == "tv_hardware_matrix"
-        if (hwMode) {
-            _inWindowOverlayArgb.value = 0
-            driver.apply(if (evaluated.active) evaluated else CircadianTargetState.INACTIVE)
-            return
-        }
-        if (isTv && launcherForeground) {
-            _inWindowOverlayArgb.value = if (evaluated.active) evaluated.overlayArgb else 0
-            driver.apply(CircadianTargetState.INACTIVE)
-        } else {
-            _inWindowOverlayArgb.value = 0
-            driver.apply(if (evaluated.active) evaluated else CircadianTargetState.INACTIVE)
+        foregroundRoutingJob = scope.launch(Dispatchers.IO) {
+            if (delayMs > 0L) delay(delayMs)
+            if (launcherForeground == foreground) applyDriverRouting(_targetState.value)
         }
     }
 
-    fun evaluateAndApplyFilter(): CircadianTargetState {
+    private suspend fun applyDriverRouting(evaluated: CircadianTargetState) = withContext(Dispatchers.IO) {
+        routingMutex.withLock {
+            val hwMode = driver.currentStatus.mode == "hardware_native" || driver.currentStatus.mode == "tv_hardware_matrix"
+            val canTryHw = evaluated.active && !hwMode && !hardwareProbeAttempted &&
+                ((driver.hasNativeNightDisplay() && driver.canWriteSecureSettings()) || (isTv && ecosystem.configStore.current.localAdbEnabled))
+            if (canTryHw) { hardwareProbeAttempted = true; driver.apply(evaluated) }
+            val effectiveHwMode = driver.currentStatus.mode == "hardware_native" || driver.currentStatus.mode == "tv_hardware_matrix"
+            val target = EyeCareTvRoutingPolicy.resolveRouteTarget(isTv, launcherForeground, evaluated.active, effectiveHwMode)
+            val argb = if (target == EyeCareRouteTarget.IN_WINDOW) evaluated.overlayArgb else 0
+            val key = EyeCareTvRoutingPolicy.buildRouteKey(target, argb, evaluated.kelvin, (evaluated.extraDimFraction * 100).toInt(), evaluated.grayscaleRequested)
+            if (key == lastRouteKey && !canTryHw) return@withLock
+            lastRouteKey = key
+            when (target) {
+                EyeCareRouteTarget.HARDWARE -> { _inWindowOverlayArgb.value = 0; driver.apply(evaluated) }
+                EyeCareRouteTarget.IN_WINDOW -> { _inWindowOverlayArgb.value = evaluated.overlayArgb; driver.apply(CircadianTargetState.INACTIVE) }
+                EyeCareRouteTarget.SYSTEM_OVERLAY -> { _inWindowOverlayArgb.value = 0; driver.apply(evaluated) }
+                EyeCareRouteTarget.OFF -> { _inWindowOverlayArgb.value = 0; driver.apply(CircadianTargetState.INACTIVE) }
+            }
+        }
+    }
+
+    private fun evaluateTargetState(): CircadianTargetState {
         if (!ecosystem.isPluginActive("eye-care-wellbeing")) {
-            _targetState.value = CircadianTargetState.INACTIVE
-            applyDriverRouting(CircadianTargetState.INACTIVE)
-            return CircadianTargetState.INACTIVE
+            return CircadianTargetState.INACTIVE.also { _targetState.value = it }
         }
         val tuning = ecosystem.tuning.current
         val haCtx = wellbeingSync.haContext.value
-        val nowMs = System.currentTimeMillis()
-        val nowTime = LocalTime.now()
+        val nowMs = System.currentTimeMillis(); val nowTime = LocalTime.now()
         val cfg = EyeCareConfig(
             enabled = tuning.eyeCareEnabled, profile = tuning.eyeCareProfile,
             cinemaPauseUntilMs = tuning.eyeCareCinemaPauseUntilMin.toLong() * 60_000L,
@@ -235,13 +251,16 @@ class EyeCareEcosystemCoordinator(
             nightKelvin = tuning.eyeCareNightKelvin, nightDimFraction = (tuning.eyeCareNightDimPct / 100f).coerceIn(0f, 0.55f),
             transitionMinutes = tuning.eyeCareTransitionMin,
         )
-        val evaluated = CircadianEyeCareEngine.evaluate(
+        return CircadianEyeCareEngine.evaluate(
             cfg, nowTime.hour, nowTime.minute, nowMs,
             isDarkOutside = haCtx.isDarkOutside ?: if (nowTime.hour >= 18 || nowTime.hour < 7) true else null,
             maxOverlayAlpha = driver.maxSafeOverlayAlpha(), sunsetMinuteOfDay = haCtx.sunsetMinuteOfDay,
-        )
-        _targetState.value = evaluated
-        applyDriverRouting(evaluated)
+        ).also { _targetState.value = it }
+    }
+
+    fun evaluateAndApplyFilter(): CircadianTargetState {
+        val evaluated = evaluateTargetState()
+        scope.launch(Dispatchers.IO) { applyDriverRouting(evaluated) }
         return evaluated
     }
 
@@ -253,7 +272,7 @@ class EyeCareEcosystemCoordinator(
 
     private suspend fun runTick() {
         val tuning = ecosystem.tuning.current; val interactive = power?.isInteractive != false
-        val state = evaluateAndApplyFilter(); val nowMs = System.currentTimeMillis()
+        val state = evaluateTargetState(); applyDriverRouting(state); val nowMs = System.currentTimeMillis()
         if (!interactive) {
             if (screenOffSinceMs == 0L) screenOffSinceMs = nowMs
             lastWellbeingTickMs = 0L
@@ -270,7 +289,7 @@ class EyeCareEcosystemCoordinator(
         if (activeSessionStartedMs == 0L) activeSessionStartedMs = nowMs
         val graceElapsed = nowMs - activeSessionStartedMs >= if (isTv) TV_POST_WAKE_GRACE_MS else PHONE_POST_WAKE_GRACE_MS
         val zdt = Instant.ofEpochMilli(nowMs).atZone(ZoneId.systemDefault())
-        val usage = if (tuning.eyeCareBreakReminders || tuning.pgvectorEnrichmentEnabled || (isTv && tuning.eyeCareEnabled)) {
+        val usage = if (EyeCareTvRoutingPolicy.shouldSampleUsageStats(isTv, launcherForeground, tuning.eyeCareEnabled, tuning.eyeCareBreakReminders, tuning.pgvectorEnrichmentEnabled)) {
             usageMonitor.sample(nowMs, appContext.packageName)
         } else null
         if (isTv && usage != null) {
@@ -374,23 +393,18 @@ class EyeCareEcosystemCoordinator(
         }
     }
 
-    fun clearSnooze(topic: String) {
-        snoozeLedger.clear(topic)
-        persistSnoozes()
-    }
-
-    fun clearAllSnoozes() {
-        snoozeLedger.clearAll()
-        persistSnoozes()
-    }
+    fun showBreakOverlay(envelope: NotificationEnvelope) = breakPresenter.show(envelope)
+    fun dismissBreakOverlay(immediate: Boolean = false) = breakPresenter.dismiss(immediate)
+    fun clearSnooze(topic: String) { snoozeLedger.clear(topic); persistSnoozes() }
+    fun clearAllSnoozes() { snoozeLedger.clearAll(); persistSnoozes() }
+    fun cancelAllWellbeingNotifications() = breakPresenter.cancelAllWellbeingNotifications()
+    private fun persistSnoozes() { prefs.edit().putString(KEY_SNOOZES, snoozeLedger.toJson().toString()).apply() }
 
     fun triggerTestBreakReminder() {
-        val isDe = Locale.getDefault().language.equals("de", ignoreCase = true)
         val env = tracker.buildReminderEnvelope(
-            nowMs = System.currentTimeMillis(),
-            sessionMin = maxOf(tracker.sessionMinutes, if (isTv) 92 else 47),
+            nowMs = System.currentTimeMillis(), sessionMin = maxOf(tracker.sessionMinutes, if (isTv) 92 else 47),
             haSuggestsVentilation = biasController.haSuggestsVentilation(),
-            german = isDe,
+            german = Locale.getDefault().language.equals("de", ignoreCase = true),
             idOverride = "eye_care_test_${System.currentTimeMillis()}",
         )
         showBreakOverlay(env)
@@ -406,50 +420,29 @@ class EyeCareEcosystemCoordinator(
     }
 
     fun handleMindfulDismiss() {
-        val nowMs = System.currentTimeMillis()
-        tracker.onDismissed(nowMs)
-        lastAnyBreakPromptMs = maxOf(lastAnyBreakPromptMs, nowMs)
-        breakPresenter.cancelAllWellbeingNotifications()
-        dismissBreakOverlay(immediate = true)
-    }
-
-    fun cancelAllWellbeingNotifications() = breakPresenter.cancelAllWellbeingNotifications()
-
-    fun showBreakOverlay(envelope: NotificationEnvelope) {
-        breakPresenter.show(envelope)
-    }
-
-    fun dismissBreakOverlay(immediate: Boolean = false) {
-        breakPresenter.dismiss(immediate)
+        val nowMs = System.currentTimeMillis(); tracker.onDismissed(nowMs); lastAnyBreakPromptMs = maxOf(lastAnyBreakPromptMs, nowMs)
+        breakPresenter.cancelAllWellbeingNotifications(); dismissBreakOverlay(immediate = true)
     }
 
     suspend fun flushInsightsAsync(): JSONObject {
         lastInsightFlushMs = System.currentTimeMillis()
         val batch = distiller.drainBatchJson() ?: return JSONObject().put("ok", true).put("sent", 0)
-        val resp = ecosystem.hermesDomainClient.hub.pushLauncherInsights(batch)
-        return resp ?: JSONObject().put("ok", false).put("queued_offline", true)
+        return ecosystem.hermesDomainClient.hub.pushLauncherInsights(batch) ?: JSONObject().put("ok", false).put("queued_offline", true)
     }
 
     private var enrichmentAuthBackoffUntilMs: Long = 0L
     private suspend fun syncEnrichmentFromHub(weekday: Int, hour: Int) {
-        val tok = ecosystem.configStore.current.hermesToken.trim()
-        if (tok.isBlank() || System.currentTimeMillis() < enrichmentAuthBackoffUntilMs) return
+        if (ecosystem.configStore.current.hermesToken.isBlank() || System.currentTimeMillis() < enrichmentAuthBackoffUntilMs) return
         val obj = ecosystem.hermesDomainClient.getLauncherEnrichment(if (isTv) "tv" else "phone", weekday, hour) ?: run { enrichmentAuthBackoffUntilMs = System.currentTimeMillis() + 300_000L; return }
         enrichmentAuthBackoffUntilMs = 0L; val profile = LauncherEnrichmentProfile.fromJson(obj)
         applyEnrichment(profile); prefs.edit().putString(KEY_ENRICHMENT, profile.toJson().toString()).apply()
     }
 
     private fun applyEnrichment(profile: LauncherEnrichmentProfile) {
-        _enrichment.value = profile
-        tracker.adaptiveOffsetMinutes = profile.adaptiveBreakOffsetMin
-        snoozeLedger.mergeRemoteMap(profile.activeTopicSnoozes)
-        persistSnoozes()
+        _enrichment.value = profile; tracker.adaptiveOffsetMinutes = profile.adaptiveBreakOffsetMin
+        snoozeLedger.mergeRemoteMap(profile.activeTopicSnoozes); persistSnoozes()
         app.flick.tv.phone.AtAGlanceIntelligenceEngine.closedLoopBoostedProviders = profile.boostedProviders.toSet()
         de.faserf.common.SmartFeedEngine.preferredEveningPreset = profile.preferredEveningPreset
-    }
-
-    private fun persistSnoozes() {
-        prefs.edit().putString(KEY_SNOOZES, snoozeLedger.toJson().toString()).apply()
     }
 
     fun formattedSnoozes(): List<Pair<String, String>> {
@@ -494,6 +487,3 @@ class EyeCareEcosystemCoordinator(
         private const val FLUSH_INTERVAL_MS = 15L * 60_000L; private const val ENRICHMENT_SYNC_INTERVAL_MS = 4L * 3_600_000L
     }
 }
-internal const val EYECARE_TV_FOREGROUND_DELAY_MS = 400L
-internal fun resolveEyeCareForegroundDelayMs(isTv: Boolean, foreground: Boolean): Long =
-    if (isTv && foreground) EYECARE_TV_FOREGROUND_DELAY_MS else 0L

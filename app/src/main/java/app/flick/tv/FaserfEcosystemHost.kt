@@ -187,6 +187,8 @@ class FaserfEcosystemHost(internal val context: Context) {
 
     private val _isEyeCareInitialized = MutableStateFlow(false)
     val isEyeCareInitialized: StateFlow<Boolean> = _isEyeCareInitialized.asStateFlow()
+    @Volatile var isLauncherActivityForeground: Boolean = false; private set
+    fun setLauncherActivityForeground(foreground: Boolean) { isLauncherActivityForeground = foreground; if (_isEyeCareInitialized.value) runCatching { eyeCare.setLauncherForeground(foreground) } }
     val eyeCare: app.flick.tv.eyecare.EyeCareEcosystemCoordinator by lazy {
         _isEyeCareInitialized.value = true
         app.flick.tv.eyecare.EyeCareEcosystemCoordinator(context = context.applicationContext, ecosystem = this)

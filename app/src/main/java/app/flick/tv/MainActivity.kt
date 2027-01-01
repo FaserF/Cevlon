@@ -375,7 +375,7 @@ class MainActivity : FragmentActivity() {
             app.flick.tv.ambilight.AmbilightIpcBridge.sendPauseInteraction(this, 1_500L)
             model.setContinueAccess(checkSelfPermission(READ_TV_LISTINGS_PERMISSION) == PackageManager.PERMISSION_GRANTED)
             model.setActive(true)
-            if (ecosystem.isEyeCareInitialized.value) runCatching { ecosystem.eyeCare.setLauncherForeground(true) }
+            ecosystem.setLauncherActivityForeground(true)
             app.flick.tv.platform.TvIdlePowerController.markActive()
             resumeRefreshJob?.cancel()
             resumeRefreshJob = lifecycleScope.launch {
@@ -432,7 +432,7 @@ class MainActivity : FragmentActivity() {
         }
         resumeRefreshJob?.cancel()
         app.flick.tv.platform.TvIdlePowerController.setIdle(false)
-        if (ecosystem.isEyeCareInitialized.value) runCatching { ecosystem.eyeCare.setLauncherForeground(false) }
+        ecosystem.setLauncherActivityForeground(false)
         val isTv = BuildConfig.TV_ONLY || runCatching { DeviceModeHelper.isTvHardware(this) }.getOrDefault(false)
         val isInteractive = (getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager)?.isInteractive != false
         val delayMs = TvWarmReturnPolicy.teardownDelayMs(isTv, isInteractive)
