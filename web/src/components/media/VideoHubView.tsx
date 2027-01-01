@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
   Clock,
@@ -77,23 +77,46 @@ export function VideoHubView({ initialItems, initialSettings, isTv = false }: Vi
   const [sidecarOk, setSidecarOk] = useState<boolean | null>(null);
   const [authStatus, setAuthStatus] = useState<VideoAuthStatus | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const libraryRef = useRef<VideoLibraryState>(library);
+  libraryRef.current = library;
+  const libraryLoadedRef = useRef(false);
+  const feedReqGenRef = useRef(0);
+  const openReqGenRef = useRef(0);
+  const searchReqGenRef = useRef(0);
+  const listInFlightRef = useRef(0);
 
   const loadFeed = useCallback(async (tab: "for_you" | "subscriptions") => {
+    const gen = ++feedReqGenRef.current;
+    listInFlightRef.current += 1;
     setLoadingList(true);
     try {
       const res = await fetchVideoFeed(tab === "subscriptions" ? "subscriptions" : "for_you", "DE", 24);
-      setFeedItems(res.items ?? []);
+      if (gen === feedReqGenRef.current) setFeedItems(res.items ?? []);
     } catch {
-      if (!initialItems) setFeedItems([]);
+      if (gen === feedReqGenRef.current && !initialItems) setFeedItems([]);
     } finally {
-      setLoadingList(false);
+      listInFlightRef.current = Math.max(0, listInFlightRef.current - 1);
+      if (listInFlightRef.current === 0) setLoadingList(false);
     }
   }, [initialItems]);
 
   useEffect(() => {
     let active = true;
     void fetchVideoSettings().then((s) => { if (active && !initialSettings) setSettings(s); });
-    void fetchVideoLibrary().then((l) => { if (active) setLibrary(l); });
+    void fetchVideoLibrary().then((l) => {
+      if (!active) return;
+      libraryLoadedRef.current = true;
+      setLibrary((prev) => {
+        if (prev.history.length === 0) return l;
+        const seen = new Set<string>();
+        const merged = [...prev.history, ...l.history].filter((h) => {
+          if (seen.has(h.video_id)) return false;
+          seen.add(h.video_id);
+          return true;
+        }).slice(0, 100);
+        return { ...l, history: merged };
+      });
+    });
     void fetchVideoAuthStatus().then((a) => { if (active) setAuthStatus(a); }).catch(() => undefined);
     void fetchVideoHealth().then((h) => { if (active) setSidecarOk(Boolean(h.sidecar_ok ?? h.ok)); }).catch(() => { if (active) setSidecarOk(false); });
     void fetchVideoConfig(false).then((c) => { if (active) setRuntimeConfig(c); }).catch(() => undefined);
@@ -131,11 +154,13 @@ export function VideoHubView({ initialItems, initialSettings, isTv = false }: Vi
   }, [mp?.pendingVideoSwitch]);
 
   const persistLibrary = (next: VideoLibraryState) => {
+    libraryRef.current = next;
     setLibrary(next);
-    void saveVideoLibrary(next);
+    if (libraryLoadedRef.current) void saveVideoLibrary(next);
   };
 
   const openVideo = async (item: VideoItem, startSec = 0, startMs = 0) => {
+    const gen = ++openReqGenRef.current;
     setActiveVideo(item);
     setActiveStartSec(startSec);
     setActiveStartMs(Math.max(0, Math.floor(startMs)));
@@ -144,11 +169,12 @@ export function VideoHubView({ initialItems, initialSettings, isTv = false }: Vi
     setResolving(true);
 
     if (!settings.incognitoMode) {
+      const cur = libraryRef.current;
       const nextHist = [
         { ...item, position_sec: startSec, watched_at: new Date().toISOString() },
-        ...library.history.filter((h) => h.video_id !== item.video_id),
+        ...cur.history.filter((h) => h.video_id !== item.video_id),
       ].slice(0, 100);
-      persistLibrary({ ...library, history: nextHist });
+      persistLibrary({ ...cur, history: nextHist });
     }
 
     try {
@@ -160,24 +186,28 @@ export function VideoHubView({ initialItems, initialSettings, isTv = false }: Vi
         }),
         fetchVideoComments(item.video_id, 30),
       ]);
+      if (gen !== openReqGenRef.current) return;
       if (res.status === "fulfilled") setResolved(res.value);
       if (cmt.status === "fulfilled") setComments(cmt.value.comments ?? []);
     } finally {
-      setResolving(false);
+      if (gen === openReqGenRef.current) setResolving(false);
     }
   };
 
   const handleSearch = async () => {
     const q = searchQuery.trim();
     if (!q) return;
+    const gen = ++searchReqGenRef.current;
+    listInFlightRef.current += 1;
     setLoadingList(true);
     try {
       const res = await searchVideos(q, 24);
-      setSearchResults(res.items ?? []);
+      if (gen === searchReqGenRef.current) setSearchResults(res.items ?? []);
     } catch {
-      setSearchResults([]);
+      if (gen === searchReqGenRef.current) setSearchResults([]);
     } finally {
-      setLoadingList(false);
+      listInFlightRef.current = Math.max(0, listInFlightRef.current - 1);
+      if (listInFlightRef.current === 0) setLoadingList(false);
     }
   };
 

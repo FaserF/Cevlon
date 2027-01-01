@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Clapperboard, Film, RefreshCw, Search, Server, Sparkles } from "lucide-react";
 import { ArtworkCard, HorizontalShelf } from "@faserf/addon-ui";
 import {
@@ -63,6 +63,8 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
   const [dvrTimers, setDvrTimers] = useState<DvrTimer[]>([]);
   const [eveningPreset, setEveningPreset] = useState("all");
   const [eveningFeed, setEveningFeed] = useState<EveningFeedResponse | null>(null);
+  const openReqGenRef = useRef(0);
+  const eveningReqGenRef = useRef(0);
   const [eveningLoading, setEveningLoading] = useState(false);
   const [weeklyDigest, setWeeklyDigest] = useState<WeeklyDigestResponse | null>(null);
   const [newsletterPrefs, setNewsletterPrefs] = useState<CinemaNewsletterPrefs>({
@@ -122,47 +124,39 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
   }, []);
 
   const loadEveningFeed = useCallback(async (serverId: string, preset: string, forceRefresh = false) => {
+    const gen = ++eveningReqGenRef.current;
     setEveningLoading(true);
     try {
       const feed = await fetchCinemaEveningFeed({ serverId, preset, forceRefresh });
-      setEveningFeed(feed);
+      if (gen === eveningReqGenRef.current) setEveningFeed(feed);
     } catch {
-      setEveningFeed(null);
+      if (gen === eveningReqGenRef.current) setEveningFeed(null);
     } finally {
-      setEveningLoading(false);
+      if (gen === eveningReqGenRef.current) setEveningLoading(false);
     }
   }, []);
 
+  useEffect(() => { void loadOverview(activeServerId); }, [activeServerId, loadOverview]);
+  useEffect(() => { void loadEveningFeed(activeServerId, eveningPreset, false); }, [activeServerId, eveningPreset, loadEveningFeed]);
   useEffect(() => {
-    void loadOverview(activeServerId);
-  }, [activeServerId, loadOverview]);
-
-  useEffect(() => {
-    void loadEveningFeed(activeServerId, eveningPreset, false);
-  }, [activeServerId, eveningPreset, loadEveningFeed]);
-
-  useEffect(() => {
+    let cancelled = false;
     setSeerrError(null);
     void fetchSeerrDiscover(seerrKind)
-      .then((res) => { setSeerrConfigured(res.configured); setSeerrItems(res.results ?? []); })
-      .catch((err) => { setSeerrItems([]); setSeerrError(err instanceof Error ? err.message : "Seerr discover failed."); });
+      .then((res) => { if (!cancelled) { setSeerrConfigured(res.configured); setSeerrItems(res.results ?? []); } })
+      .catch((err) => { if (!cancelled) { setSeerrItems([]); setSeerrError(err instanceof Error ? err.message : "Seerr discover failed."); } });
+    return () => { cancelled = true; };
   }, [seerrKind]);
 
   const openCinemaItem = async (item: CinemaItem, startMs = 0) => {
+    const gen = ++openReqGenRef.current;
     setSelectedStartMs(Math.max(0, Math.floor(startMs)));
     setSelectedItem(item);
     setPlayback(null);
     setLoadingPlayer(true);
-    const [detailRes, pbRes] = await Promise.allSettled([
-      fetchCinemaItemDetail(item.id, activeServerId),
-      fetchCinemaPlayback(item.id, activeServerId),
-    ]);
-    if (detailRes.status === "fulfilled" && detailRes.value.item) {
-      setSelectedItem(detailRes.value.item);
-    }
-    if (pbRes.status === "fulfilled") {
-      setPlayback(pbRes.value);
-    }
+    const [detailRes, pbRes] = await Promise.allSettled([fetchCinemaItemDetail(item.id, activeServerId), fetchCinemaPlayback(item.id, activeServerId)]);
+    if (gen !== openReqGenRef.current) return;
+    if (detailRes.status === "fulfilled" && detailRes.value.item) setSelectedItem(detailRes.value.item);
+    if (pbRes.status === "fulfilled") setPlayback(pbRes.value);
     setLoadingPlayer(false);
   };
 

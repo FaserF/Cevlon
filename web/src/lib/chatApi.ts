@@ -32,12 +32,14 @@ export async function sendThreadMessage(
   threadId: string,
   message: string,
   onDraft?: (draftText: string) => void,
+  signal?: AbortSignal,
 ): Promise<ChatMessageDTO | null> {
   const url = apiUrl(`/api/v1/chats/threads/${encodeURIComponent(threadId)}/messages?stream=true`);
   const resp = await apiFetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
     body: JSON.stringify({ message, stream: true }),
+    signal,
   });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const ctype = resp.headers.get("content-type") ?? "";
@@ -50,37 +52,58 @@ export async function sendThreadMessage(
   let buf = "";
   let finalMsg: ChatMessageDTO | null = null;
   let currentEvent = "message";
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buf += decoder.decode(value, { stream: true });
-    let idx = buf.indexOf("\n");
-    while (idx >= 0) {
-      const line = buf.slice(0, idx).trim();
-      buf = buf.slice(idx + 1);
-      if (!line) {
-        currentEvent = "message";
-        idx = buf.indexOf("\n");
-        continue;
-      }
-      if (line.startsWith("event:")) {
-        currentEvent = line.slice(6).trim();
-      } else if (line.startsWith("data:")) {
-        try {
-          const parsed = JSON.parse(line.slice(5).trim()) as Record<string, unknown>;
-          if (currentEvent === "draft" && typeof parsed.text === "string") onDraft?.(parsed.text);
-          if (currentEvent === "message" && parsed.role === "assistant") {
-            finalMsg = parsed as unknown as ChatMessageDTO;
-          }
-          if (currentEvent === "done" && parsed.assistant_message) {
-            finalMsg = parsed.assistant_message as ChatMessageDTO;
-          }
-        } catch {
-          // ignore malformed SSE chunk
+  let dataLines: string[] = [];
+  let streamDone = false;
+  const dispatchEvent = () => {
+    if (dataLines.length > 0) {
+      try {
+        const parsed = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
+        if (currentEvent === "draft" && typeof parsed.text === "string") onDraft?.(parsed.text);
+        if (currentEvent === "message" && parsed.role === "assistant") {
+          finalMsg = parsed as unknown as ChatMessageDTO;
         }
+        if (currentEvent === "done" && parsed.assistant_message) {
+          finalMsg = parsed.assistant_message as ChatMessageDTO;
+        }
+      } catch {
+        // ignore malformed SSE chunk
       }
-      idx = buf.indexOf("\n");
+      dataLines = [];
     }
+    currentEvent = "message";
+  };
+  const processLine = (rawLine: string) => {
+    const line = rawLine.trim();
+    if (!line) {
+      dispatchEvent();
+      return;
+    }
+    if (line.startsWith("event:")) {
+      currentEvent = line.slice(6).trim();
+    } else if (line.startsWith("data:")) {
+      dataLines.push(line.slice(5).trimStart());
+    }
+  };
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) {
+        streamDone = true;
+        break;
+      }
+      buf += decoder.decode(value, { stream: true });
+      const parts = buf.split(/\r?\n|\r/);
+      buf = parts.pop() ?? "";
+      for (const part of parts) processLine(part);
+    }
+    buf += decoder.decode();
+    for (const trailing of buf.split(/\r?\n|\r/)) {
+      if (trailing.trim()) processLine(trailing);
+    }
+    dispatchEvent();
+  } finally {
+    if (!streamDone) reader.cancel().catch(() => undefined);
+    reader.releaseLock();
   }
   return finalMsg;
 }

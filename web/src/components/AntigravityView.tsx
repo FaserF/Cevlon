@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Cpu, Mic, Play, RefreshCw, RotateCcw, Send, Sparkles, Terminal } from "lucide-react";
 import { apiJson } from "../lib/api";
 import {
@@ -48,6 +48,8 @@ export function AntigravityView({ onHandoff, initialTab }: { onHandoff?: (payloa
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
   const [dictating, setDictating] = useState(false);
+  const speechRecRef = useRef<{ stop: () => void } | null>(null);
+  useEffect(() => () => { try { speechRecRef.current?.stop(); } catch { /* ignore */ } speechRecRef.current = null; }, []);
   const [execMode, setExecMode] = useState<AgyExecutionMode>("standard");
   const [relayFallback, setRelayFallback] = useState<AgyRelayFallback>("off");
   const [loading, setLoading] = useState(false);
@@ -200,22 +202,23 @@ export function AntigravityView({ onHandoff, initialTab }: { onHandoff?: (payloa
     }
   };
 
-  const canDictate =
-    typeof window !== "undefined" && ("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
+  const canDictate = typeof window !== "undefined" && ("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
   const startDictation = () => {
-    const SR = (window as unknown as Record<string, new () => { lang: string; onresult: (e: unknown) => void; onend: () => void; onerror: () => void; start: () => void }>).SpeechRecognition ||
-      (window as unknown as Record<string, new () => { lang: string; onresult: (e: unknown) => void; onend: () => void; onerror: () => void; start: () => void }>).webkitSpeechRecognition;
+    if (speechRecRef.current) { try { speechRecRef.current.stop(); } catch { /* ignore */ } speechRecRef.current = null; setDictating(false); return; }
+    const w = window as unknown as Record<string, (new () => { lang: string; onresult: (e: unknown) => void; onend: () => void; onerror: () => void; start: () => void; stop: () => void }) | undefined>;
+    const SR = w.SpeechRecognition ?? w.webkitSpeechRecognition;
     if (!SR) return;
     const rec = new SR();
     rec.lang = navigator.language || "en-US";
-    setDictating(true);
+    speechRecRef.current = rec;
     rec.onresult = (ev: unknown) => {
+      if (speechRecRef.current !== rec) return;
       const txt = (ev as { results?: Array<Array<{ transcript?: string }>> })?.results?.[0]?.[0]?.transcript ?? "";
       if (txt) setDraft((d) => (d ? `${d} ${txt}` : txt));
     };
-    rec.onend = () => setDictating(false);
-    rec.onerror = () => setDictating(false);
-    rec.start();
+    rec.onend = () => { if (speechRecRef.current === rec) { speechRecRef.current = null; setDictating(false); } };
+    rec.onerror = () => { if (speechRecRef.current === rec) { speechRecRef.current = null; setDictating(false); } };
+    try { setDictating(true); rec.start(); } catch { speechRecRef.current = null; setDictating(false); }
   };
 
   const tabs: Array<{ id: AntigravityTab; label: string }> = [

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, Pin, RefreshCw, RotateCcw, Send } from "lucide-react";
 import { useI18n } from "../i18n";
 import { apiJson, fetchAgents, fetchTopology } from "../lib/api";
@@ -110,11 +110,16 @@ export function HermesView({
 
   useEffect(() => {
     if (!activeThread?.thread_id) return;
+    let cancelled = false;
     setDraftStream("");
     fetchThreadMessages(activeThread.thread_id)
-      .then((res) => setMessages(res.messages))
-      .catch(() => setMessages([]));
+      .then((res) => { if (!cancelled) setMessages(res.messages); })
+      .catch(() => { if (!cancelled) setMessages([]); });
+    return () => { cancelled = true; };
   }, [activeThread?.thread_id]);
+
+  const activeIdRef = useRef(activeId);
+  useEffect(() => { activeIdRef.current = activeId; }, [activeId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -124,10 +129,10 @@ export function HermesView({
         if (cancelled || !authed) return;
         unsub = subscribeThreadStream({
           onDraft: (d) => {
-            if (d.thread_id === activeId && typeof d.text === "string") setDraftStream(d.text);
+            if (d.thread_id === activeIdRef.current && typeof d.text === "string") setDraftStream(d.text);
           },
           onMessage: (m) => {
-            if (m.thread_id !== activeId) return;
+            if (m.thread_id !== activeIdRef.current) return;
             setDraftStream("");
             setMessages((prev) => (prev.some((x) => x.msg_id === m.msg_id) ? prev : [...prev, m]));
           },
@@ -150,7 +155,7 @@ export function HermesView({
       cancelled = true;
       unsub?.();
     };
-  }, [activeId]);
+  }, []);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

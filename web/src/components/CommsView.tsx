@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, Check, Clock, Copy, MessageSquare, PhoneCall, RefreshCw, Send, Webhook, X } from "lucide-react";
 import { useI18n } from "../i18n";
 import { WebPhoneLinkPanel } from "./phonelink/WebPhoneLinkPanel";
@@ -15,7 +15,8 @@ import {
 import { HandoffActionButton } from "./handoff/HandoffActionButton";
 import type { UniversalHandoffPayload } from "../lib/handoffTypes";
 import type { HubHealth } from "../lib/api";
-import { apiUrl, isPreviewMode } from "../lib/api";
+import { isPreviewMode } from "../lib/api";
+import { buildWsUrl } from "../lib/handoffBusHelpers";
 import { hasSessionAuth } from "../lib/sessionAuth";
 import { fetchChatThreads, fetchThreadMessages, sendThreadMessage, subscribeThreadStream } from "../lib/chatApi";
 import { CANONICAL_TOPICS, type ChatMessageDTO, type ChatThreadDTO } from "../lib/chatTypes";
@@ -101,24 +102,35 @@ export function CommsView({
     void loadAll();
   }, [loadAll]);
 
+  const activeThreadIdRef = useRef(activeThreadId);
+  const loadAllRef = useRef(loadAll);
+  const threadFetchGenRef = useRef(0);
+  useEffect(() => { activeThreadIdRef.current = activeThreadId; }, [activeThreadId]);
+  useEffect(() => { loadAllRef.current = loadAll; }, [loadAll]);
+
   useEffect(() => {
     const refreshActiveThread = (threadId?: string) => {
-      if (!activeThreadId || activeThreadId.startsWith("sp_local_")) return;
-      if (!threadId || threadId === activeThreadId) {
-        fetchThreadMessages(activeThreadId, 6)
-          .then((res) => setThreadMsgs(res.messages.slice(-4)))
+      const curId = activeThreadIdRef.current;
+      if (!curId || curId.startsWith("sp_local_")) return;
+      if (!threadId || threadId === curId) {
+        const gen = ++threadFetchGenRef.current;
+        fetchThreadMessages(curId, 6)
+          .then((res) => { if (gen === threadFetchGenRef.current && activeThreadIdRef.current === curId) setThreadMsgs(res.messages.slice(-4)); })
           .catch(() => undefined);
       }
     };
     let ws: WebSocket | null = null;
     let unsubscribeSse: (() => void) | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let backoffResetTimer: ReturnType<typeof setTimeout> | null = null;
+    let backoffMs = 1000;
     let disposed = false;
     void hasSessionAuth()
       .then((authed) => {
         if (disposed || !authed) return;
         unsubscribeSse = subscribeThreadStream({
           onMessage: (msg) => {
-            if (!msg.thread_id || msg.thread_id === activeThreadId) {
+            if (!msg.thread_id || msg.thread_id === activeThreadIdRef.current) {
               setThreadMsgs((prev) =>
                 prev.some((existing) => existing.msg_id === msg.msg_id) ? prev : [...prev.slice(-3), msg],
               );
@@ -129,59 +141,56 @@ export function CommsView({
         });
       })
       .catch(() => undefined);
+    const connectWs = () => {
+      if (disposed || typeof window === "undefined" || typeof WebSocket === "undefined") return;
+      try {
+        const wsUrl = buildWsUrl("/api/v1/sync/ws");
+        if (!wsUrl) return;
+        const sock = new WebSocket(wsUrl);
+        ws = sock;
+        sock.onopen = () => {
+          if (backoffResetTimer) clearTimeout(backoffResetTimer);
+          backoffResetTimer = setTimeout(() => { backoffMs = 1000; }, 5000);
+        };
+        sock.onmessage = (ev) => {
+          try {
+            const frame = JSON.parse(String(ev.data)) as { type?: string };
+            if (frame.type === "notification.created" || frame.type === "notification.state_changed" || frame.type === "notifications.marked_all_read") {
+              void loadAllRef.current();
+            }
+          } catch { /* ignore non-JSON frames */ }
+        };
+        sock.onerror = () => { try { sock.close(); } catch { /* ignore */ } };
+        sock.onclose = (ev) => {
+          if (backoffResetTimer) { clearTimeout(backoffResetTimer); backoffResetTimer = null; }
+          if (disposed || ev.code === 1008 || ev.code === 4401 || ev.code === 4403) return;
+          reconnectTimer = setTimeout(connectWs, backoffMs);
+          backoffMs = Math.min(backoffMs * 2, 30_000);
+        };
+      } catch { /* WebSocket unavailable in isolated environments */ }
+    };
     if (typeof window !== "undefined" && typeof WebSocket !== "undefined") {
       void Promise.all([isPreviewMode(), hasSessionAuth()])
-        .then(([preview, authed]) => {
-          if (disposed || preview || !authed) return;
-          try {
-            const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-            const relPath = apiUrl("/api/v1/sync/ws").replace(/^\.\//, "");
-            const baseDir = window.location.pathname.endsWith("/")
-              ? window.location.pathname
-              : window.location.pathname.replace(/[^/]*$/, "");
-            const wsUrl = `${proto}//${window.location.host}${baseDir}${relPath}`;
-            ws = new WebSocket(wsUrl);
-            ws.onmessage = (ev) => {
-              try {
-                const frame = JSON.parse(String(ev.data)) as { type?: string };
-                if (
-                  frame.type === "notification.created" ||
-                  frame.type === "notification.state_changed" ||
-                  frame.type === "notifications.marked_all_read"
-                ) {
-                  void loadAll();
-                }
-              } catch {
-                // ignore non-JSON frames
-              }
-            };
-          } catch {
-            // WebSocket unavailable in isolated environments
-          }
-        })
-        .catch(() => {
-          // Skip WS when auth probe fails
-        });
+        .then(([preview, authed]) => { if (!disposed && !preview && authed) connectWs(); })
+        .catch(() => { /* Skip WS when auth probe fails */ });
     }
-
     return () => {
       disposed = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (backoffResetTimer) clearTimeout(backoffResetTimer);
       unsubscribeSse?.();
-      if (ws) {
-        try {
-          ws.close();
-        } catch {
-          // ignore close errors
-        }
-      }
+      try { ws?.close(); } catch { /* ignore close errors */ }
     };
-  }, [activeThreadId, loadAll]);
+  }, []);
 
   useEffect(() => {
     if (!activeThreadId || activeThreadId.startsWith("sp_local_")) return;
+    const gen = ++threadFetchGenRef.current;
+    let cancelled = false;
     fetchThreadMessages(activeThreadId, 6)
-      .then((res) => setThreadMsgs(res.messages.slice(-4)))
-      .catch(() => setThreadMsgs([]));
+      .then((res) => { if (!cancelled && gen === threadFetchGenRef.current) setThreadMsgs(res.messages.slice(-4)); })
+      .catch(() => { if (!cancelled && gen === threadFetchGenRef.current) setThreadMsgs([]); });
+    return () => { cancelled = true; };
   }, [activeThreadId]);
 
   const handleSend = async (e: React.FormEvent) => {
