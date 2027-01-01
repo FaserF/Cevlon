@@ -196,8 +196,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run HA OIDC E2E mock server")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=18123)
+    parser.add_argument("--public-url", default="", help="External issuer base URL (e.g. http://ha-oidc:8123)")
     args = parser.parse_args()
-    fixture = HaOidcFixture(f"http://{args.host}:{args.port}")
+    base_url = (args.public_url or f"http://{args.host}:{args.port}").rstrip("/")
+    fixture = HaOidcFixture(base_url)
     web.run_app(fixture.build_app(), host=args.host, port=args.port, print=None)
 
 

@@ -5,6 +5,7 @@ import base64
 import hashlib
 import json
 import re
+import shlex
 import subprocess
 import time
 import xml.etree.ElementTree as ET
@@ -114,10 +115,10 @@ class AdbClient:
         return str(self.run("shell", *args, timeout=timeout).stdout or "")
 
     def broadcast(self, cmd: str, extras: dict[str, str] | None = None, timeout: float = 20.0) -> tuple[bool, dict[str, Any]]:
-        argv = ["shell", "am", "broadcast", "-n", f"{self.package}/{self.receiver}", "-a", f"{self.package}.CONFIG_CMD", "--es", "cmd", cmd]
+        parts = ["am", "broadcast", "-n", f"{self.package}/{self.receiver}", "-a", f"{self.package}.CONFIG_CMD", "--es", "cmd", cmd]
         for k, v in (extras or {}).items():
-            argv.extend(["--es", k, v])
-        out = str(self.run(*argv, timeout=timeout).stdout or "")
+            parts.extend(["--es", k, str(v)])
+        out = str(self.run("shell", shlex.join(parts), timeout=timeout).stdout or "")
         match = DATA_RE.search(out.strip())
         if not match:
             return False, {"ok": False, "raw": out[:300]}

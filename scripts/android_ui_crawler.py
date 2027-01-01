@@ -84,6 +84,24 @@ def ping_telemetry(adb: AdbClient) -> dict[str, Any]:
     return data if ok and isinstance(data, dict) else {}
 
 
+def _diff_log_tail(before: str, after: str) -> str:
+    if after.startswith(before):
+        return after[len(before):]
+    b_lines = before.splitlines()
+    a_lines = after.splitlines()
+    if not b_lines:
+        return after
+    max_ov = min(len(b_lines), len(a_lines))
+    for ov in range(max_ov, 0, -1):
+        if b_lines[-ov:] == a_lines[:ov]:
+            return "\n".join(a_lines[ov:])
+    # Rolling buffer wrapped completely; anchor from last matching line if present
+    for idx in range(len(a_lines) - 1, -1, -1):
+        if a_lines[idx] == b_lines[-1]:
+            return "\n".join(a_lines[idx + 1:])
+    return after
+
+
 def evaluate_interaction(
     *,
     adb: AdbClient,
@@ -101,7 +119,7 @@ def evaluate_interaction(
     report: CrawlReport,
 ) -> bool:
     """Evaluate click deltas and return True on hard crash/ANR."""
-    new_log = log_after.removeprefix(log_before)
+    new_log = _diff_log_tail(log_before, log_after)
     if not adb.pid() or CRASH_RE.search(new_log):
         shot = adb.screencap(out_dir / f"crash_{len(report.findings)}.png")
         cat = "CRASH" if "FATAL" in new_log or not adb.pid() else "ANR"
@@ -239,7 +257,7 @@ def run_crawl(
             nodes = parse_ui_nodes(adb.dump_ui_xml())
             controls = deduplicate_controls(nodes, profile, max_per_group=1 if mode == "smoke" else 2)
             tested_here = 0
-            for node in controls:
+            for idx, node in enumerate(controls):
                 if time.time() >= deadline:
                     break
                 if is_allowlisted(node, allowlist):
@@ -253,7 +271,7 @@ def run_crawl(
                 _trigger(adb, node, profile, touch_jitter=touch_jitter)
                 time.sleep(settle_sec)
                 after_nodes = parse_ui_nodes(adb.dump_ui_xml())
-                evaluate_interaction(
+                crashed = evaluate_interaction(
                     adb=adb, route_label=route_label, control_label=node.label,
                     before_hash=ui_structural_hash(nodes), after_hash=ui_structural_hash(after_nodes),
                     before_texts={n.label for n in nodes if n.label}, after_texts={n.label for n in after_nodes if n.label},
@@ -262,11 +280,14 @@ def run_crawl(
                 )
                 report.controls_tested += 1
                 tested_here += 1
+                if crashed:
+                    break
                 adb.shell("input", "keyevent", "KEYCODE_BACK")
                 adb.control("navigate", {"route": route, "sub": sub or ""})
                 time.sleep(0.25)
                 if profile == "tv":
-                    adb.shell("input", "keyevent", "KEYCODE_DPAD_RIGHT")
+                    for _ in range(idx + 1):
+                        adb.shell("input", "keyevent", "KEYCODE_DPAD_RIGHT")
             report.route_summaries.append({"route": route_label, "controls_tested": tested_here})
         if profile == "phone" and time.time() < deadline:
             lp_tested = _crawl_phone_home_long_press_menu(
@@ -276,6 +297,8 @@ def run_crawl(
             report.route_summaries.append({"route": "home#longpress_menu", "controls_tested": lp_tested})
         if destructive_phase and deferred and time.time() < deadline + 45:
             for route, sub, node in deferred[:10]:
+                if time.time() >= deadline + 45:
+                    break
                 route_label = f"{route}:{sub}" if sub else route
                 adb.control("navigate", {"route": route, "sub": sub or ""})
                 time.sleep(0.4)
@@ -295,6 +318,8 @@ def run_crawl(
     finally:
         if destructive_phase and backup_ok:
             report.backup_restored, _ = adb.broadcast("import_full_config", {"path": backup_path, "mode": "replace"}, timeout=30.0)
+        if destructive_phase:
+            adb.shell("rm", "-f", backup_path)
         report.duration_sec = round(time.time() - report.started_at, 2)
     return report
 

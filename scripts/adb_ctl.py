@@ -6,8 +6,12 @@ import argparse
 import json
 import sys
 
-import android_ui_crawler
-from android_ui_crawler_lib import AdbClient
+try:
+    import android_ui_crawler
+    from android_ui_crawler_lib import AdbClient
+except ImportError:
+    from scripts import android_ui_crawler
+    from scripts.android_ui_crawler_lib import AdbClient
 
 
 def _print(ok: bool, data: object) -> int:
@@ -89,6 +93,8 @@ def main(argv: list[str] | None = None) -> int:
                 extra = ["--serial", args.serial, *extra]
             if "--package" not in extra:
                 extra = ["--package", args.package, *extra]
+            if "--activity" not in extra:
+                extra = ["--activity", args.activity, *extra]
             return android_ui_crawler.main(extra)
     return 2
 

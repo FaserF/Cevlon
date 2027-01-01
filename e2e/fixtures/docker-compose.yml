@@ -33,7 +33,7 @@ services:
     working_dir: /workspace
     command: >
       sh -c "pip install --no-cache-dir aiohttp cryptography &&
-      python -m e2e.fixtures.mock_servers.ha_oidc_server --host 0.0.0.0 --port 8123"
+      python -m e2e.fixtures.mock_servers.ha_oidc_server --host 0.0.0.0 --port 8123 --public-url http://ha-oidc:8123"
     ports:
       - "127.0.0.1:${FASERF_E2E_HA_PORT:-18123}:8123"
     volumes:
