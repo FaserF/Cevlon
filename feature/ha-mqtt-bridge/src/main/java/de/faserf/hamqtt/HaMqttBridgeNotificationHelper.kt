@@ -27,6 +27,19 @@ object HaMqttBridgeNotificationHelper {
     const val ACTION_SYNC = "de.faserf.hamqtt.ACTION_BRIDGE_SYNC"
     const val NOTIF_ID = 4201
     const val GROUP_KEY = "cevlon_bridge"
+    @Volatile private var lastNotifiedKey: String? = null
+
+    internal fun buildNotificationDedupKey(
+        state: BridgeConnectionState,
+        brokerHost: String,
+        entityCount: Int,
+        companionConnected: Boolean,
+        isDe: Boolean,
+    ): String = "${state.name}|${brokerHost.trim()}|$entityCount|$companionConnected|$isDe"
+
+    internal fun resetDedupForTest() {
+        lastNotifiedKey = null
+    }
 
     fun formatTitleAndBody(
         state: BridgeConnectionState,
@@ -116,9 +129,14 @@ object HaMqttBridgeNotificationHelper {
         entityCount: Int,
         companionConnected: Boolean,
     ) {
+        val isDe = NotificationUxHelpers.isGermanLocale()
+        val key = buildNotificationDedupKey(state, brokerHost, entityCount, companionConnected, isDe)
+        if (key == lastNotifiedKey) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         runCatching {
-            nm.notify(NOTIF_ID, buildNotification(context, state, brokerHost, entityCount, companionConnected))
+            nm.notify(NOTIF_ID, buildNotification(context, state, brokerHost, entityCount, companionConnected, isDe))
+        }.onSuccess {
+            lastNotifiedKey = key
         }
     }
 

@@ -25,8 +25,12 @@ class TvWarmReturnPolicyTest {
 
     @Test
     fun tvKeepsActiveHomeBackdropAcrossTrimMemory() {
-        assertFalse(TvWarmReturnPolicy.shouldClearActiveBackdropOnTrim(isTv = true, level = ComponentCallbacks2.TRIM_MEMORY_COMPLETE, trimCompleteLevel = ComponentCallbacks2.TRIM_MEMORY_COMPLETE))
-        assertTrue(TvWarmReturnPolicy.shouldClearActiveBackdropOnTrim(isTv = false, level = ComponentCallbacks2.TRIM_MEMORY_COMPLETE, trimCompleteLevel = ComponentCallbacks2.TRIM_MEMORY_COMPLETE))
-        assertFalse(TvWarmReturnPolicy.shouldClearActiveBackdropOnTrim(isTv = false, level = ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN, trimCompleteLevel = ComponentCallbacks2.TRIM_MEMORY_COMPLETE))
+        assertFalse(TvWarmReturnPolicy.shouldClearActiveBackdropOnTrim(isTv = true, level = TRIM_MEMORY_COMPLETE_LEVEL, trimCompleteLevel = TRIM_MEMORY_COMPLETE_LEVEL))
+        assertTrue(TvWarmReturnPolicy.shouldClearActiveBackdropOnTrim(isTv = false, level = TRIM_MEMORY_COMPLETE_LEVEL, trimCompleteLevel = TRIM_MEMORY_COMPLETE_LEVEL))
+        assertFalse(TvWarmReturnPolicy.shouldClearActiveBackdropOnTrim(isTv = false, level = ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN, trimCompleteLevel = TRIM_MEMORY_COMPLETE_LEVEL))
+    }
+
+    private companion object {
+        const val TRIM_MEMORY_COMPLETE_LEVEL = 80
     }
 }

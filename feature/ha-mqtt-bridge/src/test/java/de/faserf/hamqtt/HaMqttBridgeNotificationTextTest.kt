@@ -2,6 +2,7 @@
 package de.faserf.hamqtt
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -60,5 +61,16 @@ class HaMqttBridgeNotificationTextTest {
         )
         assertEquals("Bridge offline", offTitle)
         assertTrue(offBody.contains("Home Assistant"))
+    }
+
+    @Test
+    fun dedupKeyIsStableForIdenticalStateAndChangesOnDiff() {
+        val k1 = HaMqttBridgeNotificationHelper.buildNotificationDedupKey(BridgeConnectionState.CONNECTED, "mqtt.example.org", 0, true, false)
+        val k2 = HaMqttBridgeNotificationHelper.buildNotificationDedupKey(BridgeConnectionState.CONNECTED, " mqtt.example.org ", 0, true, false)
+        val k3 = HaMqttBridgeNotificationHelper.buildNotificationDedupKey(BridgeConnectionState.RECONNECTING, "mqtt.example.org", 0, true, false)
+        val k4 = HaMqttBridgeNotificationHelper.buildNotificationDedupKey(BridgeConnectionState.CONNECTED, "mqtt.example.org", 0, false, false)
+        assertEquals(k1, k2)
+        assertNotEquals(k1, k3)
+        assertNotEquals(k1, k4)
     }
 }
