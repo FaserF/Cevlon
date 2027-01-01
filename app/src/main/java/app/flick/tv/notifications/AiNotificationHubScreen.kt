@@ -2,6 +2,7 @@
 package app.flick.tv.notifications
 
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -45,9 +46,12 @@ import androidx.compose.ui.unit.dp
 import app.flick.tv.R
 import app.flick.tv.phone.LauncherShapeTokens
 import app.flick.tv.phone.ai.OnDeviceAiSummaryCoordinator
+import de.faserf.common.notify.LauncherNotificationHub
 import de.faserf.hamqtt.LauncherNotificationListenerService
+import de.faserf.hamqtt.MessagingNotificationBridge
 import de.faserf.hamqtt.digest.AppShadeMode
 import de.faserf.hamqtt.digest.DigestClusterSummary
+import de.faserf.hamqtt.digest.NotificationCategoryClassifier
 import de.faserf.hamqtt.digest.NotificationDigestCategory
 import de.faserf.hamqtt.digest.NotificationDigestCoordinator
 import de.faserf.hamqtt.digest.SnapchatNotificationClassifier
@@ -76,8 +80,21 @@ fun AiNotificationHubScreen(
     val resources = androidx.compose.ui.platform.LocalResources.current
     val coordinator = remember { NotificationDigestCoordinator.get(context) }
     val clusters by coordinator.clusters.collectAsState()
+    val allDigestItems by coordinator.items.collectAsState()
     val config by coordinator.config.collectAsState()
+    val hubInboxItems by LauncherNotificationHub.inbox.items.collectAsState()
+    val messagingThreads by MessagingNotificationBridge.threads.collectAsState()
     val listenerConnected = LauncherNotificationListenerService.instance != null
+    LaunchedEffect(context) {
+        LauncherNotificationHub.ensureInitialized(context)
+        LauncherNotificationListenerService.instance?.let { coordinator.sweepActiveNotifications(it) }
+    }
+    val itemsByCluster = remember(allDigestItems) {
+        allDigestItems.groupBy { NotificationCategoryClassifier.clusterKeyFor(it) }
+    }
+    val replyableKeys = remember(messagingThreads) {
+        messagingThreads.filter { it.hasInlineReply }.map { it.key }.toSet()
+    }
 
     var activeTab by remember { mutableStateOf(UnifiedNotifTab.ACTIVE) }
     var sourceFilter by remember { mutableStateOf(NotifSourceFilter.ALL) }
@@ -105,7 +122,19 @@ fun AiNotificationHubScreen(
     }
     var showSettings by remember { mutableStateOf(false) }
 
-    val totalCount = remember(clusters) { clusters.sumOf { it.itemCount } }
+    val totalCount = remember(clusters, hubInboxItems) { hubInboxItems.size + clusters.sumOf { it.itemCount } }
+    val filteredHubInbox = remember(hubInboxItems, activeFilter) {
+        hubInboxItems.filter { env ->
+            when (activeFilter) {
+                HubFilter.ALL -> true
+                HubFilter.VIP -> env.isUrgentOrCritical || env.topic.equals("smarthome", true)
+                HubFilter.MESSAGING -> env.isMessagingTopic
+                HubFilter.SNAPCHAT -> false
+                HubFilter.SOCIAL -> env.topic.equals("social", true)
+                HubFilter.PROMO -> env.topic.equals("updates", true) || env.topic.equals("news", true)
+            }
+        }
+    }
     val aiCoordinator = remember(context) { OnDeviceAiSummaryCoordinator.get(context) }
     val ecoConfigStore = remember(context) { (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem?.configStore }
     val ecoConfig = ecoConfigStore?.state?.collectAsState()?.value
@@ -294,6 +323,38 @@ fun AiNotificationHubScreen(
             }
         }
 
+        if (activeTab == UnifiedNotifTab.ACTIVE && filteredHubInbox.isNotEmpty()) {
+            items(filteredHubInbox, key = { "hub_${it.effectiveId}" }) { env ->
+                val hubKey = "hub_${env.effectiveId}"
+                val expanded = hubKey in expandedKeys
+                UnifiedHubInboxCard(
+                    envelope = env,
+                    expanded = expanded,
+                    onToggleExpand = {
+                        expandedKeys = if (expanded) expandedKeys - hubKey else expandedKeys + hubKey
+                    },
+                    onOpenUrl = { url ->
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                            )
+                        }
+                    },
+                    onSnooze = {
+                        LauncherNotificationHub.snoozeTopic(env.effectiveSnoozeTopic)
+                        onMessage(resources.getString(R.string.ai_notif_snoozed_item, env.title.ifBlank { env.topic }))
+                    },
+                    onDismiss = {
+                        LauncherNotificationHub.dismiss(env.effectiveId)
+                        NotificationHubV2Store.upsert(env)
+                        NotificationHubV2Store.dismiss(env.effectiveId)
+                        onMessage(resources.getString(R.string.ai_notif_dismissed_item, env.title.ifBlank { env.topic }))
+                    },
+                )
+            }
+        }
+
         if (activeTab == UnifiedNotifTab.ACTIVE && activeEnvelopes.isNotEmpty()) {
             items(activeEnvelopes, key = { "v2_act_${it.effectiveId}" }) { env ->
                 EnvelopeV2Card(
@@ -368,7 +429,7 @@ fun AiNotificationHubScreen(
         }
 
         if (activeTab == UnifiedNotifTab.ACTIVE || activeTab == UnifiedNotifTab.AI_DRAFTS_DIGEST) {
-            if (filteredClusters.isEmpty()) {
+            if (filteredClusters.isEmpty() && (activeTab != UnifiedNotifTab.ACTIVE || filteredHubInbox.isEmpty())) {
                 item {
                     Card(
                         shape = LauncherShapeTokens.CardLarge,
@@ -396,6 +457,8 @@ fun AiNotificationHubScreen(
                     val isVip = config.vipPackages.any { it.equals(cluster.packageName, ignoreCase = true) }
                     DigestClusterCard(
                         cluster = cluster,
+                        clusterItems = itemsByCluster[cluster.clusterKey].orEmpty(),
+                        replyableKeys = replyableKeys,
                         mode = mode,
                         isVip = isVip,
                         expanded = expanded,
@@ -421,6 +484,12 @@ fun AiNotificationHubScreen(
                         },
                         onOpenApp = { openPackage(context, cluster.packageName) },
                         onClear = { coordinator.clearCluster(context, cluster.clusterKey) },
+                        onDismissItem = { item -> coordinator.removeItem(context, item.id) },
+                        onSendInlineReply = { key, text ->
+                            val sent = MessagingNotificationBridge.sendInlineReply(context, key, text)
+                            if (sent) onMessage(resources.getString(R.string.ai_notif_draft_sent, text.take(40)))
+                            sent
+                        },
                     )
                 }
             }

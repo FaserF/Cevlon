@@ -403,6 +403,16 @@
     <string name="ai_notif_draft_ready">Entwurf bereit: %1$s</string>
     <string name="ai_notif_draft_sent">Entwurf gesendet: %1$s</string>
     <string name="ai_notif_ok">OK</string>
+    <string name="ai_notif_open_action">Öffnen</string>
+    <string name="ai_notif_snooze_2h">2h später</string>
+    <string name="ai_notif_snoozed_item">%1$s pausiert</string>
+    <string name="ai_notif_dismiss_action">Verwerfen</string>
+    <string name="ai_notif_badge_live">Live</string>
+    <string name="ai_notif_badge_focus">Fokus</string>
+    <string name="ai_notif_inline_reply">Antworten</string>
+    <string name="ai_notif_reply_hint">Antwort schreiben…</string>
+    <string name="ai_notif_send_reply">Antwort senden</string>
+    <string name="ai_notif_keep_shade_focus">Benachrichtigungen im Fokus sichtbar lassen</string>
     <!-- Issue Reporter -->
     <string name="issue_reporter_title">Diagnose &amp; Issue-Reporter</string>
     <string name="issue_reporter_opt_in">Opt-In-Meldungen aktivieren</string>

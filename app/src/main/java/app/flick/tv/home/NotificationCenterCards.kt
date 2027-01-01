@@ -111,6 +111,13 @@ internal fun UnifiedEnvelopeCard(
         envelope.liveCard?.etaText?.takeIf(String::isNotBlank)?.let { append(" · ").append(it) }
     }
 
+    val bodyText = remember(envelope.message, envelope.expandableDetails) {
+        val det = envelope.expandableDetails.trim()
+        val msg = envelope.message.trim()
+        if (det.isNotBlank() && !det.equals(msg, ignoreCase = true)) {
+            if (msg.isNotBlank()) "$msg\n$det" else det
+        } else msg
+    }
     ExpressiveNoticeShell(
         accent = accent,
         isUrgent = isUrgent,
@@ -119,7 +126,7 @@ internal fun UnifiedEnvelopeCard(
         repeatCount = envelope.occurrenceCount,
         timestampLabel = timestampLabel,
         title = envelope.title,
-        body = envelope.message,
+        body = bodyText,
         progress = envelope.liveCard?.progress?.let { (it / 100f).coerceIn(0f, 1f) },
     ) {
         if (envelope.cameraEntityId.isNotBlank()) {

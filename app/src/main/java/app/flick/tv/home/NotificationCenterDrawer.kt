@@ -97,6 +97,8 @@ fun NotificationCenterDrawer(
     val firstFilterFocus = remember { FocusRequester() }
     val closeFocus = remember { FocusRequester() }
     val inboxItems by LauncherNotificationHub.inbox.items.collectAsState()
+    val digestCoordinator = remember(context) { de.faserf.hamqtt.digest.NotificationDigestCoordinator.get(context) }
+    val digestClusters by digestCoordinator.clusters.collectAsState()
     var filter by remember { mutableStateOf(NoticeFilter.ALL) }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
@@ -137,7 +139,15 @@ fun NotificationCenterDrawer(
     val calendars = remember(allCalendars, filter) {
         if (filter == NoticeFilter.ALL || filter == NoticeFilter.CALENDAR) allCalendars else emptyList()
     }
-    val totalCount = countByFilter[NoticeFilter.ALL] ?: 0
+    val filteredClusters = remember(digestClusters, filter) {
+        when (filter) {
+            NoticeFilter.ALL -> digestClusters
+            NoticeFilter.MESSAGES -> digestClusters.filter { it.category == de.faserf.hamqtt.digest.NotificationDigestCategory.MESSAGING }
+            NoticeFilter.URGENT -> digestClusters.filter { it.category == de.faserf.hamqtt.digest.NotificationDigestCategory.PRIORITY_VIP }
+            else -> emptyList()
+        }
+    }
+    val totalCount = (countByFilter[NoticeFilter.ALL] ?: 0) + digestClusters.size
     val sheetShape = RoundedCornerShape(28.dp)
 
     Box(
@@ -256,7 +266,7 @@ fun NotificationCenterDrawer(
                 contentPadding = PaddingValues(bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (urgentNotices.isEmpty() && recentNotices.isEmpty() && alerts.isEmpty() && calendars.isEmpty()) {
+                if (urgentNotices.isEmpty() && recentNotices.isEmpty() && alerts.isEmpty() && calendars.isEmpty() && filteredClusters.isEmpty()) {
                     item(key = "empty") {
                         Column(
                             modifier = Modifier
@@ -376,6 +386,31 @@ fun NotificationCenterDrawer(
                                 onOpenHa = { onDismiss(); onOpenHa() },
                                 onSnooze = { LauncherNotificationHub.snoozeTopic(env.effectiveSnoozeTopic) },
                                 onDismiss = { LauncherNotificationHub.dismiss(env.effectiveId) },
+                            )
+                        }
+                    }
+                    if (filteredClusters.isNotEmpty()) {
+                        item(key = "hdr_apps") {
+                            DrawerSectionHeader(
+                                label = if (german) "App-Benachrichtigungen" else "App Notifications",
+                                count = filteredClusters.size,
+                                accent = M3ExpressiveTokens.AccentPrimary,
+                            )
+                        }
+                        items(filteredClusters, key = { "dig_${it.clusterKey}" }) { cluster ->
+                            SmartFeedNoticeCard(
+                                card = SmartFeedCard(
+                                    id = cluster.clusterKey,
+                                    badge = if (cluster.itemCount > 1) "${cluster.appLabel} · ${cluster.itemCount}" else cluster.appLabel,
+                                    title = cluster.headline,
+                                    subtitle = cluster.previewLines.joinToString("\n").ifBlank { cluster.summaryText },
+                                    actionType = "open_app",
+                                    target = cluster.packageName,
+                                ),
+                                isCalendar = false,
+                                german = german,
+                                onOpen = { onDismiss(); app.flick.tv.notifications.openPackage(context, cluster.packageName) },
+                                onSnooze = { digestCoordinator.clearCluster(context, cluster.clusterKey) },
                             )
                         }
                     }

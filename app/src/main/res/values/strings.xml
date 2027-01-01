@@ -404,6 +404,16 @@
     <string name="ai_notif_draft_ready">Draft ready: %1$s</string>
     <string name="ai_notif_draft_sent">Draft sent: %1$s</string>
     <string name="ai_notif_ok">OK</string>
+    <string name="ai_notif_open_action">Open</string>
+    <string name="ai_notif_snooze_2h">Snooze 2h</string>
+    <string name="ai_notif_snoozed_item">Snoozed %1$s</string>
+    <string name="ai_notif_dismiss_action">Dismiss</string>
+    <string name="ai_notif_badge_live">Live</string>
+    <string name="ai_notif_badge_focus">Focus</string>
+    <string name="ai_notif_inline_reply">Reply</string>
+    <string name="ai_notif_reply_hint">Write a reply…</string>
+    <string name="ai_notif_send_reply">Send reply</string>
+    <string name="ai_notif_keep_shade_focus">Keep notifications in shade during Focus</string>
     <!-- Issue Reporter -->
     <string name="issue_reporter_title">Diagnostics &amp; Issue Reporter</string>
     <string name="issue_reporter_opt_in">Enable Opt-In Reporting</string>

@@ -50,6 +50,7 @@ import app.flick.tv.R
 import app.flick.tv.phone.LauncherShapeTokens
 import app.flick.tv.phone.ai.AiProvenanceBadge
 import de.faserf.hamqtt.digest.AppShadeMode
+import de.faserf.hamqtt.digest.CapturedNotificationItem
 import de.faserf.hamqtt.digest.DigestClusterSummary
 import de.faserf.hamqtt.digest.NotificationDigestCategory
 import de.faserf.hamqtt.digest.NotificationDigestConfig
@@ -150,6 +151,8 @@ internal fun ConditionalSnapchatCard(
 @Composable
 internal fun DigestClusterCard(
     cluster: DigestClusterSummary,
+    clusterItems: List<CapturedNotificationItem> = emptyList(),
+    replyableKeys: Set<String> = emptySet(),
     mode: AppShadeMode,
     isVip: Boolean,
     expanded: Boolean,
@@ -159,6 +162,8 @@ internal fun DigestClusterCard(
     onToggleMute: () -> Unit,
     onOpenApp: () -> Unit,
     onClear: () -> Unit,
+    onDismissItem: (CapturedNotificationItem) -> Unit = {},
+    onSendInlineReply: (key: String, text: String) -> Boolean = { _, _ -> false },
 ) {
     val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
@@ -191,6 +196,19 @@ internal fun DigestClusterCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                val liveInShadeCount = clusterItems.count { it.activeInShade }
+                if (liveInShadeCount > 0) {
+                    Text(
+                        text = stringResource(R.string.ai_notif_badge_live) + if (liveInShadeCount > 1) " $liveInShadeCount" else "",
+                        color = Color(0xFF10B981),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(LauncherShapeTokens.Pill)
+                            .background(Color(0xFF10B981).copy(alpha = 0.14f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
                 if (cluster.itemCount > 1) {
                     Text(
                         text = "×${cluster.itemCount}",
@@ -218,16 +236,27 @@ internal fun DigestClusterCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (expanded && cluster.previewLines.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    cluster.previewLines.forEach { line ->
-                        Text(
-                            text = "• $line",
-                            color = scheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+            if (expanded) {
+                if (clusterItems.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        clusterItems.sortedByDescending { it.timestampMs }.forEach { subItem ->
+                            SubNotificationItemRow(
+                                item = subItem,
+                                canReply = subItem.key in replyableKeys,
+                                onSendReply = { text -> onSendInlineReply(subItem.key, text) },
+                                onDismiss = { onDismissItem(subItem) },
+                            )
+                        }
+                    }
+                } else if (cluster.previewLines.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        cluster.previewLines.forEach { line ->
+                            Text(
+                                text = "• $line",
+                                color = scheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
                     }
                 }
             }
@@ -297,6 +326,11 @@ internal fun AiDigestSettingsDialog(
                     label = stringResource(R.string.ai_notif_on_device_ai_toggle),
                     checked = config.aiEnabled,
                     onCheckedChange = { checked -> onUpdate { it.copy(aiEnabled = checked) } },
+                )
+                SettingsToggleRow(
+                    label = stringResource(R.string.ai_notif_keep_shade_focus),
+                    checked = !config.cancelShadeDuringFocus,
+                    onCheckedChange = { keep -> onUpdate { it.copy(cancelShadeDuringFocus = !keep) } },
                 )
                 Text(
                     text = stringResource(R.string.ai_notif_privacy_note),
