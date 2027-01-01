@@ -62,12 +62,18 @@ class EncryptedNotificationDigestStore internal constructor(
         }
         if (keyIdx >= 0) {
             val prev = pruned[keyIdx]
-            val contentChanged = prev.title != item.title || prev.text != item.text
+            val mergedDetails = mergeDetailLines(prev.detailLines, item.detailLines)
+            val contentChanged = prev.title != item.title || prev.text != item.text || mergedDetails != prev.detailLines
             pruned[keyIdx] = item.copy(
                 id = prev.id,
                 timestampMs = maxOf(prev.timestampMs, item.timestampMs),
                 count = prev.count.coerceAtLeast(1),
                 isSilenced = item.isSilenced || prev.isSilenced,
+                heldByFocus = item.heldByFocus || prev.heldByFocus,
+                subText = item.subText.ifBlank { prev.subText },
+                conversationTitle = item.conversationTitle.ifBlank { prev.conversationTitle },
+                detailLines = mergedDetails,
+                activeInShade = item.activeInShade,
                 summarizedAtMs = if (contentChanged) 0L else prev.summarizedAtMs,
             )
         } else {
@@ -86,6 +92,11 @@ class EncryptedNotificationDigestStore internal constructor(
                     count = prev.count + item.count.coerceAtLeast(1),
                     key = item.key.ifBlank { prev.key },
                     isSilenced = item.isSilenced || prev.isSilenced,
+                    heldByFocus = item.heldByFocus || prev.heldByFocus,
+                    subText = item.subText.ifBlank { prev.subText },
+                    conversationTitle = item.conversationTitle.ifBlank { prev.conversationTitle },
+                    detailLines = mergeDetailLines(prev.detailLines, item.detailLines),
+                    activeInShade = item.activeInShade || prev.activeInShade,
                     summarizedAtMs = 0L,
                 )
             } else {
@@ -144,10 +155,36 @@ class EncryptedNotificationDigestStore internal constructor(
     fun pendingForSummary(nowMs: Long = clockMs()): List<CapturedNotificationItem> = synchronized(lock) {
         val pruned = pruneExpired(_items.value, nowMs, _config.value.retentionHours)
         pruned.filter { item ->
-            item.isSilenced &&
+            (item.isSilenced || item.heldByFocus) &&
                 item.category != NotificationDigestCategory.PRIORITY_VIP &&
                 item.summarizedAtMs == 0L
         }
+    }
+
+    fun markRemovedByKey(key: String) = synchronized(lock) {
+        if (key.isBlank()) return@synchronized
+        var changed = false
+        val updated = _items.value.map { item ->
+            if (item.key == key && item.activeInShade) {
+                changed = true
+                item.copy(activeInShade = false)
+            } else {
+                item
+            }
+        }
+        if (changed) {
+            persistItems(updated)
+            _items.value = updated
+        }
+    }
+
+    fun removeItemById(itemId: String): CapturedNotificationItem? = synchronized(lock) {
+        if (itemId.isBlank()) return@synchronized null
+        val target = _items.value.firstOrNull { it.id == itemId } ?: return@synchronized null
+        val remaining = _items.value.filterNot { it.id == itemId }
+        persistItems(remaining)
+        _items.value = remaining
+        target
     }
 
     fun lastSummaryFlushedMs(): Long = synchronized(lock) {
@@ -272,7 +309,16 @@ class EncryptedNotificationDigestStore internal constructor(
         private const val KEY_CONFIG = "digest_config_v1"
         private const val KEY_LAST_FLUSHED_MS = "digest_last_flushed_ms_v1"
         const val MAX_ITEMS = 400
+        const val MAX_DETAIL_LINES = 12
         const val DEDUP_WINDOW_MS = 10L * 60L * 1000L
+
+        internal fun mergeDetailLines(existing: List<String>, incoming: List<String>): List<String> =
+            (existing + incoming).asSequence()
+                .map(String::trim)
+                .filter(String::isNotEmpty)
+                .distinct()
+                .toList()
+                .takeLast(MAX_DETAIL_LINES)
 
         @Volatile
         private var instance: EncryptedNotificationDigestStore? = null

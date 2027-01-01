@@ -175,18 +175,30 @@ class HeuristicDigestSummarizer(
         sorted: List<CapturedNotificationItem>,
         isSnapchat: Boolean,
         isDe: Boolean,
-    ): List<String> = sorted.take(MAX_PREVIEW_LINES).map { item ->
-        val prefix = if (isSnapchat && item.snapchatType != null) {
-            "${item.sender.ifBlank { "Snapchat" }} (${snapShortType(item.snapchatType, isDe)})"
-        } else {
-            item.sender.ifBlank { item.title.ifBlank { item.appLabel } }
-        }
-        val body = item.text.trim()
-        val suffix = if (item.count > 1) " ×${item.count}" else ""
-        if (body.isNotBlank() && !body.equals(prefix, ignoreCase = true)) {
-            "$prefix: ${body.take(80)}$suffix"
-        } else {
-            "$prefix$suffix"
+    ): List<String> = buildList {
+        for (item in sorted) {
+            if (size >= MAX_PREVIEW_LINES) break
+            val prefix = if (isSnapchat && item.snapchatType != null) {
+                "${item.sender.ifBlank { "Snapchat" }} (${snapShortType(item.snapchatType, isDe)})"
+            } else {
+                item.conversationTitle.ifBlank { item.sender.ifBlank { item.title.ifBlank { item.appLabel } } }
+            }
+            val suffix = if (item.count > 1) " ×${item.count}" else ""
+            if (item.detailLines.isNotEmpty()) {
+                item.detailLines.takeLast(3).forEach { detail ->
+                    if (size < MAX_PREVIEW_LINES) {
+                        val clean = detail.trim().take(MAX_PREVIEW_LINE_CHARS)
+                        add(if (clean.startsWith(prefix, ignoreCase = true) || clean.contains(": ")) "$clean$suffix" else "$prefix: $clean$suffix")
+                    }
+                }
+            } else {
+                val body = item.text.trim()
+                if (body.isNotBlank() && !body.equals(prefix, ignoreCase = true)) {
+                    add("$prefix: ${body.take(MAX_PREVIEW_LINE_CHARS)}$suffix")
+                } else {
+                    add("$prefix$suffix")
+                }
+            }
         }
     }
 
@@ -230,7 +242,8 @@ class HeuristicDigestSummarizer(
     }
 
     companion object {
-        const val MAX_PREVIEW_LINES = 6
+        const val MAX_PREVIEW_LINES = 8
+        const val MAX_PREVIEW_LINE_CHARS = 220
     }
 }
 
@@ -400,21 +413,25 @@ data class DigestNarrativeSummary(
                         c.senderBreakdown.keys.ifEmpty { listOf(c.appLabel) }
                     }.distinct().take(3)
                     val msgTotal = msgs.sumOf { it.itemCount.coerceAtLeast(1) }
-                    add(
-                        if (isDe) {
-                            "$msgTotal neue Nachrichten (${topSenders.joinToString(", ")})."
-                        } else {
-                            "$msgTotal new messages (${topSenders.joinToString(", ")})."
-                        },
-                    )
+                    val msgNoun = if (isDe) {
+                        if (msgTotal == 1) "1 neue Nachricht" else "$msgTotal neue Nachrichten"
+                    } else {
+                        if (msgTotal == 1) "1 new message" else "$msgTotal new messages"
+                    }
+                    add("$msgNoun (${topSenders.joinToString(", ")}).")
                 }
                 if (others.isNotEmpty()) {
                     val otherTotal = others.sumOf { it.itemCount.coerceAtLeast(1) }
+                    val appCount = others.size
                     add(
                         if (isDe) {
-                            "Plus $otherTotal ruhige Hinweise aus ${others.size} Apps."
+                            val updNoun = if (otherTotal == 1) "1 ruhiger Hinweis" else "$otherTotal ruhige Hinweise"
+                            val appNoun = if (appCount == 1) "1 App" else "$appCount Apps"
+                            "Plus $updNoun aus $appNoun."
                         } else {
-                            "Plus $otherTotal quiet updates across ${others.size} apps."
+                            val updNoun = if (otherTotal == 1) "1 quiet update" else "$otherTotal quiet updates"
+                            val appNoun = if (appCount == 1) "1 app" else "$appCount apps"
+                            "Plus $updNoun across $appNoun."
                         },
                     )
                 }

@@ -87,6 +87,11 @@ data class CapturedNotificationItem(
     val count: Int = 1,
     val isSilenced: Boolean = false,
     val summarizedAtMs: Long = 0L,
+    val subText: String = "",
+    val conversationTitle: String = "",
+    val detailLines: List<String> = emptyList(),
+    val activeInShade: Boolean = true,
+    val heldByFocus: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id)
@@ -103,12 +108,23 @@ data class CapturedNotificationItem(
         .put("count", count.coerceAtLeast(1))
         .put("isSilenced", isSilenced)
         .put("summarizedAtMs", summarizedAtMs)
+        .put("subText", subText)
+        .put("conversationTitle", conversationTitle)
+        .put("detailLines", JSONArray().apply { detailLines.forEach(::put) })
+        .put("activeInShade", activeInShade)
+        .put("heldByFocus", heldByFocus)
 
     companion object {
         fun fromJson(obj: JSONObject): CapturedNotificationItem? {
             val id = obj.optString("id").trim()
             val pkg = obj.optString("packageName").trim()
             if (id.isBlank() || pkg.isBlank()) return null
+            val details = buildList {
+                val arr = obj.optJSONArray("detailLines") ?: return@buildList
+                for (i in 0 until arr.length()) {
+                    arr.optString(i).trim().takeIf { it.isNotEmpty() }?.let(::add)
+                }
+            }
             return CapturedNotificationItem(
                 id = id,
                 key = obj.optString("key"),
@@ -124,6 +140,11 @@ data class CapturedNotificationItem(
                 count = obj.optInt("count", 1).coerceAtLeast(1),
                 isSilenced = obj.optBoolean("isSilenced", false),
                 summarizedAtMs = obj.optLong("summarizedAtMs", 0L),
+                subText = obj.optString("subText"),
+                conversationTitle = obj.optString("conversationTitle"),
+                detailLines = details,
+                activeInShade = obj.optBoolean("activeInShade", true),
+                heldByFocus = obj.optBoolean("heldByFocus", false),
             )
         }
     }
@@ -158,6 +179,7 @@ data class NotificationDigestConfig(
     val masterEnabled: Boolean = true,
     val snapchatSmartModeEnabled: Boolean = true,
     val aiEnabled: Boolean = true,
+    val cancelShadeDuringFocus: Boolean = false,
     val retentionHours: Int = DEFAULT_RETENTION_HOURS,
     val perAppModes: Map<String, AppShadeMode> = DEFAULT_PER_APP_MODES,
     val vipPackages: Set<String> = emptySet(),
@@ -184,6 +206,7 @@ data class NotificationDigestConfig(
             .put("masterEnabled", masterEnabled)
             .put("snapchatSmartModeEnabled", snapchatSmartModeEnabled)
             .put("aiEnabled", aiEnabled)
+            .put("cancelShadeDuringFocus", cancelShadeDuringFocus)
             .put("retentionHours", retentionHours.coerceIn(1, 168))
             .put("perAppModes", modes)
             .put("vipPackages", vipPkgs)
@@ -227,6 +250,7 @@ data class NotificationDigestConfig(
                 masterEnabled = obj.optBoolean("masterEnabled", true),
                 snapchatSmartModeEnabled = obj.optBoolean("snapchatSmartModeEnabled", true),
                 aiEnabled = obj.optBoolean("aiEnabled", true),
+                cancelShadeDuringFocus = obj.optBoolean("cancelShadeDuringFocus", false),
                 retentionHours = obj.optInt("retentionHours", DEFAULT_RETENTION_HOURS).coerceIn(1, 168),
                 perAppModes = modes,
                 vipPackages = vipPkgs,

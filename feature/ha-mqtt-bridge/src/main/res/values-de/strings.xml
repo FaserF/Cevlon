@@ -22,5 +22,6 @@
     <string name="digest_summary_more_app_singular">+1 weitere App</string>
     <string name="digest_summary_more_apps">+%1$d weitere Apps</string>
     <string name="digest_action_open">Öffnen</string>
+    <string name="digest_action_open_app">App öffnen</string>
     <string name="digest_action_mark_read">Gelesen</string>
 </resources>

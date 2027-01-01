@@ -202,6 +202,7 @@ class LauncherNotificationListenerService : NotificationListenerService() {
                     AutomationSystemMonitors.onNotificationEvent(sbn.packageName.orEmpty(), title, posted = false)
                     CallSynergyDetector.onNotificationRemoved(sbn)
                     MessagingNotificationBridge.onNotificationRemoved(sbn.key)
+                    de.faserf.hamqtt.digest.NotificationDigestCoordinator.get(this@LauncherNotificationListenerService).onOsNotificationRemoved(sbn.key)
                     de.faserf.hamqtt.phonelink.PhoneLinkEventBus.emit(
                         "notification_removed",
                         org.json.JSONObject().put("key", sbn.key).put("pkg", sbn.packageName.orEmpty()),
