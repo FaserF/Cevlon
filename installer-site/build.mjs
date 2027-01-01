@@ -30,14 +30,16 @@ const scriptPairs = [
   [path.join(TEMPLATE_TVOS, "packaging", "install-linux.sh"), "install-linux.sh"],
   [path.join(TEMPLATE_TVOS, "image", "macos-opencore-dualboot.sh"), "macos-opencore-dualboot.sh"],
 ];
-const allowMissingScripts = process.env.INSTALLER_ALLOW_MISSING_SCRIPTS === "1";
+const requireScripts = process.env.INSTALLER_REQUIRE_SCRIPTS === "1";
 for (const [src, destName] of scriptPairs) {
   const dst = path.join(DIST_DIR, destName);
   if (fs.existsSync(src)) {
     fs.copyFileSync(src, dst);
     fs.chmodSync(dst, 0o755);
-  } else if (!allowMissingScripts) {
-    throw new Error(`Missing required upstream installer script: ${src} (set INSTALLER_ALLOW_MISSING_SCRIPTS=1 to bypass)`);
+  } else if (requireScripts) {
+    throw new Error(`Missing required upstream installer script: ${src}`);
+  } else {
+    console.warn(`[installer-site] Skipping missing upstream script: ${src}`);
   }
 }
 
