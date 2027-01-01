@@ -15,8 +15,8 @@ ALLOWED_REDIRECT_DOMAINS = {
 
 
 def _allowed_redirect_hosts() -> tuple[set[str], tuple[str, ...]]:
-    exact = set(ALLOWED_REDIRECT_DOMAINS)
-    suffixes: list[str] = [f".{d}" for d in sorted(ALLOWED_REDIRECT_DOMAINS) if d != "localhost" and "." in d]
+    exact = {d.strip().lower().rstrip(".") for d in ALLOWED_REDIRECT_DOMAINS if d.strip()}
+    suffixes: list[str] = [f".{d}" for d in sorted(exact) if d != "localhost" and "." in d]
     raw_pub = os.getenv("PUBLIC_URL", "").strip()
     if raw_pub:
         try:

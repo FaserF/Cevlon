@@ -233,11 +233,16 @@ async def hermes_new_session(request: web.Request):
     raw_topic_id = body.get("topic_id")
     parsed_topic_id: int | None = None
     if raw_topic_id is not None and str(raw_topic_id).strip() != "":
-        if isinstance(raw_topic_id, bool):
+        if isinstance(raw_topic_id, (bool, float)):
             return web.json_response({"error": "Invalid topic_id"}, status=400)
-        try:
-            parsed_topic_id = int(raw_topic_id)
-        except (TypeError, ValueError):
+        if isinstance(raw_topic_id, int):
+            parsed_topic_id = raw_topic_id
+        elif isinstance(raw_topic_id, str) and re.fullmatch(r"-?\d+", raw_topic_id.strip(), re.ASCII):
+            try:
+                parsed_topic_id = int(raw_topic_id.strip())
+            except (TypeError, ValueError, OverflowError):
+                return web.json_response({"error": "Invalid topic_id"}, status=400)
+        else:
             return web.json_response({"error": "Invalid topic_id"}, status=400)
     payload: dict = {"title": title, "source": "api_server"}
     if profile["role"] != "owner":

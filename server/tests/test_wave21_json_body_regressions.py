@@ -92,6 +92,13 @@ async def test_notification_mesh_invalid_json_returns_400(monkeypatch: pytest.Mo
     monkeypatch.setattr(notification_mesh, "_load_mesh", lambda: None)
     monkeypatch.setattr(notification_mesh, "_MESH_ITEMS", {"m1": {"ai_draft_reply": "should not send", "title": "hi"}})
 
+    async def _fail_action(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("mutation helper must not be called on invalid JSON")
+
+    monkeypatch.setattr(notification_mesh, "dismiss_mesh_notification", _fail_action)
+    monkeypatch.setattr(notification_mesh, "dispatch_mobile_command", _fail_action)
+    monkeypatch.setattr(notification_mesh.learner, "save_reflex_playbook", _fail_action)
+
     def bad(path: str) -> Any:
         return _json_request("POST", path, raw_error=ValueError("corrupt"), match_info={"id": "m1"})
     assert (await notification_mesh.api_mesh_dismiss(bad("/api/v1/notifications/mesh/m1/dismiss"))).status == 400
@@ -164,7 +171,7 @@ async def test_pairing_and_routes_reject_non_dict_json(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("bad_topic", ["abc", {}, True])
+@pytest.mark.parametrize("bad_topic", ["abc", "1_2", "-", "--5", {}, True, 3.9, float("inf"), float("-inf"), float("nan"), "1" * 5000])
 async def test_hermes_new_session_rejects_invalid_topic_id(monkeypatch: pytest.MonkeyPatch, bad_topic: Any) -> None:
     from server.hermes_hub import routes
 
