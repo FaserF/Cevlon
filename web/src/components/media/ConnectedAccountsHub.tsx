@@ -129,6 +129,7 @@ export function ConnectedAccountsHub({
   useEffect(() => {
     void refresh();
     const onMsg = (ev: MessageEvent) => {
+      if (ev.origin !== window.location.origin) return;
       const d = ev.data as Record<string, unknown> | null;
       if (d && (d.type === "cevlon-account-linked" || d.type === "hermes-account-linked")) {
         setNotice({ kind: "ok", text: `${String(d.provider ?? "Provider")} connected and synced across devices.` });
@@ -203,7 +204,12 @@ export function ConnectedAccountsHub({
       setNotice({ kind: "err", text: res.error ?? "Spotify OAuth unavailable. Use quick sp_dc session import or configure a Client ID below." });
       return;
     }
-    window.open(res.auth_url, "_blank", "noopener,noreferrer");
+    if (/^https?:\/\//i.test(res.auth_url)) {
+      window.open(res.auth_url, "_blank", "noopener,noreferrer");
+    } else {
+      setNotice({ kind: "err", text: "Blocked unsafe OAuth redirect URL." });
+      return;
+    }
     setNotice({ kind: "ok", text: "Complete Spotify sign-in in the opened window." });
   };
 
@@ -221,7 +227,9 @@ export function ConnectedAccountsHub({
       return;
     }
     setDevice({ provider, userCode: code, url });
-    window.open(url, "_blank", "noopener,noreferrer");
+    if (/^https?:\/\//i.test(url)) {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
     const intervalMs = Math.max(5, Number(start.interval ?? 5)) * 1000;
     const deadline = Date.now() + Number(start.expires_in ?? 900) * 1000;
     const tick = async () => {
@@ -302,9 +310,11 @@ export function ConnectedAccountsHub({
             <button type="button" onClick={() => void navigator.clipboard?.writeText(device.userCode)} className="inline-flex items-center gap-1 rounded-lg border border-border bg-overlay/60 px-3 py-1.5 font-medium text-text">
               <Copy className="h-3.5 w-3.5" /> Copy Code
             </button>
-            <a href={device.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg bg-[var(--faserf-accent)] px-3 py-1.5 font-semibold text-on-accent">
-              <ExternalLink className="h-3.5 w-3.5" /> Open
-            </a>
+            {/^https?:\/\//i.test(device.url) && (
+              <a href={device.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg bg-[var(--faserf-accent)] px-3 py-1.5 font-semibold text-on-accent">
+                <ExternalLink className="h-3.5 w-3.5" /> Open
+              </a>
+            )}
             <button type="button" onClick={() => { stopPolling(); setDevice(null); }} className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-text-muted hover:text-text">
               <LogOut className="h-3.5 w-3.5" /> Cancel
             </button>

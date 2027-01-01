@@ -109,6 +109,7 @@ export function TogetherRoomModal({
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
       ws.onopen = () => {
+        if (wsRef.current !== ws) return;
         setActiveRoom(clean);
         setStatus("Connected");
         lastSendMsRef.current = Date.now();
@@ -128,6 +129,7 @@ export function TogetherRoomModal({
         );
       };
       ws.onmessage = (ev) => {
+        if (wsRef.current !== ws) return;
         try {
           const msg = JSON.parse(String(ev.data)) as {
             type?: string;
@@ -161,8 +163,9 @@ export function TogetherRoomModal({
           // ignore malformed frame
         }
       };
-      ws.onerror = () => setStatus("Connection error");
+      ws.onerror = () => { if (wsRef.current === ws) setStatus("Connection error"); };
       ws.onclose = () => {
+        if (wsRef.current !== ws) return;
         setStatus("Disconnected");
         setActiveRoom("");
       };
@@ -172,8 +175,10 @@ export function TogetherRoomModal({
   };
 
   const broadcastSync = () => {
+    const ws = wsRef.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
     lastSendMsRef.current = Date.now();
-    wsRef.current?.send(
+    ws.send(
       JSON.stringify({
         action: "sync",
         type: "sync",
@@ -190,7 +195,9 @@ export function TogetherRoomModal({
   };
 
   const sendReaction = (emoji: string) => {
-    wsRef.current?.send(JSON.stringify({ action: "react", user_id: clientIdRef.current, emoji }));
+    const ws = wsRef.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify({ action: "react", user_id: clientIdRef.current, emoji }));
   };
 
   return (

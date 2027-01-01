@@ -76,8 +76,16 @@ export function PodcastsView() {
   };
 
   const unsubscribe = async (url: string) => {
-    await apiFetch(`/api/v1/podcasts/subscriptions?feed_url=${encodeURIComponent(url)}`, { method: "DELETE" });
-    await loadSubs();
+    try {
+      const resp = await apiFetch(`/api/v1/podcasts/subscriptions?feed_url=${encodeURIComponent(url)}`, { method: "DELETE" });
+      if (!resp.ok) {
+        setError(`Could not unsubscribe (HTTP ${resp.status}).`);
+        return;
+      }
+      await loadSubs();
+    } catch {
+      setError("Network error while unsubscribing from podcast.");
+    }
   };
 
   return (

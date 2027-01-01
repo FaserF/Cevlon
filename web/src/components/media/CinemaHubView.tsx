@@ -228,11 +228,13 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
   };
 
   const handleDeleteTimer = async (timerId: string) => {
+    const prevTimers = dvrTimers;
     setDvrTimers((prev) => prev.filter((t) => (t.Id || t.id) !== timerId));
     try {
       await deleteDvrTimer(timerId, activeServerId);
       showNotice("DVR timer cancelled.");
     } catch (err) {
+      setDvrTimers(prevTimers);
       showNotice(err instanceof Error ? `Could not cancel DVR timer: ${err.message}` : "DVR cancel failed.");
     }
   };
@@ -250,6 +252,7 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
   };
 
   const handleToggleIncludeWatched = async (nextVal: boolean) => {
+    const prevPrefs = newsletterPrefs;
     setNewsletterPrefs((prev) => ({ ...prev, includeWatchedOrInProgress: nextVal }));
     setSavingPrefs(true);
     try {
@@ -257,7 +260,8 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
       setNewsletterPrefs({ ...saved, includeWatchedOrInProgress: Boolean(saved.includeWatchedOrInProgress) });
       showNotice("Newsletter-Einstellungen gespeichert.");
     } catch {
-      showNotice("Newsletter-Einstellungen lokal vorgemerkt (StreamHub nicht erreichbar).");
+      setNewsletterPrefs(prevPrefs);
+      showNotice("Newsletter-Einstellungen konnten nicht gespeichert werden (StreamHub nicht erreichbar).");
     } finally {
       setSavingPrefs(false);
     }

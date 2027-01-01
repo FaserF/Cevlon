@@ -168,6 +168,9 @@ export class CinemaRelayV2Client {
 }
 
 let sharedClient: CinemaRelayV2Client | null = null;
+export function getActiveRelayV2Client(): CinemaRelayV2Client | null {
+  return sharedClient;
+}
 export function getSharedRelayV2Client(relayUrl = "/v2/relay", displayName = "Web Viewer"): CinemaRelayV2Client {
   if (!sharedClient || sharedClient.relayUrl !== relayUrl) {
     sharedClient?.disconnect();

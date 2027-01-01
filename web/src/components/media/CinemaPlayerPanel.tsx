@@ -5,7 +5,7 @@ import { CinemaFileInfoModal, CinemaShowLinkQrModal, ZOOM_PRESETS } from "./Cine
 import { EpisodeTitleCard, NetflixUpNextOverlay, SkipMarkerPill } from "./NetflixUpNextOverlay";
 import { useSeamlessVideoPlayer } from "../../media/useSeamlessVideoPlayer";
 import type { SkipMarker } from "../../media/seamlessTransitionEngine";
-import { getSharedRelayV2Client } from "./CinemaRelayV2Client";
+import { getActiveRelayV2Client } from "./CinemaRelayV2Client";
 import { HandoffActionButton } from "../handoff/HandoffActionButton";
 import type { UniversalHandoffPayload } from "../../lib/handoffTypes";
 import {
@@ -63,7 +63,8 @@ export function CinemaPlayerPanel({
   const [showLinkQr, setShowLinkQr] = useState(false);
 
   useEffect(() => {
-    const relay = getSharedRelayV2Client();
+    const relay = getActiveRelayV2Client();
+    if (!relay) return;
     return relay.subscribe((msg) => {
       if (msg.type !== "message" || msg.fromPeerId === relay.peerId) return;
       const payload = msg.payload as Record<string, unknown> | undefined;
@@ -334,21 +335,21 @@ export function CinemaPlayerPanel({
               playsInline
               onPlay={() => {
                 emitPlaystate("start", false);
-                getSharedRelayV2Client().broadcastPlayback("play", currentSec * 1000);
+                getActiveRelayV2Client()?.broadcastPlayback("play", currentSec * 1000);
                 if (watchParty && onSyncWatchParty) {
                   onSyncWatchParty({ position_ms: Math.round(currentSec * 1000), is_playing: true });
                 }
               }}
               onPause={() => {
                 emitPlaystate("progress", true);
-                getSharedRelayV2Client().broadcastPlayback("pause", currentSec * 1000);
+                getActiveRelayV2Client()?.broadcastPlayback("pause", currentSec * 1000);
                 if (watchParty && onSyncWatchParty) {
                   onSyncWatchParty({ position_ms: Math.round(currentSec * 1000), is_playing: false });
                 }
               }}
               onSeeked={() => {
                 const el = videoRef.current;
-                if (el) getSharedRelayV2Client().broadcastPlayback("seek", el.currentTime * 1000);
+                if (el) getActiveRelayV2Client()?.broadcastPlayback("seek", el.currentTime * 1000);
               }}
               style={{ transform: zoomPercent === 100 ? undefined : `scale(${zoomPercent / 100})` }}
               onLoadedMetadata={() => {
