@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -330,7 +331,7 @@ internal fun CinemaPlayerSettingsDrawer(
                 .fillMaxHeight(0.88f)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .tvAdaptiveGlass(tier = tvTier, shape = RoundedCornerShape(22.dp), baseFill = cs.surfaceContainerLow.copy(alpha = 0.96f))
-                .pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } } },
+                .pointerInput(Unit) { detectTapGestures {} },
             shape = RoundedCornerShape(22.dp),
             color = cs.surfaceContainerLow.copy(alpha = 0.96f),
             tonalElevation = 8.dp,
