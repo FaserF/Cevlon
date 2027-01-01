@@ -208,7 +208,7 @@ export function CommsView({
       ]);
       setStatusNote(t("comms.telegram_sent", { topic: activeThread.badge ?? activeThread.title }));
     } catch {
-      setQuickMsg(text);
+      setQuickMsg((cur) => (cur.trim() ? cur : text));
       setStatusNote(t("common.error"));
     } finally {
       setSending(false);

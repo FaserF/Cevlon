@@ -164,8 +164,8 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
     const url = new URL(window.location.href);
     const itemId = url.searchParams.get("item")?.trim();
     if (!itemId) return;
-    url.searchParams.delete("item"); window.history.replaceState({}, "", url.toString());
-    void openCinemaItem({ id: itemId, title: "", type: "Movie" } as CinemaItem);
+    url.searchParams.delete("item"); window.history.replaceState(window.history.state, "", url.toString());
+    void openCinemaItem({ id: itemId, title: "", type: "" });
   }, []);
 
   const handleSearch = async (e: React.FormEvent) => {

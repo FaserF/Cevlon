@@ -129,8 +129,8 @@ export function AntigravityView({ onHandoff, initialTab }: { onHandoff?: (payloa
     try {
       await apiJson("/api/hmas/dispatch", { method: "POST", body: JSON.stringify({ prompt }) });
       setStatusMsg("Task dispatched to fleet.");
-      await refresh();
-    } catch (err) { setDraft(rawDraft); setStatusMsg(`Dispatch failed: ${formatErr(err)}`); }
+    } catch (err) { setDraft((cur) => (cur.trim() ? cur : rawDraft)); setStatusMsg(`Dispatch failed: ${formatErr(err)}`); return; }
+    try { await refresh(); } catch { /* Refresh failure must not invite duplicate dispatch */ }
   };
 
   const answerOption = async (s: FleetSessionItem, optionIndex: number, label: string) => {
