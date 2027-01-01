@@ -48,6 +48,29 @@ object ColorMath {
         ColorMathCore.hsToRgb(hue, saturation).toLocal()
     fun kelvinToRgb(kelvin: Int): RgbColor = ColorMathCore.kelvinToRgb(kelvin).toLocal()
 
+    /**
+     * Removes a composited software EyeCare blue-light overlay (`overlayArgb`) from captured
+     * ARGB pixels (`C_cap = (1 - a) * C_orig + a * C_ovl`) so Ambilight analyzes true screen colors.
+     */
+    fun stripOverlayTint(pixels: IntArray, overlayArgb: Int): IntArray {
+        val alpha = (overlayArgb ushr 24) and 0xFF
+        if (alpha <= 0 || pixels.isEmpty()) return pixels
+        val a = (alpha / 255f).coerceAtMost(0.85f)
+        val inv = 1f / (1f - a)
+        val oR = ((overlayArgb ushr 16) and 0xFF) * a
+        val oG = ((overlayArgb ushr 8) and 0xFF) * a
+        val oB = (overlayArgb and 0xFF) * a
+        val out = IntArray(pixels.size)
+        for (i in pixels.indices) {
+            val p = pixels[i]
+            val r = ((((p ushr 16) and 0xFF) - oR) * inv).toInt().coerceIn(0, 255)
+            val g = ((((p ushr 8) and 0xFF) - oG) * inv).toInt().coerceIn(0, 255)
+            val b = (((p and 0xFF) - oB) * inv).toInt().coerceIn(0, 255)
+            out[i] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+        }
+        return out
+    }
+
     fun average(colors: List<RgbColor>): RgbColor {
         if (colors.isEmpty()) return RgbColor(0, 0, 0)
         var rs = 0f

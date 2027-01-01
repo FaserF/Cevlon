@@ -109,6 +109,7 @@ class EyeCareEcosystemCoordinator(
     val targetState: StateFlow<CircadianTargetState> = _targetState.asStateFlow()
     private val _inWindowOverlayArgb = MutableStateFlow(0)
     val inWindowOverlayArgb: StateFlow<Int> = _inWindowOverlayArgb.asStateFlow()
+    @Volatile var activeSoftwareOverlayArgb: Int = 0; private set
     @Volatile
     private var launcherForeground: Boolean = ecosystem.isLauncherActivityForeground
     private var foregroundRoutingJob: Job? = null
@@ -227,6 +228,7 @@ class EyeCareEcosystemCoordinator(
             val key = EyeCareTvRoutingPolicy.buildRouteKey(target, argb, evaluated.kelvin, (evaluated.extraDimFraction * 100).toInt(), evaluated.grayscaleRequested)
             if (key == lastRouteKey && !canTryHw) return@withLock
             lastRouteKey = key
+            activeSoftwareOverlayArgb = if (target == EyeCareRouteTarget.IN_WINDOW || target == EyeCareRouteTarget.SYSTEM_OVERLAY) evaluated.overlayArgb else 0
             when (target) {
                 EyeCareRouteTarget.HARDWARE -> { _inWindowOverlayArgb.value = 0; driver.apply(evaluated) }
                 EyeCareRouteTarget.IN_WINDOW -> { _inWindowOverlayArgb.value = evaluated.overlayArgb; driver.apply(CircadianTargetState.INACTIVE) }

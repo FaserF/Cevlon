@@ -41,6 +41,7 @@ class AmbilightController(
     private val ecosystemStore: EcosystemConfigStore,
     private val tuningStore: TuningConfigStore,
     private val isLauncherForeground: () -> Boolean = { true },
+    private val activeEyeCareOverlayArgb: () -> Int = { 0 },
 ) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -265,7 +266,7 @@ class AmbilightController(
             }
 
             val profile = AmbilightProfile.resolve(cfg)
-            val analysis = SpatialFrameAnalyzer.analyze(frame.pixels, frame.width, frame.height)
+            val analysis = SpatialFrameAnalyzer.analyze(ColorMath.stripOverlayTint(frame.pixels, activeEyeCareOverlayArgb()), frame.width, frame.height)
             if (analysis.isBlackFrame) {
                 if (blackSinceMs == 0L) blackSinceMs = now
                 if (now - blackSinceMs >= 2_000L) {

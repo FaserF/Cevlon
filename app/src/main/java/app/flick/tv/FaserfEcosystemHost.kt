@@ -246,7 +246,7 @@ class FaserfEcosystemHost(internal val context: Context) {
             ambilight ?: app.flick.tv.ambilight.AmbilightController(
                 context = context.applicationContext,
                 ecosystemStore = configStore,
-                tuningStore = tuning, isLauncherForeground = { isLauncherActivityForeground },
+                tuningStore = tuning, isLauncherForeground = { isLauncherActivityForeground }, activeEyeCareOverlayArgb = { if (_isEyeCareInitialized.value) eyeCare.activeSoftwareOverlayArgb else 0 },
             ).also { ambilight = it }
         }
 

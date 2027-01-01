@@ -68,4 +68,31 @@ class ColorMathTest {
         assertEquals(RgbColor(0, 255, 0), green)
         assertEquals(RgbColor(0, 0, 255), blue)
     }
+
+    @Test
+    fun stripOverlayTintRecoversOriginalColorsAndBlackFrames() {
+        val raw = intArrayOf(
+            (0xFF shl 24) or (0 shl 16) or (100 shl 8) or 255,
+            (0xFF shl 24) or (255 shl 16) or (255 shl 8) or 255,
+            (0xFF shl 24),
+        )
+        assertTrue(raw.contentEquals(ColorMath.stripOverlayTint(raw, 0)))
+
+        val overlay = 0x40FF9628
+        val a = 0x40 / 255f
+        val blended = IntArray(raw.size) { i ->
+            val p = raw[i]
+            val r = (((p ushr 16) and 0xFF) * (1f - a) + 0xFF * a).toInt()
+            val g = (((p ushr 8) and 0xFF) * (1f - a) + 0x96 * a).toInt()
+            val b = ((p and 0xFF) * (1f - a) + 0x28 * a).toInt()
+            (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+        }
+        val recovered = ColorMath.stripOverlayTint(blended, overlay)
+        for (i in raw.indices) {
+            assertTrue("R mismatch at $i", kotlin.math.abs(((recovered[i] ushr 16) and 0xFF) - ((raw[i] ushr 16) and 0xFF)) <= 2)
+            assertTrue("G mismatch at $i", kotlin.math.abs(((recovered[i] ushr 8) and 0xFF) - ((raw[i] ushr 8) and 0xFF)) <= 2)
+            assertTrue("B mismatch at $i", kotlin.math.abs((recovered[i] and 0xFF) - (raw[i] and 0xFF)) <= 2)
+        }
+        assertEquals(0, recovered[2] and 0xFFFFFF)
+    }
 }
