@@ -32,7 +32,12 @@ TASKS: dict[str, dict] = {}
 MAX_TASKS = 200
 
 
-async def evaluate_council_parallel(task_id: str, prompt: str) -> dict:
+async def evaluate_council_parallel(
+    task_id: str,
+    prompt: str,
+    *,
+    notify_on_escalation: bool = True,
+) -> dict:
     """Run 2 parallel evaluations (coding vs smart) and reconcile via arbiter."""
     sys_msg = (
         "You are a Council ('Gremium') Arbiter. Evaluate the safety and feasibility of this task. "
@@ -70,7 +75,7 @@ async def evaluate_council_parallel(task_id: str, prompt: str) -> dict:
     c1, c2 = await asyncio.gather(_eval_model("coding"), _eval_model("smart"))
     consensus = evaluator.evaluate_council_consensus([c1, c2], confidence_threshold=0.95)
     consensus["candidates"] = [c1, c2]
-    if consensus.get("requires_escalation"):
+    if consensus.get("requires_escalation") and notify_on_escalation:
         await telegram_gateway.send_approval_request(
             task_id=task_id,
             reason=f"Council confidence {consensus.get('confidence', 0.0):.2%} < 95%: {consensus.get('reason')}",

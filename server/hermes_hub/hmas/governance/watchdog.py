@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import logging
 import time
+import uuid
 from typing import Any
 
 from ..core.bus import bus
+from ..core.checkpoint import checkpoint_store
 from ..core.config import (
     WATCHDOG_DAILY_COST_BUDGET,
     WATCHDOG_HOURLY_TOKEN_BUDGET,
@@ -14,7 +16,7 @@ from ..core.config import (
     WATCHDOG_STRICT_HITL,
 )
 from ..core.evaluator import evaluator
-from ..core.types import AgentMessage, AgentTier, TaskImpact
+from ..core.types import AgentMessage, AgentTier, TaskCheckpoint, TaskImpact, TaskStatus
 from ..integrations.mcphub_client import mcphub_client
 from ..integrations.telegram_gateway import telegram_gateway
 
@@ -69,9 +71,22 @@ class WatchdogAgent:
             log.warning(
                 "Critical action intercepted: %s by %s. Halting for Telegram approval.", tool_name, caller_agent_id
             )
-            # Send Telegram alert with interactive buttons
+            # Persist checkpoint before sending Telegram approval buttons so callbacks resolve
+            gate_id = f"tool_gate_{int(time.time())}_{uuid.uuid4().hex[:6]}"
+            checkpoint_store.save_checkpoint(
+                TaskCheckpoint(
+                    task_id=gate_id,
+                    initiator_id=caller_agent_id,
+                    current_assignee=self.agent_id,
+                    status=TaskStatus.WAITING_APPROVAL,
+                    impact=impact,
+                    input_prompt=f"{tool_name}({arguments})",
+                    waiting_on="HITL_TELEGRAM_APPROVAL",
+                    context_data={"tool_name": tool_name, "arguments": arguments},
+                )
+            )
             await telegram_gateway.send_approval_request(
-                task_id=f"tool_gate_{int(time.time())}",
+                task_id=gate_id,
                 reason=f"Agent {caller_agent_id} attempted CRITICAL tool call.",
                 proposed_action=f"{tool_name}({arguments})",
                 risk_level="CRITICAL",

@@ -62,7 +62,7 @@ class HermesCEO(BaseAgent):
                 if upstream.http and not upstream.http.closed:
                     from ...conductor import evaluate_council_parallel
 
-                    council_res = await evaluate_council_parallel(task_id, prompt)
+                    council_res = await evaluate_council_parallel(task_id, prompt, notify_on_escalation=False)
                     cand_evals = council_res.get("candidates", [])
                 else:
                     # Default safety: without pre-computed unanimous high-confidence council evaluations,
@@ -106,8 +106,8 @@ class HermesCEO(BaseAgent):
         target_head = self._route_department(prompt)
         await target_head.handle_objective(task_id=task_id, prompt=prompt, parent_ceo_id=self.agent_id)
 
-        # 5. Receive Department Head Handoff
-        head_msg = await bus.receive_direct(self.agent_id, timeout=15.0)
+        # 5. Receive Department Head Handoff correlated by task_id
+        head_msg = await bus.receive_direct(self.agent_id, timeout=15.0, task_id=task_id)
 
         # 6. Compile Compact Executive Report for Chairman
         conf = head_msg.handoff.confidence_score if head_msg.handoff else 1.0

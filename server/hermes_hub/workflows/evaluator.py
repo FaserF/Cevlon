@@ -17,6 +17,7 @@ log = logging.getLogger("hub.workflows.evaluator")
 MAX_REGEX_LEN = 200
 MAX_REGEX_INPUT = 4096
 MAX_STEP_DEPTH = 6
+_REDOS_RE = re.compile(r"\([^()]*[+*][^()]*\)[+*?{]")
 
 ActionHandler = Callable[[str, dict[str, Any], str], Awaitable[dict[str, Any]]]
 
@@ -61,6 +62,9 @@ def _eval_single(rule: ConditionRule, ctx: dict[str, Any]) -> bool:
         pat = str(target)
         if len(pat) > MAX_REGEX_LEN:
             log.warning("Regex condition rejected (length %d > %d)", len(pat), MAX_REGEX_LEN)
+            return False
+        if _REDOS_RE.search(pat):
+            log.warning("Regex condition rejected (potential ReDoS nested quantifier)")
             return False
         try:
             return re.search(pat, str(actual)[:MAX_REGEX_INPUT]) is not None

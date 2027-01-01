@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -56,11 +57,36 @@ class MessageBus:
         if handlers:
             await asyncio.gather(*(h(message) for h in handlers), return_exceptions=True)
 
-    async def receive_direct(self, agent_id: str, timeout: float | None = None) -> AgentMessage:  # noqa: ASYNC109
-        """Wait for the next direct message for an agent."""
-        if timeout:
-            return await asyncio.wait_for(self._direct_queues[agent_id].get(), timeout=timeout)
-        return await self._direct_queues[agent_id].get()
+    async def receive_direct(
+        self,
+        agent_id: str,
+        timeout: float | None = None,  # noqa: ASYNC109
+        task_id: str | None = None,
+    ) -> AgentMessage:
+        """Wait for the next direct message for an agent, optionally matching task_id."""
+        queue = self._direct_queues[agent_id]
+        if task_id is None:
+            if timeout is not None:
+                return await asyncio.wait_for(queue.get(), timeout=timeout)
+            return await queue.get()
+
+        deadline = time.monotonic() + timeout if timeout is not None else None
+        skipped: list[AgentMessage] = []
+        try:
+            while True:
+                if deadline is not None:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise TimeoutError(f"Timed out waiting for task_id={task_id} on {agent_id}")
+                    msg = await asyncio.wait_for(queue.get(), timeout=remaining)
+                else:
+                    msg = await queue.get()
+                if msg.task_id == task_id:
+                    return msg
+                skipped.append(msg)
+        finally:
+            for item in skipped:
+                queue.put_nowait(item)
 
     def clear(self) -> None:
         """Reset all bus state."""
