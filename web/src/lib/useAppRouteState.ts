@@ -33,6 +33,7 @@ export function useAppRouteState(
   );
 
   const setRoute = useCallback((next: AppRouteId) => {
+    if (next !== "scrum") setScrumIssueKey(null);
     const redirected = resolveCanonicalRoute(next);
     if (redirected) {
       setSettingsPillar(redirected.pillar);

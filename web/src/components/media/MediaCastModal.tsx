@@ -13,7 +13,9 @@ export function MediaCastModal() {
   const [loadingDevices, setLoadingDevices] = useState(false);
   const [castingId, setCastingId] = useState<string | null>(null);
   const reqGenRef = useRef(0);
+  const castGenRef = useRef(0);
   const [signedUrl, setSignedUrl] = useState<string | null>(null);
+  const [signedUrlTrackId, setSignedUrlTrackId] = useState<string | null>(null);
   const [passQr, setPassQr] = useState<string | null>(null);
   const [tvCode, setTvCode] = useState("");
   const titleId = useId();
@@ -26,7 +28,10 @@ export function MediaCastModal() {
     setLoadingDevices(true);
     try {
       const list = await fetchCastDevices(refresh, includeVirtual);
-      if (gen === reqGenRef.current) setDevices(Array.isArray(list) ? list : []);
+      if (gen === reqGenRef.current) {
+        setDevices(Array.isArray(list) ? list : []);
+        setFeedback((cur) => (cur === "Could not load cast devices." ? null : cur));
+      }
     } catch {
       if (gen === reqGenRef.current) {
         setDevices([]);
@@ -42,20 +47,30 @@ export function MediaCastModal() {
       reqGenRef.current += 1;
       return;
     }
+    setDevices([]);
     void loadDevices(false);
+    return () => {
+      reqGenRef.current += 1;
+    };
   }, [mp.castModalOpen, loadDevices]);
 
   if (!mp.castModalOpen) return null;
 
   const handleCastDevice = async (device: CastDevice) => {
+    if (!mp.currentTrack) {
+      setFeedback("No active track selected to cast.");
+      return;
+    }
+    const gen = ++castGenRef.current;
     setCastingId(device.id);
     try {
-      const rawUrl = mp.currentTrack?.stream_url;
-      const absStreamUrl = rawUrl && /^https?:\/\//i.test(rawUrl) ? rawUrl : (signedUrl ?? undefined);
-      await castToTarget(device, mp.currentTrack?.title || "Cevlon", absStreamUrl);
-      setFeedback(`Casting to ${device.name}.`);
+      const rawUrl = mp.currentTrack.stream_url;
+      const trackSignedUrl = signedUrlTrackId === mp.currentTrack.id ? signedUrl : null;
+      const absStreamUrl = rawUrl && /^https?:\/\//i.test(rawUrl) ? rawUrl : (trackSignedUrl ?? undefined);
+      await castToTarget(device, mp.currentTrack.title || "Cevlon", absStreamUrl);
+      if (gen === castGenRef.current) setFeedback(`Casting to ${device.name}.`);
     } catch {
-      setFeedback(`Could not cast to ${device.name}.`);
+      if (gen === castGenRef.current) setFeedback(`Could not cast to ${device.name}.`);
     } finally {
       setCastingId((cur) => (cur === device.id ? null : cur));
     }
@@ -64,6 +79,7 @@ export function MediaCastModal() {
   const handleMintUrl = async () => {
     if (!mp.currentTrack) return;
     try {
+      const targetId = mp.currentTrack.id;
       const res = await mintSignedCastUrl({
         title: mp.currentTrack.title,
         stream_url: mp.currentTrack.stream_url ?? "",
@@ -71,6 +87,7 @@ export function MediaCastModal() {
       });
       const minted = res.stream_url ?? res.url ?? null;
       setSignedUrl(minted);
+      setSignedUrlTrackId(minted ? targetId : null);
       setFeedback(minted ? "Signed remote cast URL generated." : res.error || "Failed to generate URL.");
     } catch {
       setFeedback("Signed URL endpoint unavailable.");

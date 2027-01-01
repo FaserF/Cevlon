@@ -77,6 +77,7 @@ describe("routeResolver", () => {
 
   it("decodes valid #/scrum/<key> hashes and rejects invalid or malformed keys", () => {
     expect(extractScrumIssueKeyFromHash("#/scrum/CEV-42")).toBe("CEV-42");
+    expect(extractScrumIssueKeyFromHash("#/scrum/CEV-42/")).toBe("CEV-42");
     expect(extractScrumIssueKeyFromHash("#scrum/CEV_99?foo=bar")).toBe("CEV_99");
     expect(extractScrumIssueKeyFromHash("#/scrum/CEV%2D42")).toBe("CEV-42");
     expect(extractScrumIssueKeyFromHash("#/scrum/%E0%A4%A")).toBeNull();

@@ -180,7 +180,7 @@ export function extractScrumIssueKeyFromHash(hashRaw: string): string | null {
   const match = (hashRaw || "").match(/^#\/?scrum\/([^?#]+)/i);
   if (!match) return null;
   try {
-    const decoded = decodeURIComponent(match[1]).trim();
+    const decoded = decodeURIComponent(match[1]).replace(/\/+$/, "").trim();
     return /^[A-Za-z0-9_-]+$/.test(decoded) ? decoded : null;
   } catch {
     return null;

@@ -23,9 +23,14 @@ describe("MediaCastModal", () => {
     vi.clearAllMocks();
   });
 
-  it("fetches cast devices, toggles include_virtual, and invokes castToTarget", async () => {
+  it("fetches cast devices, toggles include_virtual, clears load error on refresh, and invokes castToTarget", async () => {
+    let failFirst = false;
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
+      if (url.includes("/api/v1/cast/devices") && failFirst) {
+        failFirst = false;
+        return new Response("boom", { status: 500 });
+      }
       if (url.includes("/api/v1/cast/devices") && url.includes("include_virtual=true")) {
         return new Response(
           JSON.stringify({
@@ -55,12 +60,21 @@ describe("MediaCastModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cast" }));
     await waitFor(() => expect(screen.getByText("Casting to Living Room TV.")).toBeTruthy());
 
-    expect(fetchMock.mock.calls.some(([url, init]) => String(url).includes("/api/v1/cast/play") && init?.method === "POST")).toBe(true);
+    const castCall = fetchMock.mock.calls.find(
+      ([url, init]) => String(url).includes("/api/v1/cast/play") && init?.method === "POST",
+    );
+    expect(castCall).toBeTruthy();
+    expect(JSON.parse(String(castCall?.[1]?.body))).toEqual({ device_id: "cc_1", title: "Starlight" });
+
+    failFirst = true;
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await waitFor(() => expect(screen.getByText("Could not load cast devices.")).toBeTruthy());
 
     const checkbox = screen.getByRole("checkbox");
     fireEvent.click(checkbox);
     await waitFor(() => expect(screen.getByText("Office Browser")).toBeTruthy());
     expect(screen.getByText("Virtual")).toBeTruthy();
+    expect(screen.queryByText("Could not load cast devices.")).toBeNull();
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("include_virtual=true"))).toBe(true);
   });
 });
