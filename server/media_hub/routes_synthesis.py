@@ -141,6 +141,9 @@ def build_synthesis_router(state: Any, get_user: Any, get_admin: Any) -> APIRout
         try:
             while True:
                 msg = await websocket.receive_json()
+                if not isinstance(msg, dict):
+                    await websocket.send_json({"type": "error", "detail": "message must be a JSON object"})
+                    continue
                 action = str(msg.get("action") or msg.get("type") or "ping").strip().lower()
                 if action == "sync":
                     raw_pos_sec = msg.get("position_sec")

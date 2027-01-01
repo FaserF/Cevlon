@@ -43,6 +43,10 @@ def register_resolved_video_url(url: str, headers: dict[str, str] | None = None)
         return
     clean_hdrs = {str(k): str(v) for k, v in (headers or {}).items() if k and v is not None}
     _SIGNED_URL_ALLOWLIST[clean_url] = (time.monotonic() + _SIGNED_URLS_TTL_S, clean_hdrs)
+    if clean_hdrs:
+        from .stream_helpers import cache_stream_headers
+
+        cache_stream_headers(clean_url, clean_hdrs)
     _SIGNED_URL_ALLOWLIST.move_to_end(clean_url)
     while len(_SIGNED_URL_ALLOWLIST) > _SIGNED_URLS_MAX:
         _SIGNED_URL_ALLOWLIST.popitem(last=False)

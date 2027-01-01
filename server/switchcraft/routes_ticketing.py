@@ -12,6 +12,8 @@ import httpx
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from server.security_utils import validate_outbound_url
+
 from .core_loader import get_switchcraft_secret, is_switchcraft_enabled
 
 _LOGGER = logging.getLogger("switchcraft.ticketing")
@@ -19,6 +21,17 @@ _LOGGER = logging.getLogger("switchcraft.ticketing")
 
 def _disabled() -> JSONResponse:
     return JSONResponse(status_code=503, content={"error": "switchcraft_disabled", "message": "SwitchCraft is disabled."})
+
+
+def _validate_override_urls(body: dict[str, Any]) -> JSONResponse | None:
+    for key in ("jira_base_url", "otobo_base_url"):
+        raw = str(body.get(key) or "").strip()
+        if raw:
+            try:
+                validate_outbound_url(raw, allow_private=False)
+            except ValueError:
+                return JSONResponse({"error": "invalid_url", "message": f"Disallowed {key}"}, status_code=400)
+    return None
 
 
 def _cfg(state: Any, body: dict[str, Any] | None = None) -> dict[str, str]:
@@ -143,7 +156,14 @@ def register_ticketing_routes(router: APIRouter, state: Any, auth_deps: list[Any
     async def api_create_ticket(request: Request) -> Any:
         if (resp := _gate()) is not None:
             return resp
-        body = await request.json()
+        try:
+            body = await request.json()
+        except ValueError:
+            return JSONResponse({"error": "invalid_json"}, status_code=400)
+        if not isinstance(body, dict):
+            return JSONResponse({"error": "invalid_json"}, status_code=400)
+        if (url_err := _validate_override_urls(body)) is not None:
+            return url_err
         title = str(body.get("title") or "").strip()
         if not title:
             return JSONResponse({"error": "missing_title"}, status_code=400)
@@ -160,7 +180,14 @@ def register_ticketing_routes(router: APIRouter, state: Any, auth_deps: list[Any
     async def comment_ticket(ticket_id: str, request: Request) -> Any:
         if (resp := _gate()) is not None:
             return resp
-        body = await request.json()
+        try:
+            body = await request.json()
+        except ValueError:
+            return JSONResponse({"error": "invalid_json"}, status_code=400)
+        if not isinstance(body, dict):
+            return JSONResponse({"error": "invalid_json"}, status_code=400)
+        if (url_err := _validate_override_urls(body)) is not None:
+            return url_err
         comment = str(body.get("comment") or "").strip()
         if not comment:
             return JSONResponse({"error": "missing_comment"}, status_code=400)
@@ -193,7 +220,14 @@ def register_ticketing_routes(router: APIRouter, state: Any, auth_deps: list[Any
     async def update_ticket_status(ticket_id: str, request: Request) -> Any:
         if (resp := _gate()) is not None:
             return resp
-        body = await request.json()
+        try:
+            body = await request.json()
+        except ValueError:
+            return JSONResponse({"error": "invalid_json"}, status_code=400)
+        if not isinstance(body, dict):
+            return JSONResponse({"error": "invalid_json"}, status_code=400)
+        if (url_err := _validate_override_urls(body)) is not None:
+            return url_err
         status = str(body.get("status") or "").strip()
         if not status:
             return JSONResponse({"error": "missing_status"}, status_code=400)

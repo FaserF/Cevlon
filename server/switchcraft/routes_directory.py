@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
@@ -20,8 +21,10 @@ _ALLOWED_DIR_ACTIONS = frozenset({"unlock", "enable", "disable", "add_group", "r
 
 def _sanitize_ldap_dn(raw_dn: str) -> str:
     """Escape each RDN value in an LDAP distinguished name per RFC 4514."""
+    import re
+
     parts: list[str] = []
-    for rdn in str(raw_dn or "").split(","):
+    for rdn in re.split(r"(?<!\\),", str(raw_dn or "")):
         segment = rdn.strip()
         if "=" not in segment:
             continue
@@ -29,7 +32,7 @@ def _sanitize_ldap_dn(raw_dn: str) -> str:
         attr_clean = attr.strip()
         if not attr_clean or not attr_clean.replace("-", "").isalnum():
             continue
-        parts.append(f"{attr_clean}={escape_ldap_rdn(val.strip())}")
+        parts.append(f"{attr_clean}={escape_ldap_rdn(val.strip().replace(r'\,', ','))}")
     return ",".join(parts)
 
 
@@ -74,7 +77,10 @@ def register_directory_routes(
     async def directory_test(request: Request) -> Any:
         if (resp := _gate()) is not None:
             return resp
-        body = await request.json() if await request.body() else {}
+        try:
+            body = await request.json() if await request.body() else {}
+        except ValueError:
+            return JSONResponse({"error": "invalid_json"}, status_code=400)
         cfg = _ldap_cfg(body if isinstance(body, dict) else {})
         agent = _relay_agent()
         if agent is not None:
@@ -89,9 +95,12 @@ def register_directory_routes(
         if ldap3 is None:
             return JSONResponse({"error": "ldap3_not_installed", "message": "Install optional 'ldap3' package or use Windows Relay 'ad_query'."}, status_code=503)
         try:
-            server = ldap3.Server(cfg["url"], connect_timeout=5)
-            conn = ldap3.Connection(server, user=cfg["bind_dn"] or None, password=cfg["bind_password"] or None, auto_bind=True)
-            conn.unbind()
+            def _run_test() -> None:
+                server = ldap3.Server(cfg["url"], connect_timeout=5)
+                conn = ldap3.Connection(server, user=cfg["bind_dn"] or None, password=cfg["bind_password"] or None, auto_bind=True)
+                conn.unbind()
+
+            await asyncio.to_thread(_run_test)
             return {"ok": True, "mode": "ldap3", "url": cfg["url"]}
         except Exception:
             _LOGGER.exception("LDAP test failed")
@@ -123,11 +132,14 @@ def register_directory_routes(
 
             safe_user_q = escape_filter_chars(search.strip())
             ldap3_filter = f"(&(objectClass=user)(objectCategory=person)(|(sAMAccountName=*{safe_user_q}*)(displayName=*{safe_user_q}*)(mail=*{safe_user_q}*)))" if safe_user_q else "(&(objectClass=user)(objectCategory=person))"
-            server = ldap3.Server(cfg["url"], connect_timeout=5)
-            safe_base_dn = _sanitize_ldap_dn(cfg["base_dn"])
-            with ldap3.Connection(server, user=cfg["bind_dn"] or None, password=cfg["bind_password"] or None, auto_bind=True) as conn:
-                conn.search(safe_base_dn, ldap3_filter, attributes=["sAMAccountName", "displayName", "mail", "userAccountControl"], size_limit=max(1, min(limit, 200)))
-                users = [{"dn": str(e.entry_dn), "attrs": e.entry_attributes_as_dict} for e in conn.entries]
+            def _run_search() -> list[dict[str, Any]]:
+                server = ldap3.Server(cfg["url"], connect_timeout=5)
+                safe_base_dn = _sanitize_ldap_dn(cfg["base_dn"])
+                with ldap3.Connection(server, user=cfg["bind_dn"] or None, password=cfg["bind_password"] or None, auto_bind=True) as conn:
+                    conn.search(safe_base_dn, ldap3_filter, attributes=["sAMAccountName", "displayName", "mail", "userAccountControl"], size_limit=max(1, min(limit, 200)))
+                    return [{"dn": str(e.entry_dn), "attrs": e.entry_attributes_as_dict} for e in conn.entries]
+
+            users = await asyncio.to_thread(_run_search)
             return {"ok": True, "mode": "ldap3", "filter": ldap_filter, "users": users}
         except Exception:
             _LOGGER.exception("LDAP user search failed")

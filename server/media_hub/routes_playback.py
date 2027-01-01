@@ -93,6 +93,11 @@ async def _resolve_async_cache(state: Any, track: dict[str, Any]) -> dict[str, A
     return None
 
 
+def _safe_bitrate_kbps(raw: Any, fallback: int) -> int:
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+        return int(raw) if raw > 0 else fallback
+    t = str(raw or "").strip().lower().removesuffix("kbps").removesuffix("k").strip()
+    return int(float(t)) if t.replace(".", "", 1).isdigit() and float(t) > 0 else fallback
 def build_playback_router(state: Any, get_user: Any) -> APIRouter:
     router = APIRouter()
     user_auth = [Depends(get_user)]
@@ -138,7 +143,7 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
                 provider=str(ans.get("extension_id") or "extension"),
                 stream_url=str(res.get("url") or ""),
                 codec=str(res.get("codec") or "opus"),
-                bitrate_kbps=int(res.get("bitrate") or res.get("bitrate_kbps") or 160),
+                bitrate_kbps=_safe_bitrate_kbps(res.get("bitrate") or res.get("bitrate_kbps"), 160),
                 lossless=str(res.get("quality") or "").lower() in ("flac", "lossless"),
             )
         prefs = getattr(state, "ui_prefs", {}) or {}
@@ -351,7 +356,7 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         should_remux = bool(req.remux_to_flac or packaging["needs_remux"])
         eff_codec = "flac" if should_remux else codec
         container = {"flac": "flac", "mp3": "mp3", "opus": "ogg", "vorbis": "ogg"}.get(eff_codec, "m4a")
-        bitrate_kbps = int(res.get("bitrate") or res.get("bitrate_kbps") or (1411 if eff_codec == "flac" else 320))
+        bitrate_kbps = _safe_bitrate_kbps(res.get("bitrate") or res.get("bitrate_kbps"), 1411 if eff_codec == "flac" else 320)
         safe_base = (
             "".join(c if c.isalnum() or c in " -_" else "_" for c in f"{req.artist} - {req.title}").strip() or "track"
         )
