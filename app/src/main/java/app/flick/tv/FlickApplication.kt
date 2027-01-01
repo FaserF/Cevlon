@@ -180,7 +180,7 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
                     onEnterForeground = {
                         runCatching { runtime.homeAssistant.resume() }
                         runCatching { runtime.bridge.resume() }
-                        runCatching { ecosystem.universalHandoff.serverClient.connectWebSocket() }
+                        runCatching { ecosystem.universalHandoff.startDiscovery() }
                         runCatching {
                             val cfg = ecosystem.configStore.current
                             if (cfg.haUrl.isNotBlank() && cfg.haToken.isNotBlank()) {
@@ -192,7 +192,7 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
                         runCatching { runtime.homeAssistant.pause() }
                         runCatching { runtime.bridge.pause() }
                         runCatching { ecosystem.meshWsClient.disconnect() }
-                        if (!app.flick.tv.media.InternalMediaCommandRegistrar.shouldKeepHandoffSocketAlive(ecosystem)) runCatching { ecosystem.universalHandoff.serverClient.disconnectWebSocket() }
+                        if (!app.flick.tv.media.InternalMediaCommandRegistrar.shouldKeepHandoffSocketAlive(ecosystem)) runCatching { ecosystem.universalHandoff.stopDiscovery() }
                     },
                 ).register(this@FlickApplication)
             }

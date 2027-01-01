@@ -182,9 +182,10 @@ fun LibraryBrowseTab(
                 }
                 LibraryMode.FOLDERS -> selectedLibrary?.let { client.browse.getFolderItems(it.id).items }.orEmpty()
                 LibraryMode.LIBRARY -> selectedLibrary?.let { lib ->
+                    val includeTypes = libraryIncludeItemTypes(lib)
                     if (facetState.hasActiveFacets) {
                         client.personAndFilters.queryItemsByFacets(
-                            facetState.toQuery(parentId = lib.id, unplayedOnly = unplayedOnly, sortBy = sortBy, sortOrder = sortOrder),
+                            facetState.toQuery(parentId = lib.id, includeItemTypes = includeTypes, unplayedOnly = unplayedOnly, sortBy = sortBy, sortOrder = sortOrder),
                         ).items
                     } else {
                         client.browse.getLibraryItems(
@@ -195,6 +196,7 @@ fun LibraryBrowseTab(
                                 sortOrder = sortOrder,
                                 filters = if (unplayedOnly) listOf("IsUnplayed") else emptyList(),
                                 nameStartsWith = letterFilter,
+                                includeItemTypes = includeTypes,
                             ),
                         ).items
                     }
@@ -457,6 +459,12 @@ fun LibraryBrowseTab(
             onDismiss = { showPlaylistReorder = false },
         )
     }
+}
+
+internal fun libraryIncludeItemTypes(lib: LibraryView): List<String> = when {
+    lib.collectionType.equals("tvshows", true) || lib.name.contains("series", true) || lib.name.contains("serien", true) || lib.name.contains("show", true) -> listOf("Series")
+    lib.collectionType.equals("movies", true) || lib.name.contains("movie", true) || lib.name.contains("film", true) -> listOf("Movie")
+    else -> emptyList()
 }
 
 internal fun pickDefaultCinemaLibrary(
