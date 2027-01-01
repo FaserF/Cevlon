@@ -375,9 +375,14 @@ internal fun FaserfPlaybackController.handleTrackEndedInternal() {
         }
         else -> {
             mediaController?.repeatMode = androidx.media3.common.Player.REPEAT_MODE_OFF
-            val idx = ui.queue.indexOfFirst { it.id == cur.id }
-            if (idx in 0 until ui.queue.lastIndex) {
-                playTrack(ui.queue[idx + 1], ui.queue)
+            val nextIdx = if (ui.shuffle && ui.queue.size > 1) {
+                computeNextQueueIndex(1)
+            } else {
+                val idx = ui.queue.indexOfFirst { it.id == cur.id }
+                if (idx in 0 until ui.queue.lastIndex) idx + 1 else null
+            }
+            if (nextIdx != null) {
+                playTrack(ui.queue[nextIdx], ui.queue)
             } else {
                 progressClock.update(ui.durationMs, ui.durationMs, false, ui.playbackSpeed)
                 _uiState.value = ui.copy(isPlaying = false, positionMs = ui.durationMs)

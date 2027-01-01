@@ -29,6 +29,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
@@ -59,11 +60,12 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         }
 
         override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+            val engine = dualDeck ?: return
             when (playbackSuppressionReason) {
                 Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS ->
-                    dualDeck?.handleAudioFocusChange(de.faserf.mediacore.engine.AudioFocusChangeKind.LOSS_TRANSIENT)
+                    engine.handleAudioFocusChange(de.faserf.mediacore.engine.AudioFocusChangeKind.LOSS_TRANSIENT)
                 Player.PLAYBACK_SUPPRESSION_REASON_NONE ->
-                    dualDeck?.handleAudioFocusChange(de.faserf.mediacore.engine.AudioFocusChangeKind.GAIN)
+                    engine.handleAudioFocusChange(de.faserf.mediacore.engine.AudioFocusChangeKind.GAIN)
             }
         }
     }
@@ -153,45 +155,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         )
 
         val controllerProvider = { FaserfPlaybackController.getOrCreate(this, configStore) }
-        val forwardingPlayer = object : ForwardingPlayer(engine.activePlayer) {
-            override fun getAvailableCommands(): Player.Commands =
-                super.getAvailableCommands().buildUpon()
-                    .add(COMMAND_SEEK_TO_NEXT)
-                    .add(COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
-                    .add(COMMAND_SEEK_TO_PREVIOUS)
-                    .add(COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
-                    .build()
-
-            override fun isCommandAvailable(command: Int): Boolean = when (command) {
-                COMMAND_SEEK_TO_NEXT,
-                COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
-                COMMAND_SEEK_TO_PREVIOUS,
-                COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
-                -> true
-                else -> super.isCommandAvailable(command)
-            }
-
-            override fun seekToNext() {
-                if (super.hasNextMediaItem()) super.seekToNext()
-                else controllerProvider().skipNext()
-            }
-
-            override fun seekToNextMediaItem() {
-                if (super.hasNextMediaItem()) super.seekToNextMediaItem()
-                else controllerProvider().skipNext()
-            }
-
-            override fun seekToPrevious() {
-                if (currentPosition > 3_000L) super.seekTo(0L)
-                else if (super.hasPreviousMediaItem()) super.seekToPrevious()
-                else controllerProvider().skipPrevious()
-            }
-
-            override fun seekToPreviousMediaItem() {
-                if (super.hasPreviousMediaItem()) super.seekToPreviousMediaItem()
-                else controllerProvider().skipPrevious()
-            }
-        }
+        val forwardingPlayer = buildForwardingPlayer(engine.activePlayer, controllerProvider)
 
         val sessionActivityIntent = PendingIntent.getActivity(
             this,
@@ -276,27 +240,23 @@ class FaserfMediaLibraryService : MediaLibraryService() {
             standbyListenerPlayer = nextPlayer
             nextPlayer.addListener(standbyPlayerListener)
             standbyController?.notifyPlaybackState(nextPlayer.isPlaying)
-            mediaLibrarySession?.player = object : ForwardingPlayer(nextPlayer) {
-                override fun getAvailableCommands(): Player.Commands =
-                    super.getAvailableCommands().buildUpon()
-                        .add(COMMAND_SEEK_TO_NEXT)
-                        .add(COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
-                        .add(COMMAND_SEEK_TO_PREVIOUS)
-                        .add(COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
-                        .build()
-                override fun isCommandAvailable(command: Int): Boolean = when (command) {
-                    COMMAND_SEEK_TO_NEXT, COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
-                    COMMAND_SEEK_TO_PREVIOUS, COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> true
-                    else -> super.isCommandAvailable(command)
+            mediaLibrarySession?.player = buildForwardingPlayer(nextPlayer, controllerProvider)
+            FaserfPlaybackController.peekInstance()?.let { ctrl ->
+                nextPlayer.currentMediaItem?.mediaId?.takeIf { it.isNotBlank() }?.let { nextId ->
+                    val nextDur = nextPlayer.duration.coerceAtLeast(0L)
+                    ctrl._uiState.update { cur ->
+                        val nextTrack = cur.queue.firstOrNull { it.id == nextId } ?: return@update cur
+                        ctrl.progressClock.update(0L, nextDur, nextPlayer.isPlaying, cur.playbackSpeed)
+                        cur.copy(
+                            track = nextTrack,
+                            positionMs = 0L,
+                            durationMs = if (nextDur > 0L) nextDur else nextTrack.durationMs.coerceAtLeast(0L),
+                            lyrics = emptyList(),
+                            wordByWordLines = emptyList(),
+                            sponsorSegments = emptyList(),
+                        )
+                    }
                 }
-                override fun seekToNext() {
-                    if (super.hasNextMediaItem()) super.seekToNext() else controllerProvider().skipNext()
-                }
-                override fun seekToNextMediaItem() = seekToNext()
-                override fun seekToPrevious() {
-                    if (super.hasPreviousMediaItem()) super.seekToPrevious() else controllerProvider().skipPrevious()
-                }
-                override fun seekToPreviousMediaItem() = seekToPrevious()
             }
         }
         standbyController = FaserfMediaSessionController(
@@ -314,6 +274,42 @@ class FaserfMediaLibraryService : MediaLibraryService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
         mediaLibrarySession
+
+    private fun buildForwardingPlayer(
+        player: Player,
+        controllerProvider: () -> FaserfPlaybackController,
+    ): ForwardingPlayer = object : ForwardingPlayer(player) {
+        override fun getAvailableCommands(): Player.Commands =
+            super.getAvailableCommands().buildUpon()
+                .add(COMMAND_SEEK_TO_NEXT)
+                .add(COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                .add(COMMAND_SEEK_TO_PREVIOUS)
+                .add(COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+                .build()
+
+        override fun isCommandAvailable(command: Int): Boolean = when (command) {
+            COMMAND_SEEK_TO_NEXT,
+            COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+            COMMAND_SEEK_TO_PREVIOUS,
+            COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+            -> true
+            else -> super.isCommandAvailable(command)
+        }
+
+        override fun seekToNext() {
+            if (super.hasNextMediaItem()) super.seekToNext() else controllerProvider().skipNext()
+        }
+
+        override fun seekToNextMediaItem() = seekToNext()
+
+        override fun seekToPrevious() {
+            if (currentPosition > 3_000L) super.seekTo(0L)
+            else if (super.hasPreviousMediaItem()) super.seekToPrevious()
+            else controllerProvider().skipPrevious()
+        }
+
+        override fun seekToPreviousMediaItem() = seekToPrevious()
+    }
 
     private fun bindActiveDiagnostics(engine: DualDeckPlayerEngine) {
         diagnosticsJob?.cancel()

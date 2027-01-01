@@ -70,8 +70,13 @@ internal class DualDeckPlayerEngine(
     val playerA: ExoPlayer = buildPlayer(context, dspA, rhythmA, visualizerA, widenerA, diagnosticsA, mediaSourceFactory, audioAttributes)
     val playerB: ExoPlayer = buildPlayer(context, dspB, rhythmB, visualizerB, widenerB, diagnosticsB, mediaSourceFactory, audioAttributes)
 
+    private val audioAttrs: AudioAttributes = audioAttributes
     private var masterVolume: Float = 1.0f
     private var currentActiveSlot: DeckSlot = DeckSlot.A
+
+    init {
+        playerA.setAudioAttributes(audioAttrs, !playAlongsideOtherAudio)
+    }
 
     val activeDiagnostics: ExoPlayerDiagnosticsCollector
         get() = if (currentActiveSlot == DeckSlot.A) diagnosticsA else diagnosticsB
@@ -115,7 +120,7 @@ internal class DualDeckPlayerEngine(
         }
         return ExoPlayer.Builder(context, renderersFactory)
             .setMediaSourceFactory(mediaSourceFactory)
-            .setAudioAttributes(audioAttributes, true)
+            .setAudioAttributes(audioAttributes, false)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
@@ -129,7 +134,8 @@ internal class DualDeckPlayerEngine(
 
     fun setPlayAlongsideOtherAudio(enabled: Boolean, audioAttributes: AudioAttributes) {
         playAlongsideOtherAudio = enabled
-        listOf(playerA, playerB).forEach { it.setAudioAttributes(audioAttributes, !enabled) }
+        activePlayer.setAudioAttributes(audioAttributes, !enabled)
+        standbyPlayer.setAudioAttributes(audioAttributes, false)
     }
 
     fun configureBitPerfectUsb(
@@ -349,6 +355,7 @@ internal class DualDeckPlayerEngine(
         val safeDur = (if (style == TransitionStyle.SMART) plan.crossfadeMs else durationMs).coerceIn(250L, 16_000L)
         val startedAt = System.currentTimeMillis()
         // Drive fade envelope from activeCurve.gains() once (avoid double-fading with a linear PCM ramp).
+        // Outgoing keeps system audio focus during the fade; incoming already runs with handleAudioFocus = false.
         outDsp.clearGainRamp()
         inDsp.clearGainRamp()
         incoming.volume = 0f
@@ -379,6 +386,8 @@ internal class DualDeckPlayerEngine(
                     stateMachine.commitDeckSwap()
                     currentActiveSlot = if (currentActiveSlot == DeckSlot.A) DeckSlot.B else DeckSlot.A
                     crossfadeJob = null
+                    activePlayer.setAudioAttributes(audioAttrs, !playAlongsideOtherAudio)
+                    standbyPlayer.setAudioAttributes(audioAttrs, false)
                     onActivePlayerChanged?.invoke(activePlayer)
                     onComplete()
                 } else {
@@ -391,9 +400,18 @@ internal class DualDeckPlayerEngine(
     }
 
     fun cancelCrossfade() {
+        val wasCrossfading = crossfadeJob != null
         crossfadeJob?.let { handler.removeCallbacks(it) }
         crossfadeJob = null
         resetFilters()
+        if (wasCrossfading) {
+            standbyPlayer.pause()
+            standbyPlayer.playWhenReady = false
+            standbyPlayer.volume = 0f
+            standbyPlayer.setAudioAttributes(audioAttrs, false)
+            activePlayer.volume = masterVolume
+            activePlayer.setAudioAttributes(audioAttrs, !playAlongsideOtherAudio)
+        }
     }
 
     fun initFlatIfNeeded() {
