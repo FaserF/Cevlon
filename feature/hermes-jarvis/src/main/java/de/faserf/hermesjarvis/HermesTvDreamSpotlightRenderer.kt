@@ -75,6 +75,7 @@ internal fun Context.renderDreamSpotlightStage(
     insightsRow: LinearLayout,
     stage: ScreensaverStageSelection,
     rotationIndex: Int,
+    warningDetail: DreamWarningDetail? = null,
 ) {
     insightsRow.removeAllViews()
     val primary = stage.primaryCard ?: run { insightsRow.visibility = View.GONE; return }
@@ -102,13 +103,39 @@ internal fun Context.renderDreamSpotlightStage(
         }
         val textCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val etaSuffix = item.liveCard?.etaText?.takeIf(String::isNotBlank)?.let { " · $it" }.orEmpty()
-        textCol.addView(TextView(this).apply {
-            text = "${item.icon}  ${item.badge}$etaSuffix"
+        val headerLabel = item.badge.ifBlank { item.kind.name.replace('_', ' ') }
+        val catRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val iconRes = resolveDreamCardIconRes(item.kind.name, headerLabel, item.icon)
+        catRow.addView(
+            buildDreamVectorIcon(iconRes, sizeDp = 13, tintColor = accent),
+            LinearLayout.LayoutParams(dreamDp(13), dreamDp(13)).apply { marginEnd = dreamDp(6) },
+        )
+        catRow.addView(TextView(this).apply {
+            text = "${headerLabel.uppercase()}$etaSuffix"
             textSize = 10f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             letterSpacing = 0.08f
             setTextColor(accent)
         })
+        val isWarnCard = item.kind == de.faserf.notify.feed.AmbientSurfaceKind.WEATHER_WARNING || headerLabel.contains("WARN", true)
+        if (isWarnCard && warningDetail != null) {
+            if (warningDetail.level > 0) {
+                catRow.addView(
+                    buildDreamMetaTag("Stufe ${warningDetail.level}", urgent = warningDetail.level >= 3),
+                    LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dreamDp(6) },
+                )
+            }
+            if (warningDetail.extraCount > 0) {
+                catRow.addView(
+                    buildDreamMetaTag("+${warningDetail.extraCount} weitere"),
+                    LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dreamDp(5) },
+                )
+            }
+        }
+        textCol.addView(catRow)
         textCol.addView(TextView(this).apply {
             text = item.title
             textSize = 15.5f
@@ -153,8 +180,17 @@ internal fun Context.renderDreamSpotlightStage(
             }
             cv.addView(dots)
         }
+        val usableW = (resources.displayMetrics.widthPixels - dreamDp(108)).coerceAtLeast(dreamDp(420))
+        val maxSingleW = (usableW * 0.52f).toInt().coerceAtLeast(dreamDp(340))
+        if (cards.size == 1) {
+            cv.minimumWidth = dreamDp(340)
+            val maxTextW = (maxSingleW - dreamDp(36)).coerceAtLeast(dreamDp(260))
+            for (i in 0 until textCol.childCount) {
+                (textCol.getChildAt(i) as? TextView)?.maxWidth = maxTextW
+            }
+        }
         val lp = LinearLayout.LayoutParams(
-            if (cards.size == 1) dreamDp(760) else 0,
+            if (cards.size == 1) WRAP_CONTENT else 0,
             WRAP_CONTENT,
             if (cards.size == 1) 0f else (if (pos == 0) 1.15f else 0.85f),
         ).apply { if (pos < cards.lastIndex) marginEnd = dreamDp(12) }

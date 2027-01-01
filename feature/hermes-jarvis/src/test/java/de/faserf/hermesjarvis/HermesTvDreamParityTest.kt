@@ -175,4 +175,45 @@ class HermesTvDreamParityTest {
         assertEquals("3:42", formatMediaTimeMs(222_000L))
         assertEquals("1:02:03", formatMediaTimeMs(3_723_000L))
     }
+
+    @Test fun parseDreamKpiPillStripsEmojisAndBareArrows() {
+        val energy = parseDreamKpiPill("⚡ 104 W")
+        assertEquals("energy", energy.kind)
+        assertEquals("104 W", energy.label)
+
+        val lights = parseDreamKpiPill("💡 1")
+        assertEquals("light", lights.kind)
+        assertEquals("1", lights.label)
+
+        val transit = parseDreamKpiPill("🚆 → MUC: 7 min (+5)")
+        assertEquals("transit", transit.kind)
+        assertEquals("MUC", transit.target)
+        assertEquals("7 min", transit.eta)
+        assertEquals("MUC · 7 min", transit.label)
+        assertEquals("+5", transit.delayBadge)
+        assertFalse(transit.cancelled)
+
+        val cancelled = parseDreamKpiPill("🚆 MUC · 7 min · Ausfall")
+        assertTrue(cancelled.cancelled)
+    }
+
+    @Test fun parseDwdWarningDetailsReadsStructuredPayloadAndFallback() {
+        val structured = JSONObject().put(
+            "warning_detail",
+            JSONObject()
+                .put("name", "ORKANARTIGE BÖEN")
+                .put("level", 3)
+                .put("timeframe", "Fr 22:00–Sa 03:00")
+                .put("gusts", "90–110 km/h")
+                .put("extra_count", 1)
+                .put("summary_line", "90–110 km/h · Fr 22:00–Sa 03:00"),
+        )
+        val detail = HermesTvDreamLiveHelper.parseDwdWarningDetails(structured)
+        assertNotNull(detail)
+        assertEquals("ORKANARTIGE BÖEN", detail!!.name)
+        assertEquals(3, detail.level)
+        assertEquals(1, detail.extraCount)
+        assertEquals("90–110 km/h", detail.gusts)
+        assertTrue(HermesTvDreamLiveHelper.formatHaWarning(structured).contains("Stufe 3"))
+    }
 }

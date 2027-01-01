@@ -35,12 +35,17 @@ internal fun Context.renderDreamEnergyBody(
         setPadding(dreamDp(22), dreamDp(18), dreamDp(22), dreamDp(18))
         elevation = dreamDp(8).toFloat()
     }
-    powerCard.addView(TextView(this).apply {
-        text = "⚡ ENERGY LIVE"
-        textSize = 10f
-        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-        letterSpacing = 0.08f
-        setTextColor(Color.parseColor("#34D399"))
+    powerCard.addView(LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        addView(buildDreamVectorIcon(R.drawable.ic_dream_bolt, 12, Color.parseColor("#34D399")), LinearLayout.LayoutParams(dreamDp(12), dreamDp(12)).apply { marginEnd = dreamDp(5) })
+        addView(TextView(this@renderDreamEnergyBody).apply {
+            text = "ENERGY LIVE"
+            textSize = 10f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            letterSpacing = 0.08f
+            setTextColor(Color.parseColor("#34D399"))
+        })
     })
     val wattsLabel = intelligence.powerWatts?.let { "$it W" } ?: "—"
     powerCard.addView(TextView(this).apply {
@@ -63,12 +68,17 @@ internal fun Context.renderDreamEnergyBody(
         setPadding(dreamDp(22), dreamDp(18), dreamDp(22), dreamDp(18))
         elevation = dreamDp(8).toFloat()
     }
-    lightsCard.addView(TextView(this).apply {
-        text = "💡 ACTIVE LIGHTS & DEVICES"
-        textSize = 10f
-        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-        letterSpacing = 0.08f
-        setTextColor(Color.parseColor("#FBBF24"))
+    lightsCard.addView(LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        addView(buildDreamVectorIcon(R.drawable.ic_dream_lightbulb, 12, Color.parseColor("#FBBF24")), LinearLayout.LayoutParams(dreamDp(12), dreamDp(12)).apply { marginEnd = dreamDp(5) })
+        addView(TextView(this@renderDreamEnergyBody).apply {
+            text = "ACTIVE LIGHTS & DEVICES"
+            textSize = 10f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            letterSpacing = 0.08f
+            setTextColor(Color.parseColor("#FBBF24"))
+        })
     })
     val pillsRow = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -118,34 +128,40 @@ internal fun Context.renderDreamMorningCommuteBanner(
     container.removeAllViews()
     container.visibility = View.VISIBLE
     if (commuteStatus.isNotBlank()) {
-        container.addView(
-            TextView(this).apply {
-                text = "🚆 $commuteStatus"
-                textSize = 13.5f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.WHITE)
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-                background = dreamRoundedBg(SCENARIO_GLASS_FILL, 14, 1f, Color.argb(97, 56, 189, 248))
-                setPadding(dreamDp(16), dreamDp(8), dreamDp(16), dreamDp(8))
-            },
-            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dreamDp(10) },
-        )
+        val pill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = dreamRoundedBg(SCENARIO_GLASS_FILL, 14, 1f, Color.argb(97, 56, 189, 248))
+            setPadding(dreamDp(14), dreamDp(8), dreamDp(16), dreamDp(8))
+        }
+        pill.addView(buildDreamVectorIcon(R.drawable.ic_dream_train, 15, Color.parseColor("#38BDF8")), LinearLayout.LayoutParams(dreamDp(15), dreamDp(15)).apply { marginEnd = dreamDp(8) })
+        pill.addView(TextView(this).apply {
+            text = stripDreamLeadingEmoji(commuteStatus).replace("→", "·")
+            textSize = 13.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        })
+        container.addView(pill, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dreamDp(10) })
     }
     if (mediaTitle.isNotBlank()) {
-        container.addView(
-            TextView(this).apply {
-                text = "🎵 $mediaTitle"
-                textSize = 13.5f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.WHITE)
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-                background = dreamRoundedBg(SCENARIO_GLASS_FILL, 14, 1f, Color.argb(140, 167, 139, 250))
-                setPadding(dreamDp(16), dreamDp(8), dreamDp(16), dreamDp(8))
-            },
-            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT),
-        )
+        val pill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = dreamRoundedBg(SCENARIO_GLASS_FILL, 14, 1f, Color.argb(140, 167, 139, 250))
+            setPadding(dreamDp(14), dreamDp(8), dreamDp(16), dreamDp(8))
+        }
+        pill.addView(buildDreamVectorIcon(R.drawable.ic_dream_music, 15, Color.parseColor("#A78BFA")), LinearLayout.LayoutParams(dreamDp(15), dreamDp(15)).apply { marginEnd = dreamDp(8) })
+        pill.addView(TextView(this).apply {
+            text = stripDreamLeadingEmoji(mediaTitle)
+            textSize = 13.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        })
+        container.addView(pill, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
     }
 }
 

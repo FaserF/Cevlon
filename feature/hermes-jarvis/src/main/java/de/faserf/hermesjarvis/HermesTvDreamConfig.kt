@@ -26,13 +26,9 @@ import java.security.MessageDigest
 data class TvDreamWallpaper(val url: String, val title: String, val source: String, val author: String = "")
 data class TvDreamHourlyForecast(val time: String, val icon: String, val temp: String)
 data class TvDreamInsightCard(
-    val category: String,
-    val icon: String,
-    val title: String,
-    val subtitle: String,
-    val accentHex: String = "#06B6D4",
-    val qrUrl: String = "",
-    val qrCaption: String = "",
+    val category: String, val icon: String, val title: String, val subtitle: String,
+    val accentHex: String = "#06B6D4", val qrUrl: String = "", val qrCaption: String = "",
+    val warningLevel: Int = 0, val extraCount: Int = 0,
 )
 
 data class TvDreamSettings(
@@ -75,6 +71,7 @@ data class TvDreamIntelligence(
     val weatherSubtitle: String = "",
     val location: String = "",
     val warning: String = "",
+    val warningDetail: DreamWarningDetail? = null,
     val hourlyForecast: List<TvDreamHourlyForecast> = emptyList(),
     val commuteStatus: String = "",
     val mediaPlaying: List<String> = emptyList(),
@@ -368,7 +365,7 @@ object HermesTvDreamConfig {
             val firstDep = group.departures.firstOrNull()
             val line = firstDep?.train?.trim().orEmpty().takeIf(String::isNotEmpty)?.let { "$it " }.orEmpty()
             val eta = firstDep?.minutesUntilDeparture?.takeIf { it >= 0 }?.let { " in ${it}m" }.orEmpty()
-            "$line→ ${group.directionLabel}$eta"
+            "$line· ${group.directionLabel}$eta"
         }
         val featured = dbfBoard.departures.firstOrNull {
             it.severity == TransitSeverity.CANCELLED || it.severity == TransitSeverity.MAJOR_DELAY

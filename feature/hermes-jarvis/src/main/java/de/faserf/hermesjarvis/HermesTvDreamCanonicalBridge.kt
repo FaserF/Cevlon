@@ -57,10 +57,17 @@ internal fun Context.renderCanonicalHourlyChips(
                 setPadding(dreamDp(10), dreamDp(5), dreamDp(10), dreamDp(5))
             }
             chip.addView(TextView(this).apply {
-                text = if (slot.iconLabel == CanonicalScreensaverFormat.PLACEHOLDER) "${slot.hourLabel} " else "${slot.hourLabel} ${slot.iconLabel} "
+                text = "${slot.hourLabel} "
                 textSize = 10.5f
                 setTextColor(Color.parseColor("#CBD5E1"))
             })
+            if (slot.iconLabel != CanonicalScreensaverFormat.PLACEHOLDER && slot.iconLabel.isNotBlank()) {
+                val (resId, tintHex) = resolveDreamWeatherIconRes(slot.iconLabel)
+                chip.addView(
+                    buildDreamVectorIcon(resId, sizeDp = 12, tintColor = parseDreamColorSafe(tintHex)),
+                    LinearLayout.LayoutParams(dreamDp(12), dreamDp(12)).apply { marginEnd = dreamDp(4) },
+                )
+            }
             chip.addView(TextView(this).apply {
                 text = slot.tempLabel
                 textSize = 10.5f

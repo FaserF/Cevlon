@@ -91,7 +91,7 @@ internal object HermesTvDreamSnapshotParser {
             json.optJSONArray("insights")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
-                    val cat = o.optString("category", "INSIGHT")
+                    val cat = o.optString("category").ifBlank { o.optString("badge", "INSIGHT") }
                     if (!settings.showSmartHome && cat.contains("SMART HOME", true)) continue
                     if (!settings.showAgents && cat.contains("SWARM", true)) continue
                     if (!settings.showMedia && cat.contains("PLAYING", true)) continue
@@ -112,6 +112,8 @@ internal object HermesTvDreamSnapshotParser {
                             accentHex = o.optString("accent_hex").ifBlank { o.optString("accent", "#06B6D4") },
                             qrUrl = o.optString("qr_url").ifBlank { o.optString("qrUrl") }.trim(),
                             qrCaption = o.optString("qr_caption").ifBlank { o.optString("qrCaption") }.trim(),
+                            warningLevel = o.optInt("warning_level", 0),
+                            extraCount = o.optInt("extra_count", 0),
                         ),
                     )
                 }
@@ -155,7 +157,9 @@ internal object HermesTvDreamSnapshotParser {
             if (mTitle.isNotEmpty() && mTitle !in media) add(mTitle)
         }
 
-        val warning = json.optString("warning")
+        val warningDetail = HermesTvDreamLiveHelper.parseDwdWarningDetails(weather)
+        val warning = warningDetail?.name.orEmpty()
+            .ifBlank { json.optString("warning") }
             .ifBlank { weather.optString("warning") }
             .ifBlank { weather.optString("dwd_warning_headline") }
             .ifBlank { weather.optString("dwd_warning") }
@@ -229,6 +233,7 @@ internal object HermesTvDreamSnapshotParser {
             weatherSubtitle = weatherSubtitle,
             location = location,
             warning = warning,
+            warningDetail = warningDetail,
             hourlyForecast = hourly,
             commuteStatus = commute,
             mediaPlaying = parsedMediaTitles,

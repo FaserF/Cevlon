@@ -88,21 +88,60 @@ internal object HermesTvDreamLiveHelper {
         }.getOrDefault(json)
     }
 
-    fun formatHaWarning(weather: JSONObject): String {
+    fun parseDwdWarningDetails(weather: JSONObject): DreamWarningDetail? {
+        weather.optJSONObject("warning_detail")?.let { wd ->
+            val name = wd.optString("name").ifBlank { wd.optString("headline") }.trim()
+            if (name.isNotBlank()) {
+                return DreamWarningDetail(
+                    name = name,
+                    level = wd.optInt("level", 0),
+                    timeframe = wd.optString("timeframe").trim(),
+                    gusts = wd.optString("gusts").trim(),
+                    description = wd.optString("description").trim(),
+                    accentHex = wd.optString("accent_hex").ifBlank { if (wd.optInt("level", 0) >= 3) "#F87171" else "#FB923C" },
+                    extraCount = wd.optInt("extra_count", 0),
+                    summaryLine = wd.optString("summary_line").trim(),
+                )
+            }
+        }
         val headline = weather.optString("dwd_warning_headline").ifBlank { weather.optString("dwd_warning") }.trim()
-        if (headline.isBlank()) return ""
+        if (headline.isBlank()) return null
         val tf = weather.optString("dwd_warning_timeframe").trim()
         val lvl = weather.optInt("dwd_warning_level", 0)
         val detail = weather.optString("dwd_warning_detail").trim()
-        val instr = weather.optString("dwd_warning_instruction").trim()
+        val gusts = weather.optString("dwd_warning_gusts").trim()
+        val extra = listOf(gusts, tf, detail).filter(String::isNotBlank).joinToString(" · ")
+        return DreamWarningDetail(
+            name = headline,
+            level = lvl,
+            timeframe = tf,
+            gusts = gusts,
+            description = detail,
+            accentHex = if (lvl >= 3) "#F87171" else if (lvl == 2) "#FB923C" else "#FBBF24",
+            extraCount = weather.optInt("dwd_warning_extra_count", 0),
+            summaryLine = extra,
+        )
+    }
+
+    fun formatHaWarning(weather: JSONObject): String {
+        val d = parseDwdWarningDetails(weather) ?: return ""
+        val meta = listOfNotNull(if (d.level > 0) "Stufe ${d.level}" else null, d.timeframe.ifBlank { null }).joinToString(" · ")
         return buildString {
-            append(headline)
-            val meta = listOfNotNull(if (lvl > 0) "Stufe $lvl" else null, tf.ifBlank { null }).joinToString(" · ")
+            append(d.name)
             if (meta.isNotEmpty()) append(" ($meta)")
-            val extra = listOf(detail, instr.takeIf { it.isNotBlank() }?.let { "Hinweis: $it" }.orEmpty())
-                .filter { it.isNotBlank() }
-                .joinToString(" · ")
+            val extra = listOf(d.gusts, d.description).filter(String::isNotBlank).joinToString(" · ")
             if (extra.isNotBlank()) append("\n").append(extra)
         }
     }
 }
+
+data class DreamWarningDetail(
+    val name: String,
+    val level: Int = 0,
+    val timeframe: String = "",
+    val gusts: String = "",
+    val description: String = "",
+    val accentHex: String = "#F87171",
+    val extraCount: Int = 0,
+    val summaryLine: String = "",
+)

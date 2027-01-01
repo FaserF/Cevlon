@@ -339,8 +339,16 @@ internal fun Context.renderDreamIntelligence(
 
     renderCanonicalHourlyChips(ui.hourlyRow, canonical, vis.showHourlyForecast)
 
-    ui.warningTv.text = intelligence.warning.trim()
-    ui.warningChip.visibility = if (vis.showAmbientExtras && intelligence.warning.isNotBlank()) View.VISIBLE else View.GONE
+    val warningText = intelligence.warningDetail?.let { d ->
+        if (d.level > 0) "Stufe ${d.level}" + (if (d.extraCount > 0) " · +${d.extraCount}" else "") else d.name
+    } ?: intelligence.warning.trim()
+    ui.warningTv.text = warningText
+    val primaryIsWarning = stage.primaryCard?.let {
+        it.kind == de.faserf.notify.feed.AmbientSurfaceKind.WEATHER_WARNING ||
+            it.badge.contains("WARN", true)
+    } == true
+    val hideDupWarning = scenario !in setOf("media", "energy", "night-clock") && primaryIsWarning
+    ui.warningChip.visibility = if (vis.showAmbientExtras && warningText.isNotBlank() && !hideDupWarning) View.VISIBLE else View.GONE
 
     if (vis.showAmbientExtras) {
         val statusLabels = stage.statusPills.map { it.label }
@@ -363,7 +371,7 @@ internal fun Context.renderDreamIntelligence(
                 if (stage.rotatingItems.isEmpty() && stage.primaryCard == null) {
                     renderDreamInsights(ui.insightsRow, canonicalPlaceholderInsights(canonical), 0, maxVisible = 2)
                 } else {
-                    renderDreamSpotlightStage(ui.insightsRow, stage, rotationIndex)
+                    renderDreamSpotlightStage(ui.insightsRow, stage, rotationIndex, intelligence.warningDetail)
                 }
                 renderDreamKpis(ui.kpiStripRow, statusLabels, 0)
             }
@@ -454,23 +462,37 @@ internal fun Context.renderDreamKpis(kpiStripRow: LinearLayout, kpis: List<Strin
     if (visiblePills.isEmpty()) { kpiStripRow.visibility = View.GONE; return }
     kpiStripRow.visibility = View.VISIBLE
     visiblePills.forEach { (item, isPinned) ->
-        val tv = TextView(this).apply {
-            text = item
+        val p = parseDreamKpiPill(item)
+        val pill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = dreamSpatialPillBg(
+                fillColor = if (isPinned) PINNED_KPI_FILL else GLASS_FILL,
+                radiusDp = 11, strokeWidthDp = 1f,
+                strokeColor = if (isPinned) PINNED_KPI_BORDER else GLASS_BORDER,
+            )
+            setPadding(dreamDp(12), dreamDp(6), dreamDp(13), dreamDp(6))
+        }
+        pill.addView(
+            buildDreamVectorIcon(p.iconRes, sizeDp = 14, tintColor = parseDreamColorSafe(p.tintHex)),
+            LinearLayout.LayoutParams(dreamDp(14), dreamDp(14)).apply { marginEnd = dreamDp(7) },
+        )
+        pill.addView(TextView(this).apply {
+            text = p.label
             textSize = 11.5f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             setTextColor(Color.parseColor(if (isPinned) "#F8FAFC" else "#E2E8F0"))
-            setShadowLayer(dreamDp(6).toFloat(), 0f, dreamDp(1).toFloat(), Color.argb(140, 0, 0, 0))
+            fontFeatureSettings = "tnum"
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            maxWidth = dreamDp(260)
-            background = dreamSpatialPillBg(
-                fillColor = if (isPinned) PINNED_KPI_FILL else GLASS_FILL,
-                radiusDp = 11,
-                strokeWidthDp = 1f,
-                strokeColor = if (isPinned) PINNED_KPI_BORDER else GLASS_BORDER,
+            maxWidth = dreamDp(240)
+        })
+        if (p.cancelled || p.delayBadge.isNotBlank()) {
+            pill.addView(
+                buildDreamMetaTag(if (p.cancelled) "Ausfall" else p.delayBadge, urgent = p.cancelled),
+                LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = dreamDp(6) },
             )
-            setPadding(dreamDp(14), dreamDp(6), dreamDp(14), dreamDp(6))
         }
-        kpiStripRow.addView(tv, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dreamDp(8) })
+        kpiStripRow.addView(pill, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dreamDp(8) })
     }
 }
