@@ -24,12 +24,16 @@ object LauncherUpdateNotifier {
     const val FLEET_NOTIFICATION_ID = 7106
     const val FLEET_AUTO_INSTALLED_NOTIFICATION_ID = 7107
     const val FLEET_PROGRESS_NOTIFICATION_ID = 7108
+    const val FLEET_CHILD_ID_BASE = 7130
+    const val MAX_FLEET_CHILD_NOTIFICATIONS = 4
     const val GROUP_KEY = FaserfNotificationChannelRegistry.CH_SYS_UPDATES
     const val FLEET_GROUP_KEY = FaserfNotificationChannelRegistry.CH_FLEET_UPDATES
     const val ACTION_SNOOZE_24H = "app.flick.tv.updates.ACTION_SNOOZE_24H"
     const val ACTION_SKIP_VERSION = "app.flick.tv.updates.ACTION_SKIP_VERSION"
     const val ACTION_UPDATE_ALL = "app.flick.tv.updates.ACTION_UPDATE_ALL"
+    const val ACTION_UPDATE_SINGLE = "app.flick.tv.updates.ACTION_UPDATE_SINGLE"
     const val EXTRA_VERSION = "extra_update_version"
+    const val EXTRA_ITEM_ID = "extra_update_item_id"
     private const val PREFS_DEDUPE = "fleet_update_notifier_state"
     private const val KEY_LAST_FINGERPRINT = "last_fleet_fingerprint"
 
@@ -84,7 +88,28 @@ object LauncherUpdateNotifier {
             .addAction(0, if (isDe) "Überspringen" else "Skip", skipIntent)
 
         nm.notify(NOTIFICATION_ID, builder.build())
-        postUpdatesGroupSummary(app, isDe, title)
+        de.faserf.common.notify.LauncherNotificationHub.ensureInitialized(app)
+        de.faserf.common.notify.LauncherNotificationHub.upsert(
+            de.faserf.notify.NotificationEnvelope(
+                id = "ota_update",
+                replaceTag = "ota_update",
+                topic = "updates",
+                title = title,
+                message = body,
+                badge = if (isDe) "Launcher OTA" else "Launcher OTA",
+                triageTier = de.faserf.notify.TriageTier.NORMAL,
+                expandableDetails = changelogSummary?.trim().orEmpty(),
+                url = "faserf://updates?tab=ota",
+                channel = FaserfNotificationChannelRegistry.CH_SYS_UPDATES,
+                timestampMs = System.currentTimeMillis(),
+            ),
+            origin = "updater",
+        )
+        if (activeChildrenInGroup(nm, GROUP_KEY) >= 2) {
+            postUpdatesGroupSummary(app, isDe, title)
+        } else {
+            nm.cancel("group:$GROUP_KEY", GROUP_KEY.hashCode())
+        }
     }
 
     /**
@@ -131,10 +156,14 @@ object LauncherUpdateNotifier {
         }
 
         if (pendingItems.isEmpty()) {
-            nm.cancel(FLEET_NOTIFICATION_ID)
-            Android18StyleBuilder.cancelGroupSummaryIfOrphaned(app, FLEET_GROUP_KEY)
+            dismissFleet(app)
             return
         }
+        de.faserf.common.notify.LauncherNotificationHub.ensureInitialized(app)
+        de.faserf.common.notify.LauncherNotificationHub.upsert(
+            FleetUpdateNotificationBuilder.toInboxEnvelope(pendingItems, isDe),
+            origin = "updater",
+        )
         if (otaSettings.isSnoozed()) return
 
         val fingerprint = buildFleetFingerprint(pendingItems)
@@ -143,74 +172,74 @@ object LauncherUpdateNotifier {
         prefs.edit().putString(KEY_LAST_FINGERPRINT, fingerprint).apply()
 
         val suppressAlert = isMediaPlaying && otaSettings.deferDuringPlayback
-        val title = if (pendingItems.size == 1) {
-            val single = pendingItems.first()
-            if (isDe) {
-                "Update verfügbar: ${single.title} ${single.latestVersion}".trim()
-            } else {
-                "Update available: ${single.title} ${single.latestVersion}".trim()
-            }
-        } else {
-            if (isDe) "${pendingItems.size} Updates im zentralen Updater"
-            else "${pendingItems.size} updates in Central Updater"
-        }
-
-        val (displayLines, extraCount) = buildFleetDisplayLines(pendingItems)
-        val extraLabel = if (isDe) "+$extraCount weitere Updates" else "+$extraCount more updates"
-        val summaryLine = buildString {
-            append(displayLines.joinToString("\n"))
-            if (extraCount > 0) append("\n$extraLabel")
-        }
-        val compactText = pendingItems.take(3).joinToString(", ") {
-            "${compactFleetTitle(it.title)} ${it.latestVersion.removePrefix("v")}".trim()
-        }
-
-        val inbox = NotificationCompat.InboxStyle().setBigContentTitle(title)
-        displayLines.forEach { inbox.addLine(it) }
-        if (extraCount > 0) {
-            inbox.addLine(extraLabel)
-            inbox.setSummaryText(if (isDe) "+$extraCount weitere" else "+$extraCount more")
-        }
-
         val snoozeIntent = actionBroadcastIntent(app, ACTION_SNOOZE_24H, "", 22)
         val hasInstallable = hasInstallableUpdates(pendingItems)
-        val builder = NotificationCompat.Builder(app, FaserfNotificationChannelRegistry.CH_FLEET_UPDATES)
-            .setSmallIcon(R.drawable.ic_stat_update)
-            .setContentTitle(title)
-            .setSubText(if (isDe) "Zentraler Updater" else "Central Updater")
-            .setContentText(compactText.ifBlank { summaryLine })
-            .setStyle(if (pendingItems.size > 1) inbox else NotificationCompat.BigTextStyle().bigText(summaryLine))
-            .setContentIntent(openFleetIntent)
-            .setGroup(FLEET_GROUP_KEY)
-            .setAutoCancel(true)
-            .setOnlyAlertOnce(true)
-            .setSilent(suppressAlert)
-            .setPriority(if (suppressAlert) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_DEFAULT)
-            .setCategory(NotificationCompat.CATEGORY_STATUS)
-        if (hasInstallable) {
-            val updateAllIntent = actionBroadcastIntent(app, ACTION_UPDATE_ALL, "", 24)
-            builder.addAction(0, if (isDe) "Alle aktualisieren" else "Update all", updateAllIntent)
-        }
-        builder.addAction(0, if (isDe) "Updater öffnen" else "Open Updater", openFleetIntent)
-        if (!hasInstallable) {
-            builder.addAction(0, if (isDe) "24h später" else "Snooze 24h", snoozeIntent)
-        } else if (pendingItems.size > 1) {
-            builder.addAction(0, if (isDe) "Später" else "Snooze", snoozeIntent)
+        cancelFleetChildren(nm)
+        nm.cancel("group:$FLEET_GROUP_KEY", FLEET_GROUP_KEY.hashCode())
+
+        if (pendingItems.size == 1) {
+            val single = pendingItems.first()
+            val updateSingleIntent = actionSingleUpdateIntent(app, single.id, 30)
+            val singleNotif = FleetUpdateNotificationBuilder.buildChildNotification(
+                context = app,
+                item = single,
+                requestCodeBase = 30,
+                openFleetIntent = openFleetIntent,
+                updateSingleIntent = updateSingleIntent,
+                isDe = isDe,
+                suppressAlert = suppressAlert,
+                grouped = activeChildrenInGroup(nm, FLEET_GROUP_KEY) >= 1,
+                extraAction = if (!hasInstallable) (if (isDe) "24h später" else "Snooze 24h") to snoozeIntent else null,
+            ).build()
+            nm.notify(FLEET_NOTIFICATION_ID, singleNotif)
+            if (activeChildrenInGroup(nm, FLEET_GROUP_KEY) >= 2) {
+                postFleetGroupSummary(app, isDe, single.title)
+            } else {
+                nm.cancel("group:$FLEET_GROUP_KEY", FLEET_GROUP_KEY.hashCode())
+            }
+            return
         }
 
-        val singleManual = pendingItems.singleOrNull()?.takeIf { it.downloadUrl.isBlank() && it.manualFallbackUrl.isNotBlank() }
-        if (singleManual != null) {
-            val browserIntent = PendingIntent.getActivity(
-                app,
-                23,
-                Intent(Intent.ACTION_VIEW, Uri.parse(singleManual.manualFallbackUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-            builder.addAction(0, if (isDe) "Download öffnen" else "Open Download", browserIntent)
+        val individualCount = if (pendingItems.size <= MAX_FLEET_CHILD_NOTIFICATIONS) {
+            pendingItems.size
+        } else {
+            MAX_FLEET_CHILD_NOTIFICATIONS - 1
         }
-
-        nm.notify(FLEET_NOTIFICATION_ID, builder.build())
-        postFleetGroupSummary(app, isDe, title)
+        pendingItems.take(individualCount).forEachIndexed { idx, item ->
+            val reqBase = 40 + idx * 4
+            val childNotif = FleetUpdateNotificationBuilder.buildChildNotification(
+                context = app,
+                item = item,
+                requestCodeBase = reqBase,
+                openFleetIntent = openFleetIntent,
+                updateSingleIntent = actionSingleUpdateIntent(app, item.id, reqBase),
+                isDe = isDe,
+                suppressAlert = true,
+                grouped = true,
+            ).build()
+            nm.notify(FLEET_CHILD_ID_BASE + idx, childNotif)
+        }
+        if (pendingItems.size > individualCount) {
+            val overflowNotif = FleetUpdateNotificationBuilder.buildOverflowChildNotification(
+                context = app,
+                overflowItems = pendingItems.drop(individualCount),
+                openFleetIntent = openFleetIntent,
+                isDe = isDe,
+                suppressAlert = true,
+            ).build()
+            nm.notify(FLEET_CHILD_ID_BASE + individualCount, overflowNotif)
+        }
+        val updateAllIntent = if (hasInstallable) actionBroadcastIntent(app, ACTION_UPDATE_ALL, "", 24) else null
+        val summaryNotif = FleetUpdateNotificationBuilder.buildFleetSummaryNotification(
+            context = app,
+            pendingItems = pendingItems,
+            openFleetIntent = openFleetIntent,
+            updateAllIntent = updateAllIntent,
+            snoozeIntent = snoozeIntent,
+            isDe = isDe,
+            suppressAlert = suppressAlert,
+        ).build()
+        nm.notify(FLEET_NOTIFICATION_ID, summaryNotif)
     }
 
     internal fun hasInstallableUpdates(items: List<ManagedUpdateItem>): Boolean =
@@ -319,19 +348,45 @@ object LauncherUpdateNotifier {
     internal fun buildFleetFingerprint(items: List<ManagedUpdateItem>): String =
         items.sortedBy { it.id }.joinToString("|") { "${it.id}@${it.latestVersion}@${it.sha256.take(8)}" }
 
+    fun clearFleetDedupe(context: Context) {
+        context.applicationContext
+            .getSharedPreferences(PREFS_DEDUPE, Context.MODE_PRIVATE)
+            .edit()
+            .remove(KEY_LAST_FINGERPRINT)
+            .apply()
+    }
+
     fun dismiss(context: Context) {
         val app = context.applicationContext
         val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         nm.cancel(NOTIFICATION_ID)
         Android18StyleBuilder.cancelGroupSummaryIfOrphaned(app, GROUP_KEY)
+        de.faserf.common.notify.LauncherNotificationHub.dismiss("ota_update", origin = "updater")
     }
 
     fun dismissFleet(context: Context) {
         val app = context.applicationContext
         val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         nm.cancel(FLEET_NOTIFICATION_ID)
+        cancelFleetChildren(nm)
+        nm.cancel("group:$FLEET_GROUP_KEY", FLEET_GROUP_KEY.hashCode())
         Android18StyleBuilder.cancelGroupSummaryIfOrphaned(app, FLEET_GROUP_KEY)
+        de.faserf.common.notify.LauncherNotificationHub.dismiss("fleet_updates", origin = "updater")
     }
+
+    private fun cancelFleetChildren(nm: NotificationManager) {
+        for (idx in 0 until MAX_FLEET_CHILD_NOTIFICATIONS) {
+            nm.cancel(FLEET_CHILD_ID_BASE + idx)
+        }
+    }
+
+    private fun activeChildrenInGroup(nm: NotificationManager, groupKey: String): Int =
+        runCatching {
+            nm.activeNotifications.count { sbn ->
+                sbn.notification.group == groupKey &&
+                    (sbn.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY) == 0
+            }
+        }.getOrDefault(0)
 
     private fun postUpdatesGroupSummary(context: Context, isDe: Boolean, summaryText: String = "") {
         Android18StyleBuilder.postGroupSummary(
@@ -388,6 +443,23 @@ object LauncherUpdateNotifier {
         val intent = Intent(context, UpdateNotificationActionReceiver::class.java).apply {
             this.action = action
             putExtra(EXTRA_VERSION, version)
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun actionSingleUpdateIntent(
+        context: Context,
+        itemId: String,
+        requestCode: Int,
+    ): PendingIntent {
+        val intent = Intent(context, UpdateNotificationActionReceiver::class.java).apply {
+            action = ACTION_UPDATE_SINGLE
+            putExtra(EXTRA_ITEM_ID, itemId)
         }
         return PendingIntent.getBroadcast(
             context,

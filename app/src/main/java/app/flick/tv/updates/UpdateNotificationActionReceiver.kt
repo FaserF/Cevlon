@@ -53,6 +53,31 @@ class UpdateNotificationActionReceiver : BroadcastReceiver() {
                 val version = intent.getStringExtra(LauncherUpdateNotifier.EXTRA_VERSION).orEmpty()
                 LauncherUpdateNotifier.handleSkip(context, version)
             }
+            LauncherUpdateNotifier.ACTION_UPDATE_SINGLE -> {
+                val app = context.applicationContext
+                val itemId = intent.getStringExtra(LauncherUpdateNotifier.EXTRA_ITEM_ID).orEmpty().trim()
+                val fleet = de.faserf.hamqtt.HaMqttBridgeService.fleetUpdaterOrNull()
+                if (fleet != null && itemId.isNotEmpty()) {
+                    val target = fleet.localItemsSnapshot().firstOrNull { it.id == itemId }
+                    if (target != null) {
+                        val pending = goAsync()
+                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                            try {
+                                LauncherUpdateNotifier.publishFleetProgressLiveUpdate(app, 1, 1, target.title, 20)
+                                val ok = runCatching { fleet.runUpdate(target) }.isSuccess
+                                LauncherUpdateNotifier.endFleetProgressLiveUpdate(app, if (ok) 1 else 0, 1)
+                                LauncherUpdateNotifier.clearFleetDedupe(app)
+                                val remaining = fleet.localItemsSnapshot().filter { it.hasUpdate && it.id != itemId }
+                                LauncherUpdateNotifier.notifyFleetUpdates(app, remaining)
+                            } finally {
+                                pending.finish()
+                            }
+                        }
+                    }
+                } else {
+                    de.faserf.hamqtt.HaMqttBridgeService.start(app, force = true)
+                }
+            }
             LauncherUpdateNotifier.ACTION_UPDATE_ALL -> {
                 val app = context.applicationContext
                 val fleet = de.faserf.hamqtt.HaMqttBridgeService.fleetUpdaterOrNull()
