@@ -155,7 +155,11 @@ class AgyNotificationActionReceiver : BroadcastReceiver() {
         val sid = intent.getStringExtra(AgyNotificationHelper.EXTRA_SESSION_ID).orEmpty()
         if (sid.isBlank()) return
         val entryId = intent.getStringExtra(AgyNotificationHelper.EXTRA_ENTRY_ID).orEmpty()
-        val cb = AgyNotificationHelper.onActionCallback ?: return
+        val cb = AgyNotificationHelper.onActionCallback ?: run {
+            FaserfLogger.w("AgyNotification", "Action callback unavailable for session=$sid; cancelling stale notification")
+            AgyNotificationHelper.cancelSessionNotification(context, sid)
+            return
+        }
         when (intent.action) {
             AgyNotificationHelper.ACTION_REPLY -> {
                 val text = RemoteInput.getResultsFromIntent(intent)

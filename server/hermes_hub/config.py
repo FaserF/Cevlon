@@ -102,7 +102,8 @@ def _resolve_session_secret() -> bytes:
     secret_path = os.path.join(DATA_DIR, ".session_secret")
     try:
         if os.path.isfile(secret_path):
-            existing = open(secret_path, encoding="utf-8").read().strip()
+            with open(secret_path, encoding="utf-8") as fh:
+                existing = fh.read().strip()
             if existing:
                 return existing.encode("utf-8")
     except OSError as exc:

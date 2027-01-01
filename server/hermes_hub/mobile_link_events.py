@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import html
 import json
 import logging
@@ -20,6 +19,7 @@ from .mobile_link_mesh_bridge import (
     classify_mobile_action,
     fanout_notification_push,
 )
+from .telegram_sync_sse import spawn_bg_task
 from .webhooks import TOPIC_OFFICE, _send_telegram
 
 __all__ = [
@@ -215,7 +215,10 @@ def handle_incoming_event(
         notifications[:] = [n for n in notifications if n.get("id") != nid]
         for cid, conn in list(ws_connections.items()):
             if cid != device_id and not getattr(conn, "closed", True):
-                asyncio.create_task(conn.send_json({"type": "notification_removed", "data": {"id": nid, "key": nid}}))
+                spawn_bg_task(
+                    conn.send_json({"type": "notification_removed", "data": {"id": nid, "key": nid}}),
+                    name="mobile-notif-removed",
+                )
         return {"ok": True}
 
     if event_type == "sms_received":
@@ -297,7 +300,10 @@ def handle_incoming_event(
             }
             for cid, conn in list(ws_connections.items()):
                 if not getattr(conn, "closed", True) and cid != device_id:
-                    asyncio.create_task(conn.send_json({"type": "push_notification", "data": call_tv_payload}))
+                    spawn_bg_task(
+                        conn.send_json({"type": "push_notification", "data": call_tv_payload}),
+                        name="mobile-call-tv-push",
+                    )
         return {"ok": True}
 
     if event_type == "system_alert":
@@ -327,14 +333,15 @@ def handle_incoming_event(
         dev["clipboard"] = txt_val
         for cid, conn in list(ws_connections.items()):
             if cid != device_id and not getattr(conn, "closed", True):
-                asyncio.create_task(
+                spawn_bg_task(
                     conn.send_json(
                         {
                             "type": "clipboard_changed",
                             "device_id": device_id,
                             "data": {"text": txt_val, "value": txt_val},
                         }
-                    )
+                    ),
+                    name="mobile-clipboard-push",
                 )
         return {"ok": True}
 
@@ -348,8 +355,9 @@ def handle_incoming_event(
             dev["media_track"] = tr
         for cid, conn in list(ws_connections.items()):
             if cid != device_id and not getattr(conn, "closed", True):
-                asyncio.create_task(
-                    conn.send_json({"type": "media_track_updated", "device_id": device_id, "data": tr or data})
+                spawn_bg_task(
+                    conn.send_json({"type": "media_track_updated", "device_id": device_id, "data": tr or data}),
+                    name="mobile-media-track-push",
                 )
         return {"ok": True}
 

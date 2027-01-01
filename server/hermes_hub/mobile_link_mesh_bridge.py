@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from typing import Any
+
+from .telegram_sync_sse import spawn_bg_task
 
 log = logging.getLogger("hub.mobile_link.events")
 
@@ -114,10 +115,10 @@ def fanout_notification_push(
             tv_payload["title"] = f"📞 {item['app_name']} Anruf: {item['title']}"
 
         if batcher is not None and not is_voip_call:
-            asyncio.create_task(batcher.enqueue(push_payload, "windows"))
+            spawn_bg_task(batcher.enqueue(push_payload, "windows"), name="mesh-batch-win")
             for cid in list(ws_connections.keys()):
                 if any(k in cid.lower() for k in _TV_CLIENT_MARKERS):
-                    asyncio.create_task(batcher.enqueue(tv_payload, "tv"))
+                    spawn_bg_task(batcher.enqueue(tv_payload, "tv"), name="mesh-batch-tv")
                     break
             return
 
@@ -125,9 +126,9 @@ def fanout_notification_push(
             if getattr(conn, "closed", True):
                 continue
             if cid.startswith("windows-"):
-                asyncio.create_task(conn.send_json({"type": "push_notification", "data": push_payload}))
+                spawn_bg_task(conn.send_json({"type": "push_notification", "data": push_payload}), name="mesh-push-win")
             elif any(k in cid.lower() for k in _TV_CLIENT_MARKERS) or cid != device_id:
-                asyncio.create_task(conn.send_json({"type": "push_notification", "data": tv_payload}))
+                spawn_bg_task(conn.send_json({"type": "push_notification", "data": tv_payload}), name="mesh-push-tv")
         return
 
     push_payload = {
@@ -142,9 +143,9 @@ def fanout_notification_push(
         "category": "windows_notification",
     }
     if batcher is not None:
-        asyncio.create_task(batcher.enqueue(push_payload, "android"))
+        spawn_bg_task(batcher.enqueue(push_payload, "android"), name="mesh-batch-android")
         return
 
     for cid, conn in list(ws_connections.items()):
         if (cid.startswith(("pixel", "android")) or "android" in cid.lower()) and not getattr(conn, "closed", True):
-            asyncio.create_task(conn.send_json({"type": "push_notification", "data": push_payload}))
+            spawn_bg_task(conn.send_json({"type": "push_notification", "data": push_payload}), name="mesh-push-android")

@@ -24,6 +24,7 @@ from .calls_push import (  # noqa: F401
     strip_markdown_for_speech,
 )
 from .config import ALLOWED_USER_ID, BOT_TOKEN, HERMES_KEY, PUBLIC_URL, SUMMARY_MODEL
+from .telegram_sync_sse import spawn_bg_task
 from .upstream import UpstreamError, upstream
 
 log = logging.getLogger("hub.calls")
@@ -163,12 +164,15 @@ async def initiate_call(title: str, message: str, urgency: str = "high", session
         }
         for _dev_id, ws_conn in list(mobile_link._WS_CONNECTIONS.items()):
             if ws_conn and not ws_conn.closed:
-                asyncio.create_task(ws_conn.send_json(ws_frame))
+                spawn_bg_task(ws_conn.send_json(ws_frame), name="call-incoming-ws")
         if not any("pixel" in d and c and not c.closed for d, c in mobile_link._WS_CONNECTIONS.items()):
             from .ntfy import publish_ntfy, wake_mobile_device
 
-            asyncio.create_task(wake_mobile_device("pixel-10-pro", reason=f"Incoming Call: {call['title']}"))
-            asyncio.create_task(
+            spawn_bg_task(
+                wake_mobile_device("pixel-10-pro", reason=f"Incoming Call: {call['title']}"),
+                name="call-wake-mobile",
+            )
+            spawn_bg_task(
                 publish_ntfy(
                     topic="hermes_link_alerts",
                     title=f"📞 Hermes Call: {call['title']}",
@@ -176,7 +180,8 @@ async def initiate_call(title: str, message: str, urgency: str = "high", session
                     priority=5,
                     tags=["phone", "rotating_light"],
                     click_url=f"{PUBLIC_URL}/?call={call_id}",
-                )
+                ),
+                name="call-ntfy-alert",
             )
     except Exception as exc:
         log.warning("mobile_link ws call broadcast failed: %s", exc)
@@ -242,7 +247,7 @@ def update_call_status(call_id: str, status: str) -> dict | None:
         }
         for _dev_id, ws_conn in list(mobile_link._WS_CONNECTIONS.items()):
             if ws_conn and not ws_conn.closed:
-                asyncio.create_task(ws_conn.send_json(ws_frame))
+                spawn_bg_task(ws_conn.send_json(ws_frame), name=f"call-{status}-ws")
     except Exception as exc:
         log.warning("mobile_link ws call.%s broadcast failed: %s", status, exc)
     return call
@@ -274,7 +279,7 @@ def transfer_call(call_id: str, target_device_id: str, *, source_device_id: str 
         ws_frame = {"jsonrpc": "2.0", "method": "call.transfer", "params": payload}
         for _dev_id, ws_conn in list(mobile_link._WS_CONNECTIONS.items()):
             if ws_conn and not ws_conn.closed:
-                asyncio.create_task(ws_conn.send_json(ws_frame))
+                spawn_bg_task(ws_conn.send_json(ws_frame), name="call-transfer-ws")
     except Exception as exc:
         log.warning("mobile_link ws call.transfer broadcast failed: %s", exc)
     return {**call, "transfer": payload}
