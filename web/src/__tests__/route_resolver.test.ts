@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveInitialShellContext } from "../lib/routeResolver";
+import { extractScrumIssueKeyFromHash, resolveInitialShellContext } from "../lib/routeResolver";
 
 describe("routeResolver", () => {
   it("opens Media Hub in music mode on music.* and media.* subdomains", () => {
@@ -73,5 +73,15 @@ describe("routeResolver", () => {
     });
     expect(installProto.initialRoute).toBe("plugins");
     expect(installProto.initialInstallRepoUrl).toBe("https://github.com/example/my-plugin");
+  });
+
+  it("decodes valid #/scrum/<key> hashes and rejects invalid or malformed keys", () => {
+    expect(extractScrumIssueKeyFromHash("#/scrum/CEV-42")).toBe("CEV-42");
+    expect(extractScrumIssueKeyFromHash("#scrum/CEV_99?foo=bar")).toBe("CEV_99");
+    expect(extractScrumIssueKeyFromHash("#/scrum/CEV%2D42")).toBe("CEV-42");
+    expect(extractScrumIssueKeyFromHash("#/scrum/%E0%A4%A")).toBeNull();
+    expect(extractScrumIssueKeyFromHash("#/scrum/bad/extra")).toBeNull();
+    expect(extractScrumIssueKeyFromHash("#/scrum/../secret")).toBeNull();
+    expect(extractScrumIssueKeyFromHash("#/media")).toBeNull();
   });
 });
