@@ -111,7 +111,7 @@ private fun ProfileChoices(
         if (index >= 0) scroll.scrollToItem(index / 3)
     }
     LaunchedEffect(focusPending, initialPlaced, windowFocused) {
-        if (focusPending && initialPlaced && windowFocused) initialFocus.requestFocus()
+        if (focusPending && initialPlaced && windowFocused) runCatching { initialFocus.requestFocus() }
     }
     LazyColumn(
         Modifier.fillMaxWidth().heightIn(max = 344.dp)

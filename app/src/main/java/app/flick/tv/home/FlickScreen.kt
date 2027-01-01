@@ -305,7 +305,6 @@ fun FlickScreen(
     var verticalFocusJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     fun focusRowTarget(target: UpwardRowFocusTarget): Boolean {
         verticalDpadPacer.markTransition()
-        focusState.commitActiveRow(target.rowKey, visibleRowKeys)
         verticalFocusJob?.cancel()
         val rowScroll = rowScrollStates[target.rowKey]
         val startKey = rowStartKey(target.rowKey)
@@ -313,12 +312,16 @@ fun FlickScreen(
         val isRowVisible = homeListState.layoutInfo.visibleItemsInfo.any { it.index == targetLazyIdx }
         val req = requesters[target.focusKey.takeIf { it in requesters } ?: startKey]
         val immediateOk = isRowVisible && req?.let { r -> runCatching { val res: Any? = r.requestFocus(); (res as? Boolean) ?: true }.getOrDefault(false) } == true
-        if (immediateOk) return true
+        if (immediateOk) {
+            focusState.commitActiveRow(target.rowKey, visibleRowKeys)
+            return true
+        }
         verticalDpadPacer.beginTransition()
         verticalFocusJob = shortcutScope.launch {
             try {
                 if (rowScroll != null && target.focusKey == startKey) runCatching { rowScroll.animateScrollToItem(0) }
                 scrollAndFocusRowTarget(target, visibleRowKeys, headerItemsCount, homeListState, requesters, ::rowStartKey, lazyIndexByRowKey)
+                focusState.commitActiveRow(target.rowKey, visibleRowKeys)
             } finally {
                 verticalDpadPacer.endTransition()
             }

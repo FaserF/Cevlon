@@ -169,10 +169,12 @@ class AndroidRemoteSettingsProvider(
             "os_open_bluetooth" -> launchOsIntent(Settings.ACTION_BLUETOOTH_SETTINGS)
             "os_open_display" -> launchOsIntent(Settings.ACTION_DISPLAY_SETTINGS)
             "os_open_apps" -> launchOsIntent(Settings.ACTION_APPLICATION_SETTINGS)
-            "os_reboot" -> {
-                Runtime.getRuntime().exec(arrayOf("su", "-c", "reboot"))
-                null
-            }
+            "os_reboot" -> runCatching {
+                val proc = Runtime.getRuntime().exec(arrayOf("su", "-c", "reboot"))
+                val err = proc.errorStream.bufferedReader().use { it.readText().trim() }; proc.inputStream.close()
+                val code = proc.waitFor()
+                if (code != 0) "Reboot failed (exit $code)${if (err.isNotBlank()) ": $err" else ""}" else null
+            }.getOrElse { "Reboot unavailable: ${it.message ?: "no root"}" }
             "dynamic_color_enabled" -> { configStore.update { it.copy(dynamicColorEnabled = req.boolValue ?: it.dynamicColorEnabled) }; null }
             "auto_hide_bottom_bar_enabled" -> { configStore.update { it.copy(autoHideBottomBarEnabled = req.boolValue ?: it.autoHideBottomBarEnabled) }; null }
             "apps_only_mode" -> { configStore.update { it.copy(appsOnlyMode = req.boolValue ?: it.appsOnlyMode) }; null }
@@ -189,9 +191,9 @@ class AndroidRemoteSettingsProvider(
             "google_home_enabled" -> { configStore.update { it.copy(googleHomeEnabled = req.boolValue ?: it.googleHomeEnabled) }; null }
             "google_home_gemini_voice_enabled" -> { configStore.update { it.copy(googleHomeGeminiVoiceEnabled = req.boolValue ?: it.googleHomeGeminiVoiceEnabled) }; null }
             "google_home_source_mode" -> {
-                val raw = req.stringValue?.trim()?.lowercase()
-                if (raw !in setOf("merged", "google_home", "home_assistant")) return "Invalid source mode"
-                configStore.update { it.copy(googleHomeSourceMode = raw!!) }
+                val mode = req.stringValue?.trim()?.lowercase()?.takeIf { it in setOf("merged", "google_home", "home_assistant") }
+                    ?: return "Invalid source mode"
+                configStore.update { it.copy(googleHomeSourceMode = mode) }
                 null
             }
             "hermes_hub_enabled" -> { configStore.update { it.copy(hermesHubEnabled = req.boolValue ?: it.hermesHubEnabled) }; null }

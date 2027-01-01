@@ -14,6 +14,8 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.util.Locale
 
+private val eyeCareIoScope = CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+
 /** Bridges declarative `:settings-ui` Eye-Care & Wellbeing v2 hub into `Cevlon`. */
 internal fun buildEyeCareSettingsEntry(
     context: Context,
@@ -26,7 +28,7 @@ internal fun buildEyeCareSettingsEntry(
     val tuning = tuningStore.current
     val target = coordinator?.targetState?.value
     val statusJson = coordinator?.statusJson()
-    val ioScope = CoroutineScope(Dispatchers.IO)
+    val ioScope = eyeCareIoScope
     val isDe = (context.resources.configuration.locales.get(0) ?: Locale.ENGLISH).language.equals("de", ignoreCase = true)
     val summary = when {
         target?.cinemaPaused == true -> if (isDe) "2h Kino-Pause aktiv" else "2h cinema pause active"
