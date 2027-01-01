@@ -94,4 +94,12 @@ class TvStabilityAndMediaPolicyTest {
         assertEquals(1.0f to 0.0f, computeChannelGutterAlphas(isReordering = false, gutterFocused = true, isRowActive = true))
         assertEquals(1.0f to 0.0f, computeChannelGutterAlphas(isReordering = true, gutterFocused = false, isRowActive = false))
     }
+
+    @Test
+    fun resolveFlickDarkThemeRespectsPolarityOnPhoneAndForcesDarkOnTv() {
+        assertFalse(app.flick.tv.ui.theme.resolveFlickDarkTheme(de.faserf.wallpaperstyle.MaterialYouThemeMode.LIGHT, systemDark = true, isTv = false))
+        assertTrue(app.flick.tv.ui.theme.resolveFlickDarkTheme(de.faserf.wallpaperstyle.MaterialYouThemeMode.DARK, systemDark = false, isTv = false))
+        assertFalse(app.flick.tv.ui.theme.resolveFlickDarkTheme(de.faserf.wallpaperstyle.MaterialYouThemeMode.SYSTEM, systemDark = false, isTv = false))
+        assertTrue(app.flick.tv.ui.theme.resolveFlickDarkTheme(de.faserf.wallpaperstyle.MaterialYouThemeMode.LIGHT, systemDark = false, isTv = true))
+    }
 }

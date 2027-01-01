@@ -314,4 +314,14 @@ class VideoHubWave4BTest {
         assertEquals(1, controller.importSubscriptions(csv))
         assertTrue("UC11111111111111111111" in controller.uiState.value.subscribedChannelIds)
     }
+
+    @Test
+    fun bufferingStallWatchdogTriggersOnlyWhenBufferingAndPlayWhenReady() {
+        val wd = de.faserf.videohub.player.VideoBufferingStallWatchdog(15_000L)
+        assertFalse(wd.onState(isBuffering = true, isPlayingIntent = false, nowMs = 0L))
+        assertFalse(wd.onState(isBuffering = true, isPlayingIntent = false, nowMs = 20_000L))
+        assertFalse(wd.onState(isBuffering = true, isPlayingIntent = true, nowMs = 25_000L))
+        assertTrue(wd.onState(isBuffering = true, isPlayingIntent = true, nowMs = 40_001L))
+        assertFalse(wd.onState(isBuffering = false, isPlayingIntent = true, nowMs = 41_000L))
+    }
 }

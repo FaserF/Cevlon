@@ -58,4 +58,14 @@ class MpvWave1GuardsTest {
         assertTrue(opts.audioPassthrough)
         assertFalse(opts.audioNormalization)
     }
+
+    @Test
+    fun buildAudioFilterGraphCombinesCenterBoostAndNormalization() {
+        assertEquals("", MpvTrackAndAudioOps.buildAudioFilterGraph(normalization = false, centerChannelBoostDb = 0.0))
+        val normOnly = MpvTrackAndAudioOps.buildAudioFilterGraph(normalization = true, centerChannelBoostDb = 0.0)
+        assertTrue(normOnly.contains("dynaudnorm=f=150:g=15"))
+        val boosted = MpvTrackAndAudioOps.buildAudioFilterGraph(normalization = true, centerChannelBoostDb = 6.0)
+        assertTrue(boosted.contains("pan=stereo"))
+        assertTrue(boosted.contains("dynaudnorm=f=150:g=15"))
+    }
 }
