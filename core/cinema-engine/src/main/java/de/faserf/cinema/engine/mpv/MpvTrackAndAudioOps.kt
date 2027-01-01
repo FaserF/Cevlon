@@ -66,19 +66,35 @@ internal class MpvTrackAndAudioOps(
         player.command("sub-add", url, if (select) "select" else "auto", title.orEmpty(), language.orEmpty())
     }
 
+    fun seedAudioState(passthroughCodecs: List<String>, normalization: Boolean, channels: AudioChannels) {
+        val activeCodecs = passthroughCodecs.filter(String::isNotBlank)
+        audioState = audioState.copy(
+            passthrough = activeCodecs.isNotEmpty(),
+            passthroughCodecs = activeCodecs,
+            normalization = normalization,
+            channels = channels,
+        )
+    }
+
     fun setAudioNormalization(player: MpvPlayer, enabled: Boolean) {
-        audioState = audioState.copy(normalization = enabled)
-        applyAudioFilters(player)
         if (enabled && audioState.passthrough) {
             player.setProperty("audio-spdif", "")
-            audioState = audioState.copy(passthrough = false)
+            audioState = audioState.copy(passthrough = false, passthroughCodecs = emptyList())
         }
+        audioState = audioState.copy(normalization = enabled)
+        applyAudioFilters(player)
         events?.onAudioState(audioState)
     }
 
     fun setCenterChannelBoost(player: MpvPlayer, boostDb: Double) {
-        centerChannelBoostDb = boostDb.coerceIn(0.0, 12.0)
+        val clamped = boostDb.coerceIn(0.0, 12.0)
+        if (clamped > 0.0 && audioState.passthrough) {
+            player.setProperty("audio-spdif", "")
+            audioState = audioState.copy(passthrough = false, passthroughCodecs = emptyList())
+        }
+        centerChannelBoostDb = clamped
         applyAudioFilters(player)
+        events?.onAudioState(audioState)
     }
 
     fun setAudioChannels(player: MpvPlayer, channels: AudioChannels, downmix: Downmix) {

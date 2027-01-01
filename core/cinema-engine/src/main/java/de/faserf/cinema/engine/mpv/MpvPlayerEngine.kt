@@ -327,6 +327,8 @@ class MpvPlayerEngine(
                 prepared.startup.forEach { (key, value) -> setOption(key, value) }
                 setLogLevel(options.logLevel ?: "warn")
             }
+            val seededCodecs = prepared.startup["audio-spdif"]?.split(",")?.filter(String::isNotBlank).orEmpty()
+            trackAudioOps.seedAudioState(seededCodecs, options.audioNormalization, options.audioChannels)
             observer.registerProperties(created)
             player = created
             surfaceController.rebindSurfaces()
