@@ -30,6 +30,7 @@ internal class NsdResolveQueue<T>(
     private val queuedOrActive = ConcurrentHashMap.newKeySet<String>()
     private val selfNames = ConcurrentHashMap.newKeySet<String>()
     private val inFlight = AtomicBoolean(false)
+    @Volatile private var activeName: String? = null
 
     fun registerSelf(serviceName: String) {
         val norm = serviceName.trim().lowercase()
@@ -57,7 +58,10 @@ internal class NsdResolveQueue<T>(
     }
 
     fun complete(serviceName: String) {
-        queuedOrActive.remove(serviceName.trim().lowercase())
+        val norm = serviceName.trim().lowercase()
+        queuedOrActive.remove(norm)
+        if (activeName != norm) return
+        activeName = null
         inFlight.set(false)
         drain()
     }
@@ -65,6 +69,7 @@ internal class NsdResolveQueue<T>(
     fun clearPending() {
         pending.clear()
         queuedOrActive.clear()
+        activeName = null
         inFlight.set(false)
     }
 
@@ -72,6 +77,7 @@ internal class NsdResolveQueue<T>(
         while (inFlight.compareAndSet(false, true)) {
             val next = pending.poll()
             if (next == null) {
+                activeName = null
                 inFlight.set(false)
                 return
             }
@@ -81,6 +87,7 @@ internal class NsdResolveQueue<T>(
                 inFlight.set(false)
                 continue
             }
+            activeName = norm
             val started = dispatch(item)
             if (!started) {
                 queuedOrActive.remove(norm)

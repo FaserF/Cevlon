@@ -68,7 +68,7 @@ fun HaExclusionListDialog(
     var draft by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     val entries = remember(tuning.haExcludedPatterns, tuning.haHiddenEntities) {
-        (HaEntityFilter.parseCsv(tuning.haHiddenEntities) + HaEntityFilter.parseCsv(tuning.haExcludedPatterns)).sorted()
+        (HaEntityFilter.parseCsv(tuning.haHiddenEntities) + HaEntityFilter.parseCsv(tuning.haExcludedPatterns)).distinct().sorted()
     }
 
     fun pushToHub(allEntries: List<String>) {

@@ -194,7 +194,8 @@ fun HaHybridAppScreen(
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(stringResource(R.string.ha_hybrid_live_metrics), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     }
-                    items(kpis, key = { it.label + it.value }) { kpi ->
+                    items(kpis.size, key = { idx -> "${idx}_${kpis[idx].label}" }) { idx ->
+                        val kpi = kpis[idx]
                         Surface(
                             shape = RoundedCornerShape(20.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,

@@ -248,33 +248,35 @@ class GoogleCastNsdBridge(
     ): GoogleCastMediaResult = withContext(Dispatchers.IO) {
         val session = openSession(target)
             ?: return@withContext GoogleCastMediaResult(false, "Cast device host missing", errorCode = "NO_HOST")
-        val connected = session.connect()
-        if (!connected.ok) {
-            session.close()
-            return@withContext GoogleCastMediaResult(false, connected.message, errorCode = "CONNECT_FAILED")
-        }
-        val launched = session.launchApp(GoogleCastCodec.DEFAULT_MEDIA_RECEIVER_APP_ID)
-        if (!launched.ok) {
-            session.close()
-            return@withContext GoogleCastMediaResult(false, launched.message, errorCode = "LAUNCH_FAILED")
-        }
-        val mediaRes = session.loadMedia(
-            contentUrl = contentUrl,
-            contentType = contentType,
-            title = title,
-            subtitle = subtitle,
-            artworkUrl = artworkUrl,
-            positionMs = positionMs,
-            streamType = streamType,
-        )
-        sessionMutex.withLock {
-            if (mediaRes.ok) {
-                activeSessionRef.getAndSet(session)?.close()
-            } else {
-                session.close()
+        var handedOff = false
+        try {
+            val connected = session.connect()
+            if (!connected.ok) {
+                return@withContext GoogleCastMediaResult(false, connected.message, errorCode = "CONNECT_FAILED")
             }
+            val launched = session.launchApp(GoogleCastCodec.DEFAULT_MEDIA_RECEIVER_APP_ID)
+            if (!launched.ok) {
+                return@withContext GoogleCastMediaResult(false, launched.message, errorCode = "LAUNCH_FAILED")
+            }
+            val mediaRes = session.loadMedia(
+                contentUrl = contentUrl,
+                contentType = contentType,
+                title = title,
+                subtitle = subtitle,
+                artworkUrl = artworkUrl,
+                positionMs = positionMs,
+                streamType = streamType,
+            )
+            if (mediaRes.ok) {
+                sessionMutex.withLock {
+                    activeSessionRef.getAndSet(session)?.close()
+                    handedOff = true
+                }
+            }
+            mediaRes
+        } finally {
+            if (!handedOff) runCatching { session.close() }
         }
-        mediaRes
     }
 
     suspend fun castYouTube(
@@ -299,25 +301,23 @@ class GoogleCastNsdBridge(
     ): GoogleCastResult = withContext(Dispatchers.IO) {
         val session = openSession(target)
             ?: return@withContext GoogleCastResult(false, "Cast device host missing")
-        val connected = session.connect()
-        if (!connected.ok) {
-            session.close()
-            return@withContext connected
-        }
-        val launched = session.launchApp(appId = appId, customNamespace = GoogleCastCodec.NS_HANDOFF)
-        if (!launched.ok) {
-            session.close()
-            return@withContext launched
-        }
-        val sent = session.sendCustomMessage(GoogleCastCodec.NS_HANDOFF, payloadJson)
-        sessionMutex.withLock {
+        var handedOff = false
+        try {
+            val connected = session.connect()
+            if (!connected.ok) return@withContext connected
+            val launched = session.launchApp(appId = appId, customNamespace = GoogleCastCodec.NS_HANDOFF)
+            if (!launched.ok) return@withContext launched
+            val sent = session.sendCustomMessage(GoogleCastCodec.NS_HANDOFF, payloadJson)
             if (sent.ok) {
-                activeSessionRef.getAndSet(session)?.close()
-            } else {
-                session.close()
+                sessionMutex.withLock {
+                    activeSessionRef.getAndSet(session)?.close()
+                    handedOff = true
+                }
             }
+            sent
+        } finally {
+            if (!handedOff) runCatching { session.close() }
         }
-        sent
     }
 
     fun closeActiveSession() {

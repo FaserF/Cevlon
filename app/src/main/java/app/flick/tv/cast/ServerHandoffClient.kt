@@ -84,13 +84,17 @@ class ServerHandoffClient(
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                connected.set(false)
-                socket = null
+                if (socket === webSocket) {
+                    connected.set(false)
+                    socket = null
+                }
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                connected.set(false)
-                socket = null
+                if (socket === webSocket) {
+                    connected.set(false)
+                    socket = null
+                }
                 if (response?.code == 401 || response?.code == 403) {
                     authBackoffUntilMs = System.currentTimeMillis() + 5 * 60_000L
                     lastBackoffToken = authToken

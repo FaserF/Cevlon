@@ -60,7 +60,7 @@ class LauncherNtfyWakeReceiver : NtfyUnifiedPushWakeReceiver() {
         val ctx = context?.applicationContext ?: return
         val prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val storedToken = prefs.getString(KEY_TOKEN, null)?.takeIf { it.isNotBlank() }
-        val effectiveToken = storedToken ?: generateConnectorToken()
+        val effectiveToken = storedToken ?: token.takeIf { it.isNotBlank() } ?: generateConnectorToken()
         if (storedToken != null && !constantTimeEquals(storedToken, token)) {
             FaserfLogger.w(TAG, "Rejected NEW_ENDPOINT with mismatched connector token")
             return
