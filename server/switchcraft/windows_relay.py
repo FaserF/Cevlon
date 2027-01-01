@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import inspect
 import threading
 import time
@@ -150,8 +151,9 @@ class WindowsAgentRegistry:
     def _notify_task_waiters_locked(self, agent_id: str) -> None:
         waiters = self._task_waiters.pop(agent_id, [])
         for loop, evt in waiters:
-            if not loop.is_closed():
-                loop.call_soon_threadsafe(evt.set)
+            with contextlib.suppress(RuntimeError):
+                if not loop.is_closed():
+                    loop.call_soon_threadsafe(evt.set)
 
     def poll_tasks(self, agent_id: str) -> list[dict[str, Any]]:
         """Immediately return and clear pending tasks for ``agent_id`` (also updates heartbeat)."""
@@ -195,8 +197,9 @@ class WindowsAgentRegistry:
             waiter = self._result_waiters.pop(task_id, None)
         if waiter is not None:
             loop, event = waiter
-            if not loop.is_closed():
-                loop.call_soon_threadsafe(event.set)
+            with contextlib.suppress(RuntimeError):
+                if not loop.is_closed():
+                    loop.call_soon_threadsafe(event.set)
             return True
         return False
 

@@ -118,7 +118,7 @@ async def execute_rollback(receipt: dict[str, Any]) -> tuple[bool, str]:
             from .upstream import upstream
 
             try:
-                await upstream.komodo("execute", {"type": action_type, "params": {"stack": stack_id}})
+                await upstream.komodo(action_type, {"stack": stack_id})
                 return True, f"Re-executed {action_type} on {stack_id}"
             except Exception as exc:
                 return False, f"Komodo rollback failed: {exc}"

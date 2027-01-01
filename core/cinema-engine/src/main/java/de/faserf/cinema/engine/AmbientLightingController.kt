@@ -6,6 +6,7 @@ import de.faserf.cinema.engine.mpv.ShaderFiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /**
@@ -79,6 +80,8 @@ class AmbientLightingController(
                 enabled = false
                 return@launch
             }
+            ensureActive()
+            if (!enabled) return@launch
             engine.setAmbientLighting(shaderPath)
         }
     }

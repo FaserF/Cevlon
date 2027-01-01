@@ -195,6 +195,8 @@ class ShortsPlayerPool(
                 player.setMediaSource(source)
                 player.prepare()
                 boundUrls[slot] = url
+            } else if (isCurrent && prevIndex != currentIndex) {
+                player.seekTo(0L)
             }
             player.repeatMode = if (autoLoop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
             player.volume = if (muted) 0f else 1f

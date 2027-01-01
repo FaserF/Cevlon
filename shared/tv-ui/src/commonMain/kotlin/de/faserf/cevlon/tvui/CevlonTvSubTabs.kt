@@ -47,7 +47,7 @@ fun CevlonTvSubTabContent(
     when (tab) {
         TvLauncherTab.FOR_YOU -> Unit
         TvLauncherTab.MOVIES, TvLauncherTab.SERIES, TvLauncherTab.LIVE_TV -> {
-            val pool = (state.continueWatching + state.recommendations).ifEmpty { emptyList() }
+            val pool = (state.continueWatching + state.recommendations).distinctBy { it.id }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(top = TvLayout.SubTabTopInset + 16.dp, bottom = 48.dp),

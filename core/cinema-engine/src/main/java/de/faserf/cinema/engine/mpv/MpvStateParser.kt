@@ -39,11 +39,7 @@ object MpvStateParser {
                             isDefault = obj.optBoolean("default", false),
                             isForced = obj.optBoolean("forced", false),
                             isExternal = obj.optBoolean("external", false),
-                            dolbyVisionProfile = if (obj.has("dolby-vision-profile")) {
-                                obj.optInt("dolby-vision-profile")
-                            } else {
-                                null
-                            },
+                            dolbyVisionProfile = obj.optInt("dolby-vision-profile", -1).takeIf { it > 0 },
                         ),
                     )
                 }
@@ -76,11 +72,8 @@ object MpvStateParser {
         if (demuxerCacheStateJson.isNullOrBlank()) return null
         return runCatching {
             val obj = JSONObject(demuxerCacheStateJson)
-            val raw = obj.optDouble("fw-bytes", Double.NaN)
-            if (obj.has("cache-duration")) {
+            if (obj.has("cache-duration") && !obj.isNull("cache-duration")) {
                 obj.optDouble("cache-duration").takeIf(Double::isFinite)
-            } else if (raw.isFinite() && raw > 0.0) {
-                obj.optDouble("cache-end", Double.NaN).takeIf(Double::isFinite)
             } else {
                 null
             }
