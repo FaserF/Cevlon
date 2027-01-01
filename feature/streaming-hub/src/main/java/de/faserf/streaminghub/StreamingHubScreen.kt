@@ -260,13 +260,25 @@ fun StreamingHubScreen(
 
         if (state.searchQuery.isNotBlank()) {
             item {
-                StreamingShelfRow(
-                    title = stringResource(R.string.streaming_hub_results_for, state.searchQuery),
-                    items = state.searchResults,
-                    isTv = isTv,
-                    wideCards = false,
-                    onClick = openTitle,
-                )
+                if (!state.isSearching && state.searchResults.isEmpty()) {
+                    FaserfEmptyStateCard(
+                        title = "No results for \"${state.searchQuery}\"",
+                        icon = Icons.Default.Refresh,
+                        actionLabel = "Clear search",
+                        onAction = { queryDraft = ""; controller.clearSearch() },
+                        accentColor = MaterialTheme.colorScheme.primary,
+                        compact = true,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                } else {
+                    StreamingShelfRow(
+                        title = stringResource(R.string.streaming_hub_results_for, state.searchQuery),
+                        items = state.searchResults,
+                        isTv = isTv,
+                        wideCards = false,
+                        onClick = openTitle,
+                    )
+                }
             }
         }
 

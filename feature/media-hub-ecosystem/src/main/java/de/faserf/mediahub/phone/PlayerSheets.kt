@@ -8,13 +8,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -52,6 +55,7 @@ import de.faserf.designsystem.tokens.FaserfDarkColors
 
 @Composable
 private fun BottomGlassModal(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+    val maxSheetHeight = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.85f).dp
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -62,6 +66,7 @@ private fun BottomGlassModal(title: String, onClose: () -> Unit, content: @Compo
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(max = maxSheetHeight)
                 .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .background(FaserfDarkColors.Surface2)
                 .clickable(
@@ -74,9 +79,16 @@ private fun BottomGlassModal(title: String, onClose: () -> Unit, content: @Compo
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Icon(Icons.Default.Close, "Close", tint = Color.White, modifier = Modifier.clickable(onClick = onClose))
+                androidx.compose.material3.IconButton(onClick = onClose) {
+                    Icon(Icons.Default.Close, "Close", tint = Color.White)
+                }
             }
-            content()
+            Column(
+                modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                content()
+            }
         }
     }
 }

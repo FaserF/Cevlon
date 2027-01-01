@@ -44,7 +44,7 @@ import de.faserf.wellbeing.WellbeingPreset
 fun ShortsWellbeingAndAlgoTab(
     controller: ShortsHubController,
     state: ShortsHubUiState,
-    onOpenCentralWellbeing: () -> Unit = {},
+    onOpenCentralWellbeing: (() -> Unit)? = null,
     onRequestProviderLogin: (ShortProvider) -> Unit,
 ) {
     val p = state.policy
@@ -65,7 +65,9 @@ fun ShortsWellbeingAndAlgoTab(
                 color = Color.White.copy(alpha = 0.72f),
                 fontSize = 13.sp,
             )
-            TextButton(onClick = onOpenCentralWellbeing) { Text(stringResource(R.string.shorts_all_wellbeing_settings)) }
+            if (onOpenCentralWellbeing != null) {
+                TextButton(onClick = onOpenCentralWellbeing) { Text(stringResource(R.string.shorts_all_wellbeing_settings)) }
+            }
         }
 
         // 1-Tap Presets

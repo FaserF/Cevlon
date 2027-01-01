@@ -2,11 +2,15 @@ package de.faserf.mediahub.phone
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -118,20 +122,18 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.media_lufs_target), color = M3ExpressiveTokens.OnSurfaceMuted, fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 AudioLabDefaults.LUFS_TARGETS.forEach { target ->
                     val sel = cfg.lufsTarget == target
-                    Text(
-                        "$target",
-                        color = if (sel) M3ExpressiveTokens.SurfaceBase else Color.White,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
+                    Box(
                         modifier = Modifier
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (sel) M3ExpressiveTokens.AccentPositive else M3ExpressiveTokens.SurfaceContainerHigh)
                             .clickable { controller.updateAudioLab { it.copy(lufsTarget = target) } }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                    )
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("$target", color = if (sel) M3ExpressiveTokens.SurfaceBase else Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
                 }
             }
         }
@@ -166,28 +168,22 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
             Switch(checked = cfg.linkPitchSpeed, onCheckedChange = { v -> controller.updateAudioLab { it.copy(linkPitchSpeed = v) } })
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                "Set A ${cfg.abLoop.startMs?.div(1000)?.let { "(${it}s)" }.orEmpty()}",
-                color = Color.White,
-                fontSize = 11.sp,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(M3ExpressiveTokens.SurfaceContainerHigh)
-                    .clickable { controller.setAbLoopPoint(startMs = ui.positionMs) }.padding(horizontal = 10.dp, vertical = 6.dp),
-            )
-            Text(
-                "Set B ${cfg.abLoop.endMs?.div(1000)?.let { "(${it}s)" }.orEmpty()}",
-                color = Color.White,
-                fontSize = 11.sp,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(M3ExpressiveTokens.SurfaceContainerHigh)
-                    .clickable { controller.setAbLoopPoint(endMs = ui.positionMs) }.padding(horizontal = 10.dp, vertical = 6.dp),
-            )
-            Text(
-                "Clear A-B",
-                color = M3ExpressiveTokens.OnSurfaceSubtle,
-                fontSize = 11.sp,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(M3ExpressiveTokens.SurfaceContainer)
-                    .clickable { controller.setAbLoopPoint(clear = true) }.padding(horizontal = 10.dp, vertical = 6.dp),
-            )
+        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).background(M3ExpressiveTokens.SurfaceContainerHigh)
+                    .clickable { controller.setAbLoopPoint(startMs = ui.positionMs) }.padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text("Set A ${cfg.abLoop.startMs?.div(1000)?.let { "(${it}s)" }.orEmpty()}", color = Color.White, fontSize = 11.sp) }
+            Box(
+                modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).background(M3ExpressiveTokens.SurfaceContainerHigh)
+                    .clickable { controller.setAbLoopPoint(endMs = ui.positionMs) }.padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text("Set B ${cfg.abLoop.endMs?.div(1000)?.let { "(${it}s)" }.orEmpty()}", color = Color.White, fontSize = 11.sp) }
+            Box(
+                modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).background(M3ExpressiveTokens.SurfaceContainer)
+                    .clickable { controller.setAbLoopPoint(clear = true) }.padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text("Clear A-B", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp) }
         }
 
         Text(stringResource(R.string.mediahub_dsp_scenes_24), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 12.sp)

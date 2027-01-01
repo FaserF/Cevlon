@@ -246,16 +246,16 @@ class ShortsHubController(
 
             val ytEnabled = cfg.isNativeFeedEnabled(ShortProvider.YOUTUBE)
             val ytAnon = anonSetting || cfg.modeFor(ShortProvider.YOUTUBE) == ShortsProviderMode.PUBLIC_NO_LOGIN
-            val ytResult = if (ytEnabled) runCatching { youtubeAdapter.fetchFeed(seeds, nextYtCursor, ytAnon) } else Result.success(emptyList<ShortItem>() to "")
+            val ytResult = if (ytEnabled) runCatchingNonCancel { youtubeAdapter.fetchFeed(seeds, nextYtCursor, ytAnon) } else Result.success(emptyList<ShortItem>() to "")
             val (ytItems, ytNext) = ytResult.getOrDefault(emptyList<ShortItem>() to "")
 
             val igDeferred = scope.async {
                 if (!cfg.isNativeFeedEnabled(ShortProvider.INSTAGRAM)) emptyList()
-                else runCatching { instagramAdapter.fetchFeed(seeds, "", anonSetting || cfg.modeFor(ShortProvider.INSTAGRAM) == ShortsProviderMode.PUBLIC_NO_LOGIN).first }.getOrDefault(emptyList())
+                else runCatchingNonCancel { instagramAdapter.fetchFeed(seeds, "", anonSetting || cfg.modeFor(ShortProvider.INSTAGRAM) == ShortsProviderMode.PUBLIC_NO_LOGIN).first }.getOrDefault(emptyList())
             }
             val ttDeferred = scope.async {
                 if (!cfg.isNativeFeedEnabled(ShortProvider.TIKTOK)) emptyList()
-                else runCatching { tiktokAdapter.fetchFeed(seeds, "", anonSetting || cfg.modeFor(ShortProvider.TIKTOK) == ShortsProviderMode.PUBLIC_NO_LOGIN).first }.getOrDefault(emptyList())
+                else runCatchingNonCancel { tiktokAdapter.fetchFeed(seeds, "", anonSetting || cfg.modeFor(ShortProvider.TIKTOK) == ShortsProviderMode.PUBLIC_NO_LOGIN).first }.getOrDefault(emptyList())
             }
             nextYtCursor = ytNext
             val igItems = igDeferred.await()
@@ -359,7 +359,7 @@ class ShortsHubController(
         val anon = _uiState.value.settings.anonymousYouTubeMode
         val hits = buildList {
             ShortUrlParser.parse(clean)?.let { parsed -> resolveProviderItem(parsed.provider, clean)?.let(::add) }
-            addAll(runCatching { youtubeAdapter.search(clean, anonymousMode = anon).first }.getOrDefault(emptyList()))
+            addAll(runCatchingNonCancel { youtubeAdapter.search(clean, anonymousMode = anon).first }.getOrDefault(emptyList()))
         }.distinctBy { it.itemKey }
         hits.forEach { rawPool[it.itemKey] = it }
         _uiState.update { it.copy(discoverResults = hits, isSearching = false) }
@@ -431,10 +431,12 @@ class ShortsHubController(
         }
         _uiState.update { it.copy(commentsOpenForItemKey = item.itemKey, isLoadingComments = true) }
         scope.launch {
-            val (list, _) = runCatching { innerTube.fetchComments(item.commentsContinuation) }.getOrDefault(emptyList<VideoComment>() to "")
+            val (list, _) = runCatchingNonCancel { innerTube.fetchComments(item.commentsContinuation) }.getOrDefault(emptyList<VideoComment>() to "")
             _uiState.update { it.copy(comments = list, isLoadingComments = false) }
         }
     }
+
+    private suspend inline fun <T> runCatchingNonCancel(block: () -> T): Result<T> = try { Result.success(block()) } catch (ce: kotlinx.coroutines.CancellationException) { throw ce } catch (t: Throwable) { Result.failure(t) }
 
     fun closeComments() { _uiState.update { it.copy(commentsOpenForItemKey = null) } }
     fun clearBanner() { _uiState.update { it.copy(statusBanner = "") } }
