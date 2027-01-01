@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,8 +85,9 @@ fun DesktopGlobalSearchDialog(
     val state by controller.state.collectAsState()
     val focusRequester = remember { FocusRequester() }
     val personalizer = remember { DesktopUniversalSearchFactory.loadPersonalizer() }
-    val engine = remember(controller, personalizer) {
-        DesktopUniversalSearchFactory.build(controller, personalizer, onDismiss)
+    val syncScope = rememberCoroutineScope()
+    val engine = remember(controller, personalizer, syncScope) {
+        DesktopUniversalSearchFactory.build(controller, personalizer, onDismiss, syncScope)
     }
 
     var query by remember { mutableStateOf("") }

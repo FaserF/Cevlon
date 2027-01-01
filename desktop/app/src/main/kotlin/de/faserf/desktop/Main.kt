@@ -129,7 +129,7 @@ fun main(args: Array<String>) {
             appWindow.show()
             val link = forwarded.firstOrNull { it.contains("://") }
             if (link != null && !handleNotificationDeepLink(link, controller, appScope)) {
-                controller.start(initialDeepLink = link)
+                controller.handleDeepLink(link)
             }
         },
     )

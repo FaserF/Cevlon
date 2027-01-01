@@ -443,16 +443,38 @@ internal fun DesktopAppController.stepPlaybackSponsorCheck(current: ActivePlayba
         val targetSec = sbEval.segment.endSec
         mpvHost.seekAbsolute(targetSec)
         videoController.setSponsorNotice("Auto-skipped ${sbEval.segment.category}")
-        _state.update { it.copy(playback = current.copy(positionSeconds = targetSec, introSkipTargetSec = null), toast = "Skipped ${sbEval.segment.category} segment") }
+        _state.update { s ->
+            val pb = s.playback ?: return@update s
+            if (pb.streamUrl != current.streamUrl) return@update s
+            s.copy(playback = pb.copy(positionSeconds = targetSec, introSkipTargetSec = null), toast = "Skipped ${sbEval.segment.category} segment")
+        }
     } else if (seg != null) {
         val targetSec = seg.endMs / 1000.0
         mpvHost.seekAbsolute(targetSec)
-        _state.update { it.copy(playback = current.copy(positionSeconds = targetSec, introSkipTargetSec = null), toast = "Skipped ${seg.category} segment") }
+        _state.update { s ->
+            val pb = s.playback ?: return@update s
+            if (pb.streamUrl != current.streamUrl) return@update s
+            s.copy(playback = pb.copy(positionSeconds = targetSec, introSkipTargetSec = null), toast = "Skipped ${seg.category} segment")
+        }
     } else {
         val skipTarget = sbEval?.segment?.endSec
         if (sbEval != null) videoController.setSponsorNotice("${sbEval.segment.category} (${sbEval.action})")
         else if (videoController.state.value.activeSponsorNotice.isNotEmpty()) videoController.setSponsorNotice("")
-        _state.update { it.copy(playback = current.copy(positionSeconds = pos, introSkipTargetSec = skipTarget)) }
+        _state.update { s ->
+            val pb = s.playback ?: return@update s
+            if (pb.streamUrl != current.streamUrl) return@update s
+            s.copy(
+                playback = pb.copy(
+                    positionSeconds = pos,
+                    durationSeconds = current.durationSeconds,
+                    audioTracks = current.audioTracks,
+                    subtitleTracks = current.subtitleTracks,
+                    chapters = current.chapters,
+                    statsSummary = current.statsSummary,
+                    introSkipTargetSec = skipTarget,
+                ),
+            )
+        }
     }
 }
 

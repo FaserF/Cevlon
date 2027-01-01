@@ -215,7 +215,13 @@ class DesktopAppController(
 
     fun openHandoff(payload: UniversalHandoffPayload? = null) = universalHandoff.openModal(payload)
 
+    private val started = java.util.concurrent.atomic.AtomicBoolean(false)
+
     fun start(initialDeepLink: String? = null) {
+        if (!started.compareAndSet(false, true)) {
+            if (!initialDeepLink.isNullOrBlank()) handleDeepLink(initialDeepLink)
+            return
+        }
         val prefs = _state.value.preferences
         warmKnownSecretsAsync()
         pluginHost.initialize(prefs, ::updatePreferences, ::saveSecret)
@@ -445,7 +451,7 @@ class DesktopAppController(
         _state.update { it.copy(playback = updated) }
         musicController.syncExternalPlayback(null, next, updated.positionSeconds, updated.durationSeconds)
         publishPresenceAndSmtc(updated)
-        cast.publishLocalSnapshot(current.title, (current.positionSeconds * 1000).toLong(), 0L, next)
+        cast.publishLocalSnapshot(current.title, (current.positionSeconds * 1000).toLong(), (updated.durationSeconds * 1000).toLong(), next)
     }
 
     fun seekBy(deltaSeconds: Double) {

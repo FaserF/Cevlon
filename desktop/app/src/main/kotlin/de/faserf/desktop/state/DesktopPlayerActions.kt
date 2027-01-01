@@ -371,7 +371,11 @@ internal fun DesktopAppController.playMusicTrackImpl(track: DesktopMusicTrack, s
         provider = track.provider.wire, videoId = if (track.provider == DesktopMusicProvider.YOUTUBE_MUSIC) track.id else null,
     )
     val miniQueue = queue.map { q ->
-        DesktopMiniBarTrack(q.id, q.title, q.artist, q.album, musicApi.resolveStreamUrl(baseUrl, q), q.artworkUrl.orEmpty(), q.durationMs / 1000.0, q.provider.wire)
+        DesktopMiniBarTrack(
+            q.id, q.title, q.artist, q.album, musicApi.resolveStreamUrl(baseUrl, q), q.artworkUrl.orEmpty(),
+            q.durationMs / 1000.0, q.provider.wire,
+            videoId = if (q.provider == DesktopMusicProvider.YOUTUBE_MUSIC) q.id else null,
+        )
     }
     _state.update { it.copy(activeTrack = track, musicQueue = queue) }
     musicController.playTrack(mini, miniQueue, startSeconds)
