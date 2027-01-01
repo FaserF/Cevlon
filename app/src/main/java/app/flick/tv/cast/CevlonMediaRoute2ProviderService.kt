@@ -106,6 +106,7 @@ class CevlonMediaRoute2ProviderService : MediaRoute2ProviderService() {
                 MediaRoute2Info.PLAYBACK_VOLUME_FIXED
             }
             MediaRoute2Info.Builder(grp.primaryRoute.targetId, grp.name)
+                .setType(type)
                 .addFeature(MediaRoute2Info.FEATURE_REMOTE_PLAYBACK)
                 .addFeature(MediaRoute2Info.FEATURE_REMOTE_AUDIO_PLAYBACK)
                 .apply { if (grp.supportsVideo) addFeature(MediaRoute2Info.FEATURE_REMOTE_VIDEO_PLAYBACK) }
@@ -174,13 +175,25 @@ class CevlonMediaRoute2ProviderService : MediaRoute2ProviderService() {
 
     override fun onSetRouteVolume(requestId: Long, routeId: String, volume: Int) {
         if (CevlonMediaRoute2Bridge.hardwareVolumeEnabledProvider()) {
-            CevlonMediaRoute2Bridge.onSetVolume(volume.coerceIn(0, 100))
+            val clamped = volume.coerceIn(0, 100)
+            CevlonMediaRoute2Bridge.onSetVolume(clamped)
+            activeSessions.values.filter { it.selectedRoutes.contains(routeId) }.forEach { s ->
+                val updated = RoutingSessionInfo.Builder(s).setVolume(clamped).build()
+                activeSessions[s.id] = updated
+                notifySessionUpdated(updated)
+            }
         }
     }
 
     override fun onSetSessionVolume(requestId: Long, sessionId: String, volume: Int) {
         if (CevlonMediaRoute2Bridge.hardwareVolumeEnabledProvider()) {
-            CevlonMediaRoute2Bridge.onSetVolume(volume.coerceIn(0, 100))
+            val clamped = volume.coerceIn(0, 100)
+            CevlonMediaRoute2Bridge.onSetVolume(clamped)
+            activeSessions[sessionId]?.let { s ->
+                val updated = RoutingSessionInfo.Builder(s).setVolume(clamped).build()
+                activeSessions[sessionId] = updated
+                notifySessionUpdated(updated)
+            }
         }
     }
 

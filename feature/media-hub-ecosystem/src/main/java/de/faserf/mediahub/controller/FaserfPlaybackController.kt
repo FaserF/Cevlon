@@ -271,6 +271,7 @@ class FaserfPlaybackController(
                         val nextResolved = resolvePlayableUrl(nextTrack, bitrate)
                         if (!playbackGuard.isCurrentGeneration(gen)) return@launch
                         if (nextResolved != null && nextResolved.url.isNotBlank()) {
+                            sendHeadersCommand(mediaController, nextResolved.url, nextResolved.headers)
                             val nextCacheKey = de.faserf.mediacore.cache.TrackCacheKeyPolicy.keyFor(nextTrack.source, nextTrack.id, bitrate.toKbpsOrDefault())
                             sendPreloadNextCommand(mediaController, nextTrack, nextResolved.url, _uiState.value.playbackSpeed, _uiState.value.playbackPitch, nextCacheKey)
                         }

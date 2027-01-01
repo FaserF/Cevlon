@@ -125,6 +125,12 @@ internal object EcosystemDeepLinkRouter {
             }
             "feed" -> EcosystemGlueHelpers.dispatchFeedDeepLink(uri, ecosystem)
             "media" -> {
+                if (uri.getQueryParameter("action").equals("handoff", ignoreCase = true)) {
+                    val hTitle = uri.getQueryParameter("title")?.takeIf { it.isNotBlank() } ?: "Media"
+                    val hPos = (uri.getQueryParameter("positionMs")?.toLongOrNull() ?: uri.getQueryParameter("position_ms")?.toLongOrNull() ?: 0L).coerceAtLeast(0L)
+                    ecosystem.universalHandoff.openPicker(de.faserf.cast.handoff.UniversalHandoffPayload(kind = de.faserf.cast.handoff.HandoffContentKind.CINEMA_VIDEO, title = hTitle, positionMs = hPos), hTitle)
+                    return true
+                }
                 val tab = firstSeg.ifBlank { uri.getQueryParameter("tab").orEmpty() }.takeIf { it.isNotBlank() }
                 val itemId = uri.getQueryParameter("id")?.takeIf { it.isNotBlank() }
                     ?: uri.getQueryParameter("item_id")?.takeIf { it.isNotBlank() }

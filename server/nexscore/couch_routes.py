@@ -132,9 +132,11 @@ def build_couch_router(state: Any = None, auth_deps: list[Any] | None = None) ->
             hub.rotate_room_nonce(room_code)
             tok = hub.issue_guest_token(room_code)
             room = hub.get_room(room_code)
-            assert room is not None
+            if room is None:
+                return JSONResponse({"error": "room_not_found"}, status_code=404)
             base_url = str(request.base_url).rstrip("/")
-            bundle = build_join_bundle(base_url, room.room_code, tok, room.expires_epoch_sec)
+            owner_repo = os.getenv("APP_REPO_SLUG", "FaserF/Cevlon")
+            bundle = build_join_bundle(base_url, room.room_code, tok, room.expires_epoch_sec, owner_repo=owner_repo)
             return {"ok": True, "guestToken": tok, "joinBundle": bundle}
         except KeyError:
             return JSONResponse({"error": "room_not_found"}, status_code=404)

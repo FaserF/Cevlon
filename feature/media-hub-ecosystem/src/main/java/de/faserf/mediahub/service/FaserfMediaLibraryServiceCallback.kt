@@ -344,6 +344,10 @@ internal class FaserfLibraryCallback(
 
     private val resolveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    fun release() {
+        resolveScope.cancel()
+    }
+
     override fun onAddMediaItems(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo,
@@ -391,10 +395,13 @@ internal class FaserfLibraryCallback(
         val id = item.mediaId.trim()
         if (id.isBlank()) return item
         aggregateAllTracks(ctrl).firstOrNull { it.id == id }?.let { return toMediaItem(ctrl, it) }
-        val fallbackUrl = runCatching {
-            val stream = ctrl.multiProviderApi.resolveStreamUrl(trackId = id, provider = MusicSourceProvider.ALL)
-            stream?.url?.takeIf { it.isNotBlank() } ?: ctrl.api.audioStreamUrl(id)
-        }.onFailure { FaserfLogger.w(TAG, "Failed resolving mediaId=$id", it) }.getOrNull() ?: ctrl.api.audioStreamUrl(id)
+        val fallbackStream = runCatching {
+            ctrl.multiProviderApi.resolveStreamUrl(trackId = id, provider = MusicSourceProvider.ALL)
+        }.onFailure { FaserfLogger.w(TAG, "Failed resolving mediaId=$id", it) }.getOrNull()
+        val fallbackUrl = fallbackStream?.url?.takeIf { it.isNotBlank() } ?: ctrl.api.audioStreamUrl(id)
+        if (!fallbackStream?.headers.isNullOrEmpty()) {
+            onRegisterHeaders(fallbackUrl, org.json.JSONObject(fallbackStream!!.headers).toString())
+        }
         return item.buildUpon().setUri(fallbackUrl).build()
     }
 

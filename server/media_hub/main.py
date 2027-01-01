@@ -143,6 +143,17 @@ class MediaHubState:
                 ]
             )
         )
+        def _on_extensions_change(_reason: str) -> None:
+            try:
+                loop = asyncio.get_running_loop()
+            except RuntimeError:
+                return
+            loop.create_task(
+                self.ws_bus.broadcast(
+                    "extensions_updated", {"extensions": self.extensions.list_extensions_summary()}
+                )
+            )
+
         self.extensions = ExtensionManager(
             DATA_DIR,
             private_dirs=private_dirs,
@@ -150,15 +161,7 @@ class MediaHubState:
             audio_controller=self.audio,
             local_cli_bridge_enabled=bool(self.options.get("local_cli_bridge_enabled", False)),
             allowed_cli_commands=list(self.options.get("allowed_cli_commands") or []),
-            on_change=lambda _reason: (
-                asyncio.get_event_loop().create_task(
-                    self.ws_bus.broadcast(
-                        "extensions_updated", {"extensions": self.extensions.list_extensions_summary()}
-                    )
-                )
-                if asyncio.get_event_loop().is_running()
-                else None
-            ),
+            on_change=_on_extensions_change,
         )
         self._last_playback: dict[str, Any] = {
             "state": "idle",
