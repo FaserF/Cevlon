@@ -60,6 +60,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,9 +88,13 @@ fun ShortsTvViewerScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val playerPool = remember(context) { ShortsPlayerPool(context) }
     val viewerFocusRequester = remember { FocusRequester() }
     var isPaused by remember { mutableStateOf(false) }
+    var isLifecycleResumed by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
     var muted by remember { mutableStateOf(state.settings.mutedByDefault) }
     var lastSwitchMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
@@ -122,18 +129,36 @@ fun ShortsTvViewerScreen(
         }
     }
 
+    DisposableEffect(lifecycleOwner, playerPool) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> isLifecycleResumed = true
+                Lifecycle.Event.ON_PAUSE,
+                Lifecycle.Event.ON_STOP,
+                Lifecycle.Event.ON_DESTROY,
+                -> {
+                    isLifecycleResumed = false
+                    playerPool.pauseAll()
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     LaunchedEffect(Unit) {
         if (state.feed.isEmpty()) controller.loadFeed(reset = false)
         runCatching { viewerFocusRequester.requestFocus() }
     }
 
-    LaunchedEffect(currentIndex, state.feed, isPaused, muted) {
+    LaunchedEffect(currentIndex, state.feed, isPaused, isLifecycleResumed, muted) {
         if (state.feed.isNotEmpty()) {
             playerPool.prepareWindow(
                 items = state.feed,
                 currentIndex = currentIndex,
                 autoLoop = !state.policy.disableAutoLoop,
-                playCurrent = !isPaused,
+                playCurrent = !isPaused && isLifecycleResumed,
                 muted = muted,
                 onRewatch = { item ->
                     controller.recordSignal(de.faserf.shorts.ShortEngagementEvent(item = item, rewatchCount = 1))
@@ -167,9 +192,11 @@ fun ShortsTvViewerScreen(
                     KeyEvent.KEYCODE_DPAD_DOWN -> {
                         if (railFocused || filterFocused) false else { moveRelative(1); true }
                     }
+                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+                        if (railFocused || filterFocused) false else if (!isLifecycleResumed || ev.nativeKeyEvent.repeatCount > 0) true else { isPaused = !playerPool.togglePlayPause(); true }
+                    }
                     KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> {
-                        isPaused = !playerPool.togglePlayPause()
-                        true
+                        if (!isLifecycleResumed || ev.nativeKeyEvent.repeatCount > 0) true else { isPaused = !playerPool.togglePlayPause(); true }
                     }
                     KeyEvent.KEYCODE_BACK -> {
                         onBack()

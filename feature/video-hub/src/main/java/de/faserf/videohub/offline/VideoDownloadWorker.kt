@@ -230,6 +230,7 @@ class VideoDownloadWorker(
         private const val KEY_STREAM_URL = "stream_url"
         private const val KEY_PROGRESS = "progress"
         private const val LIVE_UPDATE_NOTIF_BASE = 49200
+        private val prefsLock = Any()
 
         private val httpClient: OkHttpClient by lazy {
             OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build()
@@ -257,12 +258,17 @@ class VideoDownloadWorker(
 
         fun cancelOrDelete(context: Context, videoId: String) {
             WorkManager.getInstance(context.applicationContext).cancelUniqueWork("video_dl_$videoId")
-            val all = listDownloads(context)
-            all.firstOrNull { it.videoId == videoId }?.localPath?.takeIf { it.isNotBlank() }?.let { runCatching { File(it).delete() } }
-            saveAll(context, all.filterNot { it.videoId == videoId })
+            synchronized(prefsLock) {
+                val all = listDownloadsUnlocked(context)
+                all.firstOrNull { it.videoId == videoId }?.localPath?.takeIf { it.isNotBlank() }?.let { runCatching { File(it).delete() } }
+                saveAllUnlocked(context, all.filterNot { it.videoId == videoId })
+            }
         }
 
-        fun listDownloads(context: Context): List<VideoDownloadItem> {
+        fun listDownloads(context: Context): List<VideoDownloadItem> =
+            synchronized(prefsLock) { listDownloadsUnlocked(context) }
+
+        private fun listDownloadsUnlocked(context: Context): List<VideoDownloadItem> {
             val raw = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_RECORDS, "[]").orEmpty()
             return runCatching {
                 val arr = JSONArray(raw)
@@ -286,7 +292,9 @@ class VideoDownloadWorker(
         }
 
         private fun upsertRecord(context: Context, item: VideoDownloadItem) {
-            saveAll(context, (listOf(item) + listDownloads(context).filterNot { it.videoId == item.videoId }).take(200))
+            synchronized(prefsLock) {
+                saveAllUnlocked(context, (listOf(item) + listDownloadsUnlocked(context).filterNot { it.videoId == item.videoId }).take(200))
+            }
         }
 
         /** Publishes or ends v11 `ProgressStyle` Live Update notification metadata for a video download. */
@@ -356,7 +364,7 @@ class VideoDownloadWorker(
             return meta
         }
 
-        private fun saveAll(context: Context, items: List<VideoDownloadItem>) {
+        private fun saveAllUnlocked(context: Context, items: List<VideoDownloadItem>) {
             val arr = JSONArray().apply {
                 items.forEach { d ->
                     put(JSONObject().put("videoId", d.videoId).put("title", d.title).put("channelName", d.channelName).put("thumbnailUrl", d.thumbnailUrl).put("audioOnly", d.audioOnly).put("progressPercent", d.progressPercent).put("status", d.status.name).put("localPath", d.localPath).put("fileSizeBytes", d.fileSizeBytes).put("errorMessage", d.errorMessage.orEmpty()).put("updatedAtMs", d.updatedAtMs))
