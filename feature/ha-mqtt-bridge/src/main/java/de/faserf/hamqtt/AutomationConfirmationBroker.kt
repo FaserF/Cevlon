@@ -90,21 +90,35 @@ object AutomationConfirmationBroker {
         return true
     }
 
-    fun resolveConfirmation(ctx: Context, token: String, approved: Boolean, scope: CoroutineScope) {
-        val entry = pending.remove(token) ?: return
+    fun resolveConfirmation(
+        ctx: Context,
+        token: String,
+        approved: Boolean,
+        scope: CoroutineScope,
+        onDone: (() -> Unit)? = null,
+    ) {
+        val entry = pending.remove(token) ?: run { onDone?.invoke(); return }
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         nm?.cancel(entry.notifId)
         if (System.currentTimeMillis() > entry.expiresAtMs) {
             FaserfLogger.d(TAG, "Expired confirmation ignored for ${entry.ruleId}")
+            onDone?.invoke()
             return
         }
         if (approved) {
             scope.launch {
-                runCatching { entry.onApprove() }
-                    .onFailure { FaserfLogger.w(TAG, "Confirmed rule ${entry.ruleId} failed: ${it.message}") }
+                try {
+                    kotlinx.coroutines.withTimeoutOrNull(8_000L) {
+                        runCatching { entry.onApprove() }
+                            .onFailure { FaserfLogger.w(TAG, "Confirmed rule ${entry.ruleId} failed: ${it.message}") }
+                    }
+                } finally {
+                    onDone?.invoke()
+                }
             }
         } else {
             FaserfLogger.i(TAG, "User cancelled automation ${entry.ruleId}")
+            onDone?.invoke()
         }
     }
 

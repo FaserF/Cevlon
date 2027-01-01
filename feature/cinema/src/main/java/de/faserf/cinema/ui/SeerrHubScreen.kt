@@ -213,7 +213,7 @@ fun SeerrHubScreen(
                         if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                         when (TvTextFieldKeyPolicy.resolveKeyDown(true, ev.nativeKeyEvent.keyCode, singleLine = true)) {
                             TvTextFieldKeyPolicy.KeyAction.EXIT_EDIT,
-                            TvTextFieldKeyPolicy.KeyAction.SUBMIT_AND_EXIT -> { keyboard?.hide(); true }
+                            TvTextFieldKeyPolicy.KeyAction.SUBMIT_AND_EXIT -> { keyboard?.hide(); focusManager.clearFocus(); true }
                             TvTextFieldKeyPolicy.KeyAction.EXIT_AND_MOVE_DOWN -> { keyboard?.hide(); focusManager.moveFocus(FocusDirection.Down); true }
                             TvTextFieldKeyPolicy.KeyAction.EXIT_AND_MOVE_UP -> { keyboard?.hide(); focusManager.moveFocus(FocusDirection.Up); true }
                             else -> false

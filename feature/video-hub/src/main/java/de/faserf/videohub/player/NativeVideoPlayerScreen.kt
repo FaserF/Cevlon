@@ -245,6 +245,8 @@ fun NativeVideoPlayerScreen(
         delay(60_000L); sleepRemainingMin = mins - 1
     }
     DisposableEffect(mpvEngine) { onDispose { mpvEngine?.release() } }
+    val latestBundle by rememberUpdatedState(activeBundle); val latestPos by rememberUpdatedState(positionMs); val latestDur by rememberUpdatedState(durationMs); val latestIncog by rememberUpdatedState(state.incognitoMode)
+    val latestStartPos by rememberUpdatedState(startPositionMs); val latestSleep by rememberUpdatedState(sleepAtEndOfVideo); val latestLoop by rememberUpdatedState(loopEnabled); val latestQueue by rememberUpdatedState(state.queue); val latestOnEnded by rememberUpdatedState(onVideoEnded); val latestFinish by rememberUpdatedState(state.activeFinishOnEnded)
     DisposableEffect(mpvEngine, primaryUrl, selectedAudioTrack) {
         val mpv = mpvEngine ?: return@DisposableEffect onDispose {}
         val ambient = AmbientLightingController(mpv, ShaderPresetManager.forAndroid(context).shaderFiles, { on -> controller.updateSettings { it.copy(ambientGlow = on) } }, scope).apply { saved = settings.ambientGlow }
@@ -258,10 +260,10 @@ fun NativeVideoPlayerScreen(
                 controller.setActiveSponsorNotice("Video error: ${s.error}")
             }
             if (s.eof) when {
-                sleepAtEndOfVideo -> { mpv.setPaused(true); isPlaying = false; sleepAtEndOfVideo = false }
-                loopEnabled -> seekToMs(0L)
-                state.queue.isNotEmpty() -> upNextCountdownSec = VideoAutoplayCountdown.DEFAULT_TOTAL_SEC
-                state.activeFinishOnEnded -> onVideoEnded?.invoke()
+                latestSleep -> { mpv.setPaused(true); isPlaying = false; sleepAtEndOfVideo = false }
+                latestLoop -> seekToMs(0L)
+                latestQueue.isNotEmpty() -> upNextCountdownSec = VideoAutoplayCountdown.DEFAULT_TOTAL_SEC
+                latestFinish -> latestOnEnded?.invoke()
             }
         })
         if (primaryUrl.isNotBlank()) {
@@ -280,12 +282,11 @@ fun NativeVideoPlayerScreen(
         ) else emptyList()
         onDispose { VideoPlayerSessionHelper.cancelSponsorMessages(msgs) }
     }
-    val latestBundle by rememberUpdatedState(activeBundle); val latestPos by rememberUpdatedState(positionMs); val latestDur by rememberUpdatedState(durationMs); val latestIncog by rememberUpdatedState(state.incognitoMode)
     DisposableEffect(exoPlayer) {
         val player = exoPlayer ?: return@DisposableEffect onDispose {}
         onDispose {
             val finalPosMs = runCatching { player.currentPosition }.getOrDefault(0L).coerceAtLeast(latestPos)
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { VideoPlayerSessionHelper.reportWatchTimeSafely(controller, latestBundle, finalPosMs, startPositionMs, latestDur, "paused", latestIncog) }
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { VideoPlayerSessionHelper.reportWatchTimeSafely(controller, latestBundle, finalPosMs, latestStartPos, latestDur, "paused", latestIncog) }
             VideoMedia3HardwareHelper.applyWindowHdrMode(activity?.window, false); runCatching { loudnessEnhancer?.release() }; loudnessEnhancer = null; VideoPlaybackService.detachPlayer(context, player); player.release()
         }
     }
@@ -294,14 +295,14 @@ fun NativeVideoPlayerScreen(
         VideoPlaybackService.attachPlayer(context, player, settings.backgroundAudioEnabled)
         val listener = object : Player.Listener {
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { playWhenReadyState = playWhenReady }
-            override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing; if (!playing && player.playbackState != Player.STATE_BUFFERING) scope.launch { VideoPlayerSessionHelper.reportWatchTimeSafely(controller, latestBundle, player.currentPosition, startPositionMs, latestDur, "paused", latestIncog) } }
+            override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing; if (!playing && player.playbackState != Player.STATE_BUFFERING) scope.launch { VideoPlayerSessionHelper.reportWatchTimeSafely(controller, latestBundle, player.currentPosition, latestStartPos, latestDur, "paused", latestIncog) } }
             override fun onPlaybackStateChanged(playbackState: Int) {
                 isBufferingState = playbackState == Player.STATE_BUFFERING
                 if (playbackState == Player.STATE_ENDED) {
-                    scope.launch { VideoPlayerSessionHelper.reportWatchTimeSafely(controller, activeBundle, durationMs, startPositionMs, durationMs, "ended", state.incognitoMode) }
-                    if (sleepAtEndOfVideo) { player.pause(); isPlaying = false; sleepAtEndOfVideo = false }
-                    else if (!loopEnabled && state.queue.isNotEmpty()) upNextCountdownSec = VideoAutoplayCountdown.DEFAULT_TOTAL_SEC
-                    else if (!loopEnabled) onVideoEnded?.invoke()
+                    scope.launch { VideoPlayerSessionHelper.reportWatchTimeSafely(controller, latestBundle, latestDur, latestStartPos, latestDur, "ended", latestIncog) }
+                    if (latestSleep) { player.pause(); isPlaying = false; sleepAtEndOfVideo = false }
+                    else if (!latestLoop && latestQueue.isNotEmpty()) upNextCountdownSec = VideoAutoplayCountdown.DEFAULT_TOTAL_SEC
+                    else if (!latestLoop) latestOnEnded?.invoke()
                 }
             }
             override fun onCues(cueGroup: CueGroup) { media3CueLines = cueGroup.cues.mapNotNull { it.text?.toString() } }

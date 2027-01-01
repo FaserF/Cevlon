@@ -23,7 +23,10 @@ class NotificationActionReceiver : BroadcastReceiver() {
             val token = intent.getStringExtra(AutomationConfirmationBroker.EXTRA_TOKEN).orEmpty()
             val approved = intent.getBooleanExtra(AutomationConfirmationBroker.EXTRA_APPROVED, false)
             if (token.isNotBlank()) {
-                AutomationConfirmationBroker.resolveConfirmation(context, token, approved, receiverScope)
+                val pending = goAsync()
+                AutomationConfirmationBroker.resolveConfirmation(context, token, approved, receiverScope) {
+                    runCatching { pending.finish() }
+                }
             }
             return
         }

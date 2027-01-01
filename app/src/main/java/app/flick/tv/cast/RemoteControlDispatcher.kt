@@ -115,24 +115,24 @@ internal class RemoteControlDispatcher(
             HandoffProtocol.FASERF_PEER -> {
                 val cmd = when (act) {
                     "play" -> CastCommand.Play
-                    "pause", "play_pause" -> CastCommand.Pause
+                    "pause" -> CastCommand.Pause
                     "next" -> CastCommand.QueueNext
                     "previous", "prev" -> CastCommand.QueuePrev
-                    "seek_delta" -> CastCommand.Seek((deltaMs ?: 0L).coerceAtLeast(0L))
+                    // Let relative seek_delta & play_pause fall through to Hub/HA rather than seeking to 0 or forcing pause.
                     else -> return false
                 }
                 dispatcher.getOrCreateSender(target.id).sendCommand(cmd).isSuccess
             }
             HandoffProtocol.DLNA_UPNP -> when (act) {
                 "play" -> dlnaBridge.play(target.id).ok
-                "pause", "play_pause" -> dlnaBridge.pause(target.id).ok
+                "pause" -> dlnaBridge.pause(target.id).ok
                 else -> false
             }
             HandoffProtocol.GOOGLE_CAST -> {
                 val s = googleCastBridge.activeSession ?: return false
                 when (act) {
                     "play" -> { s.play(); true }
-                    "pause", "play_pause" -> { s.pause(); true }
+                    "pause" -> { s.pause(); true }
                     else -> false
                 }
             }
