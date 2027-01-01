@@ -3,6 +3,9 @@ package de.faserf.shortshub
 
 import android.content.Context
 import androidx.annotation.OptIn
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -104,12 +107,24 @@ class ShortsPlayerPool(
                     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                         if (slotIdx == activeSlot) emitActiveState()
                     }
+
+                    override fun onPositionDiscontinuity(
+                        oldPosition: Player.PositionInfo,
+                        newPosition: Player.PositionInfo,
+                        reason: Int,
+                    ) {
+                        if (slotIdx == activeSlot && reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
+                            currentItems.getOrNull(activeIndex)?.let { rewatchCallback?.invoke(it) }
+                        }
+                    }
                 })
             }
     }
     private val boundUrls = arrayOf("", "", "")
-    private var activeSlot = 0
-    private var activeIndex = -1
+    private var activeSlot by mutableIntStateOf(0)
+    private var activeIndex by mutableIntStateOf(-1)
+    private var rewatchCallback: ((ShortItem) -> Unit)? = null
+    private var currentItems: List<ShortItem> = emptyList()
 
     private fun emitActiveState() {
         val cb = onPlaybackStateChanged ?: return
@@ -134,6 +149,15 @@ class ShortsPlayerPool(
         onRewatch: (ShortItem) -> Unit,
     ) {
         if (items.isEmpty() || currentIndex !in items.indices) return
+        val prevIndex = activeIndex
+        currentItems = items
+        rewatchCallback = onRewatch
+        if (prevIndex >= 0) {
+            when (currentIndex - prevIndex) {
+                1 -> activeSlot = (activeSlot + 1) % 3
+                -1 -> activeSlot = (activeSlot + 2) % 3
+            }
+        }
         activeIndex = currentIndex
         val slotOrder = listOf(
             currentIndex to activeSlot,
@@ -177,6 +201,7 @@ class ShortsPlayerPool(
             player.playWhenReady = isCurrent && playCurrent
             if (!isCurrent) player.pause()
         }
+        emitActiveState()
     }
 
     fun setPlaying(playing: Boolean) {

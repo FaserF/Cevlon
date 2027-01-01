@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -141,6 +142,8 @@ fun ShortsTvViewerScreen(
         }
     }
 
+    var railFocused by remember { mutableStateOf(false) }
+    var filterFocused by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -150,13 +153,19 @@ fun ShortsTvViewerScreen(
             .onPreviewKeyEvent { ev ->
                 if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (ev.nativeKeyEvent.keyCode) {
-                    KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
+                    KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
                         moveRelative(-1)
                         true
                     }
-                    KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_MEDIA_NEXT -> {
+                    KeyEvent.KEYCODE_MEDIA_NEXT -> {
                         moveRelative(1)
                         true
+                    }
+                    KeyEvent.KEYCODE_DPAD_UP -> {
+                        if (railFocused || filterFocused) false else { moveRelative(-1); true }
+                    }
+                    KeyEvent.KEYCODE_DPAD_DOWN -> {
+                        if (railFocused || filterFocused) false else { moveRelative(1); true }
                     }
                     KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> {
                         isPaused = !playerPool.togglePlayPause()
@@ -248,17 +257,35 @@ fun ShortsTvViewerScreen(
         ) {
             Text(stringResource(R.string.shorts_tv_title), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.shorts_tv_controls_hint), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.onFocusChanged { filterFocused = it.hasFocus },
+            ) {
                 ShortFeedFilter.entries.forEach { f ->
                     val active = state.filter == f
+                    var pillFocused by remember { mutableStateOf(false) }
                     Text(
                         text = f.name,
                         color = if (active) Color(0xFF070B14) else Color.White,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier
-                            .background(if (active) Color(0xFFF43F5E) else Color.White.copy(alpha = 0.14f), RoundedCornerShape(999.dp))
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                            .onFocusChanged { pillFocused = it.isFocused }
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(
+                                when {
+                                    active -> Color(0xFFF43F5E)
+                                    pillFocused -> Color(0xFF38BDF8).copy(alpha = 0.30f)
+                                    else -> Color.White.copy(alpha = 0.14f)
+                                },
+                            )
+                            .border(
+                                width = if (pillFocused) 2.dp else 0.dp,
+                                color = if (pillFocused) Color(0xFF38BDF8) else Color.Transparent,
+                                shape = RoundedCornerShape(999.dp),
+                            )
+                            .clickable { controller.setFilter(f) }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
                     )
                 }
             }
@@ -266,7 +293,11 @@ fun ShortsTvViewerScreen(
 
         // Right-side D-Pad focusable action rail
         Column(
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 28.dp).width(64.dp),
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 28.dp)
+                .width(64.dp)
+                .onFocusChanged { railFocused = it.hasFocus },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
