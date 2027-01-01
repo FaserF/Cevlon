@@ -135,3 +135,40 @@ async def test_conductor_create_task_tolerates_non_dict_nested_fields(monkeypatc
     assert task["repo"] == {"url": "", "base_ref": "main"}
     assert task["spec"] == {"prompt": "ship fix"}
     assert task["requirements"] == {"cli": "opencode", "model": "smart"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("bad_payload", [[], "str", 123, None])
+async def test_pairing_and_routes_reject_non_dict_json(
+    monkeypatch: pytest.MonkeyPatch,
+    bad_payload: Any,
+) -> None:
+    from server.hermes_hub import auth, instance_config, pairing, routes, users
+
+    monkeypatch.setattr(auth, "request_user", lambda _req: "user-1")
+    monkeypatch.setattr(users, "has_perm", lambda _uid, _perm: True)
+    monkeypatch.setattr(instance_config, "load_instance_config", lambda: {"allow_local_auth": True})
+    monkeypatch.setattr(routes, "_require_perm", lambda _req, _perm: None)
+    monkeypatch.setattr(routes, "_uid", lambda _req: "user-1")
+    monkeypatch.setattr(routes, "_id", lambda _req, _k: "s1")
+    monkeypatch.setattr(routes, "resolve_session_alias", lambda sid: sid)
+    monkeypatch.setattr(routes, "can_access_session", lambda _sid, _uid: True)
+    monkeypatch.setattr(routes, "get_user_profile", lambda _uid: {"role": "owner", "first_name": "Owner", "role_title": "Owner"})
+
+    assert (await pairing.api_pairing_revoke(_json_request("POST", "/api/v1/pairing/revoke", bad_payload))).status == 400
+    assert (await pairing.api_local_register(_json_request("POST", "/api/v1/auth/local/register", bad_payload))).status == 400
+    assert (await pairing.api_local_login(_json_request("POST", "/api/v1/auth/local/login", bad_payload))).status == 400
+    assert (await routes.users_set_role(_json_request("POST", "/api/users/u1/role", bad_payload))).status == 400
+    assert (await routes.hermes_new_session(_json_request("POST", "/api/hermes/sessions", bad_payload))).status == 400
+    assert (await routes.hermes_chat(_json_request("POST", "/api/hermes/sessions/s1/chat", bad_payload))).status == 400
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("bad_topic", ["abc", {}, True])
+async def test_hermes_new_session_rejects_invalid_topic_id(monkeypatch: pytest.MonkeyPatch, bad_topic: Any) -> None:
+    from server.hermes_hub import routes
+
+    monkeypatch.setattr(routes, "_uid", lambda _req: "user-1")
+    monkeypatch.setattr(routes, "get_user_profile", lambda _uid: {"role": "owner", "first_name": "Owner", "role_title": "Owner"})
+    req = _json_request("POST", "/api/hermes/sessions", {"title": "Test", "topic_id": bad_topic})
+    assert (await routes.hermes_new_session(req)).status == 400

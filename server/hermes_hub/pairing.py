@@ -299,6 +299,8 @@ async def api_pairing_revoke(request: web.Request) -> web.Response:
         body = await request.json()
     except (ValueError, TypeError):
         return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "invalid payload"}, status=400)
     dev_id = str(body.get("device_id") or "").strip()
     if not dev_id:
         return web.json_response({"error": "device_id required"}, status=400)
@@ -325,6 +327,8 @@ async def api_local_register(request: web.Request) -> web.Response:
         body = await request.json()
     except (ValueError, TypeError):
         return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "invalid payload"}, status=400)
     try:
         user = create_local_user(
             username=str(body.get("username") or ""),
@@ -350,6 +354,8 @@ async def api_local_login(request: web.Request) -> web.Response:
         body = await request.json()
     except (ValueError, TypeError):
         return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "invalid payload"}, status=400)
     user = authenticate_local_user(str(body.get("username") or ""), str(body.get("password") or ""))
     if not user:
         return web.json_response({"error": "invalid credentials"}, status=401)

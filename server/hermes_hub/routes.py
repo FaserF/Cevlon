@@ -97,6 +97,8 @@ async def users_set_role(request: web.Request):
     target_uid = _id(request, "uid")
     try:
         body = await request.json()
+        if not isinstance(body, dict):
+            return web.json_response({"error": "JSON object required"}, status=400)
         updated = set_user_role(target_uid, str(body.get("role", "")).strip().lower())
         return web.json_response({"ok": True, "user": updated, "users": list_all_users()})
     except (ValueError, Exception) as exc:
@@ -225,8 +227,18 @@ async def hermes_new_session(request: web.Request):
         body = await request.json()
     except Exception:
         return web.json_response({"error": "Malformed JSON payload"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "JSON object required"}, status=400)
     title = str(body.get("title") or "Hub Chat")[:80]
-    topic_id = body.get("topic_id")
+    raw_topic_id = body.get("topic_id")
+    parsed_topic_id: int | None = None
+    if raw_topic_id is not None and str(raw_topic_id).strip() != "":
+        if isinstance(raw_topic_id, bool):
+            return web.json_response({"error": "Invalid topic_id"}, status=400)
+        try:
+            parsed_topic_id = int(raw_topic_id)
+        except (TypeError, ValueError):
+            return web.json_response({"error": "Invalid topic_id"}, status=400)
     payload: dict = {"title": title, "source": "api_server"}
     if profile["role"] != "owner":
         payload["system_prompt"] = (
@@ -255,7 +267,7 @@ async def hermes_new_session(request: web.Request):
             user_id=uid,
             title=title,
             source="api_server",
-            topic_id=int(topic_id) if topic_id is not None else None,
+            topic_id=parsed_topic_id,
         )
     return web.json_response({"id": sid})
 
@@ -271,6 +283,8 @@ async def hermes_chat(request: web.Request):
         body = await request.json()
     except Exception:
         return web.json_response({"error": "Malformed JSON payload"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "JSON object required"}, status=400)
     message = str(body.get("message", "")).strip()
     image_b64 = str(body.get("image_b64") or body.get("imageB64") or "").strip()
     sys_context = str(body.get("system_context") or "").strip()
