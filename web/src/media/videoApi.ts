@@ -123,7 +123,7 @@ export async function fetchVideoPreview(videoId: string): Promise<{
   thumbnail_url: string;
   frames: string[];
 }> {
-  return apiJson(`/api/v1/video/preview/${encodeURIComponent(videoId)}`);
+  return apiJson(`/api/v1/video/preview/${encodeURIComponent(videoId)}?format=json`);
 }
 
 export async function fetchVideoDeArrow(id: string): Promise<{ title?: string | null; thumbnail_url?: string | null }> {

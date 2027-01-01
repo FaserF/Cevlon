@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, ExternalLink, RefreshCw, TrendingUp, Wallet } from "lucide-react";
-import { apiJson } from "../../lib/api";
+import { apiJson, apiUrl } from "../../lib/api";
 import { ExternalPanelEmbed } from "./ExternalPanelEmbed";
 
 interface FinanceEntity {
@@ -207,7 +207,7 @@ export function FinanceHubPanel() {
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <a href="/api/finance/export.csv?kind=positions" className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface px-2.5 py-1 text-xs text-text">
+          <a href={apiUrl("/api/finance/export.csv?kind=positions")} className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface px-2.5 py-1 text-xs text-text">
             <Download className="h-3.5 w-3.5" aria-hidden="true" /> CSV
           </a>
           <button type="button" onClick={() => setTab("embed")} className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface px-2.5 py-1 text-xs text-text">

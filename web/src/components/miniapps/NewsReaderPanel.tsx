@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Bookmark, BookmarkCheck, ExternalLink, Newspaper, RefreshCw, Brain } from "lucide-react";
 import { apiJson } from "../../lib/api";
+import { safeExternalLinkProps } from "../../lib/urlSafety";
 
 interface NewsItem {
   id: string;
@@ -115,16 +116,17 @@ export function NewsReaderPanel() {
             </button>
           </div>
           <p className="text-xs text-text-muted">{selected.summary || "Open the original article for full content."}</p>
-          {selected.url && (
-            <a
-              href={selected.url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
-            >
-              Read original <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-          )}
+          {(() => {
+            const linkProps = safeExternalLinkProps(selected.url);
+            return linkProps ? (
+              <a
+                {...linkProps}
+                className="inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+              >
+                Read original <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+            ) : null;
+          })()}
         </article>
       )}
 

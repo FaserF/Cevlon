@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useCallback, useEffect, useState } from "react";
 import { CouchGuestControllerShell, SmartAndroidJoinBanner, triggerCouchHaptic } from "@faserf/addon-ui";
+import { apiUrl } from "../../lib/api";
 
 interface SeatInfo {
   seatId: string;
@@ -45,10 +46,15 @@ export function CouchGuestControllerView({
   const nativeDeepLink = `faserf-app://nexscore?room=${encCode}&guest_token=${encTok}`;
   const latestApkUrl = `https://github.com/${ownerRepo}/releases/latest`;
 
+  const resolveUrl = useCallback(
+    (path: string) => (apiBase ? `${apiBase.replace(/\/$/, "")}${path}` : apiUrl(path)),
+    [apiBase],
+  );
+
   const fetchInfo = useCallback(async (seatId?: string) => {
     try {
       const sq = seatId ? `&seat_id=${encodeURIComponent(seatId)}` : "";
-      const res = await fetch(`${apiBase}/api/v1/nexscore/couch/rooms/${encCode}/guest-info?guest_token=${encTok}${sq}`);
+      const res = await fetch(resolveUrl(`/api/v1/nexscore/couch/rooms/${encCode}/guest-info?guest_token=${encTok}${sq}`));
       if (!res.ok) {
         setError(res.status === 401 ? "This room link expired or was rotated by the host." : "Room unavailable.");
         setConnected(false);
@@ -61,7 +67,7 @@ export function CouchGuestControllerView({
     } catch {
       setConnected(false);
     }
-  }, [apiBase, encCode, encTok]);
+  }, [resolveUrl, encCode, encTok]);
 
   useEffect(() => {
     void fetchInfo(seat?.seatId);
@@ -70,9 +76,9 @@ export function CouchGuestControllerView({
   }, [fetchInfo, seat?.seatId]);
 
   const claimSeat = async () => {
-    const sid = `web_${Math.random().toString(36).slice(2, 9)}`;
+    const sid = `web_${typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID().slice(0, 8) : Math.random().toString(36).slice(2, 9)}`;
     try {
-      const res = await fetch(`${apiBase}/api/v1/nexscore/couch/rooms/${encCode}/seat-claim?guest_token=${encTok}`, {
+      const res = await fetch(resolveUrl(`/api/v1/nexscore/couch/rooms/${encCode}/seat-claim?guest_token=${encTok}`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ seat_id: sid, display_name: name.trim() || "Guest", emoji }),
@@ -94,7 +100,7 @@ export function CouchGuestControllerView({
     if (!seat) return;
     triggerCouchHaptic(20);
     try {
-      const res = await fetch(`${apiBase}/api/v1/nexscore/couch/rooms/${encCode}/action?guest_token=${encTok}`, {
+      const res = await fetch(resolveUrl(`/api/v1/nexscore/couch/rooms/${encCode}/action?guest_token=${encTok}`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ seat_id: seat.seatId, action_type: actionType, payload }),

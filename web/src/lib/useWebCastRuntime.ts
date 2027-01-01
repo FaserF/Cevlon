@@ -23,61 +23,72 @@ interface UseWebCastRuntimeOptions {
  * receiver routing into native Web Virtual Apps, and Media Session sync.
  */
 export function useWebCastRuntime(opts: UseWebCastRuntimeOptions) {
+  const {
+    uiModeResolved,
+    setUiMode,
+    setRoute,
+    setMediaTab,
+    currentTrack,
+    isPlaying,
+    hasActiveHandoff,
+    togglePlay,
+    prevTrack,
+    nextTrack,
+  } = opts;
   const { prefs } = useCastOnlyPrefs();
-  const enterCastOnly = useCallback(() => opts.setUiMode("cast-only"), [opts]);
+  const enterCastOnly = useCallback(() => setUiMode("cast-only"), [setUiMode]);
 
   useWebIdleAutoCast({
     idleMinutes: prefs.idleAutoCastMinutes,
-    active: opts.uiModeResolved === "desktop",
-    isMediaPlaying: opts.isPlaying,
+    active: uiModeResolved === "desktop",
+    isMediaPlaying: isPlaying,
     onEnterCastOnly: enterCastOnly,
   });
 
   const showAmbientInCastOnly = useCastOnlyAmbientReturn({
-    inCastOnly: opts.uiModeResolved === "cast-only",
-    hasActiveSession: Boolean(opts.hasActiveHandoff || opts.currentTrack),
-    isPlaying: opts.isPlaying,
-    isPaused: Boolean(opts.currentTrack && !opts.isPlaying),
+    inCastOnly: uiModeResolved === "cast-only",
+    hasActiveSession: Boolean(hasActiveHandoff || currentTrack),
+    isPlaying,
+    isPaused: Boolean(currentTrack && !isPlaying),
     returnOnStopSec: prefs.returnOnStopSec,
     returnOnPauseSec: prefs.returnOnPauseSec,
   });
 
   const sessionTrack = useMemo(
     () =>
-      opts.currentTrack
+      currentTrack
         ? {
-            title: opts.currentTrack.title,
-            artist: opts.currentTrack.artist,
-            artworkUrl: opts.currentTrack.artwork ?? null,
-            isPlaying: opts.isPlaying,
+            title: currentTrack.title,
+            artist: currentTrack.artist,
+            artworkUrl: currentTrack.artwork ?? null,
+            isPlaying,
           }
         : null,
-    [opts.currentTrack, opts.isPlaying],
+    [currentTrack, isPlaying],
   );
 
   const handlers = useMemo(
     () => ({
-      onPlay: () => { if (!opts.isPlaying) opts.togglePlay(); },
-      onPause: () => { if (opts.isPlaying) opts.togglePlay(); },
-      onPrevious: opts.prevTrack,
-      onNext: opts.nextTrack,
+      onPlay: () => { if (!isPlaying) togglePlay(); },
+      onPause: () => { if (isPlaying) togglePlay(); },
+      onPrevious: prevTrack,
+      onNext: nextTrack,
     }),
-    [opts],
+    [isPlaying, togglePlay, prevTrack, nextTrack],
   );
 
   useWebMediaSessionSync(prefs.enableWebMediaSession, sessionTrack, handlers);
 
-  usePresentationReceiver(
-    prefs.enablePresentationReceiver,
-    useCallback((payload) => {
-      if (payload.videoId) {
-        opts.setMediaTab("video");
-        opts.setRoute("media");
-      } else if (payload.route) {
-        opts.setRoute(payload.route as AppRouteId);
-      }
-    }, [opts]),
-  );
+  const handlePresentation = useCallback((payload: { videoId?: string; route?: string }) => {
+    if (payload.videoId) {
+      setMediaTab("video");
+      setRoute("media");
+    } else if (payload.route) {
+      setRoute(payload.route as AppRouteId);
+    }
+  }, [setMediaTab, setRoute]);
+
+  usePresentationReceiver(prefs.enablePresentationReceiver, handlePresentation);
 
   return { prefs, showAmbientInCastOnly };
 }

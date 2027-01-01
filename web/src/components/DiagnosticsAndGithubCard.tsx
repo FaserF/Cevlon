@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bug, Github, RefreshCw, ScrollText, ShieldCheck } from "lucide-react";
 import {
   IssueReporterModal,
@@ -49,6 +49,19 @@ export function DiagnosticsAndGithubCard() {
   const [deviceCode, setDeviceCode] = useState<{ user_code: string; verification_uri: string; device_code: string } | null>(null);
   const [deviceStatus, setDeviceStatus] = useState("");
   const [target, setTarget] = useState<"github" | "scrum" | "both">("scrum");
+  const pollTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (pollTimerRef.current !== null) {
+        window.clearTimeout(pollTimerRef.current);
+        pollTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const loadLogs = useCallback(async () => {
     if (paused) return;
@@ -144,30 +157,40 @@ export function DiagnosticsAndGithubCard() {
       window.open(String(data.verification_uri), "_blank", "noopener,noreferrer");
       const intervalMs = Math.max(5, Number(data.interval ?? 5)) * 1000;
       const deadline = Date.now() + Number(data.expires_in ?? 900) * 1000;
+      if (pollTimerRef.current !== null) {
+        window.clearTimeout(pollTimerRef.current);
+        pollTimerRef.current = null;
+      }
       const poll = async () => {
+        if (!mountedRef.current) return;
         if (Date.now() > deadline) {
           setDeviceStatus("Device Login expired");
           return;
         }
-        const pr = await apiFetch("/api/v1/accounts/sync/github/device/poll", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ device_code: data.device_code, device_id: "web_pwa" }),
-        });
-        const pd = await pr.json();
-        if (pd.ok && pd.status === "authorized") {
-          setDeviceCode(null);
-          setDeviceStatus("GitHub linked to HA SSO account.");
-          void loadAccounts();
-          return;
-        }
-        if (pd.status === "authorization_pending" || pd.status === "slow_down") {
-          window.setTimeout(poll, pd.status === "slow_down" ? intervalMs + 5000 : intervalMs);
-        } else {
-          setDeviceStatus(String(pd.error ?? pd.status ?? "Device Login cancelled"));
+        try {
+          const pr = await apiFetch("/api/v1/accounts/sync/github/device/poll", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ device_code: data.device_code, device_id: "web_pwa" }),
+          });
+          const pd = await pr.json();
+          if (!mountedRef.current) return;
+          if (pd.ok && pd.status === "authorized") {
+            setDeviceCode(null);
+            setDeviceStatus("GitHub linked to HA SSO account.");
+            void loadAccounts();
+            return;
+          }
+          if (pd.status === "authorization_pending" || pd.status === "slow_down") {
+            pollTimerRef.current = window.setTimeout(poll, pd.status === "slow_down" ? intervalMs + 5000 : intervalMs);
+          } else {
+            setDeviceStatus(String(pd.error ?? pd.status ?? "Device Login cancelled"));
+          }
+        } catch {
+          if (mountedRef.current) setDeviceStatus("Network error polling GitHub Device Login");
         }
       };
-      window.setTimeout(poll, intervalMs);
+      pollTimerRef.current = window.setTimeout(poll, intervalMs);
     } catch {
       setDeviceStatus("Network error starting GitHub Device Login");
     }

@@ -106,6 +106,7 @@ export function usePresentationReceiver(
           connectionList: Promise<{
             connections: Array<{
               addEventListener: (type: "message", fn: (ev: MessageEvent) => void) => void;
+              removeEventListener?: (type: "message", fn: (ev: MessageEvent) => void) => void;
             }>;
           }>;
         };
@@ -114,23 +115,32 @@ export function usePresentationReceiver(
     const receiver = nav.presentation?.receiver;
     if (!receiver) return;
     let cancelled = false;
+    const attached: Array<{
+      conn: { removeEventListener?: (type: "message", fn: (ev: MessageEvent) => void) => void };
+      handler: (ev: MessageEvent) => void;
+    }> = [];
     void receiver.connectionList
       .then((list) => {
         if (cancelled) return;
         for (const conn of list.connections) {
-          conn.addEventListener("message", (ev) => {
+          const handler = (ev: MessageEvent) => {
             try {
               const parsed = JSON.parse(String(ev.data)) as PresentationCastPayload;
               onMessage(parsed);
             } catch {
               // Ignore non-JSON presentation frames.
             }
-          });
+          };
+          conn.addEventListener("message", handler);
+          attached.push({ conn, handler });
         }
       })
       .catch(() => {});
     return () => {
       cancelled = true;
+      for (const { conn, handler } of attached) {
+        conn.removeEventListener?.("message", handler);
+      }
     };
   }, [enabled, onMessage]);
 }
