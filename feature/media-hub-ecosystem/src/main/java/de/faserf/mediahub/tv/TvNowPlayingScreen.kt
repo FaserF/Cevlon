@@ -347,7 +347,7 @@ private fun TvLiveKaraokeLyrics(controller: FaserfPlaybackController, lines: Lis
     if (ui.wordByWordLines.isNotEmpty()) {
         WordByWordLyricsPanel(ui.wordByWordLines, pos, ui.lyricsOffsetMs, controller::seekToMs, controller::adjustLyricsOffsetBy, isTv = true)
     } else {
-        SweptKaraokeLyricsView(lines = lines, positionMs = pos, onSeekMs = controller::seekToMs, baseFontSize = 28.sp)
+        SweptKaraokeLyricsView(lines = lines, positionMs = controller.effectiveLyricsClockMs(pos), onSeekMs = controller::seekToMs, baseFontSize = 28.sp)
     }
 }
 

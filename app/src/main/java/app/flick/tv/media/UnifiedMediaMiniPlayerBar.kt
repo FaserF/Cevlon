@@ -387,11 +387,6 @@ fun UnifiedMediaMiniPlayerBar(
         cfg = cfg,
         systemBitmap = systemMedia.artworkBitmap,
     )
-    val localArtwork = rememberSmartMediaArtwork(
-        envelope = localEnvelope,
-        cfg = cfg,
-        systemBitmap = systemMedia.artworkBitmap,
-    )
     val computedSuggestion = remember(localEnvelope, activeEnvelope, handoffTargets, liveActivities, cfg.deviceId, cfg.deviceName, isTvLocal) {
         HandoffMediaBridger.computeProactiveSuggestion(
             localEnv = localEnvelope,

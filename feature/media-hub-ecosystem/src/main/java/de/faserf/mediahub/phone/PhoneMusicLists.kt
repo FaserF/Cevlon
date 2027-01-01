@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import de.faserf.mediahub.controller.applyQueueTransform
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -82,6 +84,7 @@ internal fun QueueList(
         return
     }
     val haptics = LocalHapticFeedback.current
+    val ui by controller.uiState.collectAsState()
     val rowStepPx = with(LocalDensity.current) { 58.dp.toPx() }
     val occCounts = mutableMapOf<String, Int>()
     val keyedQueue = queue.mapIndexed { i, t ->
@@ -103,31 +106,35 @@ internal fun QueueList(
         itemsIndexed(keyedQueue, key = { _, (k, _, _) -> k }) { idx, (entryKey, _, track) ->
             val isActive = track.id == activeId
             var dragAccPx by remember(entryKey) { mutableFloatStateOf(0f) }
+            var isDragging by remember(entryKey) { androidx.compose.runtime.mutableStateOf(false) }
             val latestIdx by androidx.compose.runtime.rememberUpdatedState(idx)
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                Modifier.fillMaxWidth()
+                    .graphicsLayer {
+                        translationY = if (isDragging) dragAccPx else 0f
+                        alpha = if (isDragging) 0.88f else 1f
+                    }
+                    .clip(RoundedCornerShape(14.dp))
                     .background(if (isActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
                     .clickable { controller.jumpToQueueIndex(idx) }
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.DragHandle,
-                    contentDescription = "Drag to reorder",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(28.dp)
-                        .padding(2.dp)
+                        .size(48.dp)
                         .pointerInput(entryKey) {
                             var currentIdx = latestIdx
                             detectVerticalDragGestures(
                                 onDragStart = {
                                     currentIdx = latestIdx
                                     dragAccPx = 0f
+                                    isDragging = true
                                 },
-                                onDragEnd = { dragAccPx = 0f },
-                                onDragCancel = { dragAccPx = 0f },
+                                onDragEnd = { dragAccPx = 0f; isDragging = false },
+                                onDragCancel = { dragAccPx = 0f; isDragging = false },
                                 onVerticalDrag = { change, dragAmount ->
                                     change.consume()
                                     dragAccPx += dragAmount
@@ -146,13 +153,20 @@ internal fun QueueList(
                                 },
                             )
                         },
-                )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DragHandle,
+                        contentDescription = "Drag to reorder",
+                        tint = if (isDragging) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
                 Column(Modifier.weight(1f)) {
                     Text(track.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("${track.artist} · ${providerBadgeLabel(track.source)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.5.sp, maxLines = 1)
                 }
                 if (isActive) {
-                    AnimatedPlayingEqIcon(isPlaying = controller.uiState.value.isPlaying, color = MaterialTheme.colorScheme.primary)
+                    AnimatedPlayingEqIcon(isPlaying = ui.isPlaying, color = MaterialTheme.colorScheme.primary)
                 }
                 IconButton(onClick = { controller.removeFromQueue(idx) }) {
                     Icon(Icons.Rounded.DeleteOutline, "Remove", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))

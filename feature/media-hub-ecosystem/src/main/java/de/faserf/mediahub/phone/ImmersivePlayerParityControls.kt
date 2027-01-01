@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -59,53 +60,67 @@ fun ImmersivePlayerParityControlsRow(
     val bestPartMs = remember(lyrics) {
         BestPartDetector.fromLyricsLines(lyrics.map { it.startMs to it.text })
     }
-    Row(
+    LazyRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (bestPartMs != null) {
+            item(key = "best_part") {
+                AssistChip(
+                    onClick = { onSeekMs(bestPartMs) },
+                    leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null, modifier = Modifier.size(14.dp)) },
+                    label = { Text(stringResource(R.string.mediahub_best_part), fontSize = 11.sp) },
+                )
+            }
+        }
+        item(key = "ab_toggle") {
             AssistChip(
-                onClick = { onSeekMs(bestPartMs) },
-                leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null, modifier = Modifier.size(14.dp)) },
-                label = { Text(stringResource(R.string.mediahub_best_part), fontSize = 11.sp) },
+                onClick = {
+                    when {
+                        abStartMs == null -> onSetAbStartMs(positionMs)
+                        abEndMs == null -> onSetAbEndMs(positionMs.coerceAtLeast(abStartMs + 1_000L))
+                        else -> {
+                            onSetAbStartMs(null)
+                            onSetAbEndMs(null)
+                        }
+                    }
+                },
+                label = {
+                    Text(
+                        when {
+                            abStartMs == null -> "A-B"
+                            abEndMs == null -> "Set B"
+                            else -> "Clear A-B"
+                        },
+                        fontSize = 11.sp,
+                    )
+                },
             )
         }
-        AssistChip(
-            onClick = {
-                when {
-                    abStartMs == null -> onSetAbStartMs(positionMs)
-                    abEndMs == null -> onSetAbEndMs(positionMs.coerceAtLeast(abStartMs + 1_000L))
-                    else -> {
-                        onSetAbStartMs(null)
-                        onSetAbEndMs(null)
-                    }
-                }
-            },
-            label = {
-                Text(
-                    when {
-                        abStartMs == null -> "A-B"
-                        abEndMs == null -> "Set B"
-                        else -> "Clear A-B"
-                    },
-                    fontSize = 11.sp,
-                )
-            },
-        )
         if (abStartMs != null) {
-            AssistChip(onClick = { onSetAbStartMs((abStartMs - 1_000L).coerceAtLeast(0L)) }, label = { Text("A-1s", fontSize = 10.sp) })
-            AssistChip(onClick = { onSetAbStartMs((abStartMs + 1_000L).coerceAtMost(durationMs.coerceAtLeast(1_000L))) }, label = { Text("A+1s", fontSize = 10.sp) })
+            item(key = "a_minus") {
+                AssistChip(onClick = { onSetAbStartMs((abStartMs - 1_000L).coerceAtLeast(0L)) }, label = { Text("A-1s", fontSize = 10.sp) })
+            }
+            item(key = "a_plus") {
+                AssistChip(onClick = { onSetAbStartMs((abStartMs + 1_000L).coerceAtMost(durationMs.coerceAtLeast(1_000L))) }, label = { Text("A+1s", fontSize = 10.sp) })
+            }
         }
         if (abEndMs != null && abStartMs != null) {
-            AssistChip(onClick = { onSetAbEndMs((abEndMs - 1_000L).coerceAtLeast(abStartMs + 1_000L)) }, label = { Text("B-1s", fontSize = 10.sp) })
-            AssistChip(onClick = { onSetAbEndMs((abEndMs + 1_000L).coerceAtMost(durationMs.coerceAtLeast(abStartMs + 1_000L))) }, label = { Text("B+1s", fontSize = 10.sp) })
+            item(key = "b_minus") {
+                AssistChip(onClick = { onSetAbEndMs((abEndMs - 1_000L).coerceAtLeast(abStartMs + 1_000L)) }, label = { Text("B-1s", fontSize = 10.sp) })
+            }
+            item(key = "b_plus") {
+                AssistChip(onClick = { onSetAbEndMs((abEndMs + 1_000L).coerceAtMost(durationMs.coerceAtLeast(abStartMs + 1_000L))) }, label = { Text("B+1s", fontSize = 10.sp) })
+            }
         }
-        AssistChip(
-            onClick = onShareReplayPoster,
-            leadingIcon = { Icon(Icons.Rounded.Share, null, modifier = Modifier.size(14.dp)) },
-            label = { Text(stringResource(R.string.mediahub_poster), fontSize = 11.sp) },
-        )
+        item(key = "poster") {
+            AssistChip(
+                onClick = onShareReplayPoster,
+                leadingIcon = { Icon(Icons.Rounded.Share, null, modifier = Modifier.size(14.dp)) },
+                label = { Text(stringResource(R.string.mediahub_poster), fontSize = 11.sp) },
+            )
+        }
     }
 }
 

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -41,7 +42,7 @@ fun LiveMiniLyricLine(
 ) {
     if (lines.isEmpty()) return
     val ctx = LocalContext.current
-    val fontSizeSp = PlaybackCachePreferences.getMiniLyricFontSp(ctx)
+    val fontSizeSp = remember(ctx) { PlaybackCachePreferences.getMiniLyricFontSp(ctx) }
     val activeText = lines.lastOrNull { it.startMs <= positionMs }?.text?.trim().orEmpty()
     if (activeText.isEmpty()) return
 

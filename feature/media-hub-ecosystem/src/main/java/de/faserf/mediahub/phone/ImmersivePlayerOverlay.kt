@@ -284,8 +284,7 @@ fun ImmersivePlayerOverlay(
                     }
                 }
                 if (activeSheet != ActivePlayerSheet.LYRICS && ui.visualMode == PlayerVisualMode.AUDIO) {
-                    val posMs by controller.positionMsFlow.collectAsState()
-                    LiveMiniLyricLine(ui.lyrics, posMs, { activeSheet = ActivePlayerSheet.LYRICS })
+                    LiveMiniLyricSlot(controller = controller, lines = ui.lyrics) { activeSheet = ActivePlayerSheet.LYRICS }
                 }
 
                 // Track Info + Scrubber + Transport + 5-icon Dock
@@ -344,59 +343,26 @@ fun ImmersivePlayerOverlay(
                             WaveformSkipSegment(startMs = it.startMs, endMs = it.endMs, label = it.category)
                         },
                     )
-                    val curPosMs by controller.positionMsFlow.collectAsState()
-                    if (ui.track?.source?.equals("podcast", ignoreCase = true) == true) {
-                        PodcastSkipTransportRow(curPosMs, ui.durationMs, de.faserf.mediahub.state.BedtimeSchedulePolicy(), controller::seekToMs)
-                    } else {
-                        ImmersivePlayerParityControlsRow(ui.lyrics, curPosMs, ui.durationMs, abStartMs, abEndMs, controller::seekToMs, { abStartMs = it }, { abEndMs = it }, sharePoster)
-                    }
+                    LiveParityTransportSlot(controller = controller, ui = ui, abStartMs = abStartMs, abEndMs = abEndMs, onSetAbStartMs = { abStartMs = it }, onSetAbEndMs = { abEndMs = it }, onSharePoster = sharePoster)
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            Icons.Rounded.Shuffle,
-                            "Shuffle",
-                            tint = if (ui.shuffle) M3ExpressiveTokens.AccentPrimary else Color.White.copy(alpha = 0.72f),
-                            modifier = Modifier.size(24.dp).clickable { PixelHapticsEngine.elasticTick(context, view); controller.toggleShuffle() },
-                        )
-                        Icon(Icons.Rounded.SkipPrevious, "Previous", tint = Color.White, modifier = Modifier.size(36.dp).clickable { PixelHapticsEngine.elasticTick(context, view); controller.skipPrevious() })
-                        MorphingPlayPauseButton(
-                            isPlaying = ui.isPlaying,
-                            onClick = { PixelHapticsEngine.springDetent(context, view); controller.togglePlayPause() },
-                            size = 66.dp,
-                            accentColor = Color.White,
-                            contentColor = M3ExpressiveTokens.SurfaceBase,
-                            isTv = false,
-                        )
-                        Icon(Icons.Rounded.SkipNext, "Next", tint = Color.White, modifier = Modifier.size(36.dp).clickable { PixelHapticsEngine.elasticTick(context, view); controller.skipNext() })
-                        Icon(
-                            if (ui.repeatMode == "one") Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                            "Repeat",
-                            tint = if (ui.repeatMode != "off") M3ExpressiveTokens.AccentPrimary else Color.White.copy(alpha = 0.72f),
-                            modifier = Modifier.size(24.dp).clickable { PixelHapticsEngine.elasticTick(context, view); controller.cycleRepeatMode() },
-                        )
+                    Box(Modifier.size(48.dp).clip(CircleShape).clickable { PixelHapticsEngine.elasticTick(context, view); controller.toggleShuffle() }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Shuffle, "Shuffle", tint = if (ui.shuffle) M3ExpressiveTokens.AccentPrimary else Color.White.copy(alpha = 0.72f), modifier = Modifier.size(24.dp)) }
+                    Box(Modifier.size(48.dp).clip(CircleShape).clickable { PixelHapticsEngine.elasticTick(context, view); controller.skipPrevious() }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.SkipPrevious, "Previous", tint = Color.White, modifier = Modifier.size(34.dp)) }
+                    MorphingPlayPauseButton(isPlaying = ui.isPlaying, onClick = { PixelHapticsEngine.springDetent(context, view); controller.togglePlayPause() }, size = 66.dp, accentColor = Color.White, contentColor = M3ExpressiveTokens.SurfaceBase, isTv = false)
+                    Box(Modifier.size(48.dp).clip(CircleShape).clickable { PixelHapticsEngine.elasticTick(context, view); controller.skipNext() }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.SkipNext, "Next", tint = Color.White, modifier = Modifier.size(34.dp)) }
+                    Box(Modifier.size(48.dp).clip(CircleShape).clickable { PixelHapticsEngine.elasticTick(context, view); controller.cycleRepeatMode() }, contentAlignment = Alignment.Center) { Icon(if (ui.repeatMode == "one") Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, "Repeat", tint = if (ui.repeatMode != "off") M3ExpressiveTokens.AccentPrimary else Color.White.copy(alpha = 0.72f), modifier = Modifier.size(24.dp)) }
                     }
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-                        DockSheetBtn(Icons.Rounded.Lyrics, "Lyrics", activeSheet == ActivePlayerSheet.LYRICS) {
-                            activeSheet = if (activeSheet == ActivePlayerSheet.LYRICS) ActivePlayerSheet.NONE else ActivePlayerSheet.LYRICS
-                        }
-                        DockSheetBtn(Icons.AutoMirrored.Rounded.QueueMusic, "Queue", activeSheet == ActivePlayerSheet.QUEUE) {
-                            activeSheet = ActivePlayerSheet.QUEUE
-                        }
-                        DockSheetBtn(Icons.AutoMirrored.Rounded.PlaylistAdd, "Playlist", activeSheet == ActivePlayerSheet.PLAYLIST) {
-                            activeSheet = ActivePlayerSheet.PLAYLIST
-                        }
-                        DockSheetBtn(Icons.Rounded.Equalizer, "Audio", activeSheet == ActivePlayerSheet.AUDIO_LAB) {
-                            activeSheet = ActivePlayerSheet.AUDIO_LAB
-                        }
-                        DockSheetBtn(Icons.Rounded.Groups, "Together", activeSheet == ActivePlayerSheet.TOGETHER) {
-                            controller.startTogetherForCurrentTrack()
-                            activeSheet = ActivePlayerSheet.TOGETHER
-                        }
+                        DockSheetBtn(Icons.Rounded.Lyrics, "Lyrics", activeSheet == ActivePlayerSheet.LYRICS) { activeSheet = if (activeSheet == ActivePlayerSheet.LYRICS) ActivePlayerSheet.NONE else ActivePlayerSheet.LYRICS }
+                        DockSheetBtn(Icons.AutoMirrored.Rounded.QueueMusic, "Queue", activeSheet == ActivePlayerSheet.QUEUE) { activeSheet = ActivePlayerSheet.QUEUE }
+                        DockSheetBtn(Icons.AutoMirrored.Rounded.PlaylistAdd, "Playlist", activeSheet == ActivePlayerSheet.PLAYLIST) { if (ui.track != null) activeSheet = ActivePlayerSheet.PLAYLIST }
+                        DockSheetBtn(Icons.Rounded.Equalizer, "Audio", activeSheet == ActivePlayerSheet.AUDIO_LAB) { activeSheet = ActivePlayerSheet.AUDIO_LAB }
+                        DockSheetBtn(Icons.Rounded.Groups, "Together", activeSheet == ActivePlayerSheet.TOGETHER) { controller.startTogetherForCurrentTrack(); activeSheet = ActivePlayerSheet.TOGETHER }
                     }
 
                     if (ui.statusMessage.isNotBlank()) {
@@ -481,7 +447,26 @@ private fun LiveKaraokeLyricsPane(controller: FaserfPlaybackController, lines: L
             isTv = false,
         )
     } else {
-        SweptKaraokeLyricsView(lines = lines, positionMs = pos, onSeekMs = controller::seekToMs)
+        SweptKaraokeLyricsView(lines = lines, positionMs = controller.effectiveLyricsClockMs(pos), onSeekMs = controller::seekToMs)
+    }
+}
+
+@Composable
+private fun LiveMiniLyricSlot(controller: FaserfPlaybackController, lines: List<de.faserf.designsystem.lyrics.LyricLine>, onOpenLyrics: () -> Unit) {
+    val pos by controller.positionMsFlow.collectAsState()
+    LiveMiniLyricLine(lines, controller.effectiveLyricsClockMs(pos), onOpenLyrics)
+}
+
+@Composable
+private fun LiveParityTransportSlot(
+    controller: FaserfPlaybackController, ui: de.faserf.mediahub.controller.NativePlayerUiState,
+    abStartMs: Long?, abEndMs: Long?, onSetAbStartMs: (Long?) -> Unit, onSetAbEndMs: (Long?) -> Unit, onSharePoster: () -> Unit,
+) {
+    val curPosMs by controller.positionMsFlow.collectAsState()
+    if (ui.track?.source?.equals("podcast", ignoreCase = true) == true) {
+        PodcastSkipTransportRow(curPosMs, ui.durationMs, de.faserf.mediahub.state.BedtimeSchedulePolicy(), controller::seekToMs)
+    } else {
+        ImmersivePlayerParityControlsRow(ui.lyrics, curPosMs, ui.durationMs, abStartMs, abEndMs, controller::seekToMs, onSetAbStartMs, onSetAbEndMs, onSharePoster)
     }
 }
 
