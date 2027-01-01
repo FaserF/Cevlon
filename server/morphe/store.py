@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hmac
+import ipaddress
 import logging
 import os
 import re
@@ -12,6 +13,13 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
+
+from server.security_utils import (
+    _BLOCKED_METADATA_HOSTS,
+    _BLOCKED_METADATA_IPS,
+    safe_resolve_under,
+)
 
 from .core_loader import (
     MorpheConfig,
@@ -23,6 +31,77 @@ from .core_loader import (
 
 _LOGGER = logging.getLogger("hub.morphe.store")
 _SAFE_SEGMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+_BLOCKED_DEPLOY_HOSTS = _BLOCKED_METADATA_HOSTS | frozenset({"metadata", "instance-data"})
+_BLOCKED_DEPLOY_IPS = _BLOCKED_METADATA_IPS
+
+
+def allowed_morphe_roots(cfg: MorpheConfig, state: Any = None) -> tuple[Path, ...]:
+    """Return deduplicated resolved root directories allowed for Morphe file operations."""
+    candidates: list[Path] = [cfg.data_dir, cfg.local_dir]
+    state_data_dir = getattr(state, "data_dir", None)
+    if state_data_dir:
+        candidates.append(Path(state_data_dir))
+    seen: dict[str, Path] = {}
+    for root in candidates:
+        resolved = root.resolve()
+        seen.setdefault(str(resolved), resolved)
+    return tuple(seen.values())
+
+
+def resolve_allowed_morphe_path(raw_path: str | Path, roots: tuple[Path, ...]) -> Path:
+    """Resolve ``raw_path`` strictly inside one of the allowed Morphe root directories."""
+    raw = str(raw_path or "").strip()
+    if not raw or "\x00" in raw:
+        raise ValueError("Invalid Morphe path")
+    for root in roots:
+        try:
+            resolved = safe_resolve_under(root, raw)
+            if resolved != root.resolve():
+                return resolved
+        except ValueError:
+            continue
+    raise ValueError("Path escapes allowed Morphe directories")
+
+
+def _is_non_canonical_ip_literal(hostname: str) -> bool:
+    labels = hostname.split(".")
+    return bool(labels) and all(re.fullmatch(r"(?:0[xX][0-9a-fA-F]+|[0-9]+)", lbl) for lbl in labels)
+
+
+def validate_deploy_endpoint(raw_url: str) -> str:
+    """Validate and normalize HTTP(S) deploy/upstream URLs without requiring live DNS resolution."""
+    value = str(raw_url or "").strip()
+    if not value or "\\" in value or any(ord(c) < 32 or ord(c) == 127 for c in value):
+        raise ValueError("Invalid endpoint URL")
+    parsed = urlsplit(value)
+    scheme = parsed.scheme.lower()
+    if scheme not in ("http", "https"):
+        raise ValueError("Unsupported URL scheme")
+    if parsed.username or parsed.password:
+        raise ValueError("URL credentials are not permitted")
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("Invalid endpoint port") from exc
+    hostname = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not hostname or hostname in _BLOCKED_DEPLOY_HOSTS:
+        raise ValueError("Endpoint host is blocked")
+    try:
+        ip_obj = ipaddress.ip_address(hostname)
+    except ValueError:
+        ip_obj = None
+    if ip_obj is not None:
+        if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+            ip_obj = ip_obj.ipv4_mapped
+        if ip_obj in _BLOCKED_DEPLOY_IPS or ip_obj.is_link_local or ip_obj.is_unspecified or ip_obj.is_multicast:
+            raise ValueError("Endpoint IP address is blocked")
+        host_out = f"[{ip_obj}]" if ":" in hostname else str(ip_obj)
+    elif _is_non_canonical_ip_literal(hostname):
+        raise ValueError("Non-canonical IP literal is blocked")
+    else:
+        host_out = hostname
+    netloc = f"{host_out}:{port}" if port is not None else host_out
+    return urlunsplit((scheme, netloc, parsed.path, parsed.query, ""))
 
 
 def _now_iso() -> str:
@@ -278,19 +357,23 @@ class MorpheRunStore:
         from faserf_morphe.publishers.storage import build_publisher_from_env
 
         try:
+            roots = allowed_morphe_roots(cfg, state)
             has_explicit = all(str(spec.get(k) or "").strip() for k in ("cli_jar", "patches_file", "input_apk"))
             if has_explicit:
-                cli_jar = Path(str(spec["cli_jar"]))
-                patches_file = Path(str(spec["patches_file"]))
-                input_apk = Path(str(spec["input_apk"]))
+                cli_jar = resolve_allowed_morphe_path(str(spec["cli_jar"]), roots)
+                patches_file = resolve_allowed_morphe_path(str(spec["patches_file"]), roots)
+                input_apk = resolve_allowed_morphe_path(str(spec["input_apk"]), roots)
                 app_name = str(spec["app_name"])
                 source = str(spec["source"])
             else:
                 cli_jar, patches_file, input_apk, app_name, source = _resolve_registry_inputs(state, cfg, spec)
 
-            out_apk = Path(
-                str(spec.get("output_apk") or (cfg.data_dir / "work" / f"{app_name}-{record['run_id']}.apk"))
-            )
+            raw_out = str(spec.get("output_apk") or "").strip()
+            if raw_out:
+                out_apk = resolve_allowed_morphe_path(raw_out, roots)
+            else:
+                safe_app = re.sub(r"[^A-Za-z0-9._-]+", "_", app_name).strip("._-") or "app"
+                out_apk = safe_resolve_under(cfg.data_dir, f"work/{safe_app}-{record['run_id']}.apk")
             job_cfg = PatchJobConfig(
                 app_name=app_name,
                 source=source,

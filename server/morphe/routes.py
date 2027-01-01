@@ -15,10 +15,13 @@ from fastapi.responses import FileResponse, JSONResponse
 from .core_loader import get_morphe_config, load_morphe_core
 from .store import (
     MorpheRunStore,
+    allowed_morphe_roots,
     is_safe_segment,
+    resolve_allowed_morphe_path,
     resolve_safe_local_file,
     resolve_safe_tagged_file,
     resolve_upstream_url,
+    validate_deploy_endpoint,
     verify_feed_token,
 )
 
@@ -63,10 +66,11 @@ def _check_private_github_guard(cfg: Any, state: Any) -> JSONResponse | None:
     return None
 
 
-def build_morphe_router(state: Any = None, get_user: Any | None = None) -> APIRouter:
+def build_morphe_router(state: Any = None, get_user: Any | None = None, get_admin: Any | None = None) -> APIRouter:
     """Build the FastAPI APIRouter for ``/api/v1/morphe/*``."""
     router = APIRouter(prefix="/api/v1/morphe", tags=["morphe"])
     auth_deps = [Depends(get_user)] if get_user is not None else [Depends(_noop_auth)]
+    admin_deps = [Depends(get_admin)] if get_admin is not None else auth_deps
     run_store: MorpheRunStore = getattr(state, "morphe_run_store", None) or MorpheRunStore()
 
     @router.get("/status", dependencies=auth_deps)
@@ -196,7 +200,14 @@ def build_morphe_router(state: Any = None, get_user: Any | None = None) -> APIRo
                 (app, resolve_upstream_url(app.app_name, body, app))
                 for app in enabled
             ]
-            with_url = [(app, url) for app, url in runnable if url]
+            with_url: list[tuple[Any, str]] = []
+            for app, url in runnable:
+                if not url:
+                    continue
+                try:
+                    with_url.append((app, validate_deploy_endpoint(url)))
+                except ValueError:
+                    return JSONResponse({"ok": False, "error": "invalid_upstream_url"}, status_code=400)
             if not with_url:
                 return JSONResponse(
                     {"ok": False, "error": "missing_upstream_url", "app_id": enabled[0].app_name},
@@ -224,7 +235,7 @@ def build_morphe_router(state: Any = None, get_user: Any | None = None) -> APIRo
             )
 
         # Case 2: Registry lookup via app_id without explicit file paths.
-        has_explicit_any = any(str(body.get(k) or "").strip() for k in ("cli_jar", "patches_file", "input_apk"))
+        has_explicit_any = any(str(body.get(k) or "").strip() for k in ("cli_jar", "patches_file", "input_apk", "output_apk"))
         app_id = str(body.get("app_id") or "").strip().lower()
         if app_id and not has_explicit_any:
             from faserf_morphe.engine.config_registry import load_app_registry
@@ -240,6 +251,10 @@ def build_morphe_router(state: Any = None, get_user: Any | None = None) -> APIRo
                     {"ok": False, "error": "missing_upstream_url", "app_id": app_spec.app_name},
                     status_code=400,
                 )
+            try:
+                upstream_url = validate_deploy_endpoint(upstream_url)
+            except ValueError:
+                return JSONResponse({"ok": False, "error": "invalid_upstream_url"}, status_code=400)
             if body.get("publish", True) and (guard := _check_private_github_guard(cfg, state)) is not None:
                 return guard
             enriched = {
@@ -254,9 +269,21 @@ def build_morphe_router(state: Any = None, get_user: Any | None = None) -> APIRo
             return JSONResponse({"ok": True, "run_id": record["run_id"], "status": record["status"], "run": record}, status_code=202)
 
         # Case 3: Explicit paths (tests & custom builds).
+        if get_admin is not None:
+            admin_result = get_admin(request)
+            if inspect.isawaitable(admin_result):
+                await admin_result
         missing = [k for k in _REQUIRED_EXPLICIT_FIELDS if not str(body.get(k) or "").strip()]
         if missing:
             return JSONResponse({"error": "missing_fields", "fields": missing}, status_code=400)
+        roots = allowed_morphe_roots(cfg, state)
+        try:
+            for key in ("cli_jar", "patches_file", "input_apk"):
+                resolve_allowed_morphe_path(str(body[key]), roots)
+            if str(body.get("output_apk") or "").strip():
+                resolve_allowed_morphe_path(str(body["output_apk"]), roots)
+        except ValueError:
+            return JSONResponse({"ok": False, "error": "invalid_path"}, status_code=400)
         if body.get("publish", True) and (guard := _check_private_github_guard(cfg, state)) is not None:
             return guard
 
@@ -297,7 +324,7 @@ def build_morphe_router(state: Any = None, get_user: Any | None = None) -> APIRo
             return JSONResponse({"error": "not_found"}, status_code=404)
         return FileResponse(path=str(resolved), filename=Path(resolved).name, media_type="application/vnd.android.package-archive")
 
-    @router.post("/deploy", dependencies=auth_deps)
+    @router.post("/deploy", dependencies=admin_deps)
     async def trigger_deploy(request: Request) -> Any:
         cfg = get_morphe_config(state)
         if not cfg.enabled:
@@ -375,18 +402,45 @@ def build_morphe_router(state: Any = None, get_user: Any | None = None) -> APIRo
             if isinstance(t, dict)
         ]
 
+        validated_targets: list[DeployTarget] = []
+        for target in targets:
+            try:
+                norm_endpoint = validate_deploy_endpoint(target.endpoint)
+            except ValueError:
+                return JSONResponse({"ok": False, "error": "invalid_deploy_endpoint"}, status_code=400)
+            validated_targets.append(
+                DeployTarget(
+                    name=target.name, transport=target.transport, endpoint=norm_endpoint,
+                    token=target.token, device_id=target.device_id, topic=target.topic,
+                    timeout_seconds=target.timeout_seconds, enabled=target.enabled, headers=target.headers,
+                )
+            )
+        targets = validated_targets
+
+        roots = allowed_morphe_roots(cfg, state)
         raw_artifacts = body.get("artifacts")
         artifacts: list[ReleaseArtifact] = []
         if isinstance(raw_artifacts, list) and raw_artifacts:
             for item in raw_artifacts:
                 if not isinstance(item, dict) or not item.get("name"):
                     continue
+                raw_art_path = str(item.get("path") if item.get("path") is not None and str(item.get("path")).strip() else item["name"])
+                try:
+                    artifact_path = resolve_allowed_morphe_path(raw_art_path, roots)
+                except ValueError:
+                    return JSONResponse({"ok": False, "error": "invalid_artifact_path"}, status_code=400)
+                art_url = str(item.get("url") or "").strip()
+                if art_url:
+                    try:
+                        art_url = validate_deploy_endpoint(art_url)
+                    except ValueError:
+                        return JSONResponse({"ok": False, "error": "invalid_artifact_url"}, status_code=400)
                 artifacts.append(
                     ReleaseArtifact(
-                        path=Path(str(item.get("path") or item["name"])),
+                        path=artifact_path,
                         name=str(item["name"]),
                         sha256=str(item.get("sha256") or ""),
-                        url=str(item.get("url") or ""),
+                        url=art_url,
                         package_name=str(item.get("package_name") or ""),
                         version=str(item.get("version") or ""),
                     )
@@ -399,9 +453,13 @@ def build_morphe_router(state: Any = None, get_user: Any | None = None) -> APIRo
                     continue
                 if app_filter and entry.app_name.lower() != app_filter:
                     continue
+                try:
+                    entry_path = resolve_allowed_morphe_path(entry.apk, (cfg.local_dir,))
+                except ValueError:
+                    continue
                 artifacts.append(
                     ReleaseArtifact(
-                        path=cfg.local_dir / entry.apk,
+                        path=entry_path,
                         name=entry.apk,
                         sha256=entry.sha256,
                         size=entry.size,

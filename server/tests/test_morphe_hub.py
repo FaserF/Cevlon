@@ -20,6 +20,7 @@ def _build_app(
     *,
     enabled: bool = True,
     get_user: Any | None = None,
+    get_admin: Any | None = None,
     **opts: Any,
 ) -> tuple[TestClient, SimpleNamespace]:
     options: dict[str, Any] = {
@@ -31,7 +32,7 @@ def _build_app(
     options.update(opts)
     state = SimpleNamespace(data_dir=tmp_path, options=options, ui_prefs={})
     app = FastAPI()
-    app.include_router(build_morphe_router(state, get_user=get_user))
+    app.include_router(build_morphe_router(state, get_user=get_user, get_admin=get_admin))
     return TestClient(app), state
 
 
@@ -393,3 +394,75 @@ def test_deploy_endpoint_mocked(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
         json={"target": "https://mcphub.example.test/mcp", "app_id": "does-not-exist"},
     )
     assert resp_miss.status_code == 404 and resp_miss.json()["error"] == "no_matching_artifacts"
+
+
+def test_morphe_path_ssrf_and_admin_guardrails(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from fastapi import HTTPException
+
+    monkeypatch.setenv("MORPHE_ENABLED", "true")
+    client, _ = _build_app(tmp_path, enabled=True)
+    _seed_manifest(tmp_path / "apks")
+
+    for bad in ("/etc/passwd", "../outside.apk"):
+        resp = client.post(
+            "/api/v1/morphe/run",
+            json={
+                "app_name": "SampleApp",
+                "source": "morphe",
+                "cli_jar": bad,
+                "patches_file": str(tmp_path / "p.rvp"),
+                "input_apk": str(tmp_path / "in.apk"),
+                "publish": False,
+            },
+        )
+        assert resp.status_code == 400 and resp.json()["error"] == "invalid_path"
+
+    for bad_url in (
+        "file:///etc/passwd",
+        "http://169.254.169.254/latest/meta-data/",
+        "http://user:pass@mcphub.example.test/mcp",
+        "http://2852039166/latest/meta-data/",
+        "http://0xa9fea9fe/latest/meta-data/",
+        "http://allowed.example\\@169.254.169.254/",
+        "http://mcphub.example.test:99999/mcp",
+    ):
+        resp = client.post(
+            "/api/v1/morphe/deploy",
+            json={"targets": [{"name": "bad", "transport": "mcphub_adb", "endpoint": bad_url}]},
+        )
+        assert resp.status_code == 400 and resp.json()["error"] == "invalid_deploy_endpoint"
+
+    bad_art = client.post(
+        "/api/v1/morphe/deploy",
+        json={
+            "target": "https://mcphub.example.test/mcp",
+            "artifacts": [{"name": "evil.apk", "path": "/etc/passwd"}],
+        },
+    )
+    assert bad_art.status_code == 400 and bad_art.json()["error"] == "invalid_artifact_path"
+
+    def _deny_admin(request: Any = None) -> None:
+        del request
+        raise HTTPException(status_code=403, detail="admin_required")
+
+    restricted, _ = _build_app(tmp_path, enabled=True, get_admin=_deny_admin)
+    assert restricted.get("/api/v1/morphe/status").status_code == 200
+    assert restricted.post(
+        "/api/v1/morphe/deploy",
+        json={"target": "https://mcphub.example.test/mcp"},
+    ).status_code == 403
+    assert restricted.post(
+        "/api/v1/morphe/run",
+        json={"app_id": "youtube", "output_apk": str(tmp_path / "out.apk")},
+    ).status_code == 403
+    assert restricted.post(
+        "/api/v1/morphe/run",
+        json={
+            "app_name": "SampleApp",
+            "source": "morphe",
+            "cli_jar": str(tmp_path / "c.jar"),
+            "patches_file": str(tmp_path / "p.rvp"),
+            "input_apk": str(tmp_path / "in.apk"),
+            "publish": False,
+        },
+    ).status_code == 403

@@ -101,7 +101,7 @@ def build_router(state: Any) -> APIRouter:
     router.include_router(build_music_parity_router(state, _get_user))
     router.include_router(build_accounts_router(state, _get_user))
     router.include_router(build_switchcraft_router(state, _get_user))
-    router.include_router(build_morphe_router(state, _get_user))
+    router.include_router(build_morphe_router(state, _get_user, _get_admin))
     router.include_router(build_nexscore_router(state, _get_user))
     router.include_router(build_windows_remote_router(state, _get_user))
     router.include_router(build_connect_router(state, _get_user))
