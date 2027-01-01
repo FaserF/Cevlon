@@ -12,11 +12,12 @@ import org.junit.Test
 class TvAndLawnchairUpgradeTest {
 
     @Test
-    fun tvInputsAlwaysPlacedAtVeryBottom() {
+    fun tvInputsAlwaysPlacedAtVeryBottomAndSmartFeedAfterApps() {
         val rows = listOf("smart_feed", "your_apps", "tv_inputs", "continue_watching", "channels")
         val resolved = resolveEffectiveOrderedRows(rows, emptySet(), hasTvInputs = true)
         assertEquals("tv_inputs", resolved.last())
-        assertEquals("smart_feed", resolved.first())
+        assertEquals("your_apps", resolved.first())
+        assertTrue(resolved.indexOf("smart_feed") > resolved.indexOf("your_apps"))
 
         val inserted = resolveEffectiveOrderedRows(listOf("your_apps", "continue_watching"), emptySet(), hasTvInputs = true)
         assertEquals(listOf("your_apps", "continue_watching", "tv_inputs"), inserted)

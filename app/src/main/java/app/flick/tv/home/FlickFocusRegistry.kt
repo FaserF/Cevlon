@@ -70,12 +70,29 @@ internal fun retainValidHomeRequesters(
     requesters.keys.retainAll { key -> key in validKeys || key.startsWith("music:") || key.startsWith("gutter:") || key.startsWith("jfchip:") }
 }
 
+/**
+ * Ensures `"smart_feed"` is always ordered after `"your_apps"` whenever both are present.
+ * Leaves `"smart_feed"` untouched if it is already after `"your_apps"` or if `"your_apps"` is absent.
+ */
+internal fun <T> ensureSmartFeedAfterYourApps(items: List<T>, idOf: (T) -> String): List<T> {
+    val appsIdx = items.indexOfFirst { idOf(it) == "your_apps" }
+    val feedIdx = items.indexOfFirst { idOf(it) == "smart_feed" }
+    if (appsIdx < 0 || feedIdx < 0 || feedIdx > appsIdx) return items
+    val mutable = items.toMutableList()
+    val feed = mutable.removeAt(feedIdx)
+    val newAppsIdx = mutable.indexOfFirst { idOf(it) == "your_apps" }
+    mutable.add(newAppsIdx + 1, feed)
+    return mutable
+}
+
 internal fun resolveEffectiveOrderedRows(
     rowOrder: List<String>,
     hiddenRows: Set<String>,
     hasTvInputs: Boolean,
 ): List<String> {
-    val base = rowOrder.filter { it !in hiddenRows }.distinct().ifEmpty { listOf("your_apps") }
+    val base = ensureSmartFeedAfterYourApps(
+        rowOrder.filter { it !in hiddenRows }.distinct().ifEmpty { listOf("your_apps") },
+    ) { it }
     if (!hasTvInputs || "tv_inputs" in hiddenRows) return base
     // Always place tv_inputs at the very bottom of the For you feed.
     return base.filterNot { it == "tv_inputs" } + "tv_inputs"
@@ -261,7 +278,9 @@ internal fun resolveTopRowFocusTarget(
 internal fun orderVisibleChannelsForHome(
     channels: List<de.faserf.common.TvHomeChannelConfig>,
 ): List<de.faserf.common.TvHomeChannelConfig> {
-    val visible = channels.filter { it.visible && !de.faserf.common.TvHomeChannelsCodec.isShadowedByVisibleBuiltin(it, channels) }
+    val visible = ensureSmartFeedAfterYourApps(
+        channels.filter { it.visible && !de.faserf.common.TvHomeChannelsCodec.isShadowedByVisibleBuiltin(it, channels) },
+    ) { it.id }
     val tvInputs = visible.filter { it.id == "tv_inputs" }
     return if (tvInputs.isEmpty()) visible else visible.filterNot { it.id == "tv_inputs" } + tvInputs
 }

@@ -361,4 +361,39 @@ class FlickFocusRegistryTest {
         assertEquals(1, map["continue_watching"])
         assertEquals(2, map["tv_inputs"])
     }
+
+    @Test fun orderVisibleChannelsForHomeAlwaysPlacesSmartFeedAfterYourApps() {
+        val feedBeforeApps = listOf(
+            de.faserf.common.TvHomeChannelConfig("smart_feed", de.faserf.common.TvChannelKind.BUILTIN, visible = true),
+            de.faserf.common.TvHomeChannelConfig("continue_watching", de.faserf.common.TvChannelKind.BUILTIN, visible = true),
+            de.faserf.common.TvHomeChannelConfig("your_apps", de.faserf.common.TvChannelKind.BUILTIN, visible = true),
+            de.faserf.common.TvHomeChannelConfig("tv_inputs", de.faserf.common.TvChannelKind.BUILTIN, visible = true),
+        )
+        assertEquals(
+            listOf("continue_watching", "your_apps", "smart_feed", "tv_inputs"),
+            orderVisibleChannelsForHome(feedBeforeApps).map { it.id },
+        )
+        val map = computeRenderedLazyIndexMap(
+            channels = feedBeforeApps,
+            visibleRowKeys = listOf("continue_watching", "your_apps", "smart_feed", "tv_inputs"),
+            headerItemsCount = 0,
+            child = false,
+            showContinue = true,
+        )
+        assertEquals(0, map["continue_watching"])
+        assertEquals(1, map["your_apps"])
+        assertEquals(2, map["smart_feed"])
+        assertEquals(3, map["tv_inputs"])
+
+        val alreadyAfter = listOf(
+            de.faserf.common.TvHomeChannelConfig("hero_carousel", de.faserf.common.TvChannelKind.BUILTIN, visible = true),
+            de.faserf.common.TvHomeChannelConfig("your_apps", de.faserf.common.TvChannelKind.BUILTIN, visible = true),
+            de.faserf.common.TvHomeChannelConfig("continue_watching", de.faserf.common.TvChannelKind.BUILTIN, visible = true),
+            de.faserf.common.TvHomeChannelConfig("smart_feed", de.faserf.common.TvChannelKind.BUILTIN, visible = true),
+        )
+        assertEquals(
+            listOf("hero_carousel", "your_apps", "continue_watching", "smart_feed"),
+            orderVisibleChannelsForHome(alreadyAfter).map { it.id },
+        )
+    }
 }

@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +69,23 @@ import de.faserf.common.TvHomeChannelConfig
 
 internal val PROJECTIVY_GUTTER_WIDTH: Dp = 44.dp
 
+internal enum class ChannelGutterAction { REORDER, EDIT, HIDE }
+
+internal fun resolveGutterVerticalMove(
+    current: ChannelGutterAction,
+    direction: Int,
+    canHide: Boolean,
+): ChannelGutterAction? {
+    val actions = if (canHide) {
+        listOf(ChannelGutterAction.REORDER, ChannelGutterAction.EDIT, ChannelGutterAction.HIDE)
+    } else {
+        listOf(ChannelGutterAction.REORDER, ChannelGutterAction.EDIT)
+    }
+    val idx = actions.indexOf(current)
+    if (idx < 0) return null
+    return actions.getOrNull(idx + direction)
+}
+
 internal fun computeChannelGutterAlphas(
     isReordering: Boolean,
     gutterFocused: Boolean,
@@ -109,11 +127,35 @@ internal fun TvChannelRowShell(
     content: @Composable (contentStartPad: Dp) -> Unit,
 ) {
     var gutterFocused by remember { mutableStateOf(false) }
+    var focusedAction by remember { mutableStateOf<ChannelGutterAction?>(null) }
     val internalReorderFr = remember { FocusRequester() }
     val reorderFr = reorderFocusRequester ?: internalReorderFr
     val editFr = remember { FocusRequester() }
     val hideFr = remember { FocusRequester() }
     val canHide = channel.id != "your_apps"
+    fun focusGutterAction(action: ChannelGutterAction) {
+        focusedAction = action
+        val target = when (action) {
+            ChannelGutterAction.REORDER -> reorderFr
+            ChannelGutterAction.EDIT -> editFr
+            ChannelGutterAction.HIDE -> if (canHide) hideFr else editFr
+        }
+        runCatching { target.requestFocus() }
+    }
+    fun markGutterFocused(focused: Boolean, action: ChannelGutterAction? = null) {
+        if (action != null && focused) focusedAction = action
+        if (!focused) focusedAction = null
+        if (gutterFocused != focused) {
+            gutterFocused = focused
+            onGutterFocusChanged(focused)
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(isReordering) {
+        if (isReordering) {
+            focusedAction = ChannelGutterAction.REORDER
+            runCatching { reorderFr.requestFocus() }
+        }
+    }
     val (targetControlsAlpha, targetWhisperAlpha) = computeChannelGutterAlphas(
         isReordering = isReordering,
         gutterFocused = gutterFocused,
@@ -153,12 +195,18 @@ internal fun TvChannelRowShell(
                         .background(M3ExpressiveTokens.AccentPrimary.copy(alpha = 0.08f))
                         .border(1.5.dp, borderColor, rowShape)
                         .onPreviewKeyEvent { ev ->
-                            if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                             when (ev.key) {
-                                Key.DirectionUp -> { onMoveDelta(-1); true }
-                                Key.DirectionDown -> { onMoveDelta(1); true }
+                                Key.DirectionUp -> {
+                                    if (ev.type == KeyEventType.KeyDown) onMoveDelta(-1)
+                                    true
+                                }
+                                Key.DirectionDown -> {
+                                    if (ev.type == KeyEventType.KeyDown) onMoveDelta(1)
+                                    true
+                                }
                                 Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.Back -> {
-                                    onFinishReorder(); true
+                                    if (ev.type == KeyEventType.KeyDown) onFinishReorder()
+                                    true
                                 }
                                 else -> true
                             }
@@ -188,16 +236,29 @@ internal fun TvChannelRowShell(
                         )
                     }
                     val gutterFocusable = enabled && (isRowActive || gutterFocused || isReordering)
-                    androidx.compose.runtime.DisposableEffect(Unit) {
-                        onDispose { if (gutterFocused) onGutterFocusChanged(false) }
+                    androidx.compose.runtime.DisposableEffect(channel.id) {
+                        onDispose { onGutterFocusChanged(false) }
                     }
                     Column(
                         modifier = Modifier
-                            .onFocusChanged {
-                                val focused = it.hasFocus
-                                if (gutterFocused != focused) {
-                                    gutterFocused = focused
-                                    onGutterFocusChanged(focused)
+                            .focusGroup()
+                            .onFocusChanged { markGutterFocused(it.hasFocus) }
+                            .onPreviewKeyEvent { ev ->
+                                if (isReordering) return@onPreviewKeyEvent false
+                                when (ev.key) {
+                                    Key.DirectionUp, Key.DirectionDown -> {
+                                        if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
+                                        val dir = if (ev.key == Key.DirectionUp) -1 else 1
+                                        val cur = focusedAction
+                                        if (cur == null) {
+                                            focusGutterAction(if (dir < 0) ChannelGutterAction.REORDER else if (canHide) ChannelGutterAction.HIDE else ChannelGutterAction.EDIT)
+                                        } else {
+                                            resolveGutterVerticalMove(cur, dir, canHide)?.let(::focusGutterAction)
+                                        }
+                                        true
+                                    }
+                                    Key.DirectionLeft -> true
+                                    else -> false
                                 }
                             }
                             .graphicsLayer {
@@ -220,7 +281,8 @@ internal fun TvChannelRowShell(
                                     up = FocusRequester.Cancel
                                     start = FocusRequester.Cancel
                                     down = editFr
-                                },
+                                }
+                                .onFocusChanged { if (it.isFocused) markGutterFocused(true, ChannelGutterAction.REORDER) },
                             onClick = { if (isReordering) onFinishReorder() else onStartReorder() },
                         )
                         GutterIconButton(
@@ -234,7 +296,8 @@ internal fun TvChannelRowShell(
                                     up = reorderFr
                                     start = FocusRequester.Cancel
                                     down = if (canHide) hideFr else FocusRequester.Cancel
-                                },
+                                }
+                                .onFocusChanged { if (it.isFocused) markGutterFocused(true, ChannelGutterAction.EDIT) },
                             onClick = onEditChannel,
                         )
                         if (canHide) {
@@ -249,7 +312,8 @@ internal fun TvChannelRowShell(
                                         up = editFr
                                         start = FocusRequester.Cancel
                                         down = FocusRequester.Cancel
-                                    },
+                                    }
+                                    .onFocusChanged { if (it.isFocused) markGutterFocused(true, ChannelGutterAction.HIDE) },
                                 onClick = onHideChannel,
                             )
                         }

@@ -133,7 +133,7 @@ internal fun LazyListScope.renderSettingsCategoryItems(
             item {
                 OsSettingRow("Home Row Order", "Current: ${cfg.homeRowOrder.replace(",", " → ")}  •  ${DeviceCopy.action(isPhoneUi, "cycle presets")}", Icons.Default.Home) {
                     val presets = listOf(
-                        "smart_feed,continue_watching,your_apps,channels",
+                        "your_apps,smart_feed,continue_watching,channels",
                         "your_apps,continue_watching,smart_feed,channels",
                         "continue_watching,your_apps,smart_feed,channels",
                     )

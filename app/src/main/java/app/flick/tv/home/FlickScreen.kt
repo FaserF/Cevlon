@@ -56,7 +56,7 @@ fun FlickScreen(
     state: HomeState,
     actions: HomeActions,
     smartFeed: List<SmartFeedCard> = emptyList(),
-    rowOrder: List<String> = listOf("smart_feed", "your_apps", "continue_watching", "channels"),
+    rowOrder: List<String> = listOf("your_apps", "continue_watching", "smart_feed", "channels"),
     hiddenRows: Set<String> = emptySet(),
     topSpacerDp: Int = 64,
     isIdle: Boolean = false,
@@ -150,7 +150,8 @@ fun FlickScreen(
     var hasActiveHomeFocus by remember { mutableStateOf(false) }
     var focusLostAtMs by remember { mutableLongStateOf(0L) }
     var reorderingChannelId by remember { mutableStateOf<String?>(null) }
-    var gutterFocused by remember { mutableStateOf(false) }
+    val focusedGutterIds = remember { mutableStateMapOf<String, Boolean>() }
+    val gutterFocused = focusedGutterIds.isNotEmpty()
     var firstFilteredJfId by remember { mutableStateOf<String?>(null) }
     var mediaVerticalZone by remember { mutableStateOf(false to false) }
 
@@ -442,7 +443,7 @@ fun FlickScreen(
             onFinishReorder = { reorderingChannelId = null },
             onOpenChannelManager = onOpenChannelManager,
             onHideChannel = { hiddenId ->
-                gutterFocused = false
+                focusedGutterIds.remove(hiddenId)
                 if (reorderingChannelId == hiddenId) reorderingChannelId = null
                 val remaining = visibleRowKeys.filterNot { it == hiddenId }
                 val nextRowKey = remaining.getOrNull(visibleRowKeys.indexOf(hiddenId).coerceIn(0, (remaining.lastIndex).coerceAtLeast(0)))
@@ -455,7 +456,7 @@ fun FlickScreen(
                     }
                 }
             },
-            onGutterFocusChanged = { gutterFocused = it },
+            onGutterFocusChanged = { id, f -> if (f) focusedGutterIds[id] = true else focusedGutterIds.remove(id) },
             pluginShelves = pluginShelves, onOpenPluginLink = onOpenPluginLink, pluginQuickBar = pluginQuickBar,
             rowFocusRestorer = { rk -> (safeLastFocusedByRow()[rk] ?: rowStartKey(rk))?.let { requesters[it] } ?: FocusRequester.Default },
             nowPlayingEnvelope = nowPlayingEnvelope, unifiedMediaActions = unifiedMediaActions,

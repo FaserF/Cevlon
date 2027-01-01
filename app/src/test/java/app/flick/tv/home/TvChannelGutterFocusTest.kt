@@ -232,4 +232,19 @@ class TvChannelGutterFocusTest {
         assertTrue(bottomConsumed)
         assertTrue(topConsumed)
     }
+
+    @Test
+    fun gutterVerticalNavigationMovesBetweenReorderEditAndHideWithoutEscaping() {
+        assertEquals(ChannelGutterAction.REORDER, resolveGutterVerticalMove(ChannelGutterAction.EDIT, -1, canHide = true))
+        assertEquals(ChannelGutterAction.HIDE, resolveGutterVerticalMove(ChannelGutterAction.EDIT, 1, canHide = true))
+        assertEquals(ChannelGutterAction.EDIT, resolveGutterVerticalMove(ChannelGutterAction.REORDER, 1, canHide = true))
+        assertEquals(null, resolveGutterVerticalMove(ChannelGutterAction.REORDER, -1, canHide = true))
+        assertEquals(ChannelGutterAction.EDIT, resolveGutterVerticalMove(ChannelGutterAction.HIDE, -1, canHide = true))
+        assertEquals(null, resolveGutterVerticalMove(ChannelGutterAction.HIDE, 1, canHide = true))
+
+        assertEquals(ChannelGutterAction.REORDER, resolveGutterVerticalMove(ChannelGutterAction.EDIT, -1, canHide = false))
+        assertEquals(null, resolveGutterVerticalMove(ChannelGutterAction.EDIT, 1, canHide = false))
+        assertEquals(ChannelGutterAction.EDIT, resolveGutterVerticalMove(ChannelGutterAction.REORDER, 1, canHide = false))
+        assertEquals(null, resolveGutterVerticalMove(ChannelGutterAction.REORDER, -1, canHide = false))
+    }
 }

@@ -95,7 +95,7 @@ internal data class FlickHomeRowContext(
     val onFinishReorder: () -> Unit,
     val onOpenChannelManager: (String?) -> Unit,
     val onHideChannel: (String) -> Unit,
-    val onGutterFocusChanged: (Boolean) -> Unit = {},
+    val onGutterFocusChanged: (String, Boolean) -> Unit = { _, _ -> },
     val pluginShelves: List<PluginShelf> = emptyList(),
     val onOpenPluginLink: (String) -> Unit = {},
     val pluginQuickBar: (@androidx.compose.runtime.Composable () -> Unit)? = null,
@@ -149,7 +149,7 @@ internal fun LazyListScope.renderFlickHomeRows(
                 onStartReorder = { ctx.onStartReorder(ch.id) }, onMoveDelta = { delta -> ctx.onMoveChannelDelta(ch.id, delta) }, onFinishReorder = ctx.onFinishReorder,
                 onEditChannel = { ctx.onOpenChannelManager(ch.id) }, onHideChannel = { ctx.onHideChannel(ch.id) },
                 onRowFocused = { if (!(rowKey == "jellyfin_recs" && ctx.focusState.activeRowKey == JELLYFIN_CHIPS_ROW_KEY)) ctx.onActiveRowChange(rowKey) },
-                onGutterFocusChanged = ctx.onGutterFocusChanged, modifier = modifier, content = body,
+                onGutterFocusChanged = { focused -> ctx.onGutterFocusChanged(ch.id, focused) }, modifier = modifier, content = body,
             )
         }
         when {
