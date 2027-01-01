@@ -56,14 +56,23 @@ class QueueAddBody(BaseModel):
 
 
 class QueueReorderBody(BaseModel):
-    from_index: int
-    to_index: int
+    from_index: int | None = None
+    to_index: int | None = None
+    itemId: str | None = None
+    item_id: str | None = None
+    direction: str | None = None
+    toIndex: int | None = None
+
+
+class ApproveGuestBody(BaseModel):
+    approve: bool = True
 
 
 class GuestPlaybackBody(BaseModel):
     action: str
     position_ms: int | None = None
     volume: float | None = None
+    muted: bool | None = None
 
 
 class ReactBody(BaseModel):
@@ -143,7 +152,7 @@ def build_shared_sessions_router(state: Any, get_user: Any) -> APIRouter:
             _raise_http(exc)
         await mgr.broadcast_state(sess, event="participant_joined")
         snap = sess.guest_state_dict(viewer=guest) if guest.status == "active" else sess.preview_dict()
-        return {"guestToken": raw_token, "guestId": guest.guest_id, "status": guest.status, "session": snap}
+        return {"ok": True, "guestToken": raw_token, "guestId": guest.guest_id, "status": guest.status, "state": snap, "session": snap}
 
     @router.get("/api/v1/sessions/live/{share_token}")
     async def get_live_shared_session(
@@ -182,13 +191,17 @@ def build_shared_sessions_router(state: Any, get_user: Any) -> APIRouter:
         await mgr.broadcast_state(sess, event="queue_updated")
         return {"ok": True, "item": item.to_dict(), "index": index, "session": sess.guest_state_dict(viewer=guest)}
 
-    @router.delete("/api/v1/sessions/live/{share_token}/queue/{index}")
+    @router.delete("/api/v1/sessions/live/{share_token}/queue/{item_ref}")
     async def guest_remove_queue(
-        share_token: str, index: int, x_session_guest_token: str | None = Header(default=None)
+        share_token: str, item_ref: str, x_session_guest_token: str | None = Header(default=None)
     ) -> dict[str, Any]:
         try:
             sess, guest = _auth_guest(mgr, share_token, x_session_guest_token)
-            removed = mgr.remove_queue_item(sess, guest, index)
+            if item_ref.isdigit():
+                idx = int(item_ref)
+            else:
+                idx = next((i for i, q in enumerate(sess.queue) if q.item_id == item_ref), -1)
+            removed = mgr.remove_queue_item(sess, guest, idx)
         except SessionError as exc:
             _raise_http(exc)
         await mgr.broadcast_state(sess, event="queue_updated")
@@ -200,7 +213,17 @@ def build_shared_sessions_router(state: Any, get_user: Any) -> APIRouter:
     ) -> dict[str, Any]:
         try:
             sess, guest = _auth_guest(mgr, share_token, x_session_guest_token)
-            mgr.reorder_queue(sess, guest, body.from_index, body.to_index)
+            from_idx = body.from_index
+            to_idx = body.to_index if body.to_index is not None else body.toIndex
+            ref_id = body.item_id or body.itemId
+            if from_idx is None and ref_id:
+                from_idx = next((i for i, q in enumerate(sess.queue) if q.item_id == ref_id), -1)
+            if from_idx is None:
+                raise SessionError(400, "from_index or itemId is required")
+            if to_idx is None:
+                delta = -1 if str(body.direction or "").lower() == "up" else 1
+                to_idx = max(0, min(len(sess.queue) - 1, from_idx + delta))
+            mgr.reorder_queue(sess, guest, from_idx, to_idx)
         except SessionError as exc:
             _raise_http(exc)
         await mgr.broadcast_state(sess, event="queue_updated")
@@ -212,7 +235,14 @@ def build_shared_sessions_router(state: Any, get_user: Any) -> APIRouter:
     ) -> dict[str, Any]:
         try:
             sess, guest = _auth_guest(mgr, share_token, x_session_guest_token)
-            mgr.apply_playback(sess, guest, action=body.action, position_ms=body.position_ms, volume=body.volume)
+            mgr.apply_playback(
+                sess,
+                guest,
+                action=body.action,
+                position_ms=body.position_ms,
+                volume=body.volume,
+                muted=body.muted,
+            )
         except SessionError as exc:
             _raise_http(exc)
         await mgr.broadcast_state(sess, event="playback_updated")
@@ -240,7 +270,7 @@ def build_shared_sessions_router(state: Any, get_user: Any) -> APIRouter:
         except SessionError as exc:
             _raise_http(exc)
         await mgr.broadcast_state(sess, event="reaction")
-        return {"ok": True, "reaction": entry}
+        return {"ok": True, "reaction": entry, "session": sess.guest_state_dict(viewer=guest)}
 
     @router.websocket("/api/ws/sessions/{share_token}")
     async def ws_shared_session(websocket: WebSocket, share_token: str) -> None:
@@ -304,22 +334,31 @@ def build_shared_sessions_router(state: Any, get_user: Any) -> APIRouter:
         try:
             mgr.get_by_id(session_id, host_user_id=uid)
             sess = mgr.rotate_link(session_id)
-            return {"ok": True, "sessionId": sess.session_id, "shareToken": sess.share_token}
+            await mgr.broadcast_state(sess, event="link_rotated")
+            return {"ok": True, "sessionId": sess.session_id, "shareToken": sess.share_token, "session": sess.host_dict()}
         except SessionError as exc:
             _raise_http(exc)
 
     @router.post("/api/v1/sessions/{session_id}/guests/{guest_id}/approve")
     async def approve_shared_session_guest(
-        session_id: str, guest_id: str, principal: Any = Depends(get_user)
+        session_id: str,
+        guest_id: str,
+        body: ApproveGuestBody | None = None,
+        principal: Any = Depends(get_user),
     ) -> dict[str, Any]:
         uid, _ = _principal_meta(principal)
+        approve = True if body is None else body.approve
         try:
             sess = mgr.get_by_id(session_id, host_user_id=uid)
-            guest = mgr.approve_guest(session_id, guest_id)
+            guest = mgr.approve_guest(session_id, guest_id) if approve else mgr.reject_guest(session_id, guest_id)
         except SessionError as exc:
             _raise_http(exc)
-        await mgr.broadcast_state(sess, event="participant_approved")
-        return {"ok": True, "guest": guest.host_dict(sess.config.permissions)}
+        await mgr.broadcast_state(sess, event="participant_approved" if approve else "participant_rejected")
+        return {
+            "ok": True,
+            "guest": guest.host_dict(sess.config.permissions) if approve else guest.public_dict(),
+            "session": sess.host_dict(),
+        }
 
     @router.post("/api/v1/sessions/{session_id}/guests/{guest_id}/kick")
     async def kick_shared_session_guest(
@@ -332,7 +371,7 @@ def build_shared_sessions_router(state: Any, get_user: Any) -> APIRouter:
         except SessionError as exc:
             _raise_http(exc)
         await mgr.broadcast_state(sess, event="participant_kicked")
-        return {"ok": True, "guest": guest.public_dict()}
+        return {"ok": True, "guest": guest.public_dict(), "session": sess.host_dict()}
 
     @router.patch("/api/v1/sessions/{session_id}/guests/{guest_id}/permissions")
     async def update_shared_session_guest_permissions(
@@ -345,7 +384,7 @@ def build_shared_sessions_router(state: Any, get_user: Any) -> APIRouter:
         except SessionError as exc:
             _raise_http(exc)
         await mgr.broadcast_state(sess, event="permissions_updated")
-        return {"ok": True, "guest": guest.host_dict(sess.config.permissions)}
+        return {"ok": True, "guest": guest.host_dict(sess.config.permissions), "session": sess.host_dict()}
 
     @router.delete("/api/v1/sessions/{session_id}")
     async def delete_shared_session(session_id: str, principal: Any = Depends(get_user)) -> dict[str, Any]:

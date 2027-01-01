@@ -140,49 +140,53 @@ export function updateSharedSessionConfig(
   });
 }
 
-export function rotateSharedSessionLink(sessionId: string): Promise<SharedSessionState> {
-  return apiJson<SharedSessionState>(
+export async function rotateSharedSessionLink(sessionId: string): Promise<SharedSessionState> {
+  const res = await apiJson<SharedSessionState & { session?: SharedSessionState }>(
     `${HOST_SESSIONS_BASE}/${encodeURIComponent(sessionId)}/rotate-link`,
     { method: "POST" },
   );
+  return res.session ?? res;
 }
 
-export function approveSessionGuest(
+export async function approveSessionGuest(
   sessionId: string,
   participantId: string,
   approve = true,
 ): Promise<SharedSessionState> {
-  return apiJson<SharedSessionState>(
+  const res = await apiJson<SharedSessionState & { session?: SharedSessionState }>(
     `${HOST_SESSIONS_BASE}/${encodeURIComponent(sessionId)}/guests/${encodeURIComponent(participantId)}/approve`,
     {
       method: "POST",
       body: JSON.stringify({ approve }),
     },
   );
+  return res.session ?? res;
 }
 
-export function kickSessionGuest(
+export async function kickSessionGuest(
   sessionId: string,
   participantId: string,
 ): Promise<SharedSessionState> {
-  return apiJson<SharedSessionState>(
+  const res = await apiJson<SharedSessionState & { session?: SharedSessionState }>(
     `${HOST_SESSIONS_BASE}/${encodeURIComponent(sessionId)}/guests/${encodeURIComponent(participantId)}/kick`,
     { method: "POST" },
   );
+  return res.session ?? res;
 }
 
-export function updateSessionGuestPermissions(
+export async function updateSessionGuestPermissions(
   sessionId: string,
   participantId: string,
   permissions: Partial<SharedSessionPermissions>,
 ): Promise<SharedSessionState> {
-  return apiJson<SharedSessionState>(
+  const res = await apiJson<SharedSessionState & { session?: SharedSessionState }>(
     `${HOST_SESSIONS_BASE}/${encodeURIComponent(sessionId)}/guests/${encodeURIComponent(participantId)}/permissions`,
     {
       method: "PATCH",
       body: JSON.stringify({ permissions: toSnakePermissions(permissions) }),
     },
   );
+  return res.session ?? res;
 }
 
 export function endSharedSession(sessionId: string): Promise<{ ok: boolean }> {
@@ -199,11 +203,11 @@ export function fetchSessionJoinPreview(shareToken: string): Promise<SessionJoin
   );
 }
 
-export function joinSharedSession(
+export async function joinSharedSession(
   shareToken: string,
   payload: { displayName: string; password?: string },
 ): Promise<JoinSessionResponse> {
-  return guestFetchJson<JoinSessionResponse>(
+  const res = await guestFetchJson<JoinSessionResponse & { session?: SharedSessionState }>(
     `${JOIN_SESSIONS_BASE}/${encodeURIComponent(shareToken)}`,
     {
       method: "POST",
@@ -213,6 +217,7 @@ export function joinSharedSession(
       }),
     },
   );
+  return { ...res, ok: res.ok ?? true, state: res.state ?? res.session };
 }
 
 export function fetchLiveGuestSession(
@@ -238,7 +243,7 @@ export async function searchGuestSessionCatalog(
   return res.items ?? res.results ?? [];
 }
 
-export function guestAddToQueue(
+export async function guestAddToQueue(
   shareToken: string,
   item: {
     id?: string;
@@ -252,7 +257,7 @@ export function guestAddToQueue(
   },
   guestToken: string,
 ): Promise<SharedSessionState> {
-  return guestFetchJson<SharedSessionState>(
+  const res = await guestFetchJson<SharedSessionState & { session?: SharedSessionState }>(
     `${LIVE_SESSIONS_BASE}/${encodeURIComponent(shareToken)}/queue/add`,
     {
       method: "POST",
@@ -267,30 +272,32 @@ export function guestAddToQueue(
       }),
     },
   );
+  return res.session ?? res;
 }
 
-export function guestRemoveFromQueue(
+export async function guestRemoveFromQueue(
   shareToken: string,
   itemId: string,
   guestToken: string,
 ): Promise<SharedSessionState> {
-  return guestFetchJson<SharedSessionState>(
+  const res = await guestFetchJson<SharedSessionState & { session?: SharedSessionState }>(
     `${LIVE_SESSIONS_BASE}/${encodeURIComponent(shareToken)}/queue/${encodeURIComponent(itemId)}`,
     {
       method: "DELETE",
       guestToken,
     },
   );
+  return res.session ?? res;
 }
 
-export function guestReorderQueue(
+export async function guestReorderQueue(
   shareToken: string,
   itemId: string,
   direction: "up" | "down",
   guestToken: string,
   toIndex?: number,
 ): Promise<SharedSessionState> {
-  return guestFetchJson<SharedSessionState>(
+  const res = await guestFetchJson<SharedSessionState & { session?: SharedSessionState }>(
     `${LIVE_SESSIONS_BASE}/${encodeURIComponent(shareToken)}/queue/reorder`,
     {
       method: "POST",
@@ -298,15 +305,16 @@ export function guestReorderQueue(
       body: JSON.stringify({ itemId, direction, ...(toIndex !== undefined ? { toIndex } : {}) }),
     },
   );
+  return res.session ?? res;
 }
 
-export function guestPlaybackAction(
+export async function guestPlaybackAction(
   shareToken: string,
   action: GuestPlaybackAction,
   guestToken: string,
   options?: { positionMs?: number; volume?: number; muted?: boolean },
 ): Promise<SharedSessionState> {
-  return guestFetchJson<SharedSessionState>(
+  const res = await guestFetchJson<SharedSessionState & { session?: SharedSessionState }>(
     `${LIVE_SESSIONS_BASE}/${encodeURIComponent(shareToken)}/playback`,
     {
       method: "POST",
@@ -315,30 +323,33 @@ export function guestPlaybackAction(
         action,
         ...(options?.positionMs !== undefined ? { position_ms: options.positionMs } : {}),
         ...(options?.volume !== undefined ? { volume: options.volume } : {}),
+        ...(options?.muted !== undefined ? { muted: options.muted } : {}),
       }),
     },
   );
+  return res.session ?? res;
 }
 
-export function guestVoteToSkip(
+export async function guestVoteToSkip(
   shareToken: string,
   guestToken: string,
 ): Promise<SharedSessionState> {
-  return guestFetchJson<SharedSessionState>(
+  const res = await guestFetchJson<SharedSessionState & { session?: SharedSessionState }>(
     `${LIVE_SESSIONS_BASE}/${encodeURIComponent(shareToken)}/vote-skip`,
     {
       method: "POST",
       guestToken,
     },
   );
+  return res.session ?? res;
 }
 
-export function guestReact(
+export async function guestReact(
   shareToken: string,
   emoji: string,
   guestToken: string,
 ): Promise<SharedSessionState> {
-  return guestFetchJson<SharedSessionState>(
+  const res = await guestFetchJson<SharedSessionState & { session?: SharedSessionState }>(
     `${LIVE_SESSIONS_BASE}/${encodeURIComponent(shareToken)}/react`,
     {
       method: "POST",
@@ -346,4 +357,5 @@ export function guestReact(
       body: JSON.stringify({ emoji }),
     },
   );
+  return res.session ?? res;
 }

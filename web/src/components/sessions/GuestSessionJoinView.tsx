@@ -113,7 +113,7 @@ export function GuestSessionJoinView({ shareToken }: { shareToken: string }) {
         displayName: displayName.trim(),
         ...(password ? { password } : {}),
       });
-      if (!res.ok || res.status === "denied") {
+      if (res.ok === false || res.status === "denied") {
         setError(res.error || res.message || "Unable to join session.");
         return;
       }

@@ -302,15 +302,19 @@ class SharedSessionManager:
         action: str,
         position_ms: int | None = None,
         volume: float | None = None,
+        muted: bool | None = None,
     ) -> None:
         act = action.strip().lower()
         if act in {"play", "pause", "toggle"}:
             self.require_permission(sess, guest, "playback_play_pause")
             sess.is_playing = (not sess.is_playing) if act == "toggle" else (act == "play")
-        elif act == "skip":
+        elif act in {"skip", "next"}:
             self.require_permission(sess, guest, "playback_skip")
             self.advance_queue(sess)
             return
+        elif act == "previous":
+            self.require_permission(sess, guest, "playback_seek")
+            sess.position_ms = 0
         elif act == "seek":
             self.require_permission(sess, guest, "playback_seek")
             if position_ms is None:
@@ -321,6 +325,10 @@ class SharedSessionManager:
             if volume is None:
                 raise SessionError(400, "volume is required")
             sess.volume = max(0.0, min(1.0, float(volume)))
+        elif act == "mute":
+            self.require_permission(sess, guest, "volume_control")
+            should_mute = (sess.volume > 0.0) if muted is None else bool(muted)
+            sess.volume = 0.0 if should_mute else (volume if volume is not None and volume > 0.0 else 1.0)
         else:
             raise SessionError(400, f"Unsupported playback action: {act}")
         sess.touch()
