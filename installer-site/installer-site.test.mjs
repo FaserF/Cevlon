@@ -69,5 +69,13 @@ test("installer.js uses case-sensitive /Cevlon/ URL and valid syntax", () => {
   const src = fs.readFileSync(full, "utf-8");
   assert.ok(!src.includes("faserf.github.io/cevlon/"), "must use case-sensitive /Cevlon/ GitHub Pages path");
   assert.ok(!src.includes("cevlon-x86_64.img.zst"), "must not hardcode unversioned 404 .img.zst URL");
+  for (const key of ["cardImacTitle", "cardPcTitle", "cardDebianTitle", "cardHaTitle", "footerTagline", "footerAiNotice", "navAria", "dockAria"]) {
+    assert.ok(src.includes(`${key}:`), `installer.js missing i18n key ${key}`);
+  }
   execFileSync(process.execPath, ["--check", full], { stdio: "pipe" });
+});
+
+test("installer.css anchors language menu popover with inset auto", () => {
+  const cssContent = fs.readFileSync(path.join(DIST_DIR, "installer.css"), "utf-8");
+  assert.match(cssContent, /\.faserf-lang-menu\s*\{[^}]*inset:\s*auto/s, "lang menu popover should override UA inset centering");
 });

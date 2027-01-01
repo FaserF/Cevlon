@@ -24,6 +24,22 @@ const I18N = {
     modeTv: 'TV OS (Couch Mode)',
     modeMobile: 'Mobile',
     modeWeb: 'Web',
+    navAria: 'Main navigation',
+    dockAria: 'Mobile navigation',
+    langMenuAria: 'Available languages',
+    langLabelPrefix: 'Language: ',
+    cardImacTitle: 'iMac12,2 + OpenCore Dual-Boot (macOS)',
+    cardImacDesc: 'Safe copy-paste Terminal command & downloadable .command wrapper invoking macos-opencore-dualboot.sh',
+    cardPcTitle: 'Universal x86_64 PC Image',
+    cardPcDesc: 'Direct release download + rpi-imager:// custom OS JSON button + BalenaEtcher instructions',
+    cardDebianTitle: 'Existing Debian/Ubuntu Linux',
+    cardDebianDesc: 'Mode-aware 1-line curl | sudo bash command + direct .deb download links',
+    cardHaTitle: 'Home Assistant OS (cevlon Add-on)',
+    cardHaDesc: 'HA Add-on repo install instructions (slug: cevlon) + Windows .exe link + Nintendo Switch (.nro/.nsp, Major/On-Demand) + LAN :8765 Companion Remote quick-connect',
+    footerTagline: 'Cevlon · Open-source Mini-OS Control Center',
+    footerRepo: 'GitHub Repository',
+    footerDesignSystem: 'Design System',
+    footerAiNotice: 'Built with AI-assisted development tools under human review.',
   },
   de: {
     pageTitle: 'Cevlon Installer',
@@ -45,6 +61,22 @@ const I18N = {
     modeTv: 'TV-OS (Couch-Modus)',
     modeMobile: 'Mobil',
     modeWeb: 'Web',
+    navAria: 'Hauptnavigation',
+    dockAria: 'Mobile Navigation',
+    langMenuAria: 'Verfügbare Sprachen',
+    langLabelPrefix: 'Sprache: ',
+    cardImacTitle: 'iMac12,2 + OpenCore Dual-Boot (macOS)',
+    cardImacDesc: 'Sicherer Terminal-Befehl & herunterladbarer .command-Wrapper für macos-opencore-dualboot.sh',
+    cardPcTitle: 'Universelles x86_64-PC-Image',
+    cardPcDesc: 'Direkter Release-Download + rpi-imager:// Custom-OS-JSON + BalenaEtcher-Anleitung',
+    cardDebianTitle: 'Vorhandenes Debian/Ubuntu Linux',
+    cardDebianDesc: 'Modus-abhängiger 1-Zeilen-Befehl (curl | sudo bash) + direkte .deb-Download-Links',
+    cardHaTitle: 'Home Assistant OS (cevlon Add-on)',
+    cardHaDesc: 'HA-Add-on-Installationsanleitung (Slug: cevlon) + Windows-.exe-Link + Nintendo Switch (.nro/.nsp) + LAN :8765 Companion Remote',
+    footerTagline: 'Cevlon · Open-Source Mini-OS Kontrollzentrum',
+    footerRepo: 'GitHub-Repository',
+    footerDesignSystem: 'Design-System',
+    footerAiNotice: 'Erstellt mit KI-gestützten Entwicklungswerkzeugen unter menschlicher Prüfung.',
   },
 };
 
@@ -146,7 +178,13 @@ function initLanguageSwitcher() {
     document.documentElement.lang = currentLang;
     document.title = t.pageTitle;
     if (currentLabel) currentLabel.textContent = currentLang.toUpperCase();
-    if (trigger) trigger.setAttribute('aria-label', `Language: ${currentLang.toUpperCase()}`);
+    if (trigger) trigger.setAttribute('aria-label', `${t.langLabelPrefix}${currentLang.toUpperCase()}`);
+    if (menu) menu.setAttribute('aria-label', t.langMenuAria);
+
+    const desktopNav = document.querySelector('.faserf-desktop-nav');
+    if (desktopNav) desktopNav.setAttribute('aria-label', t.navAria);
+    const bottomDock = document.querySelector('.faserf-bottom-dock');
+    if (bottomDock) bottomDock.setAttribute('aria-label', t.dockAria);
 
     const setText = (sel, text) => {
       const el = document.querySelector(sel);
@@ -160,6 +198,18 @@ function initLanguageSwitcher() {
     setText('.mode-btn[data-mode="tv"]', t.modeTv);
     setText('.mode-btn[data-mode="mobile"]', t.modeMobile);
     setText('.mode-btn[data-mode="web"]', t.modeWeb);
+    setText('.target-card[data-target="imac"] h3', t.cardImacTitle);
+    setText('.target-card[data-target="imac"] p', t.cardImacDesc);
+    setText('.target-card[data-target="pc"] h3', t.cardPcTitle);
+    setText('.target-card[data-target="pc"] p', t.cardPcDesc);
+    setText('.target-card[data-target="debian"] h3', t.cardDebianTitle);
+    setText('.target-card[data-target="debian"] p', t.cardDebianDesc);
+    setText('.target-card[data-target="ha"] h3', t.cardHaTitle);
+    setText('.target-card[data-target="ha"] p', t.cardHaDesc);
+    setText('.install-footer > p:first-child', t.footerTagline);
+    setText('[data-faserf-footer-repo]', t.footerRepo);
+    setText('.install-footer a[href$="/repo-template"]', t.footerDesignSystem);
+    setText('[data-faserf-ai-notice]', t.footerAiNotice);
     setText('.download-btn[data-download="pc"]', t.download);
     document.querySelectorAll('.copy-command').forEach((btn) => {
       btn.textContent = btn.dataset.command === 'ha' ? t.copyInstructions : t.copyCommand;

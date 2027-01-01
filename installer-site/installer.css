@@ -164,14 +164,30 @@
   }
 
   .faserf-lang-menu {
+    inset: auto;
+    position: fixed;
+    top: calc(var(--faserf-nav-height) + 0.35rem);
+    right: 1rem;
     min-width: 140px;
-    margin: 0.4rem 0 0 auto;
+    margin: 0;
     padding: 0.35rem;
     border-radius: 14px;
     border: 1px solid var(--faserf-border-strong);
     background: var(--faserf-glass-elevated);
     box-shadow: var(--faserf-shadow-1);
     color: var(--faserf-text);
+  }
+
+  @supports (anchor-name: --faserf-lang) {
+    .faserf-lang-trigger {
+      anchor-name: --faserf-lang;
+    }
+
+    .faserf-lang-menu {
+      position-anchor: --faserf-lang;
+      top: calc(anchor(bottom) + 0.4rem);
+      right: anchor(right);
+    }
   }
 
   .faserf-lang-menu:popover-open,
