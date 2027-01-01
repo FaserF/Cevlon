@@ -334,7 +334,7 @@ class FaserfEcosystemHost(internal val context: Context) {
     }
 
     fun ensureBridgeRunning() { if (!HaMqttBridgeService.isRunning() && HaMqttBridgeService.shouldRunOnDevice(context)) runCatching { HaMqttBridgeService.start(context) }.onFailure { FaserfLogger.w("EcosystemHost", "Bridge retry skipped: ${it.message}", it) } }
-    fun pauseLanDiscovery() { if (castHost.isRunning) runCatching { castDiscovery.stop() }; runCatching { universalHandoff.stopDiscovery() } }
+    fun pauseLanDiscovery() { if (castHost.isRunning) runCatching { castDiscovery.stop() } }
     fun resumeLanDiscovery() { if (castHost.isRunning) runCatching { castDiscovery.start() }; runCatching { universalHandoff.startDiscovery() } }
     fun startCastReceiver() { if (!castHost.isRunning && isPluginActive("cast-handoff")) castHost.start(); if (castHost.isRunning) runCatching { castDiscovery.start() }; runCatching { universalHandoff.startDiscovery() } }
 
