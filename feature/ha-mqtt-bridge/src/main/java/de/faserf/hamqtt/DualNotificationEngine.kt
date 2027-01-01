@@ -204,7 +204,7 @@ class DualNotificationEngine(
                 .toString()
                 .toRequestBody("application/json; charset=utf-8".toMediaType())
             val reqBuilder = Request.Builder()
-                .url("$base/api/v1/chats/threads/$threadId/actions")
+                .url("$base/api/v1/chats/threads/${android.net.Uri.encode(threadId)}/actions")
                 .post(body)
             val token = hubAuthTokenProvider().trim()
             if (token.isNotBlank()) reqBuilder.header("Authorization", "Bearer $token")
@@ -293,7 +293,7 @@ class DualNotificationEngine(
                     layoutParams = LinearLayout.LayoutParams(420, 236).apply { topMargin = 14 }
                 }
                 card.addView(img)
-                loadSnapshotInto(mediaUrl, img)
+                loadSnapshotInto(mediaUrl, img, id)
             }
             val btnRow = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -363,16 +363,35 @@ class DualNotificationEngine(
         layoutParams = LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = 8; rightMargin = 8 }
     }
 
-    private fun loadSnapshotInto(url: String, target: ImageView) {
+    private fun loadSnapshotInto(url: String, target: ImageView, noticeId: String) {
         scope.launch(Dispatchers.IO) {
+            if (activeOverlayId != noticeId) return@launch
             val bmp: Bitmap? = runCatching {
                 http.newCall(Request.Builder().url(url).build()).execute().use { resp ->
                     if (!resp.isSuccessful) return@use null
-                    val bytes = resp.body?.bytes() ?: return@use null
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    val stream = resp.body?.byteStream() ?: return@use null
+                    val buf = java.io.ByteArrayOutputStream()
+                    val chunk = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val n = stream.read(chunk)
+                        if (n <= 0) break
+                        total += n
+                        if (total > MAX_SNAPSHOT_BYTES) return@use null
+                        buf.write(chunk, 0, n)
+                    }
+                    val bytes = buf.toByteArray()
+                    val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+                    var sample = 1
+                    while (opts.outWidth / sample > 840 || opts.outHeight / sample > 472) sample *= 2
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
                 }
-            }.getOrNull()
-            if (bmp != null) withContext(Dispatchers.Main) { target.setImageBitmap(bmp) }
+            }.getOrNull() ?: return@launch
+            withContext(Dispatchers.Main) {
+                if (activeOverlayId == noticeId && target.isAttachedToWindow) target.setImageBitmap(bmp)
+                else bmp.recycle()
+            }
         }
     }
 
@@ -397,6 +416,7 @@ class DualNotificationEngine(
     }
 
     companion object {
+        private const val MAX_SNAPSHOT_BYTES = 4 * 1024 * 1024
         const val CHANNEL_ALERTS = FaserfNotificationChannelRegistry.CH_HA_ALERTS
         const val CHANNEL_UPDATES = FaserfNotificationChannelRegistry.CH_SYS_UPDATES
 

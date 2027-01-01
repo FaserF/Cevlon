@@ -56,18 +56,18 @@ class UpdateNotificationActionReceiver : BroadcastReceiver() {
             LauncherUpdateNotifier.ACTION_UPDATE_SINGLE -> {
                 val app = context.applicationContext
                 val itemId = intent.getStringExtra(LauncherUpdateNotifier.EXTRA_ITEM_ID).orEmpty().trim()
-                val fleet = de.faserf.hamqtt.HaMqttBridgeService.fleetUpdaterOrNull()
-                if (fleet != null && itemId.isNotEmpty()) {
+                if (itemId.isNotEmpty()) {
+                    val fleet = de.faserf.hamqtt.FleetUpdateOrchestrator.getOrCreate(app)
                     val target = fleet.localItemsSnapshot().firstOrNull { it.id == itemId }
                     if (target != null) {
                         val pending = goAsync()
                         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
                             try {
                                 LauncherUpdateNotifier.publishFleetProgressLiveUpdate(app, 1, 1, target.title, 20)
-                                val ok = runCatching { fleet.runUpdate(target) }.isSuccess
+                                val ok = runCatching { fleet.runUpdate(target).ok }.getOrDefault(false)
                                 LauncherUpdateNotifier.endFleetProgressLiveUpdate(app, if (ok) 1 else 0, 1)
                                 LauncherUpdateNotifier.clearFleetDedupe(app)
-                                val remaining = fleet.localItemsSnapshot().filter { it.hasUpdate && it.id != itemId }
+                                val remaining = fleet.localItemsSnapshot().filter { it.hasUpdate && (!ok || it.id != itemId) }
                                 LauncherUpdateNotifier.notifyFleetUpdates(app, remaining)
                             } finally {
                                 pending.finish()
@@ -80,25 +80,30 @@ class UpdateNotificationActionReceiver : BroadcastReceiver() {
             }
             LauncherUpdateNotifier.ACTION_UPDATE_ALL -> {
                 val app = context.applicationContext
-                val fleet = de.faserf.hamqtt.HaMqttBridgeService.fleetUpdaterOrNull()
-                if (fleet != null) {
-                    val items = fleet.localItemsSnapshot().filter { it.hasUpdate && (it.downloadUrl.isNotBlank() || it.supportsRemoteTrigger) }
-                    if (items.isNotEmpty()) {
-                        val pending = goAsync()
-                        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                            try {
-                                var ok = 0
-                                items.forEachIndexed { idx, item ->
-                                    LauncherUpdateNotifier.publishFleetProgressLiveUpdate(app, idx + 1, items.size, item.title, 15)
-                                    val done = runCatching { fleet.runUpdate(item) }.isSuccess
-                                    if (done) ok++
-                                    LauncherUpdateNotifier.publishFleetProgressLiveUpdate(app, idx + 1, items.size, item.title, 100)
-                                }
-                                LauncherUpdateNotifier.dismissFleet(app)
-                                LauncherUpdateNotifier.endFleetProgressLiveUpdate(app, ok, items.size)
-                            } finally {
-                                pending.finish()
+                val fleet = de.faserf.hamqtt.FleetUpdateOrchestrator.getOrCreate(app)
+                val items = fleet.localItemsSnapshot().filter { it.hasUpdate && (it.downloadUrl.isNotBlank() || it.supportsRemoteTrigger) }
+                if (items.isNotEmpty()) {
+                    val pending = goAsync()
+                    kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                        try {
+                            var ok = 0
+                            val failedIds = mutableSetOf<String>()
+                            items.forEachIndexed { idx, item ->
+                                LauncherUpdateNotifier.publishFleetProgressLiveUpdate(app, idx + 1, items.size, item.title, 15)
+                                val done = runCatching { fleet.runUpdate(item).ok }.getOrDefault(false)
+                                if (done) ok++ else failedIds.add(item.id)
+                                LauncherUpdateNotifier.publishFleetProgressLiveUpdate(app, idx + 1, items.size, item.title, 100)
                             }
+                            if (failedIds.isEmpty()) {
+                                LauncherUpdateNotifier.dismissFleet(app)
+                            } else {
+                                LauncherUpdateNotifier.clearFleetDedupe(app)
+                                val remaining = fleet.localItemsSnapshot().filter { it.hasUpdate && it.id in failedIds }
+                                LauncherUpdateNotifier.notifyFleetUpdates(app, remaining)
+                            }
+                            LauncherUpdateNotifier.endFleetProgressLiveUpdate(app, ok, items.size)
+                        } finally {
+                            pending.finish()
                         }
                     }
                 } else {

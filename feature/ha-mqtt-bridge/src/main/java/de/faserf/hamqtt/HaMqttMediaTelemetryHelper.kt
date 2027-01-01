@@ -130,14 +130,15 @@ class HaMqttMediaTelemetryHelper(
         val contentId = obj.optString("media_content_id").ifBlank { obj.optString("url") }.trim()
         val contentType = obj.optString("media_content_type").trim().lowercase()
         if (contentId.isBlank()) return
+        val encId = android.net.Uri.encode(contentId)
         val deepLink = when {
             contentId.startsWith("faserf-app://") || contentId.startsWith("http://") || contentId.startsWith("https://") -> contentId
             contentType == "movie" || contentType == "tvshow" || contentType == "episode" || contentType == "cinema" ->
-                "faserf-app://cinema/play?id=$contentId"
+                "faserf-app://cinema/play?id=$encId"
             contentType == "video" || contentType == "youtube" ->
-                "faserf-app://video/play?videoId=$contentId"
+                "faserf-app://video/play?videoId=$encId"
             contentType == "music" || contentType == "audio" || contentType == "track" ->
-                "faserf-app://music?trackId=$contentId"
+                "faserf-app://music?trackId=$encId"
             else -> "faserf-app://media"
         }
         openDeepLink(deepLink)

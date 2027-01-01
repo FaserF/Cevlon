@@ -87,14 +87,9 @@ class HaMqttBridgeService : Service() {
         dualNotify = DualNotificationEngine(
             context = this,
             scope = scope,
-            onActionCallback = { noticeId, actionId ->
-                if (actionId == "resume_now") {
-                    LauncherNotificationListenerService.sendTransportCommand(this, "play")
-                }
-                val cfg = configStore.current
-                val base = HaMqttDiscovery.baseTopic(cfg.topicPrefix, cfg.deviceId)
-                mqtt.publish("$base/notify/action", JSONObject().put("id", noticeId).put("action", actionId).toString())
-            },
+            onActionCallback = { noticeId, actionId -> dispatchNotifyAction(noticeId, actionId) },
+            hubBaseUrlProvider = { configStore.current.mediaHubUrl },
+            hubAuthTokenProvider = { configStore.current.mediaHubToken },
         )
         synergyBus = CrossDeviceSynergyBus(
             configStore = configStore,
@@ -149,7 +144,7 @@ class HaMqttBridgeService : Service() {
             appPackagesProvider = ::getInstalledAppPackages,
             adbConnectedProvider = { adb.connected },
             launchPackage = ::launchPackage,
-            openDeepLink = { uri -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(uri)).setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+            openDeepLink = { uri -> runCatching { val i = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); if (uri.startsWith("faserf-app://")) i.setPackage(packageName); startActivity(i) } },
             onMediaChanged = { if (::synergyBus.isInitialized) synergyBus.publishLocalPeerState() },
         )
         mediaTelemetry.startReactiveObserver()
@@ -460,6 +455,13 @@ class HaMqttBridgeService : Service() {
         fun publishToPairedTv(subTopic: String, payload: String): Boolean = publishToTarget(null, subTopic, payload)
         fun dispatchLocalRemoteCommand(raw: String): Boolean { val s = instance ?: return false; s.scope.launch { s.handleRemoteCommand(raw) }; return true }
         fun dispatchLocalMediaCommand(raw: String): Boolean { val s = instance ?: return false; s.handleMediaCommand(raw); return true }
+        fun dispatchNotifyAction(noticeId: String, actionId: String): Boolean = instance?.let { s ->
+            if (actionId == "resume_now") LauncherNotificationListenerService.sendTransportCommand(s, "play")
+            val cfg = s.configStore.current
+            if (s::mqtt.isInitialized) s.mqtt.publish("${HaMqttDiscovery.baseTopic(cfg.topicPrefix, cfg.deviceId)}/notify/action", JSONObject().put("id", noticeId).put("action", actionId).toString())
+            if (s::dualNotify.isInitialized) s.dualNotify.dismissById(noticeId)
+            true
+        } ?: false
         fun companionPairingJson(): JSONObject? = instance?.takeIf { it::companionServer.isInitialized }?.companionServer?.pairingSummaryJson()
         fun rotateCompanionPin(): JSONObject? = instance?.takeIf { it::companionServer.isInitialized }?.let { it.companionServer.auth.rotatePairingSession(); it.companionServer.pairingSummaryJson() }
         fun fleetUpdaterOrNull(): FleetUpdateOrchestrator? = instance?.takeIf { it::fleetUpdater.isInitialized }?.fleetUpdater

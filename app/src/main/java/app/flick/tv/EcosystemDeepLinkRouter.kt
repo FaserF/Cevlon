@@ -212,6 +212,9 @@ internal object EcosystemDeepLinkRouter {
                 true
             }
             "ai-notifications", "ai_notifications", "notif-hub", "notification-hub" -> {
+                val nid = uri.getQueryParameter("notice_id")?.takeIf { it.isNotBlank() }
+                val act = uri.getQueryParameter("action")?.takeIf { it.isNotBlank() }
+                if (nid != null && act != null) { de.faserf.hamqtt.HaMqttBridgeService.dispatchNotifyAction(nid, act); de.faserf.common.notify.LauncherNotificationHub.dismiss(nid) }
                 ecosystem.openOverlay(EcosystemOverlay.AiNotificationHub(uri.getQueryParameter("cluster")), standalone)
                 true
             }
