@@ -6,7 +6,7 @@ var OTP_CODE_RE = /\b(\d{4,8})\b/;
 var PARCEL_CARRIER_RE = /\b(dhl|dpd|hermes|gls|ups|fedex|deutsche\s*post|packstation|parcel|package|delivery|paket|sendung|zustellung)\b/i;
 var TRACKING_ID_RE = /\b([A-Z0-9]{10,22}|JJD\d{12,20}|0034\d{14,18})\b/;
 var FLIGHT_KEYWORD_RE = /\b(flight|boarding|gate|delayed|departure|arrival|flug|abflug|ankunft|verspätung)\b/i;
-var FLIGHT_NUMBER_RE = /\b([A-Z]{2}\s?\d{2,4})\b/;
+var FLIGHT_NUMBER_RE = /\b(?!AT|IN|ON|TO|BY|OF|IS|AM|PM|UM|AB|AN|ZU|IM)([A-Z]{2}\s?\d{2,4})(?!:\d)\b/g;
 
 function _text(ctx) {
   var title = (ctx && ctx.title) ? String(ctx.title) : '';
@@ -99,6 +99,7 @@ function onNotificationTriage(ctx) {
   }
 
   if (opts.flight_live_updates !== false && !_isSuppressed(ctx, 'flight') && FLIGHT_KEYWORD_RE.test(content)) {
+    FLIGHT_NUMBER_RE.lastIndex = 0;
     var flightMatch = FLIGHT_NUMBER_RE.exec(content.toUpperCase());
     if (flightMatch && flightMatch[1]) {
       var fState = _flightProgress(content);

@@ -74,8 +74,10 @@ internal class MpvPropertyObserver(
 
     override fun onEvent(event: MpvEvent) {
         when (event) {
-            is MpvEvent.StartFile -> update {
-                it.copy(loadId = currentLoadId(), loaded = false, eof = false, error = null)
+            is MpvEvent.StartFile -> {
+                lastGamma = null
+                lastDoviProfile = null
+                update { it.copy(loadId = currentLoadId(), loaded = false, eof = false, error = null) }
             }
             is MpvEvent.FileLoaded -> {
                 val loadId = currentLoadId()

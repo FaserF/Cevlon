@@ -123,7 +123,7 @@ class MpvPlayerEngine(
     )
 
     init {
-        liveEngines += this
+        synchronized(liveEngines) { liveEngines += this }
         voController.setDolbyVisionConversion(options.dolbyVisionConversion)
         voController.setHdrOutput(options.hdrOutput)
         executor.execute(::initializeNativePlayer)
@@ -299,15 +299,18 @@ class MpvPlayerEngine(
 
     override fun release() {
         if (!released.compareAndSet(false, true)) return
-        liveEngines -= this
+        synchronized(liveEngines) { liveEngines -= this }
         decoderHolds.close()
         options.events?.onReleased()
         executor.execute {
-            options.events?.onTerminate()
-            player?.close()
-            player = null
-            surfaceController.closePlaceholder()
-            executor.shutdown()
+            try {
+                options.events?.onTerminate()
+                player?.close()
+                player = null
+                surfaceController.closePlaceholder()
+            } finally {
+                executor.shutdown()
+            }
         }
     }
 
@@ -395,9 +398,9 @@ class MpvPlayerEngine(
         private const val DECODER_HOLD_TIMEOUT_MS = 10_000L
         private val liveEngines = Collections.newSetFromMap(WeakHashMap<MpvPlayerEngine, Boolean>())
 
-        @Synchronized
         fun trimMemory(level: Int) {
-            liveEngines.toList().forEach { it.onTrimMemory(level) }
+            val snapshot = synchronized(liveEngines) { liveEngines.toList() }
+            snapshot.forEach { it.onTrimMemory(level) }
         }
 
         fun isArm32BitAbi(): Boolean {

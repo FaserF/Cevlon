@@ -79,6 +79,10 @@ function _runSearch(query, payload, ctx) {
       return { ok: false, service: 'wiki-js', configured: true, status: 'error', statusCode: status, query: q, results: [] };
     }
     var parsed = JSON.parse(String(resp.body || '{}'));
+    if (Array.isArray(parsed && parsed.errors) && parsed.errors.length > 0) {
+      var gqlErr = (parsed.errors[0] && parsed.errors[0].message) ? String(parsed.errors[0].message) : 'GraphQL error';
+      return { ok: false, service: 'wiki-js', configured: true, status: 'error', query: q, error: gqlErr, results: [] };
+    }
     var searchData = (parsed && parsed.data && parsed.data.pages && parsed.data.pages.search) || {};
     var rawResults = Array.isArray(searchData.results) ? searchData.results : [];
     var mapped = rawResults.map(function (r) {
