@@ -145,14 +145,18 @@ export async function clearMediaServerCache(): Promise<{ ok: boolean }> {
   return apiJson("/api/v1/cache/clear", { method: "POST" });
 }
 
-export async function mintSignedCastUrl(payload: { title: string; stream_url: string; artwork?: string }): Promise<{ url?: string; error?: string }> {
+export async function mintSignedCastUrl(payload: { title: string; stream_url: string; artwork?: string }): Promise<{ url?: string; stream_url?: string; error?: string }> {
   return apiJson("/api/v1/cast/remote-url", {
     method: "POST",
-    body: JSON.stringify(payload),
+    body: JSON.stringify({
+      track_url: payload.stream_url,
+      title: payload.title,
+      artwork: payload.artwork,
+    }),
   });
 }
 
-export async function createPassQr(): Promise<{ uri?: string; qr_png_base64?: string }> {
+export async function createPassQr(): Promise<{ uri?: string; invite_uri?: string; qr_png_base64?: string }> {
   return apiJson("/api/v1/pass/qr");
 }
 

@@ -222,7 +222,8 @@ def build_synthesis_router(state: Any, get_user: Any, get_admin: Any) -> APIRout
             if isinstance(s, dict)
         ]
         pos = float(payload.get("position_sec") or 0.0)
-        return {"action": evaluate_sponsor_action(segs, pos, payload.get("policy"))}
+        policy = payload.get("policy") if payload.get("policy") is not None else payload.get("rules")
+        return {"action": evaluate_sponsor_action(segs, pos, policy)}
 
     @router.post("/api/v1/sponsorblock/vote", dependencies=user_auth)
     async def vote_sponsorblock(payload: dict[str, Any]) -> dict[str, Any]:

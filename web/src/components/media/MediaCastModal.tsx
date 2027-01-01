@@ -26,8 +26,9 @@ export function MediaCastModal() {
         stream_url: mp.currentTrack.stream_url ?? "",
         artwork: mp.currentTrack.artwork,
       });
-      setSignedUrl(res.url ?? null);
-      setFeedback(res.url ? "Signed remote cast URL generated." : res.error || "Failed to generate URL.");
+      const minted = res.stream_url ?? res.url ?? null;
+      setSignedUrl(minted);
+      setFeedback(minted ? "Signed remote cast URL generated." : res.error || "Failed to generate URL.");
     } catch {
       setFeedback("Signed URL endpoint unavailable.");
     }
@@ -37,7 +38,8 @@ export function MediaCastModal() {
     try {
       const res = await createPassQr();
       setPassQr(res.qr_png_base64 ?? null);
-      setFeedback(res.uri ? "Scan this Pass QR from your mobile app." : "Could not create Pass QR.");
+      const passUri = res.invite_uri ?? res.uri;
+      setFeedback(passUri ? "Scan this Pass QR from your mobile app." : "Could not create Pass QR.");
     } catch {
       setFeedback("Pass QR requires admin authentication.");
     }

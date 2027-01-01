@@ -174,8 +174,12 @@ async def _search_provider(state: Any, query: str, limit: int = 12) -> list[dict
                         "id": str(hit["video_id"]),
                         "video_id": str(hit["video_id"]),
                         "title": str(hit.get("title") or clean_q),
-                        "artist": str(hit.get("artist") or hit.get("channel") or ""),
-                        "duration_s": float(hit.get("duration_s") or 0.0),
+                        "artist": str(hit.get("artist") or hit.get("channel") or hit.get("channel_name") or ""),
+                        "duration_s": float(
+                            hit.get("duration_s")
+                            if hit.get("duration_s") is not None
+                            else (float(hit.get("duration_ms") or 0.0) / 1000.0)
+                        ),
                         "source": "youtube_music",
                         "stream_url": str(hit.get("url") or ""),
                         "artwork_url": str(hit.get("thumbnail") or ""),

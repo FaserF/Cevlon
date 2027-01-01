@@ -81,8 +81,9 @@ def build_cast_router(state: Any, get_user: Any) -> APIRouter:
                 rows = adapter.list_cached() if hasattr(adapter, "list_cached") else list(getattr(adapter, "_devices", {}).values())
                 for d in rows:
                     td = d.to_target_dict() if hasattr(d, "to_target_dict") else {}
-                    if td.get("id"):
-                        devices.append({**td, "kind": kind})
+                    tid = str(td.get("target_id") or td.get("id") or "").strip()
+                    if tid:
+                        devices.append({"id": tid, **td, "kind": kind})
         conn_reg = getattr(state, "connect_registry", None)
         if conn_reg is not None:
             for cd in conn_reg.list_local_devices():

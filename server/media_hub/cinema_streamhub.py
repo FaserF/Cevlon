@@ -7,6 +7,7 @@ import asyncio
 import logging
 import time
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -96,7 +97,7 @@ async def _fetch_evening_upstream(
             if uid:
                 try:
                     items_resp = await client.get(
-                        f"{srv['url']}/Users/{uid}/Items",
+                        f"{srv['url']}/Users/{quote(uid, safe='')}/Items",
                         headers=headers,
                         params={
                             "Recursive": "true",
