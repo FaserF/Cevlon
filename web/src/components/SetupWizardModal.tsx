@@ -87,7 +87,6 @@ export function SetupWizardModal({ open, initialConfig, onClose, onCompleted }: 
       onCompleted(res.config ? { ...payload, ...res.config, setup_completed: true } : payload);
     } catch {
       setNotice(t("setup.saved_offline"));
-      onCompleted(payload);
     } finally {
       setSaving(false);
     }

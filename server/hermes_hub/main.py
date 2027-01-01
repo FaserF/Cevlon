@@ -31,6 +31,7 @@ setup_logging()
 log = logging.getLogger("hub")
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 BOT = {"username": ""}
+_STARTUP_TASKS: set[asyncio.Task[Any]] = set()
 
 
 async def on_startup(_app: Any) -> None:
@@ -42,7 +43,9 @@ async def on_startup(_app: Any) -> None:
         await init_finance_market_db()
     await upstream.start()
     await start_paseo_bridge(_app)
-    asyncio.create_task(sync_ha_entities_from_mcp())
+    sync_task = asyncio.create_task(sync_ha_entities_from_mcp(), name="hermes-sync-ha-entities")
+    _STARTUP_TASKS.add(sync_task)
+    sync_task.add_done_callback(_STARTUP_TASKS.discard)
     start_on_demand_watchdog()
     from .update_engine_api import get_update_engine
     from .update_scheduler import start_update_scheduler
@@ -104,7 +107,7 @@ async def on_cleanup(_app: Any) -> None:
     await upstream.close()
 
     current_task = asyncio.current_task()
-    pending = [t for t in asyncio.all_tasks() if t is not current_task and not t.done()]
+    pending = [t for t in list(_STARTUP_TASKS) if t is not current_task and not t.done()]
     if pending:
         for t in pending:
             t.cancel()
@@ -112,6 +115,7 @@ async def on_cleanup(_app: Any) -> None:
             await asyncio.wait_for(asyncio.gather(*pending, return_exceptions=True), timeout=5.0)
         except (TimeoutError, asyncio.CancelledError) as exc:
             log.debug("Background task shutdown drain interrupted: %s", exc)
+    _STARTUP_TASKS.clear()
 
 
 async def index(_request: web.Request) -> web.FileResponse:

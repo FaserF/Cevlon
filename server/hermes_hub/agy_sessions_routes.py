@@ -171,7 +171,7 @@ async def answer_agy_session(request: web.Request) -> web.Response:
     entry["updated_at"] = answer_record["answered_at"]
     overrides[session_id] = entry
     await asyncio.to_thread(_save_session_state, overrides)
-    return web.json_response({"ok": True, "session_id": session_id, "answer": answer_record})
+    return web.json_response({"ok": True, "session_id": session_id, "answer": answer_record, "forwarded": False, "persisted_only": True})
 
 
 @agy_sessions_routes.post("/api/agy/sessions/{session_id}/{action}")
@@ -209,4 +209,4 @@ async def agy_session_action(request: web.Request) -> web.Response:
     entry["updated_at"] = int(time.time())
     overrides[session_id] = entry
     await asyncio.to_thread(_save_session_state, overrides)
-    return web.json_response({"ok": True, "session_id": session_id, "action": action, "state": entry})
+    return web.json_response({"ok": True, "session_id": session_id, "action": action, "state": entry, "forwarded": False, "persisted_only": action == "cancel"})

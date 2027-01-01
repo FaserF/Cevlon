@@ -76,18 +76,11 @@ def build_synthesis_router(state: Any, get_user: Any, get_admin: Any) -> APIRout
     # --- Guest Data Claim & Merge (WS2) ---
     @router.post("/api/v1/auth/claim-guest", dependencies=user_auth)
     async def claim_guest_data(payload: dict[str, Any], principal: Any = Depends(get_user)) -> dict[str, Any]:
-        liked = payload.get("likedTracks") if isinstance(payload.get("likedTracks"), list) else []
-        playlists = payload.get("playlists") if isinstance(payload.get("playlists"), list) else []
-        history = payload.get("history") if isinstance(payload.get("history"), list) else []
-        return {
-            "ok": True,
-            "user_id": principal.user_id,
-            "merged": {
-                "liked_tracks": len(liked),
-                "playlists": len(playlists),
-                "history": len(history),
-            },
-        }
+        _ = (payload, principal)
+        raise HTTPException(
+            status_code=501,
+            detail="Guest data claim & merge is not yet implemented; no data was modified.",
+        )
 
     # --- Together Mode Synchronized Listening Rooms (WS4) ---
     @router.get("/api/v1/together/rooms", dependencies=user_auth)
