@@ -150,8 +150,8 @@ fun DesktopTvRemoteView(
                             if (txt.isNotEmpty()) {
                                 scope.launch {
                                     val res = apiCall("POST", "/api/v1/remote/text", JSONObject().put("text", txt))
-                                    res.onSuccess { textDraft = ""; status = "Text sent" }
-                                        .onFailure { status = it.message ?: "Send failed" }
+                                    res.onSuccess { if (textDraft.trim() == txt) textDraft = ""; status = "Text sent" }
+                                        .onFailure { status = it.message?.ifBlank { null } ?: "Send failed" }
                                 }
                             }
                         }) { Text(tr("desk_call_send")) }
