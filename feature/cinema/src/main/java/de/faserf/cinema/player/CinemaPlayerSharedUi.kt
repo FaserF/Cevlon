@@ -43,6 +43,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -329,11 +330,7 @@ internal fun CinemaPlayerSettingsDrawer(
                 .fillMaxHeight(0.88f)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .tvAdaptiveGlass(tier = tvTier, shape = RoundedCornerShape(22.dp), baseFill = cs.surfaceContainerLow.copy(alpha = 0.96f))
-                .clickable(
-                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                    indication = null,
-                    onClick = {},
-                ),
+                .pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent().changes.forEach { it.consume() } } } },
             shape = RoundedCornerShape(22.dp),
             color = cs.surfaceContainerLow.copy(alpha = 0.96f),
             tonalElevation = 8.dp,

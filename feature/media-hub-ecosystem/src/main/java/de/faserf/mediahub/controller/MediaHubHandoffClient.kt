@@ -64,8 +64,8 @@ object MediaHubHandoffClient {
                     HandoffResult(false, "Handoff offline (HTTP ${resp.code})")
                 }
             }
-        }.getOrElse {
-            HandoffResult(false, "Handoff queued offline for $targetDevice")
+        }.getOrElse { err ->
+            HandoffResult(false, "Handoff unreachable for $targetDevice: ${err.message ?: "network error"}")
         }
     }
 }

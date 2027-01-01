@@ -169,7 +169,7 @@ fun PixelPhoneShell(
             pendingScrollPagerPage = null
             pagerState.animateScrollToPage(target)
         } else if (pagerState.currentPage >= totalPagerPages) {
-            pagerState.scrollToPage((totalPagerPages - 1).coerceAtLeast(1))
+            pagerState.scrollToPage((totalPagerPages - 1).coerceAtLeast(0))
         }
     }
     val reducedMotion = remember(context) { isReducedMotionEnabled(context) }
