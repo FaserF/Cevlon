@@ -185,7 +185,7 @@ internal class DesktopPluginFacetBinder(
             }
 
             override suspend fun onReflexFeedback(patternId: String, approved: Boolean) {
-                val decision = when (source.manifest.slug) {
+                val decision = when (manifest.slug) {
                     "noise-janitor-digest" -> if (approved) "allow_next_time" else "keep_dismissed_7d"
                     "otp-parcel-extractor" -> if (approved) "confirm" else "reject_source"
                     "smart-reply-drafter" -> if (approved) "allow_next_time" else "reject_source"
@@ -196,7 +196,7 @@ internal class DesktopPluginFacetBinder(
                     .put("approved", approved)
                     .put("decision", decision)
                 invokeTwoArg(source, "onReflexFeedback", feedback, "reflexFeedback")
-                    .onFailure { err -> DesktopLog.w("DesktopPluginFacetBinder", err) { "onReflexFeedback failed for ${source.manifest.slug}" } }
+                    .onFailure { err -> DesktopLog.w("DesktopPluginFacetBinder", err) { "onReflexFeedback failed for ${manifest.slug}" } }
             }
         }
     }
