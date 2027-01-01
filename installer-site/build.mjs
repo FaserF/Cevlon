@@ -10,7 +10,12 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const DIST_DIR = path.join(__dirname, "dist");
-const TEMPLATE_TVOS = path.resolve(ROOT, "..", "repo-template", "linux-tvos");
+const TEMPLATE_TVOS = [
+  process.env.REPO_TEMPLATE_LINUX_TVOS,
+  path.resolve(ROOT, "..", "repo-template", "linux-tvos"),
+  path.resolve(ROOT, "..", "template-repo", "linux-tvos"),
+  path.resolve(ROOT, ".faserf-template", "linux-tvos"),
+].find((p) => p && fs.existsSync(p)) || path.resolve(ROOT, "..", "repo-template", "linux-tvos");
 
 fs.rmSync(DIST_DIR, { recursive: true, force: true });
 fs.mkdirSync(DIST_DIR, { recursive: true });
