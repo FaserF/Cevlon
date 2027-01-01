@@ -210,6 +210,7 @@ class HermesChargingAmbientDreamService : DreamService() {
                 haCriticalCount = if (!cached?.warning.isNullOrBlank()) 1 else 0,
                 powerWatts = cached?.powerWatts,
                 weatherSummary = cached?.weatherFormatted.orEmpty(),
+                weatherHourlyForecast = cached?.hourlyForecast.orEmpty(),
                 mediaTitle = snap?.title.orEmpty(),
                 mediaArtist = snap?.artist.orEmpty(),
                 activeLiveUpdateTitle = topLive?.title.orEmpty(),
@@ -240,11 +241,70 @@ class HermesChargingAmbientDreamService : DreamService() {
         if (!display.isMinimalIdle) {
             display.priorityItems.forEach { pill ->
                 pillsContainer.addView(createPillView(pill, isNightstand))
+                if (pill.id == "weather" && display.weatherHourlySlots.isNotEmpty()) {
+                    pillsContainer.addView(createHourlyForecastStrip(display.weatherHourlySlots))
+                }
+            }
+        } else if (!isNightstand && !cached?.weatherFormatted.isNullOrBlank()) {
+            pillsContainer.addView(
+                createPillView(
+                    AmbientPriorityPill("weather", "🌤", cached.weatherFormatted.trim().take(36), "", AmbientPriorityLevel.INFO, "#94A3B8"),
+                    nightstand = false,
+                ),
+            )
+            if (display.weatherHourlySlots.isNotEmpty()) {
+                pillsContainer.addView(createHourlyForecastStrip(display.weatherHourlySlots))
             }
         }
         val media = display.mediaLine
         mediaTv.visibility = if (media != null) View.VISIBLE else View.GONE
         mediaTv.text = media.orEmpty()
+    }
+
+    private fun createHourlyForecastStrip(slots: List<TvDreamHourlyForecast>): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+                bottomMargin = dp(8)
+            }
+        }
+        slots.forEachIndexed { idx, slot ->
+            val chip = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp(12).toFloat()
+                    setColor(Color.parseColor("#10FFFFFF"))
+                    setStroke(dp(1), Color.parseColor("#24FFFFFF"))
+                }
+                setPadding(dp(8), dp(4), dp(8), dp(4))
+            }
+            chip.addView(TextView(this).apply {
+                text = "${slot.time} "
+                setTextColor(Color.parseColor("#B3CBD5E1"))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+            })
+            val labelIcon = slot.icon.ifBlank { "" }
+            if (labelIcon.isNotEmpty()) {
+                chip.addView(TextView(this).apply {
+                    text = "$labelIcon "
+                    setTextColor(Color.parseColor("#E6F8FAFC"))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
+                })
+            }
+            chip.addView(TextView(this).apply {
+                text = slot.temp
+                setTextColor(Color.parseColor("#E6F8FAFC"))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                setTypeface(null, Typeface.BOLD)
+            })
+            row.addView(chip, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+                if (idx > 0) marginStart = dp(6)
+            })
+        }
+        return row
     }
 
     private fun createPillView(pill: AmbientPriorityPill, nightstand: Boolean = false): TextView {

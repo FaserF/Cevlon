@@ -8,7 +8,7 @@ import logging
 import os
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -57,6 +57,41 @@ def _calendar_event_allowed(allowlist_csv: str, entity_id: str, friendly_name: s
                     return True
         return False
     return not any(ex in cand for ex in _DEFAULT_CALENDAR_EXCLUSIONS for cand in candidates)
+
+
+def _pick_evenly(items: list[dict[str, Any]], count: int) -> list[dict[str, Any]]:
+    if count <= 0 or not items:
+        return []
+    if count >= len(items):
+        return items
+    if count == 1:
+        return [items[0]]
+    return [items[round(i * (len(items) - 1) / (count - 1))] for i in range(count)]
+
+
+def _select_remaining_day_hourly(
+    records: list[dict[str, Any]],
+    now_dt: datetime,
+    fallback_temp: float,
+    max_slots: int = 4,
+) -> list[dict[str, str]]:
+    today_str, now_iso = now_dt.strftime("%Y-%m-%d"), now_dt.strftime("%Y-%m-%dT%H")
+    tomorrow_str = (now_dt + timedelta(days=1)).strftime("%Y-%m-%d")
+    today_future = [r for r in records if str(r.get("timestamp", "")).startswith(today_str) and str(r.get("timestamp", ""))[:13] > now_iso]
+    tomorrow_future = [r for r in records if str(r.get("timestamp", "")).startswith(tomorrow_str)]
+    if len(today_future) >= max_slots:
+        chosen = _pick_evenly(today_future, max_slots)
+    elif len(today_future) >= 3:
+        chosen = today_future
+    else:
+        chosen = today_future + _pick_evenly(tomorrow_future, max(0, max_slots - len(today_future)))
+    out: list[dict[str, str]] = []
+    for step in chosen:
+        ts_raw = str(step.get("timestamp") or "")
+        st_icon, _ = HA_CONDITION_MAP.get(str(step.get("icon") or step.get("condition") or "").lower(), ("🌤️", ""))
+        temp_val = step.get("temperature")
+        out.append({"time": ts_raw[11:16] if len(ts_raw) >= 16 else "", "icon": st_icon, "temp": f"{round(float(fallback_temp if temp_val is None else temp_val))}°"})
+    return out
 
 
 async def _fetch_dwd_weather() -> dict[str, Any]:
@@ -134,17 +169,20 @@ async def _fetch_dwd_weather() -> dict[str, Any]:
     lon = os.getenv("WEATHER_LON", "").strip()
     if lat and lon:
         try:
-            today_str = datetime.now(ZoneInfo("Europe/Berlin")).strftime("%Y-%m-%d")
-            bs_url = f"https://api.brightsky.dev/weather?lat={lat}&lon={lon}&date={today_str}&tz=Europe/Berlin"
+            now_berlin = datetime.now(ZoneInfo("Europe/Berlin"))
+            today_str = now_berlin.strftime("%Y-%m-%d")
+            tomorrow_str = (now_berlin + timedelta(days=1)).strftime("%Y-%m-%d")
+            bs_url = f"https://api.brightsky.dev/weather?lat={lat}&lon={lon}&date={today_str}&last_date={tomorrow_str}&tz=Europe/Berlin"
             async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=3.0)) as session:
                 async with session.get(bs_url) as resp:
                     if resp.status == 200:
                         bs_data = await resp.json(content_type=None)
                         records = bs_data.get("weather") or []
-                        temps = [float(r["temperature"]) for r in records if r.get("temperature") is not None]
+                        today_recs = [r for r in records if str(r.get("timestamp", "")).startswith(today_str)]
+                        temps = [float(r["temperature"]) for r in today_recs if r.get("temperature") is not None]
                         if temps:
                             temp_min, temp_max = round(min(temps), 1), round(max(temps), 1)
-                        now_iso = datetime.now(ZoneInfo("Europe/Berlin")).strftime("%Y-%m-%dT%H")
+                        now_iso = now_berlin.strftime("%Y-%m-%dT%H")
                         cur_idx = next(
                             (i for i, r in enumerate(records) if str(r.get("timestamp", "")).startswith(now_iso)), 0
                         )
@@ -156,19 +194,7 @@ async def _fetch_dwd_weather() -> dict[str, Any]:
                                 dwd_cond_key = str(cur.get("icon") or cur.get("condition") or "partly-cloudy-day").lower()
                             if not dwd_rain_prob and cur.get("precipitation_probability") is not None:
                                 dwd_rain_prob = int(cur["precipitation_probability"])
-                            for step in records[cur_idx + 1 : cur_idx + 10 : 2][:4]:
-                                ts_raw = str(step.get("timestamp") or "")
-                                hr = ts_raw[11:16] if len(ts_raw) >= 16 else ""
-                                st_icon, _ = HA_CONDITION_MAP.get(
-                                    str(step.get("icon") or step.get("condition") or "").lower(), ("🌤️", "")
-                                )
-                                hourly_strip.append(
-                                    {
-                                        "time": hr,
-                                        "icon": st_icon,
-                                        "temp": f"{round(float(step.get('temperature') or dwd_temp or 14.0))}°",
-                                    }
-                                )
+                            hourly_strip = _select_remaining_day_hourly(records, now_berlin, dwd_temp if dwd_temp is not None else 14.0, max_slots=4)
         except Exception as exc:
             log.debug("BrightSky API query fallback: %s", exc)
 

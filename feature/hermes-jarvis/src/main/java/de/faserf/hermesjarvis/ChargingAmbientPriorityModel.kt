@@ -33,6 +33,8 @@ data class ChargingAmbientInput(
     val haCriticalCount: Int = 0,
     val powerWatts: Int? = null,
     val weatherSummary: String = "",
+    val weatherHourlyForecast: List<TvDreamHourlyForecast> = emptyList(),
+    val currentHour: Int = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY),
     val mediaTitle: String = "",
     val mediaArtist: String = "",
     val activeLiveUpdateTitle: String = "",
@@ -52,6 +54,7 @@ data class ChargingAmbientDisplay(
     val mediaLine: String?,
     val standbyNightMode: Boolean = false,
     val focusLine: String? = null,
+    val weatherHourlySlots: List<TvDreamHourlyForecast> = emptyList(),
 )
 
 /**
@@ -166,6 +169,11 @@ object ChargingAmbientPriorityBuilder {
             }
             addAll(filteredPills)
         }.take(MAX_PILLS)
+        val weatherHourlySlots = if (!standby && input.weatherSummary.isNotBlank()) {
+            DreamHourlyForecastSelector.select(input.weatherHourlyForecast, input.currentHour, maxSlots = 4)
+        } else {
+            emptyList()
+        }
         return ChargingAmbientDisplay(
             batteryLine = batteryLine,
             isMinimalIdle = if (standby) capped.isEmpty() else !urgentOrActive,
@@ -173,6 +181,7 @@ object ChargingAmbientPriorityBuilder {
             mediaLine = if (standby) null else mediaLine,
             standbyNightMode = standby,
             focusLine = focusLine,
+            weatherHourlySlots = weatherHourlySlots,
         )
     }
 }

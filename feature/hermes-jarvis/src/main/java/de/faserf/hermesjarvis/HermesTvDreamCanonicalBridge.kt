@@ -25,13 +25,15 @@ internal fun Context.buildCanonicalDreamSnapshot(
 ): CanonicalScreensaverSnapshot {
     val german = resources.configuration.locales[0]?.language == "de"
     val (cond, sub) = splitDreamWeatherMeta(intelligence.weatherSubtitle, intelligence.location)
+    val currentHour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    val distributedHourly = DreamHourlyForecastSelector.select(intelligence.hourlyForecast, currentHour, maxSlots = 4)
     return CanonicalScreensaverModel.withPlaceholders(
         CanonicalScreensaverSnapshot(
             weatherTemp = intelligence.weatherFormatted,
             weatherCondition = cond,
             weatherHighLow = sub,
             warningText = intelligence.warning,
-            hourlySlots = intelligence.hourlyForecast.take(4).map {
+            hourlySlots = distributedHourly.map {
                 ScreensaverHourlySlot(it.time, it.temp, it.icon)
             },
             kpis = intelligence.kpis.take(4).mapIndexed { i, k ->
