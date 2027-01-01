@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import type { Mock } from "vitest";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TvStudioView } from "./TvStudioView";
 import { TvLivePreviewCanvas } from "./TvLivePreviewCanvas";
@@ -203,8 +203,15 @@ describe("TV Studio API Client", () => {
 });
 
 describe("TvStudioView device states", () => {
+  const originalFetch = globalThis.fetch;
+
   beforeEach(() => {
     globalThis.fetch = vi.fn();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    vi.restoreAllMocks();
   });
 
   it("shows loading, error with Retry recovery, and empty states", async () => {
