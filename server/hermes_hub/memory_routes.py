@@ -8,6 +8,8 @@ from pathlib import Path
 
 from aiohttp import web
 
+from server.common.query_params import parse_query_int
+
 from .auth import is_allowed, request_user
 from .memory_graph_store import delete_memory_entity, query_entities, upsert_memory_entity
 
@@ -47,7 +49,7 @@ async def list_memories(request: web.Request) -> web.Response:
     """List knowledge graph entities/facts from FalkorDB and core MEMORY.md facts."""
     _require_auth(request)
     q = (request.query.get("q") or "").strip().replace("'", "")
-    limit = min(int(request.query.get("limit") or 50), 200)
+    limit = parse_query_int(request.query, "limit", 50, min_value=1, max_value=200)
 
     graph_facts = query_entities(q, limit=limit)
 

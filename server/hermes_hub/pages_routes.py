@@ -12,6 +12,7 @@ from typing import Any
 
 from aiohttp import web
 
+from server.common.query_params import parse_query_int
 from server.security_utils import sanitize_filename_segment
 
 from .auth import request_user
@@ -250,7 +251,7 @@ def _render_standalone_html(page: dict[str, Any]) -> str:
 
 @pages_routes.get("/api/pages")
 async def api_list_pages(request: web.Request) -> web.Response:
-    limit = min(int(request.query.get("limit", "50")), 100)
+    limit = parse_query_int(request.query, "limit", 50, min_value=1, max_value=100)
     return web.json_response({"ok": True, "pages": list_all_pages(limit=limit)})
 
 

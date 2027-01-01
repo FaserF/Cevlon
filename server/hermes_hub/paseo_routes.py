@@ -13,6 +13,8 @@ from typing import Any
 
 from aiohttp import web
 
+from server.common.query_params import parse_query_int
+
 from .config import OMNIROUTE_ADMIN_KEY, OMNIROUTE_URL, PASEO_DEFAULT_PROVIDER
 from .hermes_plugin_client import fire_plugin_webhook
 from .upstream import UpstreamError, upstream
@@ -128,7 +130,8 @@ async def paseo_agent(request: web.Request):
     try:
         status = await upstream.paseo("get_agent_status", {"agentId": aid})
         activity = await upstream.paseo(
-            "get_agent_activity", {"agentId": aid, "limit": int(request.query.get("limit", "25"))}
+            "get_agent_activity",
+            {"agentId": aid, "limit": parse_query_int(request.query, "limit", 25, min_value=1, max_value=200)},
         )
     except UpstreamError as exc:
         return _err(exc)
