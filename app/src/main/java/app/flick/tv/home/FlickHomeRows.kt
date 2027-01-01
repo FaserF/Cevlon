@@ -321,7 +321,7 @@ internal fun LazyListScope.renderFlickHomeRows(
                 }
             }
             rowKey == "continue_watching" -> if (!ctx.child && ctx.state.settings.showContinue) {
-                val heroVisible = ctx.heroBrowse != null && ctx.heroBrowse.items.isNotEmpty()
+                val heroVisible = ctx.heroBrowse != null && ctx.heroBrowse.items.isNotEmpty() && ctx.channels.any { it.id == "hero_carousel" && it.visible }
                 val showContinueLeadMedia = !heroVisible && ctx.nowPlayingEnvelope.isActive && ctx.unifiedMediaActions != null
                 if (ctx.state.continueItems.isNotEmpty() || showContinueLeadMedia) {
                     val itemKey = "continue-watching"

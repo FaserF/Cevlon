@@ -166,7 +166,7 @@ fun FlickScreen(
     val customAppsByChannel = remember(effectiveChannels, byPackage) {
         effectiveChannels.filter { it.kind == TvChannelKind.CUSTOM_APPS }.associate { ch -> ch.id to ch.appPackages.mapNotNull(byPackage::get) }
     }
-    val hasHeroCarousel = heroBrowse != null && heroBrowse.items.isNotEmpty()
+    val hasHeroCarousel = heroBrowse != null && heroBrowse.items.isNotEmpty() && effectiveChannels.any { it.id == "hero_carousel" && it.visible }
     val previewChannelIds = remember(effectiveChannels, state.previewChannels) {
         val avail = state.previewChannels.filter { it.items.isNotEmpty() }.mapTo(HashSet()) { it.id }
         effectiveChannels.filter { it.kind == TvChannelKind.PREVIEW_CHANNEL && it.previewChannelId in avail && !TvHomeChannelsCodec.isShadowedByVisibleBuiltin(it, effectiveChannels) }.mapTo(HashSet()) { it.id }

@@ -304,7 +304,8 @@ internal fun TvShellCoordinator(
     var nowPlayingBarVisible by remember { mutableStateOf(false) }
     var homePanelOpen by remember { mutableStateOf(false) }
     val unifiedMediaActions = if (playbackReady) app.flick.tv.media.rememberUnifiedMediaActions(ecosystem, activeEnvelope) else null
-    val heroVisibleOnStart = selectedTab == LauncherTab.ForYou && !ecoCfg.appsOnlyMode && heroBrowse != null && heroBrowse.items.isNotEmpty()
+    val heroChannelVisible = effectiveChannels.any { it.id == "hero_carousel" && it.visible }
+    val heroVisibleOnStart = selectedTab == LauncherTab.ForYou && !ecoCfg.appsOnlyMode && heroChannelVisible && heroBrowse != null && heroBrowse.items.isNotEmpty()
     val continueVisibleOnStart = selectedTab == LauncherTab.ForYou && !ecoCfg.appsOnlyMode && state.settings.showContinue && effectiveChannels.any { it.id == "continue_watching" && it.visible }
     val homeStageOwnsNowPlaying = ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubMiniPlayerEnabled && (heroVisibleOnStart || continueVisibleOnStart)
     val subScrimAlpha by animateFloatAsState(subTabScrimAlpha(selectedTab != LauncherTab.ForYou), tween(200), label = "subViewScrim")
