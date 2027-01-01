@@ -100,24 +100,84 @@ def set_news_bookmark_local(article_id: str, saved: bool, title: str = "", url: 
     return bms
 
 
+_DEFAULT_OMNIDESK = {
+    "keyboard_profile": "Gaming",
+    "polling_rate_hz": 8000,
+    "rapid_trigger_mm": 0.3,
+    "desk_glow_enabled": True,
+    "desk_glow_brightness": 0.7,
+    "desk_glow_scene": "Focus",
+    "ambilight_enabled": True,
+    "ambilight_mode": "Screen Sync",
+}
+
+
+def load_omnidesk_state_local() -> dict[str, Any]:
+    path = _resolve_path("_OMNIDESK_FILE", _OMNIDESK_FILE)
+    state = _read_json(path, dict(_DEFAULT_OMNIDESK))
+    return dict(state) if isinstance(state, dict) else dict(_DEFAULT_OMNIDESK)
+
+
 def save_omnidesk_state_local(patch: dict[str, Any]) -> dict[str, Any]:
     path = _resolve_path("_OMNIDESK_FILE", _OMNIDESK_FILE)
-    state = _read_json(
-        path,
-        {
-            "keyboard_profile": "Gaming",
-            "polling_rate_hz": 8000,
-            "rapid_trigger_mm": 0.3,
-            "desk_glow_enabled": True,
-            "desk_glow_brightness": 0.7,
-            "desk_glow_scene": "Focus",
-            "ambilight_enabled": True,
-            "ambilight_mode": "Screen Sync",
-        },
-    )
-    if not isinstance(state, dict):
-        state = {}
+    state = load_omnidesk_state_local()
     state.update({k: v for k, v in patch.items() if k != "idempotency_key"})
     _write_json(path, state)
     broadcast_v1_event("omnidesk_state", state)
     return state
+
+
+async def fetch_cron_jobs_live() -> list[dict[str, Any]]:
+    from .hermes_mcp_api import read_cron_jobs_fallback
+    from .upstream import upstream
+
+    try:
+        res = await upstream.hermes("GET", "/api/jobs?include_disabled=true")
+        if isinstance(res, list):
+            return [j for j in res if isinstance(j, dict)]
+        if isinstance(res, dict) and isinstance(res.get("jobs"), list):
+            return [j for j in res["jobs"] if isinstance(j, dict)]
+    except Exception:
+        return read_cron_jobs_fallback()
+    return read_cron_jobs_fallback()
+
+
+async def fetch_ha_automations_live() -> list[dict[str, Any]]:
+    from .smart_home import ha_get_json
+
+    states = await ha_get_json("/api/states")
+    if not isinstance(states, list):
+        return []
+    return [
+        {
+            "entity_id": s.get("entity_id"),
+            "state": s.get("state"),
+            "alias": (s.get("attributes") or {}).get("friendly_name") or s.get("entity_id"),
+        }
+        for s in states
+        if isinstance(s, dict) and str(s.get("entity_id") or "").startswith("automation.")
+    ]
+
+
+async def fetch_fleet_status_live() -> dict[str, Any]:
+    from .upstream import upstream
+
+    try:
+        stacks = await upstream.komodo("ListStacks", {})
+        containers = await upstream.komodo("ListAllContainers", {})
+        c_list = containers if isinstance(containers, list) else []
+        running = sum(1 for c in c_list if isinstance(c, dict) and str(c.get("state") or "").lower() == "running")
+        s_list = stacks if isinstance(stacks, list) else []
+    except Exception:
+        c_list, s_list, running = [], [], 0
+    return {"services": s_list, "crons": await fetch_cron_jobs_live(), "containers_running": running, "containers_total": len(c_list)}
+
+
+def import_automation_xml_local(xml_text: str, user_id: str, filename: str) -> dict[str, Any]:
+    from .automation_engine import _load_flows, _save_flows, automation_xml_to_flow
+
+    flow = automation_xml_to_flow(xml_text, user_id=user_id, name=filename or "Imported Automation Profile")
+    flows = _load_flows()
+    flows[str(flow.get("flow_id") or flow.get("id"))] = flow
+    _save_flows(flows)
+    return flow

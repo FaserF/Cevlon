@@ -244,3 +244,26 @@ async def test_openwiki_and_sync_commands_reject_malformed_json(tmp_path):
         for path in ("/api/v1/memory/wiki/synthesize", "/api/v1/sync/commands"):
             r = await client.post(path, data=b"{not-json", headers={"Content-Type": "application/json"})
             assert r.status == 400
+
+
+@pytest.mark.asyncio
+async def test_bridge_stub_fixes_and_read_only_omnidesk(tmp_path, monkeypatch):
+    app = _build_app(tmp_path)
+    cookies = _auth_cookies(monkeypatch)
+    async with TestClient(TestServer(app)) as client:
+        # GET omnidesk state must NOT create disk file
+        r = await client.get("/api/v1/omnidesk/state", cookies=cookies)
+        assert r.status == 200
+        assert not (tmp_path / "omnidesk_state.json").exists()
+
+        # Windows automations action returns honest 501
+        r = await client.post("/api/v1/windows/automations/run", json={"rule_id": "r1"}, cookies=cookies)
+        assert r.status == 501
+
+        # Empty XML import returns 400 instead of fake ok
+        r = await client.post("/api/v1/automations/import-xml", json={"filename": "empty.xml"}, cookies=cookies)
+        assert r.status == 400
+
+        # Invalid HA automation entity_id rejected
+        r = await client.post("/api/v1/ha/automations/turn_on", json={"entity_id": "light.bad"}, cookies=cookies)
+        assert r.status == 400

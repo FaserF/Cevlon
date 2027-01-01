@@ -31,6 +31,11 @@ from .api_v1_local_store import (
     _read_json,
     append_memory_note_local,
     broadcast_v1_event,
+    fetch_cron_jobs_live,
+    fetch_fleet_status_live,
+    fetch_ha_automations_live,
+    import_automation_xml_local,
+    load_omnidesk_state_local,
     save_omnidesk_state_local,
     set_memory_note_pin_local,
     set_news_bookmark_local,
@@ -39,13 +44,6 @@ from .beleg_ocr_bridge import run_beleg_ocr_for_document
 from .config import HASS_URL, PUBLIC_URL
 from .hmas.integrations.jules_adapter import jules_adapter
 from .jarvis_commute_buffer import calculate_commute_buffer, get_db_delay, get_rain_probability
-
-try:
-    from . import tax_classifier as _tax_classifier
-
-    classify_transaction: Any = getattr(_tax_classifier, "classify_transaction", None)
-except ImportError:
-    classify_transaction = None
 
 log = logging.getLogger("hub.api_v1")
 api_v1_routes = web.RouteTableDef()
@@ -66,21 +64,7 @@ async def _read_json_dict(request: web.Request) -> dict[str, Any]:
 @api_v1_routes.get("/api/v1/fleet/status")
 @require_bridge_auth
 async def v1_fleet_status(_request: web.Request) -> web.Response:
-    from .hmas.routes import get_hmas_instances
-
-    try:
-        mgr, _ = get_hmas_instances()
-        raw = mgr.status() if hasattr(mgr, "status") else {}
-    except Exception:
-        raw = {}
-    return web.json_response(
-        {
-            "services": raw.get("services", []),
-            "crons": raw.get("crons", []),
-            "containers_running": int(raw.get("containers_running", 0)),
-            "containers_total": int(raw.get("containers_total", 0)),
-        }
-    )
+    return web.json_response(await fetch_fleet_status_live())
 
 
 @api_v1_routes.post("/api/v1/fleet/services/{service_id}/{action}")
@@ -365,7 +349,7 @@ async def v1_commute_buffer(_request: web.Request) -> web.Response:
 @api_v1_routes.get("/api/v1/omnidesk/state")
 @require_bridge_auth
 async def v1_omnidesk_state(_request: web.Request) -> web.Response:
-    return web.json_response(save_omnidesk_state_local({}))
+    return web.json_response(load_omnidesk_state_local())
 
 
 @api_v1_routes.post("/api/v1/omnidesk/command")
@@ -379,37 +363,43 @@ async def v1_omnidesk_command(request: web.Request) -> web.Response:
 @api_v1_routes.get("/api/v1/cron/jobs")
 @require_bridge_auth
 async def v1_cron_jobs(_request: web.Request) -> web.Response:
-    return web.json_response({"jobs": []})
+    return web.json_response({"jobs": await fetch_cron_jobs_live()})
 
 
 @api_v1_routes.post("/api/v1/cron/jobs/{job_id}/{action}")
 @require_bridge_auth
 async def v1_cron_action(request: web.Request) -> web.Response:
+    from .upstream import upstream
+
     jid, action = request.match_info["job_id"], request.match_info["action"]
+    try:
+        res = await upstream.hermes("POST", f"/api/jobs/{jid}/{action}", {})
+    except Exception as exc:
+        return web.json_response({"ok": False, "error": str(exc)}, status=502)
     receipt = record_receipt(f"cron.{action}", f"Cron job {jid}: {action}", actor="cron", parameters={"job_id": jid})
-    return web.json_response({"ok": True, "job_id": jid, "action": action, "receipt": receipt})
+    return web.json_response({"ok": True, "job_id": jid, "action": action, "result": res, "receipt": receipt})
 
 
 @api_v1_routes.get("/api/v1/ha/automations")
 @require_bridge_auth
 async def v1_ha_automations(_request: web.Request) -> web.Response:
-    return web.json_response({"automations": []})
+    return web.json_response({"automations": await fetch_ha_automations_live()})
 
 
 @api_v1_routes.post("/api/v1/ha/automations/{action}")
 @require_bridge_auth
 async def v1_ha_automation_action(request: web.Request) -> web.Response:
+    from .smart_home import call_ha_mcp_service
+
     action = request.match_info["action"]
     body = await _read_json_dict(request)
-    eid = str(body.get("entity_id", ""))
-    receipt = record_receipt(
-        f"ha.automation.{action}",
-        f"HA automation {eid}: {action}",
-        actor="homeassistant",
-        parameters={"entity_id": eid},
-        previous_state={"entity_id": eid, "state": "on" if action == "turn_off" else "off"},
-        rollback_handler="homeassistant",
-    )
+    eid = str(body.get("entity_id", "")).strip()
+    if not eid.startswith("automation."):
+        return web.json_response({"ok": False, "error": "invalid_entity_id"}, status=400)
+    res = await call_ha_mcp_service("automation", action, eid)
+    if res is None:
+        return web.json_response({"ok": False, "error": "ha_service_failed"}, status=502)
+    receipt = record_receipt(f"ha.automation.{action}", f"HA automation {eid}: {action}", actor="homeassistant", parameters={"entity_id": eid}, rollback_handler="homeassistant")
     return web.json_response({"ok": True, "entity_id": eid, "action": action, "receipt": receipt})
 
 
@@ -423,19 +413,23 @@ async def v1_windows_automations(_request: web.Request) -> web.Response:
 @require_bridge_auth
 async def v1_windows_automation_action(request: web.Request) -> web.Response:
     body = await _read_json_dict(request)
-    return web.json_response(
-        {"ok": True, "action": request.match_info["action"], "rule_id": str(body.get("rule_id", ""))}
-    )
+    return web.json_response({"ok": False, "error": "windows_automations_not_implemented", "action": request.match_info["action"], "rule_id": str(body.get("rule_id", ""))}, status=501)
 
 
 @api_v1_routes.post("/api/v1/automations/import-xml")
 @require_bridge_auth
 async def v1_import_xml(request: web.Request) -> web.Response:
     body = await _read_json_dict(request)
-    receipt = record_receipt(
-        "automations.import_xml", f"Imported automation XML {body.get('filename', 'import.xml')}", actor="automations"
-    )
-    return web.json_response({"ok": True, "receipt": receipt})
+    xml_text = str(body.get("xml") or body.get("content") or "").strip()
+    if not xml_text:
+        return web.json_response({"ok": False, "error": "xml_required"}, status=400)
+    filename = str(body.get("filename") or "import.xml")
+    try:
+        flow = import_automation_xml_local(xml_text, str(request["bridge_user_id"]), filename)
+    except Exception as exc:
+        return web.json_response({"ok": False, "error": f"invalid_xml: {exc}"}, status=400)
+    receipt = record_receipt("automations.import_xml", f"Imported automation XML {filename}", actor="automations")
+    return web.json_response({"ok": True, "flow": flow, "receipt": receipt})
 
 
 @api_v1_routes.get("/api/v1/discovery/bootstrap")
