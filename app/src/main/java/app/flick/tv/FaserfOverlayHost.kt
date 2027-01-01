@@ -73,6 +73,8 @@ internal fun FaserfOverlayHost(
     onChooseWallpaperPhotos: () -> Unit = {},
     onChooseWallpaperFolder: () -> Unit = {},
     isPeekUnderlay: Boolean = false,
+    onDismissLocalOverlay: (() -> Boolean)? = null,
+    onOpenLocalOverlay: ((EcosystemOverlay) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -87,9 +89,13 @@ internal fun FaserfOverlayHost(
     val tvPipMode = remember(context) { TvPipController.detectMode(context) }
 
     val dismissOverlay: () -> Unit = {
-        val standalone = ecosystem.launchedStandalone || activity is VirtualAppHostActivity
-        ecosystem.closeOverlay()
-        if (standalone && ecosystem.overlay.value == EcosystemOverlay.None) activity.finish()
+        if (onDismissLocalOverlay?.invoke() == true) {
+            // Popped in-place modal overlay inside VirtualAppHostActivity
+        } else {
+            val standalone = ecosystem.launchedStandalone || activity is VirtualAppHostActivity
+            ecosystem.closeOverlay()
+            if (standalone && ecosystem.overlay.value == EcosystemOverlay.None) activity.finish()
+        }
     }
     val openDocsUrl: (String) -> Unit = { url ->
         if (url.startsWith("faserf-app://", ignoreCase = true)) {
@@ -119,6 +125,7 @@ internal fun FaserfOverlayHost(
             dismissOverlay = dismissOverlay,
             initialSectionId = initialSectionId,
             initialEntryId = initialEntryId,
+            onOpenLocalOverlay = onOpenLocalOverlay,
         )
     }
 

@@ -45,6 +45,7 @@ internal fun FaserfSettingsOverlayRoute(
     dismissOverlay: () -> Unit,
     initialSectionId: String?,
     initialEntryId: String?,
+    onOpenLocalOverlay: ((EcosystemOverlay) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val ambiStatus = remember(tuning.ambilightEnabled, tuning.ambilightProfile, ecosystem.ambilight) {
@@ -70,7 +71,7 @@ internal fun FaserfSettingsOverlayRoute(
         onOpenVideo = { ecosystem.openVideoOrBridge() },
         onOpenStore = { ecosystem.openOverlay(EcosystemOverlay.StoreAndPlugins()) },
         onOpenHermes = { ecosystem.openOverlay(EcosystemOverlay.HermesAgent) },
-        onOpenQrLogin = { ecosystem.openOverlay(EcosystemOverlay.QrSsoLogin) },
+        onOpenQrLogin = { onOpenLocalOverlay?.invoke(EcosystemOverlay.QrSsoLogin) ?: ecosystem.openOverlay(EcosystemOverlay.QrSsoLogin) },
         onOpenUpdates = { ecosystem.openOverlay(EcosystemOverlay.Updates, pushToBackStack = true) },
         onOpenScreensaverSettings = { openAndroid(Intent(Settings.ACTION_DREAM_SETTINGS)) },
         onResetDefaultLayout = onResetDefaultLayout,
@@ -84,7 +85,7 @@ internal fun FaserfSettingsOverlayRoute(
         initialSectionId = initialSectionId,
         initialEntryId = initialEntryId,
         soundscapeEngine = app.flick.tv.ui.components.LauncherSoundscapeHost.engine(context),
-        onOpenWallpaperAndStyle = { ecosystem.openOverlay(EcosystemOverlay.WallpaperAndStyle, pushToBackStack = true) },
+        onOpenWallpaperAndStyle = { onOpenLocalOverlay?.invoke(EcosystemOverlay.WallpaperAndStyle) ?: ecosystem.openOverlay(EcosystemOverlay.WallpaperAndStyle, pushToBackStack = true) },
         onOpenPwaManager = { ecosystem.openOverlay(EcosystemOverlay.PwaManager, pushToBackStack = true) },
     )
 }

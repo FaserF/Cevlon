@@ -46,6 +46,7 @@ class VirtualAppHostActivity : FragmentActivity() {
     private var currentExtras by mutableStateOf<Bundle?>(null)
     private var launchNonce by mutableStateOf(0)
     private var showSubAppInfo by mutableStateOf(false)
+    private var localOverlayStack by mutableStateOf<List<EcosystemOverlay>>(emptyList())
     private var systemBackObserver: AutoCloseable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,10 +95,14 @@ class VirtualAppHostActivity : FragmentActivity() {
             val scaledDensity = remember(baseDensity, tuning.uiTextScale) {
                 Density(baseDensity.density, baseDensity.fontScale * tuning.uiTextScale.coerceIn(0.8f, 1.6f))
             }
-            val activeOverlay = remember(currentSurfaceId, currentSectionId, currentExtras, launchNonce) {
+            val baseOverlay = remember(currentSurfaceId, currentSectionId, currentExtras, launchNonce) {
                 VirtualAppOverlayCodec.overlayForSurface(currentSurfaceId, currentSectionId, currentExtras)
             }
+            val activeOverlay = localOverlayStack.lastOrNull() ?: baseOverlay
             val isTv = BuildConfig.TV_ONLY || DeviceModeHelper.isTvHardware(this@VirtualAppHostActivity)
+            androidx.activity.compose.BackHandler(enabled = localOverlayStack.isNotEmpty() && !showSubAppInfo) {
+                localOverlayStack = localOverlayStack.dropLast(1)
+            }
 
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalDensity provides scaledDensity,
@@ -149,6 +154,15 @@ class VirtualAppHostActivity : FragmentActivity() {
                             },
                             onMessage = toastMsg,
                             updateController = app.runtime.updates,
+                            onDismissLocalOverlay = {
+                                if (localOverlayStack.isNotEmpty()) {
+                                    localOverlayStack = localOverlayStack.dropLast(1)
+                                    true
+                                } else false
+                            },
+                            onOpenLocalOverlay = { target ->
+                                localOverlayStack = localOverlayStack + target
+                            },
                         )
                         if (showSubAppInfo) {
                             val manifest = VirtualAppRegistry.findById(currentSurfaceId)
@@ -211,6 +225,7 @@ class VirtualAppHostActivity : FragmentActivity() {
         currentSurfaceId = surfaceId
         currentSectionId = sectionId
         currentExtras = extras
+        localOverlayStack = emptyList()
         launchNonce += 1
         LauncherAppFunctionsBridge.setLocusContext(this, "locus:vapp_$canonicalId")
         VirtualAppNotificationRegistry.clearBadge(canonicalId)
