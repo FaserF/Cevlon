@@ -28,8 +28,26 @@ function _opt(ctx, payload, key, fallback) {
   return fallback;
 }
 
+function _optBool(ctx, payload, key, fallback) {
+  var v = _opt(ctx, payload, key, fallback);
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  var s = String(v).trim().toLowerCase();
+  if (s === 'true' || s === '1' || s === 'yes' || s === 'on') return true;
+  if (s === 'false' || s === '0' || s === 'no' || s === 'off') return false;
+  return fallback;
+}
+
+function _secret(ctx, payload, key) {
+  if (ctx && ctx.secrets && ctx.secrets[key] !== undefined && ctx.secrets[key] !== null && String(ctx.secrets[key]).trim() !== '') {
+    return String(ctx.secrets[key]).trim();
+  }
+  return String(_opt(ctx, payload, key, '') || '').trim();
+}
+
 function _baseUrl(ctx, payload) {
-  return String(_opt(ctx, payload, 'base_url', '') || '').trim().replace(/\/+$/, '');
+  var s = String(_opt(ctx, payload, 'base_url', '') || '').trim().replace(/\/+$/, '');
+  return /^https?:\/\//i.test(s) ? s : '';
 }
 
 function _parseJson(raw) {
@@ -37,6 +55,7 @@ function _parseJson(raw) {
 }
 
 function onConnectorCards(ctx) {
+  if (!_optBool(ctx, null, 'enabled', true)) return [];
   var base = _baseUrl(ctx, null);
   if (!base) {
     return [{ id: 'nextcloud-health', title: 'Nextcloud', status: 'unconfigured', configured: false, summary: 'Configure Nextcloud base_url to check OCS status.', actions: [{ id: 'status', label: 'Check OCS Status' }] }];
@@ -48,6 +67,9 @@ function onAction(actionId, payload, ctx) {
   if (String(actionId) !== 'status') {
     return { ok: false, error: 'Unsupported action: ' + String(actionId) };
   }
+  if (!_optBool(ctx, payload, 'enabled', true)) {
+    return { ok: false, service: 'nextcloud', status: 'disabled', configured: false };
+  }
   var base = _baseUrl(ctx, payload);
   if (!base) {
     return { ok: false, service: 'nextcloud', status: 'unconfigured', configured: false };
@@ -57,7 +79,7 @@ function onAction(actionId, payload, ctx) {
   }
 
   var ocsHeaders = { 'OCS-APIRequest': 'true', Accept: 'application/json' };
-  var token = String(_opt(ctx, payload, 'app_password', '') || '').trim();
+  var token = _secret(ctx, payload, 'app_password');
   if (token) ocsHeaders.Authorization = 'Bearer ' + token;
 
   try {

@@ -28,8 +28,19 @@ function _opt(ctx, payload, key, fallback) {
   return fallback;
 }
 
+function _optBool(ctx, payload, key, fallback) {
+  var v = _opt(ctx, payload, key, fallback);
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  var s = String(v).trim().toLowerCase();
+  if (s === 'true' || s === '1' || s === 'yes' || s === 'on') return true;
+  if (s === 'false' || s === '0' || s === 'no' || s === 'off') return false;
+  return fallback;
+}
+
 function _baseUrl(ctx, payload) {
-  return String(_opt(ctx, payload, 'base_url', '') || '').trim().replace(/\/+$/, '');
+  var s = String(_opt(ctx, payload, 'base_url', '') || '').trim().replace(/\/+$/, '');
+  return /^https?:\/\//i.test(s) ? s : '';
 }
 
 function _parseJson(raw) {
@@ -37,6 +48,7 @@ function _parseJson(raw) {
 }
 
 function onConnectorCards(ctx) {
+  if (!_optBool(ctx, null, 'enabled', true)) return [];
   var base = _baseUrl(ctx, null);
   if (!base) {
     return [{ id: 'vaultwarden-health', title: 'Vaultwarden', status: 'unconfigured', configured: false, summary: 'Configure Vaultwarden base_url to check /alive health.', actions: [{ id: 'alive', label: 'Check /alive' }] }];
@@ -47,6 +59,9 @@ function onConnectorCards(ctx) {
 function onAction(actionId, payload, ctx) {
   if (String(actionId) !== 'alive') {
     return { ok: false, error: 'Unsupported action: ' + String(actionId) };
+  }
+  if (!_optBool(ctx, payload, 'enabled', true)) {
+    return { ok: false, service: 'vaultwarden', status: 'disabled', configured: false, alive: false };
   }
   var base = _baseUrl(ctx, payload);
   if (!base) {

@@ -28,6 +28,36 @@ function _opt(ctx, payload, key, fallback) {
   return fallback;
 }
 
+function _optBool(ctx, payload, key, fallback) {
+  var v = _opt(ctx, payload, key, fallback);
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  var s = String(v).trim().toLowerCase();
+  if (s === 'true' || s === '1' || s === 'yes' || s === 'on') return true;
+  if (s === 'false' || s === '0' || s === 'no' || s === 'off') return false;
+  return fallback;
+}
+
+function _optInt(ctx, payload, key, fallback, min, max) {
+  var v = parseInt(String(_opt(ctx, payload, key, fallback)), 10);
+  if (isNaN(v)) v = fallback;
+  if (typeof min === 'number' && v < min) v = min;
+  if (typeof max === 'number' && v > max) v = max;
+  return v;
+}
+
+function _optUrl(ctx, payload, key) {
+  var s = String(_opt(ctx, payload, key, '') || '').trim();
+  return /^https?:\/\//i.test(s) ? s : '';
+}
+
+function _secret(ctx, payload, key) {
+  if (ctx && ctx.secrets && ctx.secrets[key] !== undefined && ctx.secrets[key] !== null && String(ctx.secrets[key]).trim() !== '') {
+    return String(ctx.secrets[key]).trim();
+  }
+  return String(_opt(ctx, payload, key, '') || '').trim();
+}
+
 function _icsUnfold(text) {
   return String(text || '').replace(/\r?\n[ \t]/g, '');
 }
@@ -89,7 +119,8 @@ function _parseIcsEvents(icsText, lookaheadDays) {
 }
 
 function onConnectorCards(ctx) {
-  var icsUrl = String(_opt(ctx, null, 'ics_url', '') || '').trim();
+  if (!_optBool(ctx, null, 'enabled', true)) return [];
+  var icsUrl = _optUrl(ctx, null, 'ics_url');
   if (!icsUrl) {
     return [{ id: 'calendar-upcoming', title: 'Calendar Sync', status: 'unconfigured', configured: false, summary: 'Configure an ICS/CalDAV URL to load upcoming events.', actions: [{ id: 'refresh', label: 'Refresh Events' }] }];
   }
@@ -100,16 +131,18 @@ function onAction(actionId, payload, ctx) {
   if (String(actionId) !== 'refresh') {
     return { ok: false, error: 'Unsupported action: ' + String(actionId) };
   }
-  var icsUrl = String(_opt(ctx, payload, 'ics_url', '') || '').trim();
+  if (!_optBool(ctx, payload, 'enabled', true)) {
+    return { ok: false, service: 'calendar-sync', status: 'disabled', configured: false, events: [] };
+  }
+  var icsUrl = _optUrl(ctx, payload, 'ics_url');
   if (!icsUrl) {
     return { ok: false, service: 'calendar-sync', status: 'unconfigured', configured: false, events: [] };
   }
   if (typeof http === 'undefined' || !http || typeof http.fetch !== 'function') {
     return { ok: false, service: 'calendar-sync', status: 'unavailable', configured: true, error: 'http.fetch unavailable', events: [] };
   }
-  var lookahead = parseInt(String(_opt(ctx, payload, 'lookahead_days', 7)), 10);
-  if (isNaN(lookahead) || lookahead < 1) lookahead = 7;
-  var token = String(_opt(ctx, payload, 'caldav_token', '') || '').trim();
+  var lookahead = _optInt(ctx, payload, 'lookahead_days', 7, 1, 90);
+  var token = _secret(ctx, payload, 'caldav_token');
   var headers = { Accept: 'text/calendar, text/plain;q=0.9, */*;q=0.8' };
   if (token) headers.Authorization = 'Bearer ' + token;
 

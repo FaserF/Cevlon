@@ -28,11 +28,32 @@ function _opt(ctx, payload, key, fallback) {
   return fallback;
 }
 
+function _optBool(ctx, payload, key, fallback) {
+  var v = _opt(ctx, payload, key, fallback);
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  var s = String(v).trim().toLowerCase();
+  if (s === 'true' || s === '1' || s === 'yes' || s === 'on') return true;
+  if (s === 'false' || s === '0' || s === 'no' || s === 'off') return false;
+  return fallback;
+}
+
+function _secret(ctx, payload, key) {
+  if (ctx && ctx.secrets && ctx.secrets[key] !== undefined && ctx.secrets[key] !== null && String(ctx.secrets[key]).trim() !== '') {
+    return String(ctx.secrets[key]).trim();
+  }
+  return String(_opt(ctx, payload, key, '') || '').trim();
+}
+
 function _baseUrl(ctx, payload) {
-  return String(_opt(ctx, payload, 'base_url', '') || '').trim().replace(/\/+$/, '');
+  var s = String(_opt(ctx, payload, 'base_url', '') || '').trim().replace(/\/+$/, '');
+  return /^https?:\/\//i.test(s) ? s : '';
 }
 
 function _runSearch(query, payload, ctx) {
+  if (!_optBool(ctx, payload, 'enabled', true)) {
+    return { ok: false, service: 'wiki-js', status: 'disabled', configured: false, query: String(query || ''), results: [] };
+  }
   var base = _baseUrl(ctx, payload);
   if (!base) {
     return { ok: false, service: 'wiki-js', status: 'unconfigured', configured: false, query: String(query || ''), results: [] };
@@ -43,7 +64,7 @@ function _runSearch(query, payload, ctx) {
 
   var q = String(query || '').trim();
   var headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
-  var apiKey = String(_opt(ctx, payload, 'api_key', '') || '').trim();
+  var apiKey = _secret(ctx, payload, 'api_key');
   if (apiKey) headers.Authorization = 'Bearer ' + apiKey;
 
   var gqlBody = JSON.stringify({
@@ -86,6 +107,7 @@ function _runSearch(query, payload, ctx) {
 }
 
 function onConnectorCards(ctx) {
+  if (!_optBool(ctx, null, 'enabled', true)) return [];
   var base = _baseUrl(ctx, null);
   if (!base) {
     return [{ id: 'wiki-js-overview', title: 'Wiki.js', status: 'unconfigured', configured: false, summary: 'Configure Wiki.js base_url for GraphQL search.', actions: [{ id: 'search', label: 'Test Search' }] }];

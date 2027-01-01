@@ -208,12 +208,12 @@ object BuiltinPluginConfigMappings {
             SLUG_HERMES_AI -> current.copy(
                 hermesIconEnabled = enabled,
                 hermesHubUrl = reader.urlOrNull("hub_url") ?: current.hermesHubUrl,
-                hermesToken = reader.secretOrNull("access_token") ?: current.hermesToken,
+                hermesToken = reader.secretOrNull("api_token") ?: reader.secretOrNull("access_token") ?: current.hermesToken,
             )
             SLUG_VIRTUAL_ANDROID -> current.copy(
                 virtualAndroidEnabled = enabled,
-                virtualAndroidUrl = reader.urlOrNull("server_url") ?: current.virtualAndroidUrl,
-                virtualAndroidApiToken = reader.secretOrNull("api_token") ?: current.virtualAndroidApiToken,
+                virtualAndroidUrl = reader.urlOrNull("endpoint_url") ?: reader.urlOrNull("server_url") ?: current.virtualAndroidUrl,
+                virtualAndroidApiToken = reader.secretOrNull("auth_token") ?: reader.secretOrNull("api_token") ?: current.virtualAndroidApiToken,
             )
             SLUG_TAILSCALE -> current.copy(
                 tailscaleApiUrl = reader.urlOrNull("api_url") ?: current.tailscaleApiUrl,
@@ -224,12 +224,12 @@ object BuiltinPluginConfigMappings {
                 paperlessToken = reader.secretOrNull("api_token") ?: current.paperlessToken,
             )
             SLUG_SHIELDDNS -> current.copy(
-                shieldDnsUrl = reader.urlOrNull("server_url") ?: current.shieldDnsUrl,
+                shieldDnsUrl = reader.urlOrNull("api_url") ?: reader.urlOrNull("server_url") ?: current.shieldDnsUrl,
                 shieldDnsToken = reader.secretOrNull("api_token") ?: current.shieldDnsToken,
                 shieldDnsDotHost = reader.stringOrNull("dot_hostname") ?: current.shieldDnsDotHost,
             )
             SLUG_AEGISBOT -> current.copy(
-                aegisBotUrl = reader.urlOrNull("server_url") ?: current.aegisBotUrl,
+                aegisBotUrl = reader.urlOrNull("endpoint_url") ?: reader.urlOrNull("server_url") ?: current.aegisBotUrl,
                 aegisBotToken = reader.secretOrNull("api_token") ?: current.aegisBotToken,
             )
             SLUG_DBF_TRANSIT -> current.copy(
@@ -253,8 +253,8 @@ object BuiltinPluginConfigMappings {
                 mqttPassword = reader.secretOrNull("mqtt_password") ?: current.mqttPassword,
             )
             SLUG_OMNIROUTE -> current.copy(
-                omniRouteUrl = reader.urlOrNull("endpoint_url") ?: current.omniRouteUrl,
-                omniRouteModel = reader.stringOrNull("model") ?: current.omniRouteModel,
+                omniRouteUrl = reader.urlOrNull("base_url") ?: reader.urlOrNull("endpoint_url") ?: current.omniRouteUrl,
+                omniRouteModel = reader.stringOrNull("default_model") ?: reader.stringOrNull("model") ?: current.omniRouteModel,
                 omniRouteApiKey = reader.secretOrNull("api_key") ?: current.omniRouteApiKey,
             )
             SLUG_SOUNDSCAPES -> current.copy(launcherSoundscapesEnabled = enabled)
@@ -332,20 +332,20 @@ object BuiltinPluginConfigMappings {
         SLUG_HERMES_AI -> mapOf(
             "enabled" to runtime.hermesIconEnabled,
             "hub_url" to runtime.hermesHubUrl,
-        ) to mapOf("access_token" to runtime.hermesToken.ifBlank { null })
+        ) to mapOf("api_token" to runtime.hermesToken.ifBlank { null })
         SLUG_VIRTUAL_ANDROID -> mapOf(
             "enabled" to runtime.virtualAndroidEnabled,
-            "server_url" to runtime.virtualAndroidUrl,
-        ) to mapOf("api_token" to runtime.virtualAndroidApiToken.ifBlank { null })
+            "endpoint_url" to runtime.virtualAndroidUrl,
+        ) to mapOf("auth_token" to runtime.virtualAndroidApiToken.ifBlank { null })
         SLUG_TAILSCALE -> mapOf("api_url" to runtime.tailscaleApiUrl) to
             mapOf("api_key" to runtime.tailscaleApiKey.ifBlank { null })
         SLUG_PAPERLESS -> mapOf("server_url" to runtime.paperlessUrl) to
             mapOf("api_token" to runtime.paperlessToken.ifBlank { null })
         SLUG_SHIELDDNS -> mapOf(
-            "server_url" to runtime.shieldDnsUrl,
+            "api_url" to runtime.shieldDnsUrl,
             "dot_hostname" to runtime.shieldDnsDotHost,
         ) to mapOf("api_token" to runtime.shieldDnsToken.ifBlank { null })
-        SLUG_AEGISBOT -> mapOf("server_url" to runtime.aegisBotUrl) to
+        SLUG_AEGISBOT -> mapOf("endpoint_url" to runtime.aegisBotUrl) to
             mapOf("api_token" to runtime.aegisBotToken.ifBlank { null })
         SLUG_DBF_TRANSIT -> mapOf(
             "api_base_url" to runtime.dbfBaseUrl,
@@ -364,8 +364,8 @@ object BuiltinPluginConfigMappings {
             "broker_port" to runtime.mqttPort,
         ) to mapOf("mqtt_password" to runtime.mqttPassword.ifBlank { null })
         SLUG_OMNIROUTE -> mapOf(
-            "endpoint_url" to runtime.omniRouteUrl,
-            "model" to runtime.omniRouteModel,
+            "base_url" to runtime.omniRouteUrl,
+            "default_model" to runtime.omniRouteModel,
         ) to mapOf("api_key" to runtime.omniRouteApiKey.ifBlank { null })
         SLUG_SOUNDSCAPES -> mapOf("enabled" to runtime.launcherSoundscapesEnabled) to emptyMap()
         SLUG_UPDATE_LAUNCHER_OTA -> {
