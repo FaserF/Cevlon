@@ -189,6 +189,8 @@ async def fetch_v1_agora_threads() -> dict[str, Any]:
 
 async def trigger_v1_agora_cycle(topic: str, project: str = "") -> dict[str, Any]:
     """Trigger an Agora cycle upstream when available, otherwise record receipt."""
+    if project and (len(project) > 128 or not all(c.isalnum() or c in "_.:-" for c in project)):
+        return {"ok": False, "error": "invalid project id"}
     delegated = False
     upstream_payload: Any = None
     if _upstream_ready():

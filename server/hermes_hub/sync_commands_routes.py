@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import os
+import tempfile
 from typing import Any
 
 from aiohttp import web
@@ -32,11 +33,17 @@ def _load_seen_keys() -> list[str]:
 
 
 def _save_seen_keys(keys: list[str]) -> None:
-    os.makedirs(os.path.dirname(SEEN_KEYS_FILE) or ".", exist_ok=True)
-    tmp = f"{SEEN_KEYS_FILE}.tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(keys[-MAX_SEEN_KEYS:], fh)
-    os.replace(tmp, SEEN_KEYS_FILE)
+    target_dir = os.path.dirname(SEEN_KEYS_FILE) or "."
+    os.makedirs(target_dir, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".sync_idem.", suffix=".tmp", dir=target_dir)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(keys[-MAX_SEEN_KEYS:], fh)
+        os.replace(tmp, SEEN_KEYS_FILE)
+    except Exception:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
 
 
 async def _apply_single_command(mini_app: str, payload: dict[str, Any]) -> tuple[bool, str]:

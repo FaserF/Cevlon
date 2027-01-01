@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import re
+import tempfile
 import time
 import uuid
 from typing import Any
@@ -73,6 +74,20 @@ def load_all_routines() -> list[dict[str, Any]]:
     return list(merged.values())
 
 
+def _write_routines_atomic(target_file: str, rows: list[dict[str, Any]]) -> None:
+    target_dir = os.path.dirname(target_file) or "."
+    os.makedirs(target_dir, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".routines.", suffix=".tmp", dir=target_dir)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(rows, f, indent=2, ensure_ascii=False)
+        os.replace(tmp, target_file)
+    except Exception:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
 def save_routine(payload: dict[str, Any]) -> dict[str, Any]:
     """Record or update a Teach-Once routine."""
     routines = load_all_routines()
@@ -106,9 +121,7 @@ def save_routine(payload: dict[str, Any]) -> dict[str, Any]:
     by_id[raw_id] = entry
 
     target_file = _primary_routines_file()
-    with open(f"{target_file}.tmp", "w", encoding="utf-8") as f:
-        json.dump(list(by_id.values()), f, indent=2, ensure_ascii=False)
-    os.replace(f"{target_file}.tmp", target_file)
+    _write_routines_atomic(target_file, list(by_id.values()))
     return entry
 
 
@@ -118,9 +131,7 @@ def delete_routine(routine_id: str) -> bool:
     if len(kept) == len(routines):
         return False
     target_file = _primary_routines_file()
-    with open(f"{target_file}.tmp", "w", encoding="utf-8") as f:
-        json.dump(kept, f, indent=2, ensure_ascii=False)
-    os.replace(f"{target_file}.tmp", target_file)
+    _write_routines_atomic(target_file, kept)
     return True
 
 

@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import re
+import tempfile
 from datetime import UTC, datetime
 from typing import Any
 
@@ -34,11 +35,17 @@ def _load_wiki_store() -> dict[str, dict[str, Any]]:
 
 
 def _save_wiki_store(store: dict[str, dict[str, Any]]) -> None:
-    os.makedirs(os.path.dirname(WIKI_FILE) or ".", exist_ok=True)
-    tmp = f"{WIKI_FILE}.tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(store, fh, ensure_ascii=False, indent=2)
-    os.replace(tmp, WIKI_FILE)
+    target_dir = os.path.dirname(WIKI_FILE) or "."
+    os.makedirs(target_dir, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".openwiki.", suffix=".tmp", dir=target_dir)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(store, fh, ensure_ascii=False, indent=2)
+        os.replace(tmp, WIKI_FILE)
+    except Exception:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
 
 
 @openwiki_routes.get("/api/v1/memory/wiki")
