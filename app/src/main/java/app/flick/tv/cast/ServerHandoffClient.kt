@@ -86,6 +86,7 @@ class ServerHandoffClient(
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
+                if (handleHeartbeatPing(webSocket, text)) return
                 ServerHandoffJsonParser.parseWsEvent(text)?.let { _events.tryEmit(it) }
             }
 
@@ -428,6 +429,16 @@ class ServerHandoffClient(
     companion object {
         private const val TAG = "ServerHandoffClient"
         private const val AUTH_BACKOFF_MS = 60_000L
+        private const val PONG_FRAME = """{"type":"pong"}"""
         private val JSON_MIME = "application/json".toMediaType()
+
+        internal fun isPingFrame(text: String): Boolean =
+            runCatching { JSONObject(text).optString("type").equals("ping", ignoreCase = true) }.getOrDefault(false)
+
+        internal fun handleHeartbeatPing(webSocket: WebSocket, text: String): Boolean {
+            if (!isPingFrame(text)) return false
+            runCatching { webSocket.send(PONG_FRAME) }
+            return true
+        }
     }
 }

@@ -76,6 +76,11 @@ class PhoneLinkService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        FaserfLogger.w(TAG, "Foreground service timeout (fgsType=$fgsType, startId=$startId); stopping cleanly")
+        stopSelf(startId)
+    }
+
     override fun onDestroy() {
         if (instance === this) instance = null
         PhoneLinkScreenStreamer.stop()
