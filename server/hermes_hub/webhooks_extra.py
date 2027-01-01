@@ -35,6 +35,7 @@ from .webhooks_extra_helpers import (  # noqa: F401
     persist_and_format_openwrt_event,
     register_paperless_open_loop,
 )
+from .webhooks_processors import verify_webhook_secret
 from .webhooks_whatsapp_bot import (
     append_whatsapp_jsonl,
     build_hermes_whatsapp_prompt,
@@ -54,12 +55,13 @@ async def cloudplow_webhook(request: web.Request) -> web.Response:
     """Trigger immediate Cloudplow evacuation (local NVMe -> Google Drive)."""
     if err := _check_webhook_guard(request, "cloudplow"):
         return err
-    expected_secret = (os.getenv("CLOUDPLOW_WEBHOOK_SECRET") or os.getenv("HUB_SHARED_SECRET", "")).strip()
     provided_secret = (
         request.headers.get("X-Webhook-Token") or request.headers.get("Authorization", "").removeprefix("Bearer ")
     ).strip()
-    if expected_secret and not hmac.compare_digest(provided_secret, expected_secret):
-        return web.json_response({"error": "unauthorized"}, status=401)
+    if auth_err := verify_webhook_secret(
+        provided_secret, os.getenv("CLOUDPLOW_WEBHOOK_SECRET", ""), os.getenv("HUB_SHARED_SECRET", ""), label="cloudplow"
+    ):
+        return auth_err
     trigger_file = "/data/cloudplow.trigger"
     try:
 
@@ -91,11 +93,10 @@ async def whatsapp_webhook(request: web.Request) -> web.Response:
         or request.query.get("token")
         or request.headers.get("Authorization", "").replace("Bearer ", "")
     ).strip()
-    valid_tokens = [
-        t for t in (HERMES_KEY, os.getenv("WHATSAPP_WEBHOOK_TOKEN", ""), os.getenv("HUB_SHARED_SECRET", "")) if t
-    ]
-    if valid_tokens and (not token or not any(hmac.compare_digest(token, vt) for vt in valid_tokens)):
-        return web.json_response({"error": "unauthorized"}, status=401)
+    if auth_err := verify_webhook_secret(
+        token, HERMES_KEY, os.getenv("WHATSAPP_WEBHOOK_TOKEN", ""), os.getenv("HUB_SHARED_SECRET", ""), label="whatsapp"
+    ):
+        return auth_err
 
     try:
         payload = await request.json()
@@ -207,9 +208,8 @@ async def gitguardian_webhook(request: web.Request) -> web.Response:
     if err := _check_webhook_guard(request, "gitguardian"):
         return err
     token = (request.query.get("token") or request.headers.get("X-GitGuardian-Token", "")).strip()
-    expected = os.getenv("GITGUARDIAN_WEBHOOK_SECRET", "").strip()
-    if expected and not hmac.compare_digest(token, expected):
-        return web.Response(text="Unauthorized", status=401)
+    if auth_err := verify_webhook_secret(token, os.getenv("GITGUARDIAN_WEBHOOK_SECRET", ""), label="gitguardian"):
+        return auth_err
     try:
         data = await request.json()
         if not isinstance(data, dict):
@@ -268,12 +268,14 @@ async def github_pr_webhook(request: web.Request) -> web.Response:
     raw_body = await request.read()
     secret = os.getenv("GITHUB_WEBHOOK_SECRET", "").strip()
     sig_header = request.headers.get("X-Hub-Signature-256", "").strip()
-    if secret:
-        if not sig_header.startswith("sha256="):
-            return web.json_response({"error": "missing webhook signature"}, status=401)
-        expected_sig = "sha256=" + hmac.new(secret.encode("utf-8"), raw_body, "sha256").hexdigest()
-        if not hmac.compare_digest(sig_header, expected_sig):
-            return web.json_response({"error": "invalid webhook signature"}, status=401)
+    if not secret:
+        log.warning("Webhook github rejected: no secret configured (fail-closed)")
+        return web.json_response({"error": "webhook_secret_not_configured"}, status=503)
+    if not sig_header.startswith("sha256="):
+        return web.json_response({"error": "missing webhook signature"}, status=401)
+    expected_sig = "sha256=" + hmac.new(secret.encode("utf-8"), raw_body, "sha256").hexdigest()
+    if not hmac.compare_digest(sig_header, expected_sig):
+        return web.json_response({"error": "invalid webhook signature"}, status=401)
 
     try:
         payload = json.loads(raw_body.decode("utf-8") or "{}")
@@ -288,7 +290,11 @@ async def github_pr_webhook(request: web.Request) -> web.Response:
         job_obj = payload.get("workflow_job") or {}
         labels = [str(lbl).lower() for lbl in (job_obj.get("labels") or [])]
         if "self-hosted" in labels:
+            import re
+
             repo_short = repo.split("/")[-1]
+            if not re.fullmatch(r"[A-Za-z0-9._-]+", repo_short):
+                return web.json_response({"error": "invalid repository name"}, status=400)
 
             async def _spawn_runner_bg() -> None:
                 try:

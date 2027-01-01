@@ -72,12 +72,18 @@ async def test_arr_and_ha_and_oci_webhooks_tolerate_malformed_fields(monkeypatch
 @pytest.mark.asyncio
 async def test_github_bad_pr_number_and_youtube_raw_bytes_hmac(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(webhooks_extra, "_check_webhook_guard", lambda _req, _src: None)
-    monkeypatch.setenv("GITHUB_WEBHOOK_SECRET", "")
+    monkeypatch.setenv("GITHUB_WEBHOOK_SECRET", "gh-sec")
     monkeypatch.setenv("YOUTUBE_WEBHOOK_SECRET", "yt-sec")
     monkeypatch.setattr(webhooks_extra, "_send_telegram", lambda *_a, **_kw: None)
 
-    gh_req = make_mocked_request("POST", "/api/webhook/github", headers={"X-GitHub-Event": "issues"})
-    gh_req._read_bytes = json.dumps({"action": "opened", "pr": "not-a-number"}).encode("utf-8")
+    gh_body = json.dumps({"action": "opened", "pr": "not-a-number"}).encode("utf-8")
+    gh_sig = "sha256=" + hmac.new(b"gh-sec", gh_body, hashlib.sha256).hexdigest()
+    gh_req = make_mocked_request(
+        "POST",
+        "/api/webhook/github",
+        headers={"X-GitHub-Event": "issues", "X-Hub-Signature-256": gh_sig},
+    )
+    gh_req._read_bytes = gh_body
     gh_resp = await webhooks_extra.github_pr_webhook(gh_req)
     assert gh_resp.status == 200
     assert json.loads(gh_resp.text)["triggered"] is False

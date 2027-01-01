@@ -99,11 +99,12 @@ def format_pg_sql(sql: str, params: tuple[Any, ...] | list[Any] | dict[str, Any]
     parts = sql.split("%s")
     if len(parts) == 1:
         return sql
+    if len(params) != len(parts) - 1:
+        raise ValueError(f"SQL placeholder count mismatch: expected {len(parts) - 1}, got {len(params)}")
     out: list[str] = [parts[0]]
     for idx, val in enumerate(params):
-        if idx + 1 < len(parts):
-            out.append(quote_pg_literal(val))
-            out.append(parts[idx + 1])
+        out.append(quote_pg_literal(val))
+        out.append(parts[idx + 1])
     return "".join(out)
 
 

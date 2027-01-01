@@ -224,7 +224,6 @@ async def handle_unsubscribe(request: web.Request) -> web.Response:
         request.query.get("user") or request.query.get("username") or request.query.get("jellyfin_username") or ""
     ).strip()
     token = request.query.get("token", "").strip()
-    confirm = request.query.get("confirm", "").strip() == "1"
 
     if raw_email and "@" not in raw_email and not raw_user:
         raw_user = raw_email
@@ -255,29 +254,16 @@ async def handle_unsubscribe(request: web.Request) -> web.Response:
                 token_valid = True
                 break
 
-        if not token_valid:
-            log.warning("Invalid newsletter token attempt: email=%s, user=%s", eff_email, eff_user)
-            return web.Response(
-                status=403,
-                text=_render_page(
-                    title="Ungültiger Link",
-                    heading="Sicherheitsprüfung fehlgeschlagen",
-                    message="Der Abmelde-Link ist ungültig oder abgelaufen. Bitte nutze den Link aus deiner E-Mail.",
-                    action_url=PUBLIC_URL,
-                    action_label="Zur Startseite",
-                ),
-                content_type="text/html",
-            )
-    elif not confirm:
-        disp_name = f"{eff_user} ({eff_email})" if (eff_user and eff_email) else (eff_email or eff_user)
-        confirm_url = f"{PUBLIC_URL}/api/newsletter/unsubscribe?email={urllib.parse.quote(eff_email)}&user={urllib.parse.quote(eff_user)}&confirm=1"
+    if not token_valid:
+        log.warning("Rejected unauthenticated/invalid newsletter unsubscribe: email=%s, user=%s", eff_email, eff_user)
         return web.Response(
+            status=403,
             text=_render_page(
-                title="Newsletter abbestellen",
-                heading="Abmeldung bestätigen",
-                message=f"Möchtest du den wöchentlichen Jellyfin Newsletter für {disp_name} wirklich abbestellen?",
-                action_url=confirm_url,
-                action_label="Ja, Newsletter abbestellen",
+                title="Ungültiger Link",
+                heading="Sicherheitsprüfung fehlgeschlagen",
+                message="Der Abmelde-Link ist ungültig oder abgelaufen. Bitte nutze den Link aus deiner E-Mail.",
+                action_url=PUBLIC_URL,
+                action_label="Zur Startseite",
             ),
             content_type="text/html",
         )
@@ -345,25 +331,16 @@ async def handle_resubscribe(request: web.Request) -> web.Response:
                 token_valid = True
                 break
 
-    confirm = request.query.get("confirm", "").strip()
-    disp_name = f"{eff_user} ({eff_email})" if (eff_user and eff_email) else (eff_email or eff_user)
-
-    if not token_valid and confirm != "1":
-        confirm_url = (
-            f"/api/newsletter/resubscribe?"
-            f"email={urllib.parse.quote(eff_email)}&"
-            f"user={urllib.parse.quote(eff_user)}&confirm=1"
-        )
+    if not token_valid:
+        log.warning("Rejected unauthenticated/invalid newsletter resubscribe: email=%s, user=%s", eff_email, eff_user)
         return web.Response(
+            status=403,
             text=_render_page(
-                title="Newsletter reaktivieren - Jellyfin",
-                heading="Newsletter wieder abonnieren?",
-                message=(
-                    f"Möchtest du den wöchentlichen Jellyfin-Newsletter für "
-                    f"<strong>{disp_name}</strong> wirklich wieder aktivieren?"
-                ),
-                action_url=confirm_url,
-                action_label="Ja, wieder abonnieren",
+                title="Ungültiger Link",
+                heading="Sicherheitsprüfung fehlgeschlagen",
+                message="Der Reaktivierungs-Link ist ungültig oder abgelaufen. Bitte nutze den Link aus deiner E-Mail.",
+                action_url=PUBLIC_URL,
+                action_label="Zur Startseite",
             ),
             content_type="text/html",
         )
