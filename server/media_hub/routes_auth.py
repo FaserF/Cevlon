@@ -290,15 +290,20 @@ def build_auth_router(state: MediaHubState) -> APIRouter:
         return {"ok": True, "revoked_token_id": token_id}
 
     @router.post("/api/v1/auth/login")
-    async def auth_login(req: LoginRequest, response: Response) -> dict[str, Any]:
+    async def auth_login(req: LoginRequest, request: Request, response: Response) -> dict[str, Any]:
+        sup_tok = os.getenv("SUPERVISOR_TOKEN", "")
+        caller = state.auth.resolve_request(request, supervisor_token=sup_tok)
+        if not caller or not caller.is_authenticated or caller.role == "guest":
+            raise HTTPException(status_code=401, detail="Authenticated session required")
         if not is_account_allowed(
             req.provider, req.account, state.allowed_spotify_accounts, state.allowed_youtube_accounts
         ):
             raise HTTPException(status_code=403, detail="Account is not in the configured allowlist")
         user_id = f"{req.provider.lower()}:{req.account.strip().lower()}"
+        role = caller.role if caller.role in ("owner", "user") else "user"
         principal = AuthPrincipal(
             user_id=user_id,
-            role="owner",
+            role=role,
             provider=req.provider.lower(),
             account_handle=req.account.strip(),
             display_name=req.display_name or req.account.strip(),
@@ -306,7 +311,7 @@ def build_auth_router(state: MediaHubState) -> APIRouter:
         )
         await state.users.get_state(
             user_id,
-            role="owner",
+            role=role,
             provider=principal.provider,
             account_handle=principal.account_handle,
             display_name=principal.display_name,
@@ -336,7 +341,11 @@ def build_auth_router(state: MediaHubState) -> APIRouter:
         return {"ok": True}
 
     @router.post("/api/v1/auth/cdp-detect")
-    async def auth_cdp_detect(response: Response) -> dict[str, Any]:
+    async def auth_cdp_detect(request: Request, response: Response) -> dict[str, Any]:
+        sup_tok = os.getenv("SUPERVISOR_TOKEN", "")
+        caller = state.auth.resolve_request(request, supervisor_token=sup_tok)
+        if not caller or not caller.is_authenticated or caller.role == "guest":
+            raise HTTPException(status_code=401, detail="Authenticated session required")
         info = await _detect_cdp_profile(state, "spotify") or await _detect_cdp_profile(state, "youtube_music")
         if not info:
             raise HTTPException(
@@ -346,29 +355,22 @@ def build_auth_router(state: MediaHubState) -> APIRouter:
         account = str(info.get("profile_url") or info.get("id") or "")
         if not is_account_allowed(provider, account, state.allowed_spotify_accounts, state.allowed_youtube_accounts):
             raise HTTPException(status_code=403, detail="Detected CDP account is not in the allowlist")
-        user_id = f"{provider}:{str(info.get('id') or account).lower()}"
-        principal = AuthPrincipal(
-            user_id=user_id,
-            role="owner",
-            provider=provider,
-            account_handle=account,
-            display_name=str(info.get("display_name") or account),
-            avatar_url=str(info.get("avatar_url") or ""),
-        )
-        await state.users.get_state(
-            user_id,
-            role="owner",
-            provider=provider,
-            account_handle=account,
-            display_name=principal.display_name,
-            avatar_url=principal.avatar_url,
-        )
-        cookie = state.auth.issue_session_cookie(principal)
-        response.set_cookie(SESSION_COOKIE_NAME, cookie, httponly=True, samesite="lax", path="/", max_age=30 * 86400)
-        return {"ok": True, "user_id": user_id, "display_name": principal.display_name}
+        if hasattr(state, "users") and hasattr(state.users, "link_provider_account"):
+            await state.users.link_provider_account(caller.user_id, provider, info, role=caller.role)
+        return {
+            "ok": True,
+            "user_id": caller.user_id,
+            "provider": provider,
+            "account_handle": account,
+            "display_name": str(info.get("display_name") or account),
+        }
 
     @router.post("/api/v1/auth/provider-login/start")
-    async def provider_login_start(req: ProviderLoginStartRequest, response: Response) -> dict[str, Any]:
+    async def provider_login_start(req: ProviderLoginStartRequest, request: Request, response: Response) -> dict[str, Any]:
+        sup_tok = os.getenv("SUPERVISOR_TOKEN", "")
+        caller = state.auth.resolve_request(request, supervisor_token=sup_tok)
+        if not caller or not caller.is_authenticated or caller.role == "guest":
+            raise HTTPException(status_code=401, detail="Authenticated session required")
         norm_prov = _normalize_provider(req.provider)
         login_url = (
             "https://accounts.spotify.com/en/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
@@ -415,7 +417,15 @@ def build_auth_router(state: MediaHubState) -> APIRouter:
 
     @router.get("/api/v1/auth/provider-login/poll")
     async def provider_login_poll(request: Request, response: Response, provider: str = "spotify") -> dict[str, Any]:
+        sup_tok = os.getenv("SUPERVISOR_TOKEN", "")
+        existing = state.auth.resolve_request(request, supervisor_token=sup_tok)
+        if not existing or not existing.is_authenticated or existing.role == "guest":
+            raise HTTPException(status_code=401, detail="Authenticated session required")
         norm_prov = _normalize_provider(provider)
+        ticket_raw = request.cookies.get("mediahub_login_ticket", "")
+        ticket = state.auth.verify_token(ticket_raw) if ticket_raw else None
+        if not isinstance(ticket, dict) or ticket.get("purpose") != "provider_login" or ticket.get("provider") != norm_prov:
+            raise HTTPException(status_code=403, detail="Valid provider login ticket required")
         info = await _detect_cdp_profile(state, norm_prov)
         if not info:
             return {"authenticated": False, "pending": True, "provider": norm_prov}
@@ -425,49 +435,17 @@ def build_auth_router(state: MediaHubState) -> APIRouter:
                 status_code=403,
                 detail=f"Signed-in {norm_prov} account ({account}) is not in the configured allowlist",
             )
-        sup_tok = os.getenv("SUPERVISOR_TOKEN", "")
-        existing = state.auth.resolve_request(request, supervisor_token=sup_tok)
-        if existing and existing.is_authenticated and existing.role != "guest":
-            # Keep the user's HA SSO / Ingress session intact when linking a server media account.
-            if hasattr(state, "users") and hasattr(state.users, "link_provider_account"):
-                await state.users.link_provider_account(existing.user_id, norm_prov, info, role=existing.role)
-            response.delete_cookie("mediahub_login_ticket", path="/")
-            return {
-                "authenticated": True,
-                "linked": True,
-                "user_id": existing.user_id,
-                "provider": norm_prov,
-                "account_handle": account,
-                "display_name": str(info.get("display_name") or account),
-                "avatar_url": str(info.get("avatar_url") or ""),
-            }
-        user_id = f"{norm_prov}:{str(info.get('id') or account).lower()}"
-        principal = AuthPrincipal(
-            user_id=user_id,
-            role="owner",
-            provider=norm_prov,
-            account_handle=account,
-            display_name=str(info.get("display_name") or account),
-            avatar_url=str(info.get("avatar_url") or ""),
-        )
-        await state.users.get_state(
-            user_id,
-            role="owner",
-            provider=norm_prov,
-            account_handle=account,
-            display_name=principal.display_name,
-            avatar_url=principal.avatar_url,
-        )
-        cookie = state.auth.issue_session_cookie(principal)
-        response.set_cookie(SESSION_COOKIE_NAME, cookie, httponly=True, samesite="lax", path="/", max_age=30 * 86400)
+        if hasattr(state, "users") and hasattr(state.users, "link_provider_account"):
+            await state.users.link_provider_account(existing.user_id, norm_prov, info, role=existing.role)
         response.delete_cookie("mediahub_login_ticket", path="/")
         return {
             "authenticated": True,
-            "linked": False,
-            "user_id": user_id,
+            "linked": True,
+            "user_id": existing.user_id,
             "provider": norm_prov,
-            "display_name": principal.display_name,
-            "avatar_url": principal.avatar_url,
+            "account_handle": account,
+            "display_name": str(info.get("display_name") or account),
+            "avatar_url": str(info.get("avatar_url") or ""),
         }
 
     return router
