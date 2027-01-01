@@ -97,6 +97,9 @@ internal fun FaserfOverlayHost(
             if (standalone && ecosystem.overlay.value == EcosystemOverlay.None) activity.finish()
         }
     }
+    val openChildOverlay: (EcosystemOverlay, Boolean) -> Unit = { next, push ->
+        if (onOpenLocalOverlay != null) onOpenLocalOverlay(next) else ecosystem.openOverlay(next, pushToBackStack = push)
+    }
     val openDocsUrl: (String) -> Unit = { url ->
         if (url.startsWith("faserf-app://", ignoreCase = true)) {
             EcosystemDeepLinkRouter.dispatch(context, Uri.parse(url), ecosystem, standalone = false)
@@ -196,7 +199,7 @@ internal fun FaserfOverlayHost(
                         onChoosePhotos = onChooseWallpaperPhotos,
                         onChooseFolder = onChooseWallpaperFolder,
                         onOpenHomeSettings = {
-                            ecosystem.openOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = de.faserf.settingsui.SettingsSchema.SECTION_LAUNCHER))
+                            openChildOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = de.faserf.settingsui.SettingsSchema.SECTION_LAUNCHER), true)
                         },
                         onMessage = onMessage,
                         onBack = dismissOverlay,
@@ -213,7 +216,7 @@ internal fun FaserfOverlayHost(
                     app.flick.tv.media.UnifiedMediaVirtualAppScreen(
                         ecosystem = ecosystem, isTv = isTv, initialTab = initTab, initialItemId = itemId,
                         initialServerId = srvId, initialVideoId = (target as? EcosystemOverlay.Media)?.initialVideoId,
-                        onBack = dismissOverlay, onOpenSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings()) },
+                        onBack = dismissOverlay, onOpenSettings = { openChildOverlay(EcosystemOverlay.LauncherSettings(), true) },
                     )
                 }
                 EcosystemOverlay.Music -> {
@@ -221,7 +224,7 @@ internal fun FaserfOverlayHost(
                         de.faserf.mediahub.tv.MusicAudioTvScreen(
                             controller = ecosystem.playbackController,
                             onBackHome = dismissOverlay,
-                            onOpenQrLogin = { ecosystem.openOverlay(EcosystemOverlay.QrSsoLogin) },
+                            onOpenQrLogin = { openChildOverlay(EcosystemOverlay.QrSsoLogin, true) },
                             configStore = ecosystem.configStore,
                             initialAiMood = pendingMusicAiMood,
                             onAiMoodConsumed = onMusicAiMoodConsumed,
@@ -233,8 +236,8 @@ internal fun FaserfOverlayHost(
                             configStore = ecosystem.configStore,
                             isTv = isTv,
                             onBack = dismissOverlay,
-                            onOpenSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings()) },
-                    onConfigureSection = { sectionId -> ecosystem.openOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = sectionId)) },
+                            onOpenSettings = { openChildOverlay(EcosystemOverlay.LauncherSettings(), true) },
+                    onConfigureSection = { sectionId -> openChildOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = sectionId), true) },
                         )
                     }
                 }
@@ -254,7 +257,7 @@ internal fun FaserfOverlayHost(
                     } else {
                         de.faserf.shortshub.ui.ShortsVirtualAppScreen(
                             ecosystem.shortsHubController, isTv, target.initialUrlOrId, target.initialProvider, target.initialTab, dismissOverlay,
-                            onOpenInMedia = { vid -> ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "video", initialVideoId = vid)) },
+                            onOpenInMedia = { vid -> openChildOverlay(EcosystemOverlay.Media(initialTab = "video", initialVideoId = vid), true) },
                             onOpenInMusic = { vid, title, url -> EcosystemGlueHelpers.handoffVideoToAudioPlayer(ecosystem, vid, title, url) },
                         )
                     }
@@ -279,7 +282,7 @@ internal fun FaserfOverlayHost(
                                 }
                                 dismissOverlay()
                             },
-                            onOpenSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = "section_video_bridge")) },
+                            onOpenSettings = { openChildOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = "section_video_bridge"), true) },
                             onPlayAudioOnly = { vid, title, url -> EcosystemGlueHelpers.handoffVideoToAudioPlayer(ecosystem, vid, title, url) },
                             initialVideoId = target.initialVideoId, initialStartMs = target.startMs,
                             finishOnEnded = target.finishOnEnded,
@@ -300,6 +303,8 @@ internal fun FaserfOverlayHost(
                     ecoCfg = ecoCfg,
                     isTv = isTv,
                     onBack = dismissOverlay,
+                    initialEntryId = target.entryId,
+                    initialSessionId = target.sessionId,
                 )
                 is EcosystemOverlay.StoreAndPlugins -> FaserfStoreAndPluginsOverlayRoute(
                     target = target,
@@ -354,12 +359,12 @@ internal fun FaserfOverlayHost(
                             }
                             de.faserf.hermesjarvis.suite.HermesSuperAppScreen(
                                 configStore = ecosystem.configStore,
-                                onOpenSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings()) },
-                                onConfigureSection = { sectionId -> ecosystem.openOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = sectionId)) },
+                                onOpenSettings = { openChildOverlay(EcosystemOverlay.LauncherSettings(), true) },
+                                onConfigureSection = { sectionId -> openChildOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = sectionId), true) },
                                 initialVirtualAppId = (target as? EcosystemOverlay.VirtualApp)?.appId,
                                 isFullFleet = BuildConfig.FULL_FLEET,
                                 onOpenCoreSurface = { id -> ecosystem.openSurfaceById(id, standalone = false) },
-                                onOpenHaHybridApp = { id -> ecosystem.openOverlay(EcosystemOverlay.HaHybridApp(id)) },
+                                onOpenHaHybridApp = { id -> openChildOverlay(EcosystemOverlay.HaHybridApp(id), true) },
                                 haPanelSlot = haPanelSlot,
                                 externalAppSlot = externalAppSlot,
                                 onExitHost = dismissOverlay,
@@ -446,7 +451,7 @@ internal fun FaserfOverlayHost(
                         controller = nsController,
                         isTv = isTv,
                         onBack = dismissOverlay,
-                        onOpenPluginSettings = { ecosystem.openOverlay(EcosystemOverlay.StoreAndPlugins(initialTab = "plugins")) },
+                        onOpenPluginSettings = { openChildOverlay(EcosystemOverlay.StoreAndPlugins(initialTab = "plugins"), true) },
                     )
                 }
                 is EcosystemOverlay.SwitchCraft -> SwitchCraftPhoneHostScreen(

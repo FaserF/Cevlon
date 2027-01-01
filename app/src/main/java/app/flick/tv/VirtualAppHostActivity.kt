@@ -9,6 +9,9 @@ import android.os.Bundle
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
@@ -49,6 +52,46 @@ class VirtualAppHostActivity : FragmentActivity() {
     private var localOverlayStack by mutableStateOf<List<EcosystemOverlay>>(emptyList())
     private var systemBackObserver: AutoCloseable? = null
 
+    private val wallpaperPhotosLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments(),
+    ) { uris ->
+        if (uris.isEmpty()) return@registerForActivityResult
+        val app = application as FlickApplication
+        lifecycleScope.launch {
+            try {
+                app.runtime.wallpapers.addSelectedPhotos(uris.map { it.toString() })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.widget.Toast.makeText(
+                    this@VirtualAppHostActivity,
+                    e.message?.take(160) ?: "Could not add selected photos",
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+
+    private val wallpaperFolderLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val app = application as FlickApplication
+        lifecycleScope.launch {
+            try {
+                app.runtime.wallpapers.selectFolder(uri.toString())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.widget.Toast.makeText(
+                    this@VirtualAppHostActivity,
+                    e.message?.take(160) ?: "Could not select photo folder",
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -87,6 +130,8 @@ class VirtualAppHostActivity : FragmentActivity() {
         setContent {
             val ecoCfg by ecosystem.configStore.state.collectAsState()
             val tuning by ecosystem.tuning.state.collectAsState()
+            val wallpaperSettings by app.runtime.wallpapers.settings.collectAsState()
+            val currentWallpaper by app.runtime.wallpapers.current.collectAsState()
             val djScope = rememberCoroutineScope()
             val djHandler = remember(djScope) {
                 HermesDjHandler(djScope, ecosystem.configStore, ecosystem.tuning, { ecosystem.playbackController }, {}, toastMsg)
@@ -154,6 +199,28 @@ class VirtualAppHostActivity : FragmentActivity() {
                             },
                             onMessage = toastMsg,
                             updateController = app.runtime.updates,
+                            wallpaperSettings = wallpaperSettings,
+                            currentWallpaperUri = currentWallpaper?.uri,
+                            onSaveWallpaperSettings = { before, next ->
+                                lifecycleScope.launch {
+                                    try {
+                                        app.runtime.wallpapers.saveChanges(before, next)
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        toastMsg(e.message?.take(160) ?: "Wallpaper settings could not be saved")
+                                    }
+                                }
+                            },
+                            onNextWallpaper = { app.runtime.wallpapers.next() },
+                            onChooseWallpaperPhotos = {
+                                runCatching { wallpaperPhotosLauncher.launch(arrayOf("image/*")) }
+                                    .onFailure { toastMsg("No photo picker is installed") }
+                            },
+                            onChooseWallpaperFolder = {
+                                runCatching { wallpaperFolderLauncher.launch(null) }
+                                    .onFailure { toastMsg("No folder picker is installed") }
+                            },
                             onDismissLocalOverlay = {
                                 if (localOverlayStack.isNotEmpty()) {
                                     localOverlayStack = localOverlayStack.dropLast(1)

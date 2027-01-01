@@ -75,6 +75,8 @@ fun AgentsControlCenterScreen(
     onBack: (() -> Unit)? = null,
     onBindFocusAction: ((() -> Unit) -> Unit)? = null,
     isTabActive: Boolean = true,
+    initialEntryId: String? = null,
+    initialSessionId: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val state by controller.state.collectAsStateWithLifecycle()
@@ -97,6 +99,20 @@ fun AgentsControlCenterScreen(
     }
     LaunchedEffect(isTabActive, ecoCfg.haUrl, ecoCfg.haToken, ecoCfg.hermesHubUrl, ecoCfg.hermesUrl) {
         if (isTabActive && configured && state.snapshot.instances.isEmpty()) controller.refreshSnapshot()
+    }
+    var initialDeepLinkConsumed by remember(initialEntryId, initialSessionId) { mutableStateOf(false) }
+    LaunchedEffect(initialEntryId, initialSessionId, configured) {
+        if (!configured || initialDeepLinkConsumed) return@LaunchedEffect
+        initialDeepLinkConsumed = true
+        val sid = initialSessionId?.takeIf { it.isNotBlank() }
+        val eid = initialEntryId?.takeIf { it.isNotBlank() }
+        if (sid != null) {
+            activeTab = AgentsTab.SESSIONS
+            controller.openSession(sid, entryId = eid)
+        } else if (eid != null) {
+            activeTab = AgentsTab.SESSIONS
+            controller.selectNode(eid)
+        }
     }
     LaunchedEffect(lifecycleOwner, isTabActive) {
         if (!isTabActive) {

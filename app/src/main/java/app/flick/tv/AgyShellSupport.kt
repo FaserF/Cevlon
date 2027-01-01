@@ -228,6 +228,8 @@ internal fun AgyControlCenterOverlay(
     onBack: (() -> Unit)?,
     onBindFocusAction: ((() -> Unit) -> Unit)? = null,
     isTabActive: Boolean = true,
+    initialEntryId: String? = null,
+    initialSessionId: String? = null,
 ) {
     val systemLang = LocalConfiguration.current.locales[0]?.language.orEmpty()
     val lang = resolveEffectiveLang(ecoCfg, systemLang)
@@ -243,5 +245,7 @@ internal fun AgyControlCenterOverlay(
         onBack = onBack,
         onBindFocusAction = onBindFocusAction,
         isTabActive = isTabActive,
+        initialEntryId = initialEntryId,
+        initialSessionId = initialSessionId,
     )
 }
