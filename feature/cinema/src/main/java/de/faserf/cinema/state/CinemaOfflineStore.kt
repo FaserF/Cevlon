@@ -17,6 +17,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -50,6 +52,8 @@ class CinemaOfflineStore(context: Context) {
     private val _rules = MutableStateFlow(loadRules())
     val rules: StateFlow<List<ShowSyncRule>> = _rules.asStateFlow()
 
+    private val outboxLock = Any()
+    private val outboxMutex = Mutex()
     private val _outbox = MutableStateFlow(loadOutbox())
     val outbox: StateFlow<List<WatchedOutboxEntry>> = _outbox.asStateFlow()
 
@@ -193,32 +197,42 @@ class CinemaOfflineStore(context: Context) {
             positionMs = positionMs,
             updatedAtEpochMs = System.currentTimeMillis(),
         )
-        val next = SyncRuleEvaluator.enqueueWatchedMutation(_outbox.value, entry)
-        _outbox.value = next
-        saveOutbox(next)
+        synchronized(outboxLock) {
+            val next = SyncRuleEvaluator.enqueueWatchedMutation(_outbox.value, entry)
+            _outbox.value = next
+            saveOutbox(next)
+        }
     }
 
     suspend fun flushOutbox(vaultManager: CinemaVaultManager) {
-        var current = _outbox.value
-        for (entry in current.toList()) {
-            val client = vaultManager.clientForServerId(entry.serverId) ?: continue
-            try {
-                entry.played?.let { client.browse.setPlayed(entry.itemId, it) }
-                entry.positionMs?.let { pos ->
-                    if (entry.played != true) {
-                        client.playback.reportProgress(entry.itemId, entry.itemId, null, pos, isPaused = true)
+        outboxMutex.withLock {
+            val snapshot = synchronized(outboxLock) { _outbox.value.toList() }
+            for (entry in snapshot) {
+                val client = vaultManager.clientForServerId(entry.serverId) ?: continue
+                try {
+                    entry.played?.let { client.browse.setPlayed(entry.itemId, it) }
+                    entry.positionMs?.let { pos ->
+                        if (entry.played != true) {
+                            client.playback.reportProgress(entry.itemId, entry.itemId, null, pos, isPaused = true)
+                        }
+                    }
+                    synchronized(outboxLock) {
+                        val updated = SyncRuleEvaluator.markFlushed(_outbox.value, entry.id)
+                        _outbox.value = updated
+                        saveOutbox(updated)
+                    }
+                } catch (ex: CancellationException) {
+                    throw ex
+                } catch (ex: Exception) {
+                    FaserfLogger.w(TAG, "Deferred outbox sync for ${entry.itemId}", ex)
+                    synchronized(outboxLock) {
+                        val updated = SyncRuleEvaluator.recordAttemptFailure(_outbox.value, entry.id)
+                        _outbox.value = updated
+                        saveOutbox(updated)
                     }
                 }
-                current = SyncRuleEvaluator.markFlushed(current, entry.id)
-            } catch (ex: CancellationException) {
-                throw ex
-            } catch (ex: Exception) {
-                FaserfLogger.w(TAG, "Deferred outbox sync for ${entry.itemId}", ex)
-                current = SyncRuleEvaluator.recordAttemptFailure(current, entry.id)
             }
         }
-        _outbox.value = current
-        saveOutbox(current)
     }
 
     suspend fun evaluateRules(vaultManager: CinemaVaultManager): List<OfflineMediaRecord> {

@@ -474,24 +474,26 @@ internal class CinemaPlayerController(
         val req = activeRequest
         if (req != null && !req.localFilePath.isNullOrBlank()) {
             val srvId = req.serverId ?: return; val itemId = req.itemId ?: return
-            offlineStore.enqueueWatchedMutation(srvId, itemId, played = if (durMs > 0L && posMs >= (durMs * 0.9).toLong()) true else null, positionMs = posMs)
-            return
+            offlineStore.enqueueWatchedMutation(srvId, itemId, played = if (durMs > 0L && posMs >= (durMs * 0.9).toLong()) true else null, positionMs = posMs); return
         }
         val client = activeClient ?: return; val itemId = activeResolvedItemId ?: return
-        scope.launch {
-            CinemaSubtitleAndQualityOps.reportRemotePlayState(client, offlineStore, req?.isLive == true, liveOps.activeChannelId, itemId, activeMediaSourceId ?: itemId, activePlaySessionId, posMs, paused, stopped)
-        }
+        scope.launch { CinemaSubtitleAndQualityOps.reportRemotePlayState(client, offlineStore, req?.isLive == true, liveOps.activeChannelId, itemId, activeMediaSourceId ?: itemId, activePlaySessionId, posMs, paused, stopped) }
     }
     fun release() {
         standbyController?.stop(); standbyController = null
         partySyncJob?.cancel(); progressJob?.cancel(); sleepJob?.cancel(); nextEpisodeCountdownJob?.cancel()
         val (liveClient, liveStreamId) = liveOps.snapshotForTeardown()
-        val liveCloseJob = if (liveClient != null && !liveStreamId.isNullOrBlank()) CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { liveOps.closeActiveStreamSuspend(liveClient, liveStreamId) } else null
         val st = uiState.value; val cli = activeClient; val itemId = activeResolvedItemId; val srcId = activeMediaSourceId ?: itemId; val sessId = activePlaySessionId; val isLive = activeRequest?.isLive == true; val chId = liveOps.activeChannelId
         publishDreamPlayback(isPaused = st.isPaused, stopped = true)
-        val stopReportJob = if (cli != null && itemId != null) CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { CinemaSubtitleAndQualityOps.reportRemotePlayState(cli, offlineStore, isLive, chId, itemId, srcId ?: itemId, sessId, st.positionMs, st.isPaused, true) } } else null
         playbackOutputOrNull()?.restore(); mpvEngine?.setListener(null); mpvEngine?.release(); mpvEngine = null; media3Player?.setListener(null); media3Player?.release(); media3Player = null
-        if (stopReportJob == null && liveCloseJob == null) coordinator.close() else CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { kotlinx.coroutines.withTimeoutOrNull(5_000L) { liveCloseJob?.join(); stopReportJob?.join() }; coordinator.close() }
+        val liveSid = liveStreamId?.takeIf { it.isNotBlank() && liveClient != null }
+        activeClient = null; activeResolvedItemId = null
+        if (liveSid == null && (cli == null || itemId == null)) { coordinator.close(); return }
+        val teardownScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        teardownScope.launch { try { kotlinx.coroutines.withTimeoutOrNull(5_000L) {
+            if (liveClient != null && liveSid != null) launch { try { liveOps.closeActiveStreamSuspend(liveClient, liveSid) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { FaserfLogger.w(TAG, "Live teardown failed", e) } }
+            if (cli != null && itemId != null) launch { try { CinemaSubtitleAndQualityOps.reportRemotePlayState(cli, offlineStore, isLive, chId, itemId, srcId ?: itemId, sessId, st.positionMs, st.isPaused, true) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { FaserfLogger.w(TAG, "Stop report failed", e) } }
+        } } finally { teardownScope.coroutineContext[kotlinx.coroutines.Job]?.cancel(); coordinator.close() } }
     }
     companion object { private const val TAG = "CinemaPlayerController" }
 }

@@ -38,7 +38,8 @@ object WatchPartySessionCoordinator {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var collectorJob: Job? = null
-    private var activeClient: WatchPartyRelayV2Client? = null
+    private var framesJob: Job? = null
+    @Volatile private var activeClient: WatchPartyRelayV2Client? = null
 
     val peerId: String = "peer-${UUID.randomUUID().toString().take(8)}"
 
@@ -80,13 +81,16 @@ object WatchPartySessionCoordinator {
     }
 
     fun leaveRoom() {
-        activeClient?.leave()
-        activeClient?.disconnect()
+        val prev = activeClient
+        activeClient = null
         collectorJob?.cancel()
         collectorJob = null
-        activeClient = null
+        framesJob?.cancel()
+        framesJob = null
         _roomState.value = null
         _statusText.value = "Left room"
+        prev?.leave()
+        prev?.disconnect()
     }
 
     fun endSession() {
@@ -133,6 +137,9 @@ object WatchPartySessionCoordinator {
 
     private fun connectNewClient(relayUrl: String, displayName: String): WatchPartyRelayV2Client {
         collectorJob?.cancel()
+        collectorJob = null
+        framesJob?.cancel()
+        framesJob = null
         activeClient?.disconnect()
         val cfg = WatchPartyRelayConfig(
             relayBaseUrl = relayUrl.trim().ifBlank { PUBLIC_RELAY_URL },
@@ -143,9 +150,9 @@ object WatchPartySessionCoordinator {
         val client = WatchPartyRelayV2Client(cfg)
         activeClient = client
         collectorJob = scope.launch {
-            client.roomState.collect { _roomState.value = it }
+            client.roomState.collect { if (activeClient === client) _roomState.value = it }
         }
-        scope.launch {
+        framesJob = scope.launch {
             client.frames.collect { frame ->
                 if (activeClient !== client) return@collect
                 handleFrame(frame)
