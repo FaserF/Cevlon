@@ -201,8 +201,9 @@ internal object WidgetDataRepository {
                 WidgetSnapshotCache.saveAll(appCtx, merged.mapKeys { it.key.toSnapshotId() }, now)
                 app.flick.tv.widgets.glance.updateAllCevlonGlanceWidgets(appCtx)
                 val liveUpdatesOn = runCatching {
-                    app.flick.tv.phone.PhoneLauncherPrefsStore.get(appCtx).state.value.liveUpdatesEnabled
-                }.getOrDefault(true)
+                    val prefs = app.flick.tv.phone.PhoneLauncherPrefsStore.get(appCtx).state.value
+                    prefs.liveUpdatesEnabled && prefs.publishLauncherLiveUpdates
+                }.getOrDefault(false)
                 TransitLiveUpdateNotifier.update(
                     context = appCtx,
                     enabled = liveUpdatesOn && station.isNotBlank(),

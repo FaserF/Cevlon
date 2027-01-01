@@ -365,6 +365,9 @@ private fun LiveBoardTabContent(
     onOpenUrl: (String) -> Unit,
     onRefresh: () -> Unit,
 ) {
+    val context = LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(context) { app.flick.tv.home.TransitLiveUpdateStore.init(context) }
+    val pinnedTrip by app.flick.tv.home.TransitLiveUpdateStore.pinnedTrip.collectAsState()
     val walkMinutes = controller.activeWalkMinutesFor(state.activeStation)
     val isFav = state.favorites.any { it.name.equals(state.activeStation, ignoreCase = true) }
     val departures = state.liveBoard?.departures.orEmpty()
@@ -417,7 +420,14 @@ private fun LiveBoardTabContent(
             item { Text(err, color = Color(0xFFF87171), fontSize = 13.sp) }
         }
         items(departures) { dep ->
-            LiveDepartureRow(station = state.activeStation, dep = dep, walkMinutes = walkMinutes, german = german, onOpenUrl = onOpenUrl)
+            val tracked = app.flick.tv.home.TransitLiveUpdatePolicy.matchesPinnedTrip(
+                pinnedTrip, state.activeStation, dep.train, dep.destination, dep.scheduledDeparture,
+            )
+            LiveDepartureRow(
+                station = state.activeStation, dep = dep, walkMinutes = walkMinutes,
+                german = german, onOpenUrl = onOpenUrl, isTracked = tracked,
+                onToggleTrack = { app.flick.tv.home.TransitLiveUpdateStore.toggleTrackedFromUi(context, state.activeStation, dep, walkMinutes, german) },
+            )
         }
     }
 }

@@ -12,17 +12,21 @@ import de.faserf.notify.NotificationStyle
 import de.faserf.notify.android.Android18StyleBuilder
 import de.faserf.notify.android.FaserfNotificationChannelRegistry
 import de.faserf.notify.android.ProgressSegmentSpec
+import de.faserf.notify.android.RichNotificationAction
 import de.faserf.notify.android.RichNotificationDispatcher
 import de.faserf.notify.android.RichNotificationRequest
+import java.time.Instant
+import java.time.ZoneId
 
 /**
- * Pure policy + publisher for Android 15/16 promoted Live Updates showing imminent Transit departures
- * (only when a departure falls inside `walkMinutes + 15` minutes and hasn't left yet).
+ * Pure policy + publisher for Android 15/16 promoted Live Updates showing tracked or
+ * commute-hour Transit departures (defaults to [TransitLiveUpdateMode.PINNED_ONLY]).
  */
 object TransitLiveUpdateNotifier {
     const val NOTIFICATION_ID = 7120
     const val GROUP_KEY = "live_updates:transit"
     const val WINDOW_AFTER_WALK_MINUTES = 15
+    const val ACTION_STOP_TRANSIT_LIVE = "transit:stop_live"
 
     data class ImminentSnapshot(
         val station: String,
@@ -64,6 +68,35 @@ object TransitLiveUpdateNotifier {
         )
     }
 
+    /** Evaluation helper for explicitly tracked trips (supports up to 90 min horizon). */
+    fun evaluateTracked(
+        station: String,
+        departure: TransitDeparture,
+        minutesUntil: Int,
+        walkMinutes: Int,
+        delayMinutes: Int,
+        maxWindowMinutes: Int = TransitLiveUpdatePolicy.TRACKED_MAX_WINDOW_MIN,
+    ): ImminentSnapshot? {
+        if (departure.isCancelled) return null
+        val safeWalk = walkMinutes.coerceIn(1, 45)
+        val maxWin = maxWindowMinutes.coerceAtLeast(safeWalk + WINDOW_AFTER_WALK_MINUTES)
+        if (minutesUntil < 0 || minutesUntil > maxWin) return null
+        val elapsed = (maxWin - minutesUntil).coerceIn(0, maxWin)
+        val progress = ((elapsed * 100) / maxWin).coerceIn(5, 100)
+        val chip = Android18StyleBuilder.formatLiveChipText(if (minutesUntil == 0) "NOW" else "${minutesUntil}m", 7)
+        return ImminentSnapshot(
+            station = station.trim(),
+            lineLabel = departure.train.trim().ifBlank { "Transit" },
+            destination = departure.destination.trim(),
+            minutesUntil = minutesUntil,
+            walkMinutes = safeWalk,
+            delayMinutes = delayMinutes.coerceAtLeast(0),
+            platform = departure.platform.trim(),
+            progressPercent = progress,
+            chipText = chip,
+        )
+    }
+
     internal fun update(
         context: Context,
         enabled: Boolean,
@@ -74,22 +107,76 @@ object TransitLiveUpdateNotifier {
             cancel(context)
             return
         }
+        val nowMs = System.currentTimeMillis()
+        val mode = TransitLiveUpdateStore.getMode(context)
+        val pinned = TransitLiveUpdateStore.getPinnedTrip(context, nowMs)
+        val dismissedUntil = TransitLiveUpdateStore.getDismissedUntilMs(context)
+        val dndActive = runCatching { de.faserf.hamqtt.dnd.CevlonDndCoordinator.isActiveForDevice() }.getOrDefault(false)
         val raw = dbfState.board.departures.ifEmpty { dbfState.displayDepartures }
-        val upcoming = TransitDepartureTimeHelper.resolveUpcoming(raw, dbfState.board.fetchedAtMs, german = german)
-        val primary = TransitDepartureTimeHelper.pickPrimaryNext(upcoming)
-        val snap = primary?.let {
+        val upcoming = TransitDepartureTimeHelper.resolveUpcoming(raw, dbfState.board.fetchedAtMs, nowMs, german = german)
+        val selection = TransitLiveUpdatePolicy.selectDepartureForLiveUpdate(
+            mode = mode,
+            station = dbfState.board.station,
+            upcoming = upcoming,
+            pinned = pinned,
+            dndActive = dndActive,
+            nowZoned = Instant.ofEpochMilli(nowMs).atZone(ZoneId.systemDefault()),
+            dismissedUntilMs = dismissedUntil,
+            nowMs = nowMs,
+        ) ?: run {
+            cancel(context)
+            return
+        }
+        val chosen = selection.resolved
+        val snap = if (selection.isPinned) {
+            evaluateTracked(
+                station = dbfState.board.station,
+                departure = chosen.departure,
+                minutesUntil = chosen.minutesUntil,
+                walkMinutes = dbfState.walkMinutes,
+                delayMinutes = chosen.delayMinutes,
+            )
+        } else {
             evaluate(
                 station = dbfState.board.station,
-                departure = it.departure,
-                minutesUntil = it.minutesUntil,
+                departure = chosen.departure,
+                minutesUntil = chosen.minutesUntil,
                 walkMinutes = dbfState.walkMinutes,
-                delayMinutes = it.delayMinutes,
+                delayMinutes = chosen.delayMinutes,
             )
         }
         if (snap == null) {
             cancel(context)
             return
         }
+        publishSnapshot(context, snap, isPinned = selection.isPinned, german = german)
+    }
+
+    /** Immediately posts a tracked-trip Live Update when the user taps "Track live" in Transit. */
+    fun publishPinnedNow(
+        context: Context,
+        station: String,
+        departure: TransitDeparture,
+        walkMinutes: Int,
+        german: Boolean,
+    ) {
+        val mins = (departure.minutesUntilDeparture ?: return).coerceAtLeast(0)
+        val snap = evaluateTracked(
+            station = station,
+            departure = departure,
+            minutesUntil = mins,
+            walkMinutes = walkMinutes,
+            delayMinutes = departure.effectiveDelayMinutes,
+        ) ?: return
+        publishSnapshot(context, snap, isPinned = true, german = german)
+    }
+
+    private fun publishSnapshot(
+        context: Context,
+        snap: ImminentSnapshot,
+        isPinned: Boolean,
+        german: Boolean,
+    ) {
         val openPi = PendingIntent.getActivity(
             context,
             NOTIFICATION_ID,
@@ -111,6 +198,11 @@ object TransitLiveUpdateNotifier {
             if (snap.delayMinutes > 0) add("+${snap.delayMinutes}m")
             add(if (german) "${snap.walkMinutes} Min. Weg" else "${snap.walkMinutes}m walk")
         }.joinToString(" · ")
+        val subText = if (isPinned) {
+            if (german) "Verfolgte Abfahrt" else "Tracked departure"
+        } else {
+            if (german) "Abfahrt" else "Departure"
+        }
         RichNotificationDispatcher.publish(
             context,
             RichNotificationRequest(
@@ -119,7 +211,7 @@ object TransitLiveUpdateNotifier {
                 groupKey = GROUP_KEY,
                 groupSummaryTitle = if (german) "ÖPNV" else "Transit",
                 smallIconRes = R.drawable.ic_stat_transit,
-                subText = if (german) "Abfahrt" else "Departure",
+                subText = subText,
                 title = title,
                 body = body,
                 ongoing = true,
@@ -132,6 +224,14 @@ object TransitLiveUpdateNotifier {
                 style = NotificationStyle.PROGRESS,
                 category = Notification.CATEGORY_PROGRESS,
                 contentIntent = openPi,
+                actionReceiverPackage = context.packageName,
+                actions = listOf(
+                    RichNotificationAction(
+                        id = ACTION_STOP_TRANSIT_LIVE,
+                        label = if (german) "Beenden" else "Stop tracking",
+                        semanticAction = "dismiss",
+                    ),
+                ),
             ),
         )
     }

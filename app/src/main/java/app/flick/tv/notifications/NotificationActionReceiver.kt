@@ -45,6 +45,10 @@ class NotificationActionReceiver : BroadcastReceiver() {
             eyeCare.cancelAllWellbeingNotifications()
             return
         }
+        if (actionId == app.flick.tv.home.TransitLiveUpdateNotifier.ACTION_STOP_TRANSIT_LIVE) {
+            app.flick.tv.home.TransitLiveUpdateStore.unpinAndDismiss(context)
+            return
+        }
         if (actionId == "auto:open_routines") {
             val open = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("faserf-app://routines")).apply {
                 setPackage(context.packageName)

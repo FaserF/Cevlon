@@ -308,6 +308,26 @@ private fun buildLauncherGlanceAndLiveGroups(
                     checked = cfg.publishLauncherLiveUpdates, visibleOn = phoneOnly,
                     onCheckedChange = { v -> store.update { it.copy(publishLauncherLiveUpdates = v) } },
                 ),
+                run {
+                    val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+                    val ctx = context
+                    val currentMode = app.flick.tv.home.TransitLiveUpdateStore.getMode(ctx)
+                    SettingsEntry.SingleChoice(
+                        id = "transit_live_update_mode",
+                        title = if (isDe) "ÖPNV Live-Updates" else "Transit Live Updates",
+                        selectedId = currentMode.id,
+                        visibleOn = phoneOnly,
+                        options = app.flick.tv.home.TransitLiveUpdateMode.entries.map { m ->
+                            SettingsChoiceOption(m.id, if (isDe) m.labelDe else m.labelEn)
+                        },
+                        onSelect = { id ->
+                            app.flick.tv.home.TransitLiveUpdateStore.setMode(
+                                ctx,
+                                app.flick.tv.home.TransitLiveUpdateMode.fromId(id),
+                            )
+                        },
+                    )
+                },
             ),
         ),
     )

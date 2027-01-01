@@ -21,6 +21,8 @@ import androidx.compose.material.icons.rounded.DirectionsTransit
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.NotificationAdd
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.TransferWithinAStation
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -154,7 +156,21 @@ internal fun TransitJourneyCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (mapsUrl.isNotBlank()) {
+            if (onToggleTrack != null && !dep.isCancelled) {
+            IconButton(onClick = onToggleTrack, modifier = Modifier.size(34.dp)) {
+                Icon(
+                    imageVector = if (isTracked) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationAdd,
+                    contentDescription = if (isTracked) {
+                        if (german) "Verfolgung beenden" else "Stop tracking"
+                    } else {
+                        if (german) "Live verfolgen" else "Track live"
+                    },
+                    tint = if (isTracked) Color(0xFFFBBF24) else Color(0xFF94A3B8),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+        if (mapsUrl.isNotBlank()) {
                 Spacer(Modifier.width(8.dp))
                 OutlinedButton(
                     onClick = { onOpenUrl(mapsUrl) },
@@ -248,6 +264,8 @@ internal fun LiveDepartureRow(
     walkMinutes: Int,
     german: Boolean,
     onOpenUrl: (String) -> Unit,
+    isTracked: Boolean = false,
+    onToggleTrack: (() -> Unit)? = null,
 ) {
     val advice = remember(dep, walkMinutes, german) {
         TransitLocationResolver.computeWalkAdvice(dep, walkMinutes, german)
@@ -316,6 +334,20 @@ internal fun LiveDepartureRow(
             )
             dep.minutesUntilDeparture?.takeIf { it >= 0 }?.let { min ->
                 Text("in ${min}m", color = Color(0xFF94A3B8), fontSize = 11.sp)
+            }
+        }
+        if (onToggleTrack != null && !dep.isCancelled) {
+            IconButton(onClick = onToggleTrack, modifier = Modifier.size(34.dp)) {
+                Icon(
+                    imageVector = if (isTracked) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationAdd,
+                    contentDescription = if (isTracked) {
+                        if (german) "Verfolgung beenden" else "Stop tracking"
+                    } else {
+                        if (german) "Live verfolgen" else "Track live"
+                    },
+                    tint = if (isTracked) Color(0xFFFBBF24) else Color(0xFF94A3B8),
+                    modifier = Modifier.size(18.dp),
+                )
             }
         }
         if (mapsUrl.isNotBlank()) {
