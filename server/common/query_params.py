@@ -3,8 +3,11 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
+
+_ASCII_INT_RE = re.compile(r"^[+-]?[0-9]+$")
 
 
 def parse_query_int(
@@ -21,7 +24,7 @@ def parse_query_int(
         value = default
     else:
         text = str(raw).strip()
-        if not text:
+        if not text or not _ASCII_INT_RE.fullmatch(text):
             value = default
         else:
             try:

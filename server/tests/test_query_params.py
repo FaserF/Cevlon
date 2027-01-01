@@ -23,6 +23,8 @@ from server.common.query_params import parse_query_int
         ({"limit": False}, "limit", 50, {"min_value": 1, "max_value": 100}, 50),
         ({"limit": "-10"}, "limit", 50, {"min_value": 1, "max_value": 100}, 1),
         ({"limit": "999999"}, "limit", 50, {"min_value": 1, "max_value": 100}, 100),
+        ({"limit": "1_000"}, "limit", 50, {"min_value": 1, "max_value": 100}, 50),
+        ({"limit": "١٢"}, "limit", 50, {"min_value": 1, "max_value": 100}, 50),
         ({"limit": "1" + "0" * 5000}, "limit", 50, {"min_value": 1, "max_value": 100}, 50),
         ({"offset": "-5"}, "offset", 0, {"min_value": 0}, 0),
         ({"offset": "12"}, "offset", 0, {"min_value": 0}, 12),
