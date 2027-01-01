@@ -13,6 +13,7 @@ import de.faserf.cast.model.CastCommand
 import de.faserf.common.FaserfLogger
 import de.faserf.ecosystem.ha.HaLiveStateRepository
 import de.faserf.hamqtt.HaMqttBridgeService
+import de.faserf.hamqtt.LauncherNotificationListenerService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -182,7 +183,32 @@ internal class RemoteControlDispatcher(
             event.positionMs?.let { obj.put("position_ms", it) }
             event.speed?.let { obj.put("speed", it.toDouble()) }
             event.volumeStep?.let { obj.put("volume_step", it) }
-            HaMqttBridgeService.dispatchLocalMediaCommand(obj.toString())
+            if (!HaMqttBridgeService.dispatchLocalMediaCommand(obj.toString())) {
+                dispatchHeadlessFallback(event)
+            }
+        }
+    }
+
+    private fun dispatchHeadlessFallback(event: ServerHandoffEvent.RemoteControlReceived) {
+        val action = event.action.lowercase()
+        when (action) {
+            "play_pause", "toggle_play", "play", "pause", "next", "previous", "stop" -> {
+                val cmd = if (action == "toggle_play") "play_pause" else action
+                LauncherNotificationListenerService.sendTransportCommand(context, cmd)
+            }
+            "seek_delta" -> event.deltaMs?.let { LauncherNotificationListenerService.seekByDelta(context, it) }
+            "seek" -> event.positionMs?.let { LauncherNotificationListenerService.sendTransportCommand(context, "seek", it) }
+            "playback_speed" -> event.speed?.let { LauncherNotificationListenerService.setPlaybackSpeed(context, it.toFloat()) }
+            "open_active_app" -> LauncherNotificationListenerService.openActiveApp(context)
+            "volume_up", "volume_down", "mute" -> {
+                val am = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return
+                val dir = when (action) {
+                    "volume_up" -> android.media.AudioManager.ADJUST_RAISE
+                    "volume_down" -> android.media.AudioManager.ADJUST_LOWER
+                    else -> android.media.AudioManager.ADJUST_TOGGLE_MUTE
+                }
+                runCatching { am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, dir, android.media.AudioManager.FLAG_SHOW_UI) }
+            }
         }
     }
 

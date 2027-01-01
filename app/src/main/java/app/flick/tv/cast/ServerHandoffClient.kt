@@ -56,6 +56,16 @@ class ServerHandoffClient(
     private fun baseUrl(): String = configStore.current.mediaHubUrl.ifBlank { configStore.current.hermesHubUrl }.trimEnd('/')
     private fun token(): String = configStore.current.mediaHubToken.ifBlank { configStore.current.hermesToken }
 
+    private fun resolvedDeviceId(): String =
+        configStore.current.deviceId.trim().ifBlank { if (deviceTypeProvider() == "tv") "android_tv" else "android_phone" }
+
+    private fun resolvedDeviceName(): String =
+        configStore.current.deviceName.trim()
+            .takeIf { it.isNotBlank() && !it.equals("Device", ignoreCase = true) }
+            ?: runCatching { android.os.Build.MODEL.orEmpty().trim() }.getOrDefault("")
+                .takeIf { it.isNotBlank() && !it.equals("unknown", ignoreCase = true) }
+            ?: if (deviceTypeProvider() == "tv") "Android TV" else "Phone"
+
     fun isWebSocketConnected(): Boolean = connected.get() && socket != null
 
     fun connectWebSocket() {
@@ -292,11 +302,10 @@ class ServerHandoffClient(
     ).isSuccess
 
     private fun sendRegister(ws: WebSocket) {
-        val cfg = configStore.current
         val msg = JSONObject()
             .put("type", "register")
-            .put("device_id", cfg.deviceId)
-            .put("device_name", cfg.deviceName)
+            .put("device_id", resolvedDeviceId())
+            .put("device_name", resolvedDeviceName())
             .put("device_type", deviceTypeProvider())
             .put("room", roomProvider())
             .put("capabilities", JSONArray(NsdCastDiscovery.DEFAULT_CAPABILITIES.toList()))
@@ -318,9 +327,9 @@ class ServerHandoffClient(
             .put("position_ms", payload.positionMs)
             .put("duration_ms", payload.durationMs)
             .put("is_playing", payload.isPlaying)
-            .put("source_device", configStore.current.deviceId)
-            .put("source_device_id", configStore.current.deviceId)
-            .put("source_device_name", configStore.current.deviceName)
+            .put("source_device", resolvedDeviceId())
+            .put("source_device_id", resolvedDeviceId())
+            .put("source_device_name", resolvedDeviceName())
             .put("start_index", payload.startIndex)
             .put("shuffle", payload.shuffle)
             .apply {

@@ -143,6 +143,10 @@ class RemoteMediaSessionAndHandoffBridgerTest {
         val payload = HandoffMediaBridger.buildPayloadFromEnvelope(cinemaEnv, "tv-living", "Wohnzimmer TV")
         assertEquals(HandoffContentKind.CINEMA_VIDEO, payload.kind)
         assertEquals("KonoSuba – God’s blessing on this wonderful world!! • S1 E6", HandoffMediaBridger.resolveThirdPartyBridgeQuery(payload))
+        val pulled = app.flick.tv.media.MusicHandoffResumeHelper.exportFromLocalEnvelope(cinemaEnv, "tv-living", "Wohnzimmer TV")
+        assertNotNull(pulled)
+        assertEquals(HandoffContentKind.CINEMA_VIDEO, pulled!!.kind)
+        assertEquals("tv-living", pulled.pullFromDeviceId)
     }
 
     @Test

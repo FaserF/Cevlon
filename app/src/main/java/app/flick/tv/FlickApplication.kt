@@ -107,6 +107,9 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
                 runCatching { ecosystem.eyeCare.start() }
             }
             runCatching { de.faserf.hamqtt.dnd.CevlonDndCoordinator.init(this@FlickApplication, ecosystem.configStore) }
+            de.faserf.common.handoff.UniversalHandoffBridgeHost.instance = ecosystem.universalHandoff
+            runCatching { ecosystem.universalHandoff.startDiscovery() }
+            runCatching { app.flick.tv.cast.HandoffLiveActivityPublisher.ensureStarted(this@FlickApplication, ecosystem, appScope) }
             runCatching { CinemaWatchNextSyncWorker.schedulePeriodic(this@FlickApplication) }
             runCatching { app.flick.tv.backup.AutoBackupScheduler.syncWithConfig(this@FlickApplication) }
             runCatching { app.flick.tv.diagnostics.LauncherIssueReporterBridge.processPendingAsync(this@FlickApplication) }

@@ -55,7 +55,7 @@ class UniversalHandoffCoordinator(
     private val pendingRelays = ConcurrentHashMap<String, Pair<HandoffTarget, UniversalHandoffPayload>>()
 
     val dlnaBridge = DlnaAndroidBridge(context)
-    val serverClient = ServerHandoffClient(configStore)
+    val serverClient = ServerHandoffClient(configStore, deviceTypeProvider = { if (de.faserf.common.DeviceModeHelper.isTvHardware(context)) "tv" else "android" })
     val clipboardService = UniversalClipboardService(
         context = context,
         serverClient = serverClient,
