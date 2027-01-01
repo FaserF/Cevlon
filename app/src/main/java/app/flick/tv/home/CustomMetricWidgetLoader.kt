@@ -87,6 +87,8 @@ object CustomMetricWidgetLoader {
                 WidgetStructuredCache.saveCustomMetric(context, cacheKey, payload, now)
                 CustomMetricResult(label, extracted, binding.customApiUnit, now, fromCache = false)
             }
+        } catch (err: kotlinx.coroutines.CancellationException) {
+            throw err
         } catch (err: Exception) {
             val cached = WidgetStructuredCache.loadCustomMetric(context, cacheKey)
             if (cached != null) {

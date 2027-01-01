@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,12 +78,13 @@ internal fun ProfileSegment(
         label = "profileSegmentBg",
     )
     val fg by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else M3ExpressiveTokens.OnSurfaceMuted,
+        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = if (reducedMotion) snap() else FaserfMotion.fastTween(),
         label = "profileSegmentFg",
     )
     Box(
         modifier = modifier
+            .heightIn(min = 48.dp)
             .pressScaleBounce(reducedMotion = reducedMotion)
             .clip(RoundedCornerShape(999.dp))
             .background(bg)
@@ -90,7 +92,7 @@ internal fun ProfileSegment(
                 PhoneHaptics.tick(view)
                 onClick()
             }
-            .padding(vertical = 7.dp),
+            .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -112,18 +114,19 @@ internal fun PrivateSpaceHeaderCard(
     val motionMode = rememberEffectiveMotionMode()
     val shakeState = rememberRejectShakeState()
     val borderColor by animateColorAsState(
-        targetValue = if (unlocked) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else Color(0x2EFFFFFF),
+        targetValue = if (unlocked) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
         animationSpec = if (reducedMotion) snap() else FaserfMotion.fastTween(),
         label = "privateSpaceBorder",
     )
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .padding(top = 8.dp)
             .rejectShake(shakeState, motionMode)
             .pressScaleBounce(reducedMotion = reducedMotion)
             .clip(RoundedCornerShape(20.dp))
-            .background(Color(0x521E293B))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.86f))
             .border(1.dp, borderColor, RoundedCornerShape(20.dp))
             .clickable {
                 if (!unlocked) { shakeState.trigger(motionMode); PhoneHaptics.reject(view) } else PhoneHaptics.tick(view)
@@ -140,10 +143,10 @@ internal fun PrivateSpaceHeaderCard(
             modifier = Modifier.size(20.dp),
         )
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.phone_private_space_title), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.phone_private_space_title), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 stringResource(if (unlocked) R.string.phone_private_space_unlocked else R.string.phone_private_space_locked),
-                color = M3ExpressiveTokens.OnSurfaceSubtle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.5.sp,
             )
         }
@@ -161,10 +164,11 @@ internal fun SearchDispatchPill(
     val view = LocalView.current
     Row(
         modifier = modifier
+            .heightIn(min = 48.dp)
             .pressScaleBounce(reducedMotion = reducedMotion)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0x441E293B))
-            .border(1.dp, M3ExpressiveTokens.GlassHairline, RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.84f))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f), RoundedCornerShape(16.dp))
             .clickable {
                 PhoneHaptics.tick(view)
                 onClick()
@@ -174,7 +178,7 @@ internal fun SearchDispatchPill(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-        Text(label, color = Color.White, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -190,15 +191,15 @@ fun UnboundOsWidgetBindSlot(
             }
         }
     }
-    val autoBound = remember(itemId, provider, appWidgetId) {
-        if (appWidgetId < 0) trySilentBindOsWidget(context, widgetHost, provider) else null
-    }
-    if (autoBound != null) {
-        LaunchedEffect(autoBound) {
-            PhoneWorkspaceStore.get(context).update { st ->
-                st.copy(items = st.items.map {
-                    if (it.id == itemId && it is PhoneGridItem.WidgetTile) it.copy(appWidgetId = autoBound) else it
-                })
+    LaunchedEffect(itemId, provider, appWidgetId) {
+        if (appWidgetId < 0) {
+            val autoBound = trySilentBindOsWidget(context, widgetHost, provider)
+            if (autoBound != null) {
+                PhoneWorkspaceStore.get(context).update { st ->
+                    st.copy(items = st.items.map {
+                        if (it.id == itemId && it is PhoneGridItem.WidgetTile) it.copy(appWidgetId = autoBound) else it
+                    })
+                }
             }
         }
     }
@@ -355,46 +356,49 @@ private fun WidgetResizeToolbar(
         if (onCustomize != null) {
             Box(
                 modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(cs.secondaryContainer)
+                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                     .clickable(onClick = onCustomize),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Tune, contentDescription = "Customize", tint = cs.onSecondaryContainer, modifier = Modifier.size(15.dp))
+                Box(Modifier.size(30.dp).clip(RoundedCornerShape(999.dp)).background(cs.secondaryContainer), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Tune, contentDescription = "Customize", tint = cs.onSecondaryContainer, modifier = Modifier.size(15.dp))
+                }
             }
         }
         if (onStack != null) {
             Box(
                 modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(cs.secondaryContainer)
+                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                     .clickable(onClick = onStack),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Layers, contentDescription = "Stack", tint = cs.onSecondaryContainer, modifier = Modifier.size(15.dp))
+                Box(Modifier.size(30.dp).clip(RoundedCornerShape(999.dp)).background(cs.secondaryContainer), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Layers, contentDescription = "Stack", tint = cs.onSecondaryContainer, modifier = Modifier.size(15.dp))
+                }
             }
         }
         Box(
             modifier = Modifier
-                .size(28.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(cs.errorContainer)
+                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                 .clickable(onClick = onRemove),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Remove", tint = cs.onErrorContainer, modifier = Modifier.size(16.dp))
+            Box(Modifier.size(30.dp).clip(RoundedCornerShape(999.dp)).background(cs.errorContainer), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Remove", tint = cs.onErrorContainer, modifier = Modifier.size(16.dp))
+            }
         }
         Box(
             modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(cs.primary)
+                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                 .clickable(onClick = onDone)
-                .padding(horizontal = 10.dp, vertical = 5.dp),
+                .padding(horizontal = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(
+                modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(cs.primary).padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
                 Icon(Icons.Rounded.Check, contentDescription = "Done", tint = cs.onPrimary, modifier = Modifier.size(14.dp))
                 Text("Done", color = cs.onPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) // i18n-ignore
             }

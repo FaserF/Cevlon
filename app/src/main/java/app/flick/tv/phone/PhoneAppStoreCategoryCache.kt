@@ -107,7 +107,9 @@ object PhoneAppStoreCategoryCache {
             if (newlyDiscovered.isNotEmpty() && cfg != null && cfg.hermesUrl.isNotBlank()) {
                 pushHubCache(cfg.hermesUrl, cfg.hermesToken, newlyDiscovered)
             }
-        } catch (err: Throwable) {
+        } catch (err: kotlinx.coroutines.CancellationException) {
+            throw err
+        } catch (err: Exception) {
             FaserfLogger.d("StoreCatCache", "Background category fetch skipped: ${err.message}")
         } finally {
             refreshMutex.unlock()

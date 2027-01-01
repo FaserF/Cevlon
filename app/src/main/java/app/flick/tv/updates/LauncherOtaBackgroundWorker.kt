@@ -209,6 +209,9 @@ class LauncherOtaBackgroundWorker(
                 )
             }
             Result.success()
+        } catch (err: kotlinx.coroutines.CancellationException) {
+            tempFile.delete()
+            throw err
         } catch (err: Exception) {
             tempFile.delete()
             FaserfLogger.w(TAG, "Background OTA download failed: ${err.message}", err)

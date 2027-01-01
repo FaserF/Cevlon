@@ -415,8 +415,9 @@ private fun TvAllAppsTile(
     if (shouldRequestInitialFocus) {
         LaunchedEffect(placed, interactive, windowFocused) {
             if (placed && interactive && windowFocused) {
-                runCatching { focus.requestFocus() }
-                onFocused()
+                val ok = runCatching { focus.requestFocus() }.isSuccess
+                if (ok) onFocused()
+                else { kotlinx.coroutines.delay(50L); if (runCatching { focus.requestFocus() }.isSuccess) onFocused() }
             }
         }
     }
