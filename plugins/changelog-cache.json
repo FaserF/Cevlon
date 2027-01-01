@@ -2296,10 +2296,18 @@
       "slug": "otp-parcel-extractor",
       "version": "1.0.0",
       "path": "otp-parcel-extractor",
-      "updated_at": "2026-12-31",
+      "updated_at": "2027-01-01",
       "created_at": "2026-12-26",
-      "commit_count": 7,
+      "commit_count": 8,
       "changelog": [
+        {
+          "date": "2027-01-01",
+          "sha": "ca3c62e0d8cd873cfa94b2b0e25fe2659c117d3b",
+          "short_sha": "ca3c62e0",
+          "subject": "fix(mpv,plugins): lock liveEngines & shutdown executor, reset HDR state, tighten flight regex & surface Wiki.js GraphQL errors",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/ca3c62e0d8cd873cfa94b2b0e25fe2659c117d3b"
+        },
         {
           "date": "2026-12-31",
           "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
@@ -4674,8 +4682,16 @@
       "path": "wiki-js",
       "updated_at": "2027-01-01",
       "created_at": "2026-12-29",
-      "commit_count": 5,
+      "commit_count": 6,
       "changelog": [
+        {
+          "date": "2027-01-01",
+          "sha": "ca3c62e0d8cd873cfa94b2b0e25fe2659c117d3b",
+          "short_sha": "ca3c62e0",
+          "subject": "fix(mpv,plugins): lock liveEngines & shutdown executor, reset HDR state, tighten flight regex & surface Wiki.js GraphQL errors",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/ca3c62e0d8cd873cfa94b2b0e25fe2659c117d3b"
+        },
         {
           "date": "2027-01-01",
           "sha": "eb87eab9ace8785db8b66546db87e46d146d6b5a",
