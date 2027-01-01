@@ -408,10 +408,18 @@
       "slug": "calendar-sync",
       "version": "1.0.0",
       "path": "calendar-sync",
-      "updated_at": "2026-12-31",
+      "updated_at": "2027-01-01",
       "created_at": "2026-12-29",
-      "commit_count": 6,
+      "commit_count": 7,
       "changelog": [
+        {
+          "date": "2027-01-01",
+          "sha": "eb87eab9ace8785db8b66546db87e46d146d6b5a",
+          "short_sha": "eb87eab9",
+          "subject": "test(plugins): port 89-schema typed option tests and fix canonical key/URL/secret handling",
+          "type": "test",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/eb87eab9ace8785db8b66546db87e46d146d6b5a"
+        },
         {
           "date": "2026-12-31",
           "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
@@ -1240,10 +1248,18 @@
       "slug": "ha-mydealz-deals",
       "version": "1.0.0",
       "path": "ha-mydealz-deals",
-      "updated_at": "2026-12-31",
+      "updated_at": "2027-01-01",
       "created_at": "2026-12-26",
-      "commit_count": 6,
+      "commit_count": 7,
       "changelog": [
+        {
+          "date": "2027-01-01",
+          "sha": "bc85cb1e7fe071e9169f7ade79cff8d7952347ae",
+          "short_sha": "bc85cb1e",
+          "subject": "fix(desktop,plugins,handoff): project live pos, reflex decisions, applied count, path guard, freebie regex",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc85cb1e7fe071e9169f7ade79cff8d7952347ae"
+        },
         {
           "date": "2026-12-31",
           "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
@@ -1896,10 +1912,18 @@
       "slug": "nextcloud",
       "version": "1.0.0",
       "path": "nextcloud",
-      "updated_at": "2026-12-31",
+      "updated_at": "2027-01-01",
       "created_at": "2026-12-29",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2027-01-01",
+          "sha": "eb87eab9ace8785db8b66546db87e46d146d6b5a",
+          "short_sha": "eb87eab9",
+          "subject": "test(plugins): port 89-schema typed option tests and fix canonical key/URL/secret handling",
+          "type": "test",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/eb87eab9ace8785db8b66546db87e46d146d6b5a"
+        },
         {
           "date": "2026-12-31",
           "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
@@ -4376,10 +4400,18 @@
       "slug": "vaultwarden",
       "version": "1.0.0",
       "path": "vaultwarden",
-      "updated_at": "2026-12-31",
+      "updated_at": "2027-01-01",
       "created_at": "2026-12-29",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2027-01-01",
+          "sha": "eb87eab9ace8785db8b66546db87e46d146d6b5a",
+          "short_sha": "eb87eab9",
+          "subject": "test(plugins): port 89-schema typed option tests and fix canonical key/URL/secret handling",
+          "type": "test",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/eb87eab9ace8785db8b66546db87e46d146d6b5a"
+        },
         {
           "date": "2026-12-31",
           "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
@@ -4640,10 +4672,18 @@
       "slug": "wiki-js",
       "version": "1.0.0",
       "path": "wiki-js",
-      "updated_at": "2026-12-31",
+      "updated_at": "2027-01-01",
       "created_at": "2026-12-29",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2027-01-01",
+          "sha": "eb87eab9ace8785db8b66546db87e46d146d6b5a",
+          "short_sha": "eb87eab9",
+          "subject": "test(plugins): port 89-schema typed option tests and fix canonical key/URL/secret handling",
+          "type": "test",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/eb87eab9ace8785db8b66546db87e46d146d6b5a"
+        },
         {
           "date": "2026-12-31",
           "sha": "d90f2af5680400dd29b33df17f6f918f6e29b4f9",
@@ -4720,7 +4760,7 @@
     },
     "soundcloud-bridge": {
       "id": "soundcloud-bridge",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "script_path": "scripts/soundcloud-bridge.js",
       "updated_at": "2026-12-31",
       "created_at": "2026-12-25",
@@ -4856,7 +4896,7 @@
     },
     "youtube-music-bridge": {
       "id": "youtube-music-bridge",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "script_path": "scripts/youtube-music-bridge.js",
       "updated_at": "2026-12-31",
       "created_at": "2026-12-25",

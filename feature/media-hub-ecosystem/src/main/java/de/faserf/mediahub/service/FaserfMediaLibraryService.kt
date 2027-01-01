@@ -71,6 +71,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
     }
     private val urlHeaders = ConcurrentHashMap<String, Map<String, String>>()
     private val hostHeaders = ConcurrentHashMap<String, Map<String, String>>()
+    private var libraryCallback: FaserfLibraryCallback? = null
     private lateinit var configStore: EcosystemConfigStore
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -230,6 +231,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
                 engine.startCrossfade(durationMs, style, outBpm, outKey, inBpm, inKey, curveOverride = curve)
             },
         )
+        libraryCallback = callback
 
         mediaLibrarySession = MediaLibrarySession.Builder(this, forwardingPlayer, callback)
             .setSessionActivity(sessionActivityIntent)
@@ -343,6 +345,8 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         standbyController?.stop()
         standbyController = null
         urlHeaders.clear()
+        libraryCallback?.release()
+        libraryCallback = null
         mediaLibrarySession?.release()
         mediaLibrarySession = null
         dualDeck?.release()
