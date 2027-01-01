@@ -437,6 +437,7 @@ fun CinemaDetailScreen(
             WatchPartyV2Sheet(onDismiss = { showWatchParty = false })
         }
         selectedPersonId?.let { pid ->
+            androidx.activity.compose.BackHandler { selectedPersonId = null }
             PersonDetailScreen(
                 serverId = detail.serverId,
                 personIdOrName = pid,

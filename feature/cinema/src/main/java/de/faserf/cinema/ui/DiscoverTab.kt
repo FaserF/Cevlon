@@ -88,13 +88,17 @@ fun DiscoverTab(
     var selectedPresetId by remember { mutableStateOf("all") }
     var suggestarrFeed by remember { mutableStateOf<List<SuggestarrFeedItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
+    var loadError by remember { mutableStateOf<String?>(null) }
+    var refreshKey by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var multiCopyDialog by remember { mutableStateOf<DeduplicatedItem<MediaItem>?>(null) }
 
-    LaunchedEffect(vault.activeServerId, vault.activeServer?.primaryBaseUrl, vault.activeServer?.token, vault.activeServer?.userId, vault.servers.size) {
+    LaunchedEffect(vault.activeServerId, vault.activeServer?.primaryBaseUrl, vault.activeServer?.token, vault.activeServer?.userId, vault.servers.size, refreshKey) {
         if (vault.servers.isEmpty()) {
+            loadError = null
             isLoading = false
             return@LaunchedEffect
         }
+        loadError = null
         isLoading = true
         try {
             coordinator.vaultManager.ensureAllUserIdsResolved()
@@ -150,6 +154,7 @@ fun DiscoverTab(
         } catch (ex: CancellationException) {
             throw ex
         } catch (ex: Exception) {
+            loadError = ex.message?.takeIf { it.isNotBlank() } ?: "Failed loading Discover feeds"
             FaserfLogger.w("DiscoverTab", "Failed loading Discover feeds", ex)
         } finally {
             isLoading = false
@@ -285,12 +290,19 @@ fun DiscoverTab(
 
         if (hero == null) {
             item {
+                val hasServers = vault.servers.isNotEmpty()
                 FaserfServiceSetupCard(
                     icon = Icons.Rounded.Movie,
-                    title = if (vault.servers.isEmpty()) "Connect media server" else "Nothing loaded yet",
-                    body = stringResource(R.string.cinema_connect_server_discover),
-                    primaryActionLabel = if (onConnectServer != null) "Connect server" else "Refresh",
-                    onPrimaryAction = { onConnectServer?.invoke() },
+                    title = when {
+                        !hasServers -> "Connect media server"
+                        !loadError.isNullOrBlank() -> "Failed to load Discover"
+                        else -> "Nothing loaded yet"
+                    },
+                    body = if (hasServers && !loadError.isNullOrBlank()) loadError.orEmpty() else stringResource(R.string.cinema_connect_server_discover),
+                    primaryActionLabel = if (!hasServers && onConnectServer != null) "Connect server" else "Refresh",
+                    onPrimaryAction = {
+                        if (!hasServers && onConnectServer != null) onConnectServer() else refreshKey++
+                    },
                     secondaryActionLabel = if (onOpenDownloads != null) "Downloads" else null,
                     onSecondaryAction = onOpenDownloads,
                     accentColor = CinemaColors.Accent,
