@@ -21,7 +21,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.faserf.desktop.i18n.LocalDesktopI18n
@@ -112,7 +111,7 @@ fun WindowsPermissionsPanel(
                         }
                         Text(
                             text = if (check.granted) "OK" else "!",
-                            color = if (check.granted) Color(0xFF4ADE80) else Color(0xFFFBBF24),
+                            color = if (check.granted) DesktopColors.Accent else DesktopColors.Warning,
                             fontWeight = FontWeight.Bold,
                         )
                     }

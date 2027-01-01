@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -133,7 +132,7 @@ internal fun CareerSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
                 "#${e.rank} ${e.displayName} · Lv.${e.level} · ${e.score.toInt()} pts · ${e.achievementsCount} ach",
                 fontFamily = FontFamily.Monospace,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (e.isMe) Color(0xFFFACC15) else DesktopColors.TextPrimary,
+                color = if (e.isMe) DesktopColors.Accent else DesktopColors.TextPrimary,
             )
         }
     }
@@ -153,7 +152,7 @@ internal fun CareerSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
         Text(
             "${if (unlocked) "★" else "☆"} [${ach.difficulty.name}] ${ach.title} — ${ach.description} (+${ach.expReward} XP)",
             style = MaterialTheme.typography.bodySmall,
-            color = if (unlocked) Color(0xFFFACC15) else DesktopColors.TextMuted,
+            color = if (unlocked) DesktopColors.Accent else DesktopColors.TextMuted,
         )
     }
 }

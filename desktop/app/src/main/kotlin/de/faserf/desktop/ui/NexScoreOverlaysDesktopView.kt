@@ -81,7 +81,7 @@ internal fun GameEndAwardDialog(popup: NexScoreAwardPopup, onDismiss: () -> Unit
                     Text("Quests Completed: ${popup.quests.joinToString(", ")}", color = DesktopColors.AccentSecondary, style = MaterialTheme.typography.bodySmall)
                 }
                 if (popup.achievements.isNotEmpty()) {
-                    Text("Achievements Unlocked: ${popup.achievements.joinToString(", ")}", color = Color(0xFFFACC15), style = MaterialTheme.typography.bodySmall)
+                    Text("Achievements Unlocked: ${popup.achievements.joinToString(", ")}", color = DesktopColors.Accent, style = MaterialTheme.typography.bodySmall)
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     Button(onClick = onDismiss) { Text(tr("desk_ns_awesome")) }
