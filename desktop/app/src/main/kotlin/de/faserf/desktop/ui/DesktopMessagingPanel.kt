@@ -27,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -114,13 +113,13 @@ fun DesktopMessagingPanel(
                 de.faserf.desktop.ui.handoff.HandoffActionButton(onClick = { onHandoff(selectedThreadId) })
                 Text(
                     text = if (isRelayEnabled) tr("desk_msg_relay_active") else tr("desk_msg_relay_disabled"),
-                    color = if (isRelayEnabled) Color(0xFF34D399) else DesktopColors.TextMuted,
+                    color = if (isRelayEnabled) DesktopColors.Accent else DesktopColors.TextMuted,
                     fontSize = 12.sp,
                 )
             }
         }
         if (isKidsBlocked) {
-            Text(tr("desk_msg_kids_blocked"), color = Color(0xFFFCD34D))
+            Text(tr("desk_msg_kids_blocked"), color = DesktopColors.Warning)
             return@Column
         }
         if (!isRelayEnabled) {
@@ -211,7 +210,7 @@ fun DesktopMessagingPanel(
             ) { Text(tr("desk_send")) }
         }
         if (statusMessage.isNotBlank()) {
-            Text(statusMessage, color = Color(0xFF56B6C2), fontSize = 12.sp)
+            Text(statusMessage, color = DesktopColors.Accent, fontSize = 12.sp)
         }
     }
 }

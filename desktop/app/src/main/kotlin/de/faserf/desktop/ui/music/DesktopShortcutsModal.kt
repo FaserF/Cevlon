@@ -16,12 +16,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.faserf.desktop.i18n.tr
+import de.faserf.desktop.ui.DesktopColors
 
 @Composable
 fun DesktopShortcutsModal(open: Boolean, onClose: () -> Unit) {
@@ -35,18 +35,18 @@ fun DesktopShortcutsModal(open: Boolean, onClose: () -> Unit) {
         "?" to "Keyboard Shortcuts",
     )
     Box(
-        modifier = Modifier.fillMaxSize().background(Color(0xAA000000)),
+        modifier = Modifier.fillMaxSize().background(DesktopColors.Overlay),
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            modifier = Modifier.widthIn(max = 380.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF14141F)).padding(20.dp),
+            modifier = Modifier.widthIn(max = 380.dp).clip(RoundedCornerShape(18.dp)).background(DesktopColors.SurfaceElevated).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(tr("desk_shortcuts_title"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(tr("desk_shortcuts_title"), color = DesktopColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             shortcuts.forEach { (key, desc) ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(desc, color = Color(0xFFD1D5DB), fontSize = 12.sp)
-                    Text(key, color = Color(0xFF34D399), fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                    Text(desc, color = DesktopColors.TextMuted, fontSize = 12.sp)
+                    Text(key, color = DesktopColors.Accent, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
                 }
             }
             Button(onClick = onClose, modifier = Modifier.align(Alignment.End)) { Text(tr("desk_close")) }

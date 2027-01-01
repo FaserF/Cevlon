@@ -38,7 +38,7 @@ internal fun WinnerConfettiOverlay(winnerName: String, onDismiss: () -> Unit) {
         List(36) { Triple(rng.nextFloat(), rng.nextFloat(), colors[it % colors.size]) }
     }
     Box(
-        modifier = Modifier.fillMaxWidth().height(72.dp).background(Color(0xFF1E293B), RoundedCornerShape(12.dp)),
+        modifier = Modifier.fillMaxWidth().height(72.dp).background(DesktopColors.SurfaceElevated, RoundedCornerShape(12.dp)),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxWidth().height(72.dp)) {
@@ -51,7 +51,7 @@ internal fun WinnerConfettiOverlay(winnerName: String, onDismiss: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Winner: $winnerName!", color = Color(0xFFFACC15), fontWeight = FontWeight.Bold)
+            Text("Winner: $winnerName!", color = DesktopColors.TextPrimary, fontWeight = FontWeight.Bold)
             OutlinedButton(onClick = onDismiss) { Text(tr("desk_gh_dismiss")) }
         }
     }

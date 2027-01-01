@@ -27,11 +27,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.faserf.desktop.ui.DesktopColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -116,7 +116,7 @@ fun DesktopTvRemoteView(
                 }
             }) { Text(tr("desk_ui_pair_8765")) }
         }
-        Text(status, fontSize = 11.sp, color = Color(0xFF94A3B8))
+        Text(status, fontSize = 11.sp, color = DesktopColors.TextMuted)
 
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             DesktopRemoteTab.entries.forEach { tab ->
@@ -149,8 +149,9 @@ fun DesktopTvRemoteView(
                             val txt = textDraft.trim()
                             if (txt.isNotEmpty()) {
                                 scope.launch {
-                                    apiCall("POST", "/api/v1/remote/text", JSONObject().put("text", txt))
-                                    textDraft = ""
+                                    val res = apiCall("POST", "/api/v1/remote/text", JSONObject().put("text", txt))
+                                    res.onSuccess { textDraft = ""; status = "Text sent" }
+                                        .onFailure { status = it.message ?: "Send failed" }
                                 }
                             }
                         }) { Text(tr("desk_call_send")) }
@@ -158,7 +159,7 @@ fun DesktopTvRemoteView(
                 }
                 DesktopRemoteTab.TOUCHPAD -> Box(
                     modifier = Modifier.fillMaxWidth().height(220.dp)
-                        .background(Color(0xFF1E293B), RoundedCornerShape(14.dp))
+                        .background(DesktopColors.SurfaceElevated, RoundedCornerShape(14.dp))
                         .pointerInput(host, port, token) {
                             detectTapGestures(onTap = {
                                 scope.launch { apiCall("POST", "/api/v1/remote/pointer", JSONObject().put("x", 0.5).put("y", 0.5).put("click", true)) }
@@ -173,7 +174,7 @@ fun DesktopTvRemoteView(
                             }
                         },
                     contentAlignment = Alignment.Center,
-                ) { Text(tr("desk_ui_touchpad_hint"), color = Color(0xFFCBD5E1), fontSize = 12.sp) }
+                ) { Text(tr("desk_ui_touchpad_hint"), color = DesktopColors.TextMuted, fontSize = 12.sp) }
                 DesktopRemoteTab.APPS -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
                         scope.launch {
