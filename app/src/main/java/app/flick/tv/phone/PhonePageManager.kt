@@ -13,9 +13,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -179,12 +182,13 @@ fun PhoneHomeEditCluster(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier
-                            .height(34.dp)
+                            .heightIn(min = 48.dp)
+                            .widthIn(min = 48.dp)
                             .clip(CircleShape)
                             .background(if (selected) EditGlassAccent.copy(alpha = 0.24f) else EditGlassCard)
                             .border(1.dp, if (selected) EditGlassAccent else Color.Transparent, CircleShape)
                             .clickable { onSelectPage(idx) }
-                            .padding(horizontal = 10.dp),
+                            .padding(horizontal = 12.dp),
                     ) {
                         if (isHome) {
                             Icon(Icons.Rounded.Home, contentDescription = null, tint = EditGlassAccent, modifier = Modifier.size(13.dp))
@@ -208,13 +212,20 @@ fun PhoneHomeEditCluster(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(34.dp)
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(CircleShape)
-                        .background(EditGlassCard)
-                        .border(1.dp, EditGlassAccent.copy(alpha = 0.55f), CircleShape)
                         .clickable(onClick = onAddPage),
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.phone_pages_new_page), tint = EditGlassAccent, modifier = Modifier.size(18.dp))
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(EditGlassCard)
+                            .border(1.dp, EditGlassAccent.copy(alpha = 0.55f), CircleShape),
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.phone_pages_new_page), tint = EditGlassAccent, modifier = Modifier.size(18.dp))
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -308,7 +319,7 @@ private fun PageActionIcon(
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(32.dp)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(CircleShape)
             .clickable(enabled = enabled, onClick = onClick),
     ) {

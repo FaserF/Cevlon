@@ -107,17 +107,25 @@ internal fun LivePhoneSmartWidgetContent(
                 }
                 val cached = withContext(Dispatchers.IO) { WidgetStructuredPersistence.loadWeather(context, customCity)?.first }
                 if (cached != null) value = cached
-                val fresh = runCatching {
+                val fresh = try {
                     val repo = WeatherRepository()
                     try {
-                        val place = repo.search(customCity).firstOrNull() ?: return@runCatching null
-                        val r = repo.conditions(WeatherLocation(place.latitude, place.longitude, place.name, false))
-                        WidgetStructuredPersistence.saveWeather(context, customCity, r)
-                        r
+                        val place = repo.search(customCity).firstOrNull()
+                        if (place == null) {
+                            null
+                        } else {
+                            val r = repo.conditions(WeatherLocation(place.latitude, place.longitude, place.name, false))
+                            WidgetStructuredPersistence.saveWeather(context, customCity, r)
+                            r
+                        }
                     } finally {
                         repo.close()
                     }
-                }.getOrNull()
+                } catch (ex: kotlinx.coroutines.CancellationException) {
+                    throw ex
+                } catch (_: Exception) {
+                    null
+                }
                 if (fresh != null) value = fresh
             }
             val effectiveWeather = if (customCity.isNotBlank()) tileWeather ?: weather else weather
@@ -148,20 +156,20 @@ internal fun LivePhoneSmartWidgetContent(
                 }
                 if (!tempText.isNullOrBlank()) {
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                        Text(tempText, color = cs.onSurface, fontSize = if (layout.isCompactWidth) 20.sp else 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(tempText, color = Color.White, fontSize = if (layout.isCompactWidth) 20.sp else 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         if (!condText.isNullOrBlank()) {
-                            Text(condText, color = cs.onSurfaceVariant, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(bottom = 3.dp))
+                            Text(condText, color = Color.White.copy(alpha = 0.80f), fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(bottom = 3.dp))
                         }
                     }
                     if (tile.spanY >= 2 && tile.spanX >= 3 && effectiveWeather?.hourlySlots?.isNotEmpty() == true) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             effectiveWeather.hourlySlots.take(4).forEach { slot ->
                                 Column(
-                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(cs.surfaceContainerHighest.copy(alpha = 0.50f)).padding(vertical = 3.dp),
+                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.14f)).padding(vertical = 3.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
-                                    Text(slot.hourLabel, color = cs.onSurfaceVariant, fontSize = 9.sp, maxLines = 1)
-                                    Text("${slot.temperature}°", color = cs.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(slot.hourLabel, color = Color.White.copy(alpha = 0.78f), fontSize = 9.sp, maxLines = 1)
+                                    Text("${slot.temperature}°", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }

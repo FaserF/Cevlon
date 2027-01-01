@@ -66,9 +66,13 @@ internal fun JellyfinPicksWidgetContent(
 
     LaunchedEffect(context) {
         if (picks.isEmpty() && eco.jellyfinUrl.isNotBlank() && eco.jellyfinApiKey.isNotBlank()) {
-            picks = runCatching {
-                JellyfinRecommendationEngine.fetchRecommendations(eco, forceRefresh = false, limit = 6)
-            }.getOrDefault(emptyList()).take(4)
+            picks = try {
+                JellyfinRecommendationEngine.fetchRecommendations(eco, forceRefresh = false, limit = 6).take(4)
+            } catch (ex: kotlinx.coroutines.CancellationException) {
+                throw ex
+            } catch (_: Exception) {
+                emptyList()
+            }
         }
     }
 

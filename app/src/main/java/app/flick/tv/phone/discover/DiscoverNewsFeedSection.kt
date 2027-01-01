@@ -429,14 +429,14 @@ private fun StoryMetaFooter(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = onToggleBookmark, modifier = Modifier.size(32.dp)) {
+        IconButton(onClick = onToggleBookmark) {
             Icon(if (isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, null, tint = if (isBookmarked) cs.primary else cs.onSurfaceVariant, modifier = Modifier.size(17.dp))
         }
-        IconButton(onClick = onShare, modifier = Modifier.size(32.dp)) {
+        IconButton(onClick = onShare) {
             Icon(Icons.Rounded.Share, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
         }
         Box {
-            IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(32.dp)) {
+            IconButton(onClick = { menuOpen = true }) {
                 Icon(Icons.Rounded.MoreVert, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(17.dp))
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {

@@ -133,7 +133,7 @@ fun PhoneUniversalSearchDrawer(
     LaunchedEffect(apps, config.drawerAiCategorization) {
         val snap = withContext(Dispatchers.IO) { if (capabilities.isEmpty()) PhoneAppCategorizer.refreshCapabilities(context) else capabilities }
         val storeMap = PhoneAppStoreCategoryCache.loadCache(context)
-        scope.launch(Dispatchers.IO) { PhoneAppStoreCategoryCache.syncAndResolveMissing(context, apps) }
+        withContext(Dispatchers.IO) { PhoneAppStoreCategoryCache.syncAndResolveMissing(context, apps) }
         PhoneAppAiCategorizer.refreshIfNeeded(context, apps, PhoneAppCategorizer.resolveAll(apps, snap, storeCategories = storeMap), config.drawerAiCategorization)
     }
     LaunchedEffect(personalApps.size) {
@@ -151,7 +151,14 @@ fun PhoneUniversalSearchDrawer(
         val isCmd = q.startsWith("/")
         val minLen = if (isCmd) 2 else 4
         if (q.length < minLen) { pluginHits = emptyList(); return@LaunchedEffect }
-        delay(if (isCmd) 200L else 280L); pluginHits = runCatching { provider(q) }.getOrDefault(emptyList()).take(6)
+        delay(if (isCmd) 200L else 280L)
+        pluginHits = try {
+            provider(q).take(6)
+        } catch (ex: kotlinx.coroutines.CancellationException) {
+            throw ex
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
     LaunchedEffect(searchQuery, shortcutIndex) {
         val q = searchQuery.trim()

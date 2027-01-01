@@ -183,7 +183,7 @@ fun StreamingHubScreen(
                             Icon(Icons.Default.Cast, contentDescription = "Handoff", tint = MaterialTheme.colorScheme.primary)
                         }
                     }
-                    IconButton(onClick = { scope.launch { controller.refresh() } }, modifier = if (embedded) Modifier.focusRequester(entryFocus) else Modifier) {
+                    IconButton(onClick = { scope.launch { controller.refresh() } }, modifier = Modifier.let { if (embedded) it.focusRequester(entryFocus) else it }.let { if (isTv) it.faserfFocus(androidx.compose.foundation.shape.CircleShape) else it }) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.streaming_hub_refresh), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
@@ -245,11 +245,11 @@ fun StreamingHubScreen(
                         Text(text = err, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodySmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (onOpenPluginSettings != null) {
-                                androidx.compose.material3.OutlinedButton(onClick = onOpenPluginSettings) {
+                                androidx.compose.material3.OutlinedButton(onClick = onOpenPluginSettings, modifier = if (isTv) Modifier.faserfFocus(RoundedCornerShape(999.dp)) else Modifier) {
                                     Text(stringResource(R.string.streaming_hub_open_settings), style = MaterialTheme.typography.labelMedium)
                                 }
                             }
-                            androidx.compose.material3.TextButton(onClick = { scope.launch { controller.refresh() } }) {
+                            androidx.compose.material3.TextButton(onClick = { scope.launch { controller.refresh() } }, modifier = if (isTv) Modifier.faserfFocus(RoundedCornerShape(999.dp)) else Modifier) {
                                 Text(stringResource(R.string.streaming_hub_retry), style = MaterialTheme.typography.labelMedium)
                             }
                         }
@@ -320,7 +320,7 @@ fun StreamingHubScreen(
                         modifier = Modifier.padding(top = 12.dp),
                     )
                     if (onOpenPluginSettings != null) {
-                        androidx.compose.material3.OutlinedButton(onClick = onOpenPluginSettings) {
+                        androidx.compose.material3.OutlinedButton(onClick = onOpenPluginSettings, modifier = if (isTv) Modifier.faserfFocus(RoundedCornerShape(999.dp)) else Modifier) {
                             Text(stringResource(R.string.streaming_hub_open_settings))
                         }
                     }
