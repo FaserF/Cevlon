@@ -160,6 +160,9 @@ class LauncherOtaBackgroundWorker(
             channel = channel.wire,
         )
         val folder = File(ctx.cacheDir, "updates").apply { mkdirs() }
+        val staleCutoff = System.currentTimeMillis() - 2L * 3_600_000L
+        folder.listFiles { f -> f.isFile && f.name.startsWith("bg-ota-") && f.name.endsWith(".apk") && f.lastModified() < staleCutoff }
+            ?.forEach { it.delete() }
         val tempFile = File.createTempFile("bg-ota-", ".apk", folder)
         return try {
             writeSelfUpdateStatus(ctx, "downloading", installedVersion, version, "http", asset.name)
@@ -193,18 +196,20 @@ class LauncherOtaBackgroundWorker(
                     .onFailure { FaserfLogger.w(TAG, "SessionInstaller fallback failed", it) }
                     .isSuccess
                 if (sessionOk) {
+                    writeSelfUpdateStatus(ctx, "session_submitted", installedVersion, version, "SessionInstaller", "PackageInstaller session submitted")
                     LauncherUpdateNotifier.dismiss(ctx)
                     return Result.success()
                 }
             }
-            writeSelfUpdateStatus(ctx, "staged", installedVersion, version, "notify", "Staged & awaiting user action")
+            tempFile.delete()
+            writeSelfUpdateStatus(ctx, "available", installedVersion, version, "notify", "Update available; awaiting user action")
             if (notifyEnabled) {
                 LauncherUpdateNotifier.notifyAvailable(
                     context = ctx,
                     version = version,
                     channel = channel.wire,
                     changelogSummary = summary,
-                    stagedReady = true,
+                    stagedReady = false,
                     isMediaPlaying = isPlaying,
                 )
             }

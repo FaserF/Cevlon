@@ -287,10 +287,10 @@ class FleetUpdateOrchestrator(
     fun registerMqttSync() {
         val mqttClient = mqtt ?: return
         val cfg = configStore.current
-        val prefix = cfg.topicPrefix
+        val prefix = cfg.topicPrefix.trim('/')
         mqttClient.registerHandler("$prefix/+/updates/snapshot") { topic, payload ->
-            val senderId = topic.split('/').getOrNull(1) ?: return@registerHandler
-            if (senderId == configStore.current.deviceId) return@registerHandler
+            val senderId = topic.removePrefix("$prefix/").substringBefore('/')
+            if (senderId.isBlank() || senderId == configStore.current.deviceId) return@registerHandler
             runCatching {
                 val snap = FleetUpdateSnapshot.fromJson(JSONObject(payload))
                 remoteSnapshots[snap.deviceId] = snap
@@ -338,7 +338,7 @@ class FleetUpdateOrchestrator(
         val cfg = configStore.current
         if (!item.isHomeAssistantOrigin() && item.deviceId != cfg.deviceId && remoteSnapshots.containsKey(item.deviceId)) {
             mqtt?.publish(
-                "${cfg.topicPrefix}/${item.deviceId}/update/${item.id}/cmd",
+                "${cfg.topicPrefix.trim('/')}/${item.deviceId}/update/${item.id}/cmd",
                 JSONObject().put("action", "INSTALL").toString(),
             )
             return PluginUpdateActionResult(ok = true, message = "Dispatched to remote device ${item.deviceId}")
@@ -393,7 +393,7 @@ class FleetUpdateOrchestrator(
         val cur = CustomUpdateSource.decodeList(configStore.current.customUpdateSourcesJson)
         val encoded = CustomUpdateSource.encodeList(cur.filterNot { it.id == source.id } + source)
         configStore.update { it.copy(customUpdateSourcesJson = encoded) }
-        mqtt?.publish("${configStore.current.topicPrefix}/fleet/updates/custom_sources", encoded, retained = true)
+        mqtt?.publish("${configStore.current.topicPrefix.trim('/')}/fleet/updates/custom_sources", encoded, retained = true)
     }
 
     private fun publishLocalSnapshot() {
@@ -410,7 +410,7 @@ class FleetUpdateOrchestrator(
             items = exportable,
             morpheLastRun = _morpheLastRun.value,
         )
-        mqttClient.publish("${cfg.topicPrefix}/${cfg.deviceId}/updates/snapshot", snap.toJson().toString(), retained = true)
+        mqttClient.publish("${cfg.topicPrefix.trim('/')}/${cfg.deviceId}/updates/snapshot", snap.toJson().toString(), retained = true)
     }
 
     companion object {

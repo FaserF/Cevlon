@@ -92,7 +92,15 @@ class HaRemoteSettingsWsClient(
         ws?.send(msg.toString())
     }
 
-    override suspend fun listDevices(): Result<List<RemoteDeviceDescriptor>> = runCatching {
+    private suspend inline fun <T> runRpc(block: () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (ce: kotlinx.coroutines.CancellationException) {
+        throw ce
+    } catch (t: Throwable) {
+        Result.failure(t)
+    }
+
+    override suspend fun listDevices(): Result<List<RemoteDeviceDescriptor>> = runRpc {
         val resp = sendRpc(
             JSONObject()
                 .put("type", "smarthome_launcher/fleet_devices")
@@ -107,7 +115,7 @@ class HaRemoteSettingsWsClient(
         }
     }
 
-    override suspend fun fetchSchema(deviceId: String): Result<RemoteSettingsSchema> = runCatching {
+    override suspend fun fetchSchema(deviceId: String): Result<RemoteSettingsSchema> = runRpc {
         val resp = sendRpc(
             JSONObject()
                 .put("type", "smarthome_launcher/remote_settings_get")
@@ -125,7 +133,7 @@ class HaRemoteSettingsWsClient(
     }
 
     override suspend fun mutate(request: RemoteSettingsMutationRequest): Result<RemoteSettingsMutationResponse> =
-        runCatching {
+        runRpc {
             val resp = sendRpc(
                 JSONObject()
                     .put("type", "smarthome_launcher/remote_settings_mutate")
@@ -144,7 +152,7 @@ class HaRemoteSettingsWsClient(
 
     override fun observeUpdates(): Flow<RemoteSettingsPushEvent> = updatesFlow.asSharedFlow()
 
-    override suspend fun fetchFleetState(): Result<MeshFleetSnapshot> = runCatching {
+    override suspend fun fetchFleetState(): Result<MeshFleetSnapshot> = runRpc {
         val resp = sendRpc(
             JSONObject()
                 .put("type", "smarthome_launcher/mesh_fleet_state")
@@ -162,7 +170,7 @@ class HaRemoteSettingsWsClient(
         )
     }
 
-    override suspend fun reportActivity(activity: MeshActivityState): Result<Unit> = runCatching {
+    override suspend fun reportActivity(activity: MeshActivityState): Result<Unit> = runRpc {
         sendRpc(
             JSONObject()
                 .put("type", "smarthome_launcher/mesh_activity_report")
@@ -172,7 +180,7 @@ class HaRemoteSettingsWsClient(
         )
     }
 
-    override suspend fun sendConnectCommand(command: MeshConnectCommand): Result<MeshHandoffAck> = runCatching {
+    override suspend fun sendConnectCommand(command: MeshConnectCommand): Result<MeshHandoffAck> = runRpc {
         val resp = sendRpc(
             JSONObject()
                 .put("type", "smarthome_launcher/mesh_connect_command")
@@ -184,7 +192,7 @@ class HaRemoteSettingsWsClient(
         MeshHandoffAck.fromJson(resp.optJSONObject("result") ?: JSONObject())
     }
 
-    override suspend fun dispatchHandoff(envelope: MeshHandoffEnvelope): Result<MeshHandoffAck> = runCatching {
+    override suspend fun dispatchHandoff(envelope: MeshHandoffEnvelope): Result<MeshHandoffAck> = runRpc {
         val resp = sendRpc(
             JSONObject()
                 .put("type", "smarthome_launcher/mesh_handoff_dispatch")
@@ -196,7 +204,7 @@ class HaRemoteSettingsWsClient(
         MeshHandoffAck.fromJson(resp.optJSONObject("result") ?: JSONObject())
     }
 
-    override suspend fun pullFromDevice(sourceDeviceId: String): Result<MeshHandoffEnvelope?> = runCatching {
+    override suspend fun pullFromDevice(sourceDeviceId: String): Result<MeshHandoffEnvelope?> = runRpc {
         val resp = sendRpc(
             JSONObject()
                 .put("type", "smarthome_launcher/mesh_handoff_pull")
@@ -207,7 +215,7 @@ class HaRemoteSettingsWsClient(
         resp.optJSONObject("result")?.optJSONObject("envelope")?.let(MeshHandoffEnvelope::fromJson)
     }
 
-    override suspend fun pushClipboard(item: MeshClipboardItem): Result<Unit> = runCatching {
+    override suspend fun pushClipboard(item: MeshClipboardItem): Result<Unit> = runRpc {
         sendRpc(
             JSONObject()
                 .put("type", "smarthome_launcher/mesh_clipboard_push")
@@ -217,7 +225,7 @@ class HaRemoteSettingsWsClient(
         )
     }
 
-    override suspend fun togetherAction(action: String, room: MeshTogetherRoom): Result<MeshTogetherRoom?> = runCatching {
+    override suspend fun togetherAction(action: String, room: MeshTogetherRoom): Result<MeshTogetherRoom?> = runRpc {
         val resp = sendRpc(
             JSONObject()
                 .put("type", "smarthome_launcher/mesh_together_action")
@@ -237,7 +245,10 @@ class HaRemoteSettingsWsClient(
         val id = nextId.getAndIncrement()
         val deferred = CompletableDeferred<JSONObject>()
         pendingRpc[id] = deferred
-        socket.send(payload.put("id", id).toString())
+        if (!socket.send(payload.put("id", id).toString())) {
+            pendingRpc.remove(id)
+            throw IllegalStateException("Home Assistant WebSocket send failed")
+        }
         return try {
             withTimeout(timeoutMs) { deferred.await() }
         } finally {
@@ -269,7 +280,7 @@ class HaRemoteSettingsWsClient(
 
     private fun sendMeshAck(socket: WebSocket, requestId: String, payload: JSONObject) {
         if (requestId.isBlank()) return
-        socket.send(
+        val sent = socket.send(
             JSONObject()
                 .put("id", nextId.getAndIncrement())
                 .put("type", "smarthome_launcher/mesh_handoff_ack")
@@ -279,11 +290,12 @@ class HaRemoteSettingsWsClient(
                 .put("payload", payload)
                 .toString(),
         )
+        if (!sent) FaserfLogger.w("HaRemoteSettingsWs", "Dropped mesh_handoff_ack for $requestId")
     }
 
     private fun sendSchemaResponse(socket: WebSocket, requestId: String, payload: JSONObject) {
         if (requestId.isBlank()) return
-        socket.send(
+        val sent = socket.send(
             JSONObject()
                 .put("id", nextId.getAndIncrement())
                 .put("type", "smarthome_launcher/settings_schema_response")
@@ -293,6 +305,7 @@ class HaRemoteSettingsWsClient(
                 .put("payload", payload)
                 .toString(),
         )
+        if (!sent) FaserfLogger.w("HaRemoteSettingsWs", "Dropped settings_schema_response for $requestId")
     }
 
     private inner class Listener : WebSocketListener() {

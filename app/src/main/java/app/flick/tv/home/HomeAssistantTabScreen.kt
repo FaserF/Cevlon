@@ -131,7 +131,7 @@ fun HomeAssistantTabScreen(
 
     val filteredEntities = remember(liveEntities, selectedCategoryId, tuning.haSyncedEntities, tuning.haPinnedEntities, tuning.haHiddenEntities, tuning.haExcludedPatterns, tuning.haShowHidden) {
         val domainFiltered = when {
-            selectedCategoryId == "pinned" -> liveEntities.filter { it.entityId.lowercase() in pinnedSet || tuning.haSyncedEntities.isNotBlank() }
+            selectedCategoryId == "pinned" -> liveEntities.filter { it.entityId.lowercase() in pinnedSet }
             selectedCategoryId == "active" -> liveEntities.filter { it.state == "on" || it.state == "playing" || it.state == "open" }
             selectedCategoryId.startsWith("room:") -> {
                 val tok = selectedCategoryId.removePrefix("room:")
@@ -170,6 +170,8 @@ fun HomeAssistantTabScreen(
                     brightnessPct = vis?.brightnessPct,
                     colorTempK = vis?.colorTempKelvin,
                     supportsBrightness = ent.domain == "light" && !ent.isOnOffOnly,
+                    temperatureC = ent.currentTemp.toFloatOrNull(),
+                    targetTempC = ent.targetTemp?.toFloat(),
                     iconKey = ent.domain,
                 )
             }
@@ -303,7 +305,8 @@ fun HomeAssistantTabScreen(
             )
         }
 
-        optionsTarget?.let { target ->
+        optionsTarget?.let { rawTarget ->
+            val target = liveEntities.firstOrNull { it.entityId == rawTarget.entityId } ?: rawTarget
             val vis = lightVisuals[target.entityId]
             val model = TvControlTileModel(
                 id = target.entityId,
@@ -316,6 +319,8 @@ fun HomeAssistantTabScreen(
                 brightnessPct = vis?.brightnessPct,
                 colorTempK = vis?.colorTempKelvin,
                 supportsBrightness = target.domain == "light" && !target.isOnOffOnly,
+                temperatureC = target.currentTemp.toFloatOrNull(),
+                targetTempC = target.targetTemp?.toFloat(),
                 iconKey = target.domain,
             )
             TvControlDetailOverlay(
@@ -332,7 +337,10 @@ fun HomeAssistantTabScreen(
                         refreshKey++
                     }
                 },
-                onAdjustTemperature = { _ -> },
+                onAdjustTemperature = { delta ->
+                    val next = ((target.targetTemp ?: 20.0) + delta).coerceIn(5.0, 35.0)
+                    scope.launch { repo.setClimateTemperature(target.entityId, next) }
+                },
                 onTogglePin = {
                     tuningStore?.update { it.copy(haPinnedEntities = HaEntityFilter.toggleCsvEntry(it.haPinnedEntities, target.entityId)) }
                     optionsTarget = null

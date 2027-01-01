@@ -197,7 +197,7 @@ object CevlonDndCoordinator {
         }
     }
 
-    fun applyOverride(action: String, originDeviceId: String = deviceId(), focusMode: FocusMode? = null) {
+    fun applyOverride(action: String, originDeviceId: String = deviceId(), focusMode: FocusMode? = null, pushToHub: Boolean = true) {
         val act = action.trim().lowercase()
         val nowMs = System.currentTimeMillis()
         val before = FocusDndEngine.evaluate(_config.value, null, Instant.ofEpochMilli(nowMs), deviceId(), haHolidays, seq)
@@ -216,7 +216,7 @@ object CevlonDndCoordinator {
         bumpSeq()
         persistState()
         recompute(applyOs = true, emitTransition = true)
-        scope.launch { pushOverrideToHub(act) }
+        if (pushToHub) scope.launch { pushOverrideToHub(act) }
     }
 
     fun handleIncomingContinuity(packet: ContinuityFocusPacket) {
@@ -295,7 +295,7 @@ object CevlonDndCoordinator {
             val cur = _status.value
             if (cur.active == userDndOn) return@createFilterChangedReceiver
             val act = if (cur.scheduleActive == userDndOn) "clear" else "until_next"
-            applyOverride(act, originDeviceId = deviceId())
+            applyOverride(act, originDeviceId = deviceId(), pushToHub = false)
             scope.launch { pushOsSyncToHub(userDndOn) }
         }
         filterReceiver = receiver
@@ -453,6 +453,7 @@ object CevlonDndCoordinator {
             reason = o.optString("reason", ""),
             originDeviceId = o.optString("origin_device_id", ""),
             originDeviceName = o.optString("origin_device_name", ""),
+            focusMode = o.optString("focus_mode").takeIf { it.isNotBlank() }?.let { FocusMode.fromWire(it) },
         )
     }
 
@@ -479,10 +480,7 @@ object CevlonDndCoordinator {
         }
     }
 
-    private fun bumpSeq() {
-        seq += 1L
-        lastUpdatedMs = System.currentTimeMillis()
-    }
+    private fun bumpSeq() { seq += 1L; lastUpdatedMs = System.currentTimeMillis() }
 
     private fun hubBaseUrl(): String? {
         val cfg = configStore?.current ?: return null

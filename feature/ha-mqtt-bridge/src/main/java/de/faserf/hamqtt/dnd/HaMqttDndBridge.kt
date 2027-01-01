@@ -58,7 +58,7 @@ internal object HaMqttDndBridge {
                 "OFF", "FALSE", "0" -> CevlonDndCoordinator.applyOverride("off", originDeviceId = "home_assistant")
                 "CLEAR" -> CevlonDndCoordinator.applyOverride("clear", originDeviceId = "home_assistant")
             }
-            publishState(cfg, mqtt, CevlonDndCoordinator.status.value)
+            publishState(configStore.current, mqtt, CevlonDndCoordinator.status.value)
         }
         CevlonDndCoordinator.setListeners(
             onStatusChanged = { st ->
