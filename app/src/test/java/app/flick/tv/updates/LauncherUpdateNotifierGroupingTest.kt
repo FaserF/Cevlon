@@ -8,8 +8,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Prevents Android from synthesizing empty id=0 autogroup summary notifications on
- * [FaserfNotificationChannelRegistry.CH_SYS_UPDATES] when multiple update notices are posted.
+ * Ensures update notifications emit clean grouped child sub-notifications for 2+ items,
+ * unwrap redundant outer group wrappers for single notices, and sync into Notification Center.
  */
 class LauncherUpdateNotifierGroupingTest {
     private fun repoRoot(): File =
@@ -24,25 +24,20 @@ class LauncherUpdateNotifierGroupingTest {
     }
 
     @Test
-    fun allUpdateNotificationsJoinGroupedChannelWithExplicitSummaryAndCleanup() {
+    fun fleetNotifierSupportsChildSubNotificationsSingleUnwrapAndInboxSync() {
         val src = File(repoRoot(), "app/src/main/java/app/flick/tv/updates/LauncherUpdateNotifier.kt")
             .readText(Charsets.UTF_8)
-        val notifyCount = Regex("""\bnm\.notify\(""").findAll(src).count()
-        val setGroupCount = Regex("""\.setGroup\((GROUP_KEY|FLEET_GROUP_KEY)\)""").findAll(src).count()
-        val summaryPostCount =
-            (Regex("""\bpostUpdatesGroupSummary\(""").findAll(src).count() - 1) +
-                (Regex("""\bpostFleetGroupSummary\(""").findAll(src).count() - 1)
-
-        assertEquals("Expected 3 nm.notify calls in LauncherUpdateNotifier", 3, notifyCount)
-        assertEquals("Every update notification must join GROUP_KEY or FLEET_GROUP_KEY", notifyCount, setGroupCount)
-        assertEquals("Every notify call must post the non-empty group summary", notifyCount, summaryPostCount)
+        assertTrue("Expected FLEET_CHILD_ID_BASE child notifications", "FLEET_CHILD_ID_BASE" in src)
+        assertTrue("Expected LauncherNotificationHub.upsert inbox sync", "LauncherNotificationHub.upsert(" in src)
+        assertTrue("Expected activeChildrenInGroup check to avoid single-item wrapper", "activeChildrenInGroup(" in src)
+        assertTrue("Expected cancelFleetChildren cleanup on dismissFleet", "cancelFleetChildren(" in src)
         assertTrue(
-            "Group summary must be posted via Android18StyleBuilder.postGroupSummary",
-            "Android18StyleBuilder.postGroupSummary(" in src,
+            "Group summary must be posted via FleetUpdateNotificationBuilder or Android18StyleBuilder",
+            "buildFleetSummaryNotification(" in src && "Android18StyleBuilder.postGroupSummary(" in src,
         )
         assertTrue(
             "Dismiss paths must cancel orphaned group summaries",
-            Regex("""Android18StyleBuilder\.cancelGroupSummaryIfOrphaned\(""").findAll(src).count() >= 3,
+            Regex("""Android18StyleBuilder\.cancelGroupSummaryIfOrphaned\(""").findAll(src).count() >= 2,
         )
     }
 }

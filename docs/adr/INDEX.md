@@ -17,3 +17,4 @@
 | ADR-013 | Standalone Music, Media, Shorts, Emergency PWA & Cross-Platform `pgvector` | Accepted | `ADR-013-standalone-music-media-shorts-pwa-and-pgvector.md` |
 | ADR-014 | Unified Multi-Surface Media Parity v3 | Accepted | `ADR-014-unified-media-parity-v3.md` |
 | ADR-015 | TV D-Pad Bounce Guard, DreamActivity Fix, `:ambilight` Isolation & Warm-Return Optimization | Accepted | `ADR-015-tv-dpad-bounce-guard-and-warm-return.md` |
+| ADR-016 | Professional Notifications, Grouped Sub-Notifications & Opt-In Transit Live Updates | Accepted | `ADR-016-professional-notifications-subnotifications-and-opt-in-transit-live.md` |

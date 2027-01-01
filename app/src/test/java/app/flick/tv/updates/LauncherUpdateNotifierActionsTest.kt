@@ -56,4 +56,30 @@ class LauncherUpdateNotifierActionsTest {
         assertEquals(2, lines.size)
         assertEquals(0, extra)
     }
+
+    @Test
+    fun fleetBuilderFormatsVersionTransitionChangelogAndInboxEnvelope() {
+        val item = ManagedUpdateItem(
+            id = "streamhub",
+            deviceId = "pixel",
+            deviceName = "Pixel",
+            title = "StreamHub",
+            installedVersion = "v1.4.14.0",
+            latestVersion = "1.4.15.0",
+            sourceLabel = "FaserF AnimeKai",
+            changelogMarkdown = "## Highlights\n- Fixed **playback** [details](https://example.org/r)\n- Better caching",
+            hasUpdate = true,
+        )
+        assertEquals("1.4.14.0 → 1.4.15.0", FleetUpdateNotificationBuilder.formatVersionTransition(item))
+        val snippet = FleetUpdateNotificationBuilder.extractChangelogSnippet(item.changelogMarkdown)
+        assertTrue(snippet.contains("Fixed playback details"))
+        assertFalse(snippet.contains("https://"))
+        assertFalse(snippet.contains("##"))
+
+        val env = FleetUpdateNotificationBuilder.toInboxEnvelope(listOf(item), isDe = false)
+        assertEquals("fleet_updates", env.replaceTag)
+        assertEquals("updates", env.topic)
+        assertTrue(env.expandableDetails.contains("1.4.14.0 → 1.4.15.0"))
+        assertTrue(env.expandableDetails.contains("Fixed playback details"))
+    }
 }
