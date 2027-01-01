@@ -11,6 +11,8 @@ from typing import Any
 
 from aiohttp import web
 
+from server.common.query_params import parse_query_int
+
 from .auth import request_user
 from .config import DATA_DIR
 from .live_sync import get_active_device, publish_sync_event
@@ -212,7 +214,7 @@ async def api_list_notifications(request: web.Request) -> web.Response:
     seen_ids = {str(n.get("id")) for n in inbox_items if n.get("id")}
     pushed_items = [n for n in reversed(get_recent_notifications(limit=100)) if str(n.get("id")) not in seen_ids]
     merged = inbox_items + pushed_items
-    limit = int(request.query.get("limit", 100))
+    limit = parse_query_int(request.query, "limit", 100, min_value=1, max_value=500)
     if limit > 0:
         merged = merged[:limit]
     return web.json_response({"ok": True, "count": len(merged), "notifications": merged})

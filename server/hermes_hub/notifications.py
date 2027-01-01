@@ -15,6 +15,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from aiohttp import web
 
+from server.common.query_params import parse_query_int
+
 from .calls import _send_web_push_sync
 from .mobile_link import (
     _NOTIFICATIONS,
@@ -271,7 +273,7 @@ async def api_notification_history(request: web.Request) -> web.Response:
         return web.json_response({"error": "unauthorized"}, status=401)
     from .notification_store import query_notifications
 
-    limit = int(request.query.get("limit", 50))
+    limit = parse_query_int(request.query, "limit", 50, min_value=1, max_value=500)
     app_filter = request.query.get("app")
     platform_filter = request.query.get("platform")
     search_filter = request.query.get("search")

@@ -13,6 +13,7 @@ import aiohttp
 from aiohttp import web
 
 from server.common.atomic_json import atomic_write_json, read_json_safe
+from server.common.query_params import parse_query_int
 
 from . import mobile_link_events
 from .cloud_storage import get_cloud_storage_status
@@ -378,7 +379,7 @@ async def mobile_logs_api(request: web.Request) -> web.Response:
     device_id = request.query.get("device_id")
     level = (request.query.get("level") or "").upper().strip()
     query = (request.query.get("query") or "").lower().strip()
-    limit = min(int(request.query.get("limit", 50)), 100)
+    limit = parse_query_int(request.query, "limit", 50, min_value=1, max_value=100)
 
     if device_id:
         norm_id = normalize_device_id(device_id)

@@ -17,6 +17,8 @@ from typing import Any
 
 from aiohttp import web
 
+from server.common.query_params import parse_query_int
+
 from .auth import is_allowed, request_user
 from .hermes_mcp_memory import _fetch_query_embedding, redact_text
 from .hmas.memory.engine import memory_engine
@@ -351,6 +353,6 @@ async def get_launcher_enrichment(request: web.Request) -> web.Response:
     """Serve compact closed-loop enrichment profile for adaptive breaks, snooze sync & SmartFeed boost."""
     _require_launcher_auth(request)
     role = request.query.get("device_role", "tv")
-    weekday = int(request.query.get("weekday", "0") or 0)
-    hour = int(request.query.get("hour", "20") or 20)
+    weekday = parse_query_int(request.query, "weekday", 0, min_value=0, max_value=6)
+    hour = parse_query_int(request.query, "hour", 20, min_value=0, max_value=23)
     return web.json_response(compute_enrichment_profile(role, weekday, hour))

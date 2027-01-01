@@ -20,6 +20,8 @@ from typing import Any
 
 from aiohttp import web
 
+from server.common.query_params import parse_query_int
+
 from . import notification_ai_assistant as ai_assistant
 from . import notification_vector_learner as learner
 from .auth import request_user
@@ -353,10 +355,7 @@ async def api_mesh_list(request: web.Request) -> web.Response:
     if str(request.query.get("include_dismissed") or "").lower() in {"1", "true", "yes"} and tab == "active":
         tab = "all"
     source = str(request.query.get("source") or "all")
-    try:
-        limit = max(1, min(int(request.query.get("limit") or 100), 200))
-    except ValueError:
-        limit = 100
+    limit = parse_query_int(request.query, "limit", 100, min_value=1, max_value=200)
     items = list_mesh_notifications(tab=tab, source=source, limit=limit)
     return web.json_response({"ok": True, "tab": tab, "source": source, "count": len(items), "items": items})
 

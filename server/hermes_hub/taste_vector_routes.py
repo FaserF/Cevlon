@@ -20,6 +20,8 @@ from typing import Any
 
 from aiohttp import web
 
+from server.common.query_params import parse_query_int
+
 from .hermes_mcp_memory import _fetch_query_embedding, redact_text
 from .pg_pool import get_pooled_pg
 from .shorts_vector_routes import (
@@ -294,7 +296,7 @@ async def get_taste_suggestions(request: web.Request) -> web.Response:
     """Return top positive cross-platform topic seeds and domain affinity weights."""
     auth_uid = _require_auth(request)
     profile_id = _clean_slug(request.query.get("profile_id") or auth_uid, auth_uid)
-    limit = max(1, min(50, int(request.query.get("limit") or 10)))
+    limit = parse_query_int(request.query, "limit", 10, min_value=1, max_value=50)
     dom_w: dict[str, Any] = {}
     top_w: dict[str, Any] = {}
     backend = "json_fallback"
