@@ -10,12 +10,16 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import threading
 import time
 import uuid
+import weakref
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
+
+from server.common.atomic_json import atomic_write_json
 
 _LOGGER = logging.getLogger("media_hub.music_bookmarks")
 
@@ -38,6 +42,19 @@ def _now_ms() -> int:
     return int(time.time() * 1000)
 
 
+def _is_valid_offset(val: Any) -> bool:
+    return isinstance(val, (int, float)) and not isinstance(val, bool) and math.isfinite(val)
+
+
+def _get_loop_lock(table: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Lock]) -> asyncio.Lock:
+    loop = asyncio.get_running_loop()
+    lock = table.get(loop)
+    if lock is None:
+        lock = asyncio.Lock()
+        table[loop] = lock
+    return lock
+
+
 class MusicBookmarksStore:
     """Thread-safe DB-backed store with automatic legacy JSON migration and sync fallback."""
 
@@ -45,6 +62,8 @@ class MusicBookmarksStore:
         self._path = path
         self._db = db
         self._lock = threading.Lock()
+        self._migrate_locks: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Lock] = weakref.WeakKeyDictionary()
+        self._playlist_locks: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Lock] = weakref.WeakKeyDictionary()
         self._migrated = False
         self._bookmarks: list[AudioBookmarkRecord] = []
         self._lyrics_offsets: dict[str, int] = {}
@@ -61,36 +80,46 @@ class MusicBookmarksStore:
     async def _ensure_migrated(self) -> None:
         if self._migrated or not self._has_active_db():
             return
-        self._migrated = True
-        path = self._path
-        if path is None:
-            return
+        async with _get_loop_lock(self._migrate_locks):
+            if self._migrated or not self._has_active_db():
+                return
+            path = self._path
+            if path is None:
+                self._migrated = True
+                return
 
-        def _read_legacy() -> dict[str, Any] | None:
-            if not path.is_file():
-                return None
-            return json.loads(path.read_text(encoding="utf-8"))
+            def _read_legacy() -> dict[str, Any] | None:
+                return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
-        try:
-            data = await asyncio.to_thread(_read_legacy)
-        except (OSError, ValueError) as exc:
-            _LOGGER.warning("Legacy music_bookmarks.json unreadable: %s", exc)
-            return
-        if not isinstance(data, dict):
-            return
-        await self.aimport_state(data)
+            try:
+                data = await asyncio.to_thread(_read_legacy)
+            except FileNotFoundError:
+                self._migrated = True
+                return
+            except ValueError as exc:
+                _LOGGER.warning("Legacy music_bookmarks.json unreadable: %s", exc)
+                self._migrated = True
+                return
+            except OSError as exc:
+                _LOGGER.warning("Legacy music_bookmarks.json I/O error: %s", exc)
+                return
+            if not isinstance(data, dict):
+                self._migrated = True
+                return
+            await self._aimport_state_unlocked(data)
+            self._migrated = True
 
-        def _mark_migrated() -> None:
-            migrated_path = path.with_suffix(".json.migrated")
-            if not migrated_path.exists():
-                path.replace(migrated_path)
-            else:
-                path.unlink()
+            def _mark_migrated() -> None:
+                migrated_path = path.with_suffix(".json.migrated")
+                if not migrated_path.exists():
+                    path.replace(migrated_path)
+                else:
+                    path.replace(path.with_name(f"{path.stem}.{_now_ms()}.json.migrated"))
 
-        try:
-            await asyncio.to_thread(_mark_migrated)
-        except OSError as exc:
-            _LOGGER.debug("Could not rename migrated legacy JSON %s: %s", path, exc)
+            try:
+                await asyncio.to_thread(_mark_migrated)
+            except OSError as exc:
+                _LOGGER.debug("Could not rename migrated legacy JSON %s: %s", path, exc)
 
     # --- Async DB-first API (falls back to JSON/in-memory when no active DB) ---
 
@@ -121,13 +150,7 @@ class MusicBookmarksStore:
             for r in rows
         ]
 
-    async def aadd_bookmark(
-        self,
-        track_id: str,
-        title: str,
-        position_ms: int,
-        note: str = "",
-    ) -> dict[str, Any]:
+    async def aadd_bookmark(self, track_id: str, title: str, position_ms: int, note: str = "") -> dict[str, Any]:
         if not self._has_active_db():
             return self.add_bookmark(track_id, title, position_ms, note)
         await self._ensure_migrated()
@@ -197,27 +220,39 @@ class MusicBookmarksStore:
                 out.append(parsed)
         return out
 
+    async def _areplace_smart_playlists(self, cleaned: list[dict[str, Any]]) -> None:
+        async with _get_loop_lock(self._playlist_locks):
+            now_ms = _now_ms()
+            kept_ids: list[str] = []
+            for idx, p in enumerate(cleaned):
+                pid = str(p.get("id") or f"sp_{idx}_{uuid.uuid4().hex[:8]}")
+                await self._db.upsert(
+                    "smart_playlists",
+                    "id",
+                    {
+                        "id": pid,
+                        "name": str(p.get("name") or pid),
+                        "definition_json": p,
+                        "sort_order": idx,
+                        "updated_at_ms": now_ms,
+                    },
+                )
+                kept_ids.append(pid)
+            if kept_ids:
+                placeholders = ",".join("?" for _ in kept_ids)
+                await self._db.execute(
+                    f"DELETE FROM smart_playlists WHERE id NOT IN ({placeholders})",
+                    tuple(kept_ids),
+                )
+            else:
+                await self._db.execute("DELETE FROM smart_playlists")
+
     async def aset_smart_playlists(self, playlists: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if not self._has_active_db():
             return self.set_smart_playlists(playlists)
         await self._ensure_migrated()
         cleaned = [p for p in playlists if isinstance(p, dict)]
-        await self._db.execute("DELETE FROM smart_playlists")
-        now_ms = _now_ms()
-        for idx, p in enumerate(cleaned):
-            pid = str(p.get("id") or f"sp_{idx}_{uuid.uuid4().hex[:8]}")
-            name = str(p.get("name") or pid)
-            await self._db.upsert(
-                "smart_playlists",
-                "id",
-                {
-                    "id": pid,
-                    "name": name,
-                    "definition_json": p,
-                    "sort_order": idx,
-                    "updated_at_ms": now_ms,
-                },
-            )
+        await self._areplace_smart_playlists(cleaned)
         return cleaned
 
     async def aexport_state(self) -> dict[str, Any]:
@@ -239,6 +274,10 @@ class MusicBookmarksStore:
     async def aimport_state(self, payload: dict[str, Any]) -> dict[str, int]:
         if not self._has_active_db():
             return self.import_state(payload)
+        await self._ensure_migrated()
+        return await self._aimport_state_unlocked(payload)
+
+    async def _aimport_state_unlocked(self, payload: dict[str, Any]) -> dict[str, int]:
         existing_rows = await self._db.fetch_all("SELECT id FROM music_bookmarks")
         existing = {str(r.get("id") or "") for r in existing_rows}
         added_bm = 0
@@ -266,7 +305,7 @@ class MusicBookmarksStore:
         if isinstance(offsets, dict):
             now_ms = _now_ms()
             for k, v in offsets.items():
-                if isinstance(v, (int, float)) and str(k).strip():
+                if _is_valid_offset(v) and str(k).strip():
                     await self._db.upsert(
                         "lyrics_offsets",
                         "track_id",
@@ -278,21 +317,7 @@ class MusicBookmarksStore:
         sp_count = 0
         if isinstance(sps, list):
             cleaned = [p for p in sps if isinstance(p, dict)]
-            await self._db.execute("DELETE FROM smart_playlists")
-            now_ms = _now_ms()
-            for idx, p in enumerate(cleaned):
-                pid = str(p.get("id") or f"sp_{idx}_{uuid.uuid4().hex[:8]}")
-                await self._db.upsert(
-                    "smart_playlists",
-                    "id",
-                    {
-                        "id": pid,
-                        "name": str(p.get("name") or pid),
-                        "definition_json": p,
-                        "sort_order": idx,
-                        "updated_at_ms": now_ms,
-                    },
-                )
+            await self._areplace_smart_playlists(cleaned)
             sp_count = len(cleaned)
         return {"bookmarks_added": added_bm, "offsets_total": offsets_total, "smart_playlists": sp_count}
 
@@ -307,14 +332,7 @@ class MusicBookmarksStore:
         return row is not None
 
     async def amark_event_synced(
-        self,
-        event_id: str,
-        *,
-        track_id: str = "",
-        title: str = "",
-        artist: str = "",
-        listened_sec: float = 0.0,
-        played_at: float = 0.0,
+        self, event_id: str, *, track_id: str = "", title: str = "", artist: str = "", listened_sec: float = 0.0, played_at: float = 0.0
     ) -> None:
         eid = event_id.strip()
         if not eid:
@@ -323,25 +341,17 @@ class MusicBookmarksStore:
             with self._lock:
                 self._synced_events.add(eid)
             return
-        await self._db.upsert(
-            "synced_stat_events",
-            "event_id",
-            {
-                "event_id": eid,
-                "track_id": track_id,
-                "title": title,
-                "artist": artist,
-                "listened_sec": float(listened_sec),
-                "played_at": float(played_at or time.time()),
-                "synced_at": time.time(),
-            },
-        )
+        await self._db.upsert("synced_stat_events", "event_id", {
+            "event_id": eid, "track_id": track_id, "title": title, "artist": artist,
+            "listened_sec": float(listened_sec), "played_at": float(played_at or time.time()), "synced_at": time.time(),
+        })
 
     # --- Sync JSON/in-memory fallback methods ---
 
     def list_bookmarks(self, track_id: str = "") -> list[dict[str, Any]]:
+        clean = track_id.strip()
         with self._lock:
-            rows = [b for b in self._bookmarks if b.track_id == track_id] if track_id else list(self._bookmarks)
+            rows = [b for b in self._bookmarks if b.track_id == clean] if clean else list(self._bookmarks)
             return [asdict(b) for b in rows]
 
     def add_bookmark(self, track_id: str, title: str, position_ms: int, note: str = "") -> dict[str, Any]:
@@ -423,7 +433,7 @@ class MusicBookmarksStore:
             offsets = payload.get("lyrics_offsets", {})
             if isinstance(offsets, dict):
                 for k, v in offsets.items():
-                    if isinstance(v, (int, float)):
+                    if _is_valid_offset(v):
                         self._lyrics_offsets[str(k)] = _clamp_offset(int(v))
             sps = payload.get("smart_playlists")
             if isinstance(sps, list):
@@ -460,7 +470,7 @@ class MusicBookmarksStore:
             self._lyrics_offsets = {
                 str(k): _clamp_offset(int(v))
                 for k, v in offsets.items()
-                if isinstance(v, (int, float))
+                if _is_valid_offset(v)
             }
         sps = data.get("smart_playlists", [])
         if isinstance(sps, list):
@@ -469,12 +479,9 @@ class MusicBookmarksStore:
     def _save_locked(self) -> None:
         if self._path is None:
             return
-        self._path.parent.mkdir(parents=True, exist_ok=True)
         payload = {
             "bookmarks": [asdict(b) for b in self._bookmarks],
             "lyrics_offsets": self._lyrics_offsets,
             "smart_playlists": self._smart_playlists,
         }
-        tmp = self._path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        tmp.replace(self._path)
+        atomic_write_json(self._path, payload)

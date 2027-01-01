@@ -85,3 +85,28 @@ async def test_http_pool_reuses_and_closes_client() -> None:
     c3 = await get_http_client()
     assert c3 is not c1
     await close_http_client()
+
+
+@pytest.mark.asyncio
+async def test_http_pool_timeout_not_poisoned() -> None:
+    await close_http_client()
+    c1 = await get_http_client(timeout=2.0)
+    assert c1.timeout.read == 20.0
+    await close_http_client()
+
+
+def test_http_pool_replaces_client_across_loops() -> None:
+    import asyncio
+    import gc
+
+    from server.common import http_pool
+
+    async def _acquire() -> object:
+        return await get_http_client()
+
+    c1 = asyncio.run(_acquire())
+    c2 = asyncio.run(_acquire())
+    assert c1 is not c2
+    gc.collect()
+    assert len(http_pool._locks) <= 1
+    asyncio.run(close_http_client())
