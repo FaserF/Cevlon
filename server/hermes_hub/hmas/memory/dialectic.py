@@ -11,6 +11,7 @@ Adapts the core strengths of Honcho (Plastic Labs) without external Docker/Redis
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import logging
@@ -72,15 +73,20 @@ class DialecticMemoryEngine:
         self.db_path = os.path.join(data_dir, "hmas_memory.db")
         self._storage_initialized = False
 
-    def _sqlite_conn(self) -> sqlite3.Connection:
+    @contextlib.contextmanager
+    def _sqlite_conn(self):
         if not self._storage_initialized:
             self.ensure_storage()
         os.makedirs(self.data_dir, exist_ok=True)
         conn = sqlite3.connect(self.db_path, timeout=30.0)
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute("PRAGMA synchronous=NORMAL;")
-        conn.execute("PRAGMA busy_timeout=30000;")
-        return conn
+        try:
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute("PRAGMA synchronous=NORMAL;")
+            conn.execute("PRAGMA busy_timeout=30000;")
+            with conn:
+                yield conn
+        finally:
+            conn.close()
 
     def ensure_storage(self) -> bool:
         if self._storage_initialized:
@@ -113,7 +119,7 @@ class DialecticMemoryEngine:
                 log.debug("PG dialectic ensure_storage fallback to SQLite: %s", exc)
 
         os.makedirs(self.data_dir, exist_ok=True)
-        with _SQLITE_LOCK, sqlite3.connect(self.db_path, timeout=30.0) as conn:
+        with _SQLITE_LOCK, contextlib.closing(sqlite3.connect(self.db_path, timeout=30.0)) as conn, conn:
             conn.execute("PRAGMA journal_mode=WAL;")
             conn.execute(
                 """

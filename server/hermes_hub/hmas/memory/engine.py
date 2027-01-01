@@ -6,6 +6,7 @@ Fallback backend: SQLite WAL (with shared lock + busy_timeout=30000) for unit te
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -41,15 +42,20 @@ class ContinuousLearningEngine:
         self._storage_initialized = False
         self.dialectic = DialecticMemoryEngine(data_dir=data_dir)
 
-    def _sqlite_conn(self) -> sqlite3.Connection:
+    @contextlib.contextmanager
+    def _sqlite_conn(self):
         if not self._storage_initialized:
             self._ensure_storage()
         os.makedirs(self.data_dir, exist_ok=True)
         conn = sqlite3.connect(self.db_path, timeout=30.0)
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute("PRAGMA synchronous=NORMAL;")
-        conn.execute("PRAGMA busy_timeout=30000;")
-        return conn
+        try:
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute("PRAGMA synchronous=NORMAL;")
+            conn.execute("PRAGMA busy_timeout=30000;")
+            with conn:
+                yield conn
+        finally:
+            conn.close()
 
     def _ensure_storage(self) -> None:
         if self._storage_initialized:

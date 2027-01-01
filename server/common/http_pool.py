@@ -12,7 +12,15 @@ _DEFAULT_LIMITS = httpx.Limits(max_connections=100, max_keepalive_connections=30
 
 _client: httpx.AsyncClient | None = None
 _loop_id: int | None = None
-_lock = asyncio.Lock()
+_locks: dict[int, asyncio.Lock] = {}
+
+
+def _get_loop_lock(loop_id: int) -> asyncio.Lock:
+    lock = _locks.get(loop_id)
+    if lock is None:
+        lock = asyncio.Lock()
+        _locks[loop_id] = lock
+    return lock
 
 
 async def get_http_client(
@@ -25,7 +33,7 @@ async def get_http_client(
     cur_loop_id = id(asyncio.get_running_loop())
     if _client is not None and not _client.is_closed and _loop_id == cur_loop_id:
         return _client
-    async with _lock:
+    async with _get_loop_lock(cur_loop_id):
         if _client is not None and not _client.is_closed and _loop_id == cur_loop_id:
             return _client
         _client = httpx.AsyncClient(
@@ -40,7 +48,8 @@ async def get_http_client(
 async def close_http_client() -> None:
     """Close the shared ``httpx.AsyncClient`` if open."""
     global _client, _loop_id
-    async with _lock:
+    cur_loop_id = id(asyncio.get_running_loop())
+    async with _get_loop_lock(cur_loop_id):
         client = _client
         _client = None
         _loop_id = None

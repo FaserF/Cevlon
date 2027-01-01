@@ -6,6 +6,7 @@ Fallback backend: SQLite WAL (with shared lock + busy_timeout=30000) for unit te
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -26,15 +27,20 @@ _SQLITE_LOCK = threading.Lock()
 _PG_READY = False
 
 
-def get_db_connection() -> sqlite3.Connection:
+@contextlib.contextmanager
+def get_db_connection():
     """Return an SQLite WAL connection for device notifications (fallback/test mode)."""
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=30.0)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA synchronous=NORMAL;")
-    conn.execute("PRAGMA busy_timeout=30000;")
-    return conn
+    try:
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        conn.execute("PRAGMA busy_timeout=30000;")
+        with conn:
+            yield conn
+    finally:
+        conn.close()
 
 
 def init_db() -> None:

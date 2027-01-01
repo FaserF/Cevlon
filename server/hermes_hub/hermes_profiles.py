@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import glob
 import logging
 import os
@@ -61,10 +62,14 @@ def resolve_session_alias(session_id: str) -> str:
     return session_id
 
 
-def _open_ro_db(db_path: str) -> sqlite3.Connection:
+@contextlib.contextmanager
+def _open_ro_db(db_path: str):
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=2.0)
-    conn.execute("PRAGMA busy_timeout=2000;")
-    return conn
+    try:
+        conn.execute("PRAGMA busy_timeout=2000;")
+        yield conn
+    finally:
+        conn.close()
 
 
 def get_session_profile(session_id: str) -> str | None:
