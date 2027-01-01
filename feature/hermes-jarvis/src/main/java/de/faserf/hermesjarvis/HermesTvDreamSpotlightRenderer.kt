@@ -34,6 +34,7 @@ internal fun buildDreamSpotlightStage(
     val toggles = LauncherNotificationHub.sourceToggles(cfg)
     val hasCommuteKpi = intelligence.kpis.any { it.contains("🚆") || it.contains("→") }
     val extraItems = intelligence.insights
+        .filterNot { HermesTvDreamPrivacy.isBlockedOnTvCard(it.category, it.title, it.subtitle) }
         .filterNot { hasCommuteKpi && (it.category.contains("COMMUTE", true) || it.category.contains("TRANSIT", true) || it.category.contains("PENDEL", true)) }
         .mapIndexed { idx, card ->
         AmbientSurfaceItem(
@@ -55,13 +56,28 @@ internal fun buildDreamSpotlightStage(
     }
     val fleetPill = if (intelligence.activeAgents > 0) "🤖 ${intelligence.activeAgents} active" else ""
     val digestPills = buildList {
-        addAll(intelligence.kpis.mapIndexed { idx, lbl -> AmbientStatusPill("kpi_$idx", lbl) })
+        intelligence.kpis
+            .filterNot { HermesTvDreamPrivacy.isSensitiveFinanceText(it) }
+            .forEachIndexed { idx, lbl -> add(AmbientStatusPill("kpi_$idx", lbl)) }
         if (intelligence.agyDigestCount > 0) {
             add(AmbientStatusPill("agy_digest", "✅ AGY ${intelligence.agyDigestCount}"))
         }
     }
+    val safeNotices = LauncherNotificationHub.inbox
+        .activeForSharedScreen(toggles.livingRoomChatPrivacy)
+        .filterNot {
+            HermesTvDreamPrivacy.isSensitiveFinanceText(
+                it.id,
+                it.title,
+                it.message,
+                it.expandableDetails,
+                it.url,
+                topic = it.topic,
+                badge = it.badge,
+            ) || HermesTvDreamPrivacy.isWindowContactAlert(it.title, it.message)
+        }
     return UnifiedSurfaceFeedEngine.selectScreensaverStage(
-        notices = LauncherNotificationHub.inbox.activeForSharedScreen(toggles.livingRoomChatPrivacy),
+        notices = safeNotices,
         extraItems = extraItems,
         statusPills = digestPills,
         fleetPillLabel = fleetPill,

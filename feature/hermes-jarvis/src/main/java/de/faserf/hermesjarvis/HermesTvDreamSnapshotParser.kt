@@ -189,6 +189,10 @@ internal object HermesTvDreamSnapshotParser {
         json.optJSONArray("active_notices")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val n = arr.optJSONObject(i) ?: continue
+                if (HermesTvDreamPrivacy.isSensitiveFinanceJson(n)) continue
+                val nTitle = n.optString("title")
+                val nMsg = n.optString("message")
+                if (HermesTvDreamPrivacy.isWindowContactAlert(nTitle, nMsg, n.optString("entity_id"))) continue
                 val nid = n.optString("id").trim()
                 val rtag = n.optString("replace_tag").trim()
                 if (nid == "agy_digest:done" || rtag == "agy_digest:done") {
@@ -224,6 +228,7 @@ internal object HermesTvDreamSnapshotParser {
                     val title = a.optString("title").trim()
                     val detail = a.optString("detail").trim()
                     if (isLowValueOrIdleCard("SMART HOME ALERT", title, detail)) continue
+                    if (HermesTvDreamPrivacy.isBlockedOnTvCard("SMART HOME ALERT", title, detail, a.optString("entity_id"))) continue
                     add(TvDreamInsightCard(category = "SMART HOME ALERT", icon = "⚠️", title = title, subtitle = detail, accentHex = "#F87171"))
                 }
             }
@@ -243,8 +248,9 @@ internal object HermesTvDreamSnapshotParser {
                 ?: json.optInt("active_agents", 0),
             insights = (pinnedAlerts + liveCards + extraAlerts + insights + extraNews)
                 .filterNot { isLowValueOrIdleCard(it.category, it.title, it.subtitle) }
+                .filterNot { HermesTvDreamPrivacy.isBlockedOnTvCard(it.category, it.title, it.subtitle) }
                 .distinctBy { "${it.category}:${it.title}" },
-            kpis = (liveKpis + kpis).distinct(),
+            kpis = (liveKpis + kpis).filterNot { HermesTvDreamPrivacy.isSensitiveFinanceText(it) }.distinct(),
             wallpapers = wallpapers.distinctBy { it.url },
             powerWatts = powerWatts,
             activeLights = activeLights,

@@ -216,4 +216,38 @@ class HermesTvDreamParityTest {
         assertEquals("90–110 km/h", detail.gusts)
         assertTrue(HermesTvDreamLiveHelper.formatHaWarning(structured).contains("Stufe 3"))
     }
+
+    @Test fun tvPrivacyDropsBankAndWindowAlertsAndEnrichesOracleWarnings() {
+        assertTrue(HermesTvDreamPrivacy.isSensitiveFinanceText("DE89 3704 0044 0532 0130 00"))
+        assertTrue(HermesTvDreamPrivacy.isSensitiveFinanceText("Trade Republic Order"))
+        assertTrue(HermesTvDreamPrivacy.isSensitiveFinanceText("49,99 € abgebucht"))
+        assertFalse(HermesTvDreamPrivacy.isSensitiveFinanceText("91 W"))
+        assertFalse(HermesTvDreamPrivacy.isSensitiveFinanceText("MUC · 7 min"))
+
+        assertTrue(HermesTvDreamPrivacy.isWindowContactAlert("Fenster offen: Küche", "Lüftung aktiv"))
+        assertFalse(HermesTvDreamPrivacy.isWindowContactAlert("MCP Windows Mcp Online", "Online"))
+
+        val haStates = org.json.JSONArray()
+            .put(JSONObject().put("entity_id", "sensor.oracle_vm_status").put("state", "Idle"))
+            .put(JSONObject().put("entity_id", "sensor.oracle_vm_freier_speicherplatz").put("state", "44.64").put("attributes", JSONObject().put("unit_of_measurement", "GB")))
+            .put(JSONObject().put("entity_id", "sensor.oracle_vm_festplattenplatz_insgesamt").put("state", "189.78").put("attributes", JSONObject().put("unit_of_measurement", "GB")))
+            .put(JSONObject().put("entity_id", "sensor.oracle_vm_speicherplatz_auslastung").put("state", "76.5").put("attributes", JSONObject().put("unit_of_measurement", "%")))
+            .put(JSONObject().put("entity_id", "sensor.oracle_vm_arbeitsspeicher_auslastung").put("state", "64.9").put("attributes", JSONObject().put("unit_of_measurement", "%")))
+            .put(JSONObject().put("entity_id", "sensor.oracle_vm_active_agents").put("state", "0").put("attributes", JSONObject().put("cpu_load_pct", 95.0)))
+        val (detail, isSab) = HermesTvDreamPrivacy.enrichOracleWarningDetail(haStates, german = true)
+        assertTrue(isSab)
+        assertTrue(detail.contains("44,6/190 GB frei (77%)"))
+        assertTrue(detail.contains("RAM 65%"))
+        assertTrue(detail.contains("CPU 95%"))
+        assertTrue(detail.contains("Status: Idle"))
+
+        val snap = JSONObject()
+            .put("active_notices", org.json.JSONArray().put(JSONObject().put("id", "tx1").put("topic", "finance").put("triage_tier", "urgent").put("title", "Sparkasse").put("message", "-10 EUR")))
+            .put("alerts", org.json.JSONArray().put(JSONObject().put("title", "Fenster offen: Bad").put("detail", "Lüftung aktiv")))
+            .put("kpis", org.json.JSONArray().put("⚡ 91 W").put("💳 12,00 € bezahlt"))
+        val parsed = HermesTvDreamSnapshotParser.parseAmbientSnapshot(snap, TvDreamSettings())
+        assertTrue(parsed.pinnedAlerts.isEmpty())
+        assertTrue(parsed.insights.isEmpty())
+        assertEquals(listOf("⚡ 91 W"), parsed.kpis)
+    }
 }

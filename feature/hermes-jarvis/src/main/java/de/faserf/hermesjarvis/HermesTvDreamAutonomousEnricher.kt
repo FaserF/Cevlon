@@ -48,21 +48,37 @@ internal object HermesTvDreamAutonomousEnricher {
             val analysis = SmartHomeAlertAnalyzer.analyze(snaps, Calendar.getInstance().get(Calendar.HOUR_OF_DAY), german = german)
             if (powerWatts == null && analysis.powerWatts != null) powerWatts = analysis.powerWatts
             if (activeLights.isEmpty() && analysis.activeLights.isNotEmpty()) activeLights = analysis.activeLights
-            analysis.alerts.take(2).forEach { alert ->
-                extraInsights.add(
-                    TvDreamInsightCard(
-                        category = if (german) "SMART HOME ALERT" else "SMART HOME ALERT",
-                        icon = "⚠️",
-                        title = alert.title,
-                        subtitle = alert.detail,
-                        accentHex = "#F87171",
-                    ),
-                )
-            }
-            if (warning.isBlank()) {
-                analysis.alerts.firstOrNull { it.severity.name == "CRITICAL" }?.let {
-                    warning = if (it.detail.isNotBlank()) "${it.title}: ${it.detail}" else it.title
+            analysis.alerts
+                .filterNot { it.kind.name == "WINDOW_OPEN" || HermesTvDreamPrivacy.isBlockedOnTvCard("SMART HOME ALERT", it.title, it.detail, it.entityId) }
+                .take(2)
+                .forEach { alert ->
+                    var title = alert.title
+                    var detail = alert.detail
+                    if (alert.entityId.contains("oracle_vm", ignoreCase = true)) {
+                        val (enriched, isSab) = HermesTvDreamPrivacy.enrichOracleWarningDetail(haStatesArr, german, detail)
+                        detail = enriched
+                        if (isSab && !title.contains("sabnzbd", ignoreCase = true)) title = "$title (SABnzbd)"
+                    }
+                    extraInsights.add(
+                        TvDreamInsightCard(
+                            category = "SMART HOME ALERT",
+                            icon = "warning",
+                            title = title,
+                            subtitle = detail,
+                            accentHex = "#F87171",
+                        ),
+                    )
                 }
+            if (warning.isBlank()) {
+                analysis.alerts
+                    .firstOrNull {
+                        it.severity.name == "CRITICAL" &&
+                            it.kind.name != "WINDOW_OPEN" &&
+                            !HermesTvDreamPrivacy.isBlockedOnTvCard("SMART HOME ALERT", it.title, it.detail, it.entityId)
+                    }
+                    ?.let {
+                        warning = if (it.detail.isNotBlank()) "${it.title}: ${it.detail}" else it.title
+                    }
             }
         }
 
@@ -74,7 +90,10 @@ internal object HermesTvDreamAutonomousEnricher {
         }
 
         if (extraInsights.isEmpty() && warning == base.warning && powerWatts == base.powerWatts) return base
-        val mergedInsights = (extraInsights + base.insights).distinctBy { "${it.category}:${it.title}".lowercase(Locale.ROOT) }.take(10)
+        val mergedInsights = (extraInsights + base.insights)
+            .filterNot { HermesTvDreamPrivacy.isBlockedOnTvCard(it.category, it.title, it.subtitle) }
+            .distinctBy { "${it.category}:${it.title}".lowercase(Locale.ROOT) }
+            .take(10)
         return base.copy(
             warning = warning,
             powerWatts = powerWatts,
