@@ -194,12 +194,22 @@ interface PcEndpointStore {
     fun saveSelectedId(id: String?)
 }
 
-/** EncryptedSharedPreferences-backed [PcEndpointStore] using app-private storage. */
+/**
+ * EncryptedSharedPreferences-backed [PcEndpointStore]. When Android Keystore is unavailable,
+ * degrades to an ephemeral in-memory AES-256-GCM store (never writes plaintext endpoints to disk)
+ * and sets [isDegradedVault] to `true`.
+ */
 class SharedPrefsPcEndpointStore(context: Context) : PcEndpointStore {
-    private val prefs: SharedPreferences = createEncryptedPrefs(context.applicationContext)
+    private val prefs: SharedPreferences? = createEncryptedPrefsOrNull(context.applicationContext)
+    val isDegradedVault: Boolean = prefs == null
+    private val memStore = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
+    private val memRandom by lazy { java.security.SecureRandom() }
+    private val memKey: javax.crypto.SecretKey by lazy {
+        javax.crypto.KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+    }
 
     override fun loadEndpoints(): List<PairedPcEndpoint> {
-        val raw = prefs.getString(KEY_ENDPOINTS, "").orEmpty()
+        val raw = readString(KEY_ENDPOINTS).orEmpty()
         if (raw.isBlank()) return emptyList()
         return try {
             val arr = JSONArray(raw)
@@ -215,15 +225,46 @@ class SharedPrefsPcEndpointStore(context: Context) : PcEndpointStore {
     override fun saveEndpoints(endpoints: List<PairedPcEndpoint>) {
         val arr = JSONArray()
         endpoints.forEach { arr.put(it.toJson()) }
-        prefs.edit().putString(KEY_ENDPOINTS, arr.toString()).apply()
+        writeString(KEY_ENDPOINTS, arr.toString())
     }
 
-    override fun loadSelectedId(): String? = prefs.getString(KEY_SELECTED_ID, null)?.takeIf { it.isNotBlank() }
+    override fun loadSelectedId(): String? = readString(KEY_SELECTED_ID)?.takeIf { it.isNotBlank() }
 
     override fun saveSelectedId(id: String?) {
-        prefs.edit().apply {
-            if (id.isNullOrBlank()) remove(KEY_SELECTED_ID) else putString(KEY_SELECTED_ID, id)
-        }.apply()
+        if (id.isNullOrBlank()) removeKey(KEY_SELECTED_ID) else writeString(KEY_SELECTED_ID, id)
+    }
+
+    private fun readString(key: String): String? {
+        if (prefs != null) return prefs.getString(key, null)
+        val packed = memStore[key] ?: return null
+        if (packed.size <= GCM_IV_BYTES + GCM_TAG_BYTES) return null
+        return try {
+            val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(javax.crypto.Cipher.DECRYPT_MODE, memKey, javax.crypto.spec.GCMParameterSpec(GCM_TAG_BITS, packed, 0, GCM_IV_BYTES))
+            String(cipher.doFinal(packed, GCM_IV_BYTES, packed.size - GCM_IV_BYTES), Charsets.UTF_8)
+        } catch (err: java.security.GeneralSecurityException) {
+            FaserfLogger.w(TAG, "Failed decrypting in-memory PC endpoint entry", err)
+            null
+        }
+    }
+
+    private fun writeString(key: String, value: String) {
+        if (prefs != null) {
+            prefs.edit().putString(key, value).apply()
+        } else {
+            val iv = ByteArray(GCM_IV_BYTES).also { memRandom.nextBytes(it) }
+            val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, memKey, javax.crypto.spec.GCMParameterSpec(GCM_TAG_BITS, iv))
+            val ct = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+            memStore[key] = ByteArray(iv.size + ct.size).also { out ->
+                System.arraycopy(iv, 0, out, 0, iv.size)
+                System.arraycopy(ct, 0, out, iv.size, ct.size)
+            }
+        }
+    }
+
+    private fun removeKey(key: String) {
+        if (prefs != null) prefs.edit().remove(key).apply() else memStore.remove(key)
     }
 
     companion object {
@@ -232,31 +273,29 @@ class SharedPrefsPcEndpointStore(context: Context) : PcEndpointStore {
         private const val LEGACY_PREFS_NAME = "faserf_pc_remote_store"
         private const val KEY_ENDPOINTS = "endpoints_json"
         private const val KEY_SELECTED_ID = "selected_endpoint_id"
+        private const val GCM_IV_BYTES = 12
+        private const val GCM_TAG_BYTES = 16
+        private const val GCM_TAG_BITS = 128
 
-        private fun createEncryptedPrefs(context: Context): SharedPreferences {
-            val enc = runCatching {
-                val masterKey = MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
-                EncryptedSharedPreferences.create(
-                    context,
-                    PREFS_NAME,
-                    masterKey,
-                    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-                )
-            }.onFailure { err ->
-                FaserfLogger.w(TAG, "EncryptedSharedPreferences unavailable; falling back to private prefs", err)
-            }.getOrElse {
-                return context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
-            }
+        private fun createEncryptedPrefsOrNull(context: Context): SharedPreferences? = runCatching {
+            val masterKey = MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
+            val enc = EncryptedSharedPreferences.create(
+                context,
+                PREFS_NAME,
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+            )
             val legacy = context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
             if (legacy.all.isNotEmpty()) {
                 val editor = enc.edit()
                 legacy.getString(KEY_ENDPOINTS, null)?.let { editor.putString(KEY_ENDPOINTS, it) }
                 legacy.getString(KEY_SELECTED_ID, null)?.let { editor.putString(KEY_SELECTED_ID, it) }
-                editor.apply()
-                legacy.edit().clear().apply()
+                if (editor.commit()) legacy.edit().clear().apply()
             }
-            return enc
-        }
+            enc
+        }.onFailure { err ->
+            FaserfLogger.w(TAG, "EncryptedSharedPreferences unavailable; using ephemeral in-memory AES-GCM store", err)
+        }.getOrNull()
     }
 }

@@ -24,12 +24,20 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import java.security.GeneralSecurityException
+import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 
 /**
  * Encrypted multi-server Jellyfin & Emby vault wrapper with bidirectional sync
  * against [EcosystemConfigStore] (`jellyfinUrl` / `jellyfinApiKey`) and automatic
  * `Users/Me` -> `/Users` `userId` resolution for API-key/token sessions.
+ * When Android Keystore is unavailable, degrades to an ephemeral in-memory AES-256-GCM
+ * store (never writes plaintext credentials to disk) and sets [isDegradedVault] to `true`.
  */
 class CinemaVaultManager(
     context: Context,
@@ -39,7 +47,14 @@ class CinemaVaultManager(
     private val ecosystemConfigStore: EcosystemConfigStore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         EcosystemConfigStore.get(appContext)
     }
-    private val prefs: SharedPreferences = createEncryptedPrefs(appContext)
+    private val prefs: SharedPreferences? = createEncryptedPrefsOrNull(appContext)
+    val isDegradedVault: Boolean = prefs == null
+    private val memLock = Any()
+    private var memVaultCiphertext: ByteArray? = null
+    private val memRandom by lazy { SecureRandom() }
+    private val memKey: SecretKey by lazy {
+        KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+    }
     private val clients = ConcurrentHashMap<String, MediaServerApiClient>()
 
     val authClient = MediaServerAuthClient(httpClient = httpClient)
@@ -134,7 +149,7 @@ class CinemaVaultManager(
         val migrated = buildLegacyServerVault(legacy.jellyfinUrl, token, seerrUrl, seerrKey)
         val server = migrated.activeServer ?: return false
         upsertServer(server, setActive = _vault.value.activeServerId == null, syncToEcosystem = false)
-        prefs.edit().putBoolean(KEY_LEGACY_MIGRATED, true).apply()
+        if (prefs != null) prefs.edit().putBoolean(KEY_LEGACY_MIGRATED, true).apply()
         return true
     }
 
@@ -285,7 +300,11 @@ class CinemaVaultManager(
     }
 
     private fun loadFromPrefsOnly(): MediaServerVault {
-        val raw = prefs.getString(KEY_VAULT_JSON, null) ?: return MediaServerVault()
+        val raw = if (prefs != null) {
+            prefs.getString(KEY_VAULT_JSON, null)
+        } else {
+            synchronized(memLock) { memVaultCiphertext?.let(::decryptInMemory) }
+        } ?: return MediaServerVault()
         return runCatching { MediaServerVault.fromJsonString(raw) }
             .onFailure { FaserfLogger.w(TAG, "Failed to parse stored vault JSON; resetting", it) }
             .getOrDefault(MediaServerVault())
@@ -313,7 +332,7 @@ class CinemaVaultManager(
         }
         if (legacyVault.servers.isNotEmpty()) {
             // Only mark legacy migrated once a real non-blank URL was actually migrated.
-            prefs.edit().putBoolean(KEY_LEGACY_MIGRATED, true).apply()
+            if (prefs != null) prefs.edit().putBoolean(KEY_LEGACY_MIGRATED, true).apply()
             persist(legacyVault)
             return legacyVault
         }
@@ -357,25 +376,63 @@ class CinemaVaultManager(
     }
 
     private fun persist(vault: MediaServerVault) {
-        prefs.edit().putString(KEY_VAULT_JSON, vault.toJsonString(0)).apply()
+        val encoded = vault.toJsonString(0)
+        if (prefs != null) {
+            prefs.edit().putString(KEY_VAULT_JSON, encoded).apply()
+        } else {
+            synchronized(memLock) { memVaultCiphertext = encryptInMemory(encoded) }
+        }
     }
 
-    private fun createEncryptedPrefs(ctx: Context): SharedPreferences = runCatching {
+    private fun encryptInMemory(plaintext: String): ByteArray {
+        val iv = ByteArray(GCM_IV_BYTES).also { memRandom.nextBytes(it) }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, memKey, GCMParameterSpec(GCM_TAG_BITS, iv))
+        val ct = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
+        return ByteArray(iv.size + ct.size).also { out ->
+            System.arraycopy(iv, 0, out, 0, iv.size)
+            System.arraycopy(ct, 0, out, iv.size, ct.size)
+        }
+    }
+
+    private fun decryptInMemory(packed: ByteArray): String? {
+        if (packed.size <= GCM_IV_BYTES + GCM_TAG_BYTES) return null
+        return try {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, memKey, GCMParameterSpec(GCM_TAG_BITS, packed, 0, GCM_IV_BYTES))
+            String(cipher.doFinal(packed, GCM_IV_BYTES, packed.size - GCM_IV_BYTES), Charsets.UTF_8)
+        } catch (e: GeneralSecurityException) {
+            FaserfLogger.w(TAG, "Failed decrypting in-memory Cinema vault", e)
+            null
+        }
+    }
+
+    private fun createEncryptedPrefsOrNull(ctx: Context): SharedPreferences? = runCatching {
         val masterKey = MasterKey.Builder(ctx)
             .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
             .build()
-        EncryptedSharedPreferences.create(
+        val enc = EncryptedSharedPreferences.create(
             ctx,
             PREFS_NAME,
             masterKey,
             EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
         )
+        val existing = enc.getString(KEY_VAULT_JSON, null)
+        val legacy = ctx.getSharedPreferences(PREFS_FALLBACK_NAME, Context.MODE_PRIVATE)
+        if (legacy.all.isNotEmpty()) {
+            val canClear = if (existing == null) {
+                val legacyJson = legacy.getString(KEY_VAULT_JSON, null)
+                if (legacyJson != null) enc.edit().putString(KEY_VAULT_JSON, legacyJson).commit() else true
+            } else {
+                true
+            }
+            if (canClear) legacy.edit().clear().apply()
+        }
+        enc
     }.onFailure {
-        FaserfLogger.w(TAG, "Falling back to private SharedPreferences for Cinema vault", it)
-    }.getOrElse {
-        ctx.getSharedPreferences(PREFS_FALLBACK_NAME, Context.MODE_PRIVATE)
-    }
+        FaserfLogger.w(TAG, "EncryptedSharedPreferences unavailable; using ephemeral in-memory AES-GCM vault", it)
+    }.getOrNull()
 
     companion object {
         private const val TAG = "CinemaVaultManager"
@@ -384,5 +441,8 @@ class CinemaVaultManager(
         private const val PREFS_FALLBACK_NAME = "cinema_server_vault_fallback"
         private const val KEY_VAULT_JSON = "vault_json"
         private const val KEY_LEGACY_MIGRATED = "legacy_migrated"
+        private const val GCM_IV_BYTES = 12
+        private const val GCM_TAG_BYTES = 16
+        private const val GCM_TAG_BITS = 128
     }
 }
