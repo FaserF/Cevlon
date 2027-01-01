@@ -47,6 +47,7 @@ LEGACY_ALLOWLIST_FILES: frozenset[str] = frozenset(
 
 EXCLUDED_DIRS: frozenset[str] = frozenset(
     {
+        ".faserf-swarm",
         ".git",
         ".gradle",
         ".idea",
