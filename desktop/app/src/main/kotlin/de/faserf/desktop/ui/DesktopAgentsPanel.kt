@@ -128,14 +128,12 @@ fun DesktopAgentsPanel(
                 paseoWorkers = AgyHubBridgeClient.parsePaseoWorkers(res.toString())
                 hubOk = true
             }
-            if (hubApi != null) {
-                runCatching {
-                    val modes = hubApi.getJson("/api/agy/modes")
-                    val modeRaw = modes.optString("default_mode", "").ifBlank { execMode.id }
-                    val relayRaw = modes.optString("relay_fallback", "").ifBlank { relayFallback.id }
-                    execMode = AgyExecutionMode.fromId(modeRaw)
-                    relayFallback = AgyRelayFallback.fromId(relayRaw)
-                }
+            runCatching {
+                val modes = hubApi.getJson("/api/agy/modes")
+                val modeRaw = modes.optString("default_mode", "").ifBlank { execMode.id }
+                val relayRaw = modes.optString("relay_fallback", "").ifBlank { relayFallback.id }
+                execMode = AgyExecutionMode.fromId(modeRaw)
+                relayFallback = AgyRelayFallback.fromId(relayRaw)
             }
             if (!haOk) {
                 runCatching {
