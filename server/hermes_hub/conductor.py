@@ -173,14 +173,19 @@ async def create_task(request: web.Request) -> web.Response:
         body = await request.json()
     except Exception:
         return web.json_response({"error": "Invalid JSON"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "JSON object required"}, status=400)
 
+    repo = body.get("repo") if isinstance(body.get("repo"), dict) else {}
+    spec = body.get("spec") if isinstance(body.get("spec"), dict) else {}
+    reqs = body.get("requirements") if isinstance(body.get("requirements"), dict) else {}
     task_id = f"task-{uuid.uuid4().hex[:12]}"
     mode = str(body.get("mode") or "solo").lower()
-    repo_url = body.get("repoUrl") or (body.get("repo") or {}).get("url") or ""
-    base_ref = body.get("baseRef") or (body.get("repo") or {}).get("base_ref") or "main"
-    prompt = body.get("prompt") or (body.get("spec") or {}).get("prompt") or ""
-    cli = body.get("cli") or (body.get("requirements") or {}).get("cli") or "opencode"
-    model = body.get("model") or (body.get("requirements") or {}).get("model") or "smart"
+    repo_url = body.get("repoUrl") or repo.get("url") or ""
+    base_ref = body.get("baseRef") or repo.get("base_ref") or "main"
+    prompt = body.get("prompt") or spec.get("prompt") or ""
+    cli = body.get("cli") or reqs.get("cli") or "opencode"
+    model = body.get("model") or reqs.get("model") or "smart"
     target_runner = select_target_runner(prompt)
 
     council_info = None
@@ -250,6 +255,8 @@ async def execute_conductor_dag(request: web.Request) -> web.Response:
         body = await request.json()
     except Exception:
         return web.json_response({"error": "Invalid JSON"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "JSON object required"}, status=400)
 
     nodes_spec = body.get("nodes")
     if not isinstance(nodes_spec, list) or not nodes_spec:

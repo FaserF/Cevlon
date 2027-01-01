@@ -92,6 +92,8 @@ async def handle_webrtc_offer(request: web.Request) -> web.Response:
         body = await request.json()
     except Exception:
         return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "json object required"}, status=400)
 
     sdp = str(body.get("sdp") or "").strip()
     session_id = str(body.get("session_id") or uuid.uuid4().hex[:12])
@@ -143,6 +145,8 @@ async def handle_ice_candidate(request: web.Request) -> web.Response:
         body = await request.json()
     except Exception:
         return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "json object required"}, status=400)
 
     session_id = str(body.get("session_id") or "")
     candidate = body.get("candidate")
@@ -171,6 +175,8 @@ async def handle_webrtc_voice_turn(request: web.Request) -> web.Response:
         body = await request.json()
     except Exception:
         return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "json object required"}, status=400)
 
     session_id = str(body.get("session_id") or "")
     session = _WEBRTC_SESSIONS.get(session_id)

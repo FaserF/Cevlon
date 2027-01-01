@@ -377,7 +377,15 @@ async def http_resolve_approval(request: web.Request) -> web.Response:
 
 @oversight_routes.post("/api/oversight/kill-switch")
 async def http_kill_switch(request: web.Request) -> web.Response:
-    body = await request.json() if request.can_read_body else {}
+    if request.can_read_body:
+        try:
+            body = await request.json()
+        except (ValueError, UnicodeDecodeError):
+            return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
+        if not isinstance(body, dict):
+            return web.json_response({"ok": False, "error": "json_object_required"}, status=400)
+    else:
+        body = {}
     res = await kill_active_agents(
         kill_all=bool(body.get("kill_all", True)),
         agent_id=body.get("agent_id"),

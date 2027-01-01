@@ -381,8 +381,10 @@ async def api_mesh_dismiss(request: web.Request) -> web.Response:
         body = await request.json() if request.can_read_body else {}
     except (ValueError, TypeError):
         body = {}
-    mode = str((body or {}).get("mode") or "user")
-    reason = str((body or {}).get("reason") or "")
+    if not isinstance(body, dict):
+        return web.json_response({"error": "json object required"}, status=400)
+    mode = str(body.get("mode") or "user")
+    reason = str(body.get("reason") or "")
     res = await dismiss_mesh_notification(request.match_info["id"], mode=mode, reason=reason, user_id=uid)
     if res is None:
         return web.json_response({"error": "not found"}, status=404)
@@ -414,11 +416,13 @@ async def api_mesh_send_draft(request: web.Request) -> web.Response:
         body = await request.json() if request.can_read_body else {}
     except (ValueError, TypeError):
         body = {}
-    text = str((body or {}).get("text") or item.get("ai_draft_reply") or "").strip()
+    if not isinstance(body, dict):
+        return web.json_response({"error": "json object required"}, status=400)
+    text = str(body.get("text") or item.get("ai_draft_reply") or "").strip()
     if not text:
         return web.json_response({"error": "no draft reply text provided"}, status=400)
     origin_keys = item.get("origin_os_keys") or {}
-    target_dev = str((body or {}).get("device_id") or next(iter(origin_keys.keys()), item.get("device_id") or ""))
+    target_dev = str(body.get("device_id") or next(iter(origin_keys.keys()), item.get("device_id") or ""))
     os_key = origin_keys.get(target_dev, "")
     dispatch = await dispatch_mobile_command(
         "notification_reply",
@@ -446,15 +450,17 @@ async def api_mesh_reflex(request: web.Request) -> web.Response:
         body = await request.json() if request.can_read_body else {}
     except (ValueError, TypeError):
         body = {}
-    pattern = str((body or {}).get("pattern") or item.get("title") or "").strip()
-    action = str((body or {}).get("action") or "allow").strip().lower()
+    if not isinstance(body, dict):
+        return web.json_response({"error": "json object required"}, status=400)
+    pattern = str(body.get("pattern") or item.get("title") or "").strip()
+    action = str(body.get("action") or "allow").strip().lower()
     rule = await learner.save_reflex_playbook(
         str(item.get("package_name") or "*"),
         pattern,
         action=action,
         metadata={"origin_mesh_id": mid, "created_by": uid},
     )
-    should_restore = bool((body or {}).get("restore", action == "allow"))
+    should_restore = bool(body.get("restore", action == "allow"))
     if should_restore and item.get("state") == "dismissed_ai":
         await restore_mesh_notification(mid, user_id=uid)
     return web.json_response({"ok": True, "reflex": rule})
