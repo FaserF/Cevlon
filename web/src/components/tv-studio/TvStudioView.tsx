@@ -90,7 +90,8 @@ export const TvStudioView = ({
         wallpaper,
         appearance,
       });
-      await fetchDeviceState(deviceId);
+      const refreshed = await fetchDeviceState(deviceId);
+      if (refreshed) setDeviceState(refreshed);
       return result;
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Failed to apply TV updates");
@@ -245,7 +246,11 @@ export const TvStudioView = ({
               <select
                 aria-label="Layout"
                 value={layout}
-                onChange={(e) => setLayout(e.target.value as "row" | "grid")}
+                onChange={(e) => {
+                  const nextLayout = e.target.value as "row" | "grid";
+                  setLayout(nextLayout);
+                  setChannels((prev) => prev.map((c) => ({ ...c, layout: nextLayout })));
+                }}
                 className="mt-1 p-1 border rounded"
               >
                 <option value="row">Row</option>
@@ -342,10 +347,16 @@ export const TvStudioView = ({
               <label className="text-xs">Interval (seconds):</label>
               <input
                 type="number"
+                min={5}
+                max={3600}
                 value={wallpaper.interval}
                 onChange={(e) => {
                   const v = Number.parseInt(e.target.value, 10);
-                  setWallpaper({ ...wallpaper, interval: Number.isFinite(v) && v >= 5 ? v : 30 });
+                  if (Number.isFinite(v)) setWallpaper({ ...wallpaper, interval: v });
+                }}
+                onBlur={(e) => {
+                  const v = Number.parseInt(e.target.value, 10);
+                  setWallpaper({ ...wallpaper, interval: Number.isFinite(v) ? Math.min(3600, Math.max(5, v)) : 30 });
                 }}
                 className="mt-1 p-1 border rounded w-full"
               />
@@ -364,20 +375,32 @@ export const TvStudioView = ({
               <label className="text-xs ml-2">Contrast:</label>
               <input
                 type="number"
+                min={50}
+                max={150}
                 value={appearance.contrast}
                 onChange={(e) => {
                   const v = Number.parseInt(e.target.value, 10);
-                  setAppearance({ ...appearance, contrast: Number.isFinite(v) ? v : 100 });
+                  if (Number.isFinite(v)) setAppearance({ ...appearance, contrast: v });
+                }}
+                onBlur={(e) => {
+                  const v = Number.parseInt(e.target.value, 10);
+                  setAppearance({ ...appearance, contrast: Number.isFinite(v) ? Math.min(150, Math.max(50, v)) : 100 });
                 }}
                 className="mt-1 p-1 border rounded w-full"
               />
               <label className="text-xs ml-2">Brightness:</label>
               <input
                 type="number"
+                min={10}
+                max={150}
                 value={appearance.brightness}
                 onChange={(e) => {
                   const v = Number.parseInt(e.target.value, 10);
-                  setAppearance({ ...appearance, brightness: Number.isFinite(v) ? v : 50 });
+                  if (Number.isFinite(v)) setAppearance({ ...appearance, brightness: v });
+                }}
+                onBlur={(e) => {
+                  const v = Number.parseInt(e.target.value, 10);
+                  setAppearance({ ...appearance, brightness: Number.isFinite(v) ? Math.min(150, Math.max(10, v)) : 50 });
                 }}
                 className="mt-1 p-1 border rounded w-full"
               />

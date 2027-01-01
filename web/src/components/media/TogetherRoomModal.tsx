@@ -58,8 +58,19 @@ export function TogetherRoomModal({
   const remoteSyncRef = useRef(onRemoteSync);
   remoteSyncRef.current = onRemoteSync;
   const lastSentSigRef = useRef<string>("");
+  const dialogRef = useRef<HTMLDivElement>(null);
   const liveRef = useRef({ trackId, trackTitle, trackArtist, artworkUrl, positionSec, isPlaying });
   liveRef.current = { trackId, trackTitle, trackArtist, artworkUrl, positionSec, isPlaying };
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    dialogRef.current?.focus();
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
 
   const disconnect = () => {
     wsRef.current?.close();
@@ -170,6 +181,10 @@ export function TogetherRoomModal({
                 setSyncHint(`RTT ${rttMs}ms · drift ${driftMs}ms${correction.shouldHardSeek ? " (seek)" : ` (${correction.playbackRate}x)`}`);
               }
             }
+            const syncedPosSec = typeof room.position_sec === "number" ? room.position_sec : targetMs / 1000;
+            const syncedPlaying = typeof room.is_playing === "boolean" ? room.is_playing : Boolean(room.playing);
+            const syncedTrack = String(room.track_id ?? liveRef.current.trackId ?? "");
+            lastSentSigRef.current = `${syncedTrack}|${syncedPlaying ? 1 : 0}|${Math.round(syncedPosSec / 2)}`;
             remoteSyncRef.current?.(room);
           }
         } catch {
@@ -219,8 +234,18 @@ export function TogetherRoomModal({
 
   return (
     // @allow-inline-overlay — room modal overlay scoped inside media player shell
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-md">
-      <div className="w-full max-w-md space-y-4 rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-surface)] p-6 shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-md"
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Listen Together"
+        tabIndex={-1}
+        className="w-full max-w-md space-y-4 rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-surface)] p-6 shadow-2xl focus:outline-none"
+      >
         <div className="flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-base font-bold text-[var(--faserf-text)]">
             <Users className="h-4 w-4 text-[var(--faserf-accent)]" /> Listen Together

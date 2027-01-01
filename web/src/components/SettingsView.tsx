@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpCircle, Info, Monitor, Moon, Puzzle, Sliders, Sparkles, Sun } from "lucide-react";
 import { FaserfGithubLinks } from "@faserf/update-client";
 import { APP_IDENTITY } from "../config/appIdentity";
@@ -42,7 +42,8 @@ import { UiModeAndCastCard } from "./UiModeAndCastCard";
 import { WellbeingSettingsSection } from "./wellbeing/WellbeingSettingsSection";
 import { DndSettingsSection } from "./dnd/DndSettingsSection";
 
-const APP_VERSION = "1.0.0";
+import pkg from "../../package.json";
+const APP_VERSION = pkg.version;
 const APP_RELEASE_DATE = "2026-12-25";
 const VALID_GROUPS: ReadonlySet<string> = new Set(["general", "appearance", "connections", "plugins_updates", "advanced"]);
 
@@ -148,6 +149,7 @@ export function SettingsView({
   const [remoteLoading, setRemoteLoading] = useState(false);
   const [remoteError, setRemoteError] = useState<string | null>(null);
   const [remoteStatus, setRemoteStatus] = useState<string>("");
+  const selectReqGenRef = useRef(0);
 
   useEffect(() => setActivePillar(initialPillar), [initialPillar]);
   useEffect(() => setHubTab(initialHubTab), [initialHubTab]);
@@ -165,16 +167,19 @@ export function SettingsView({
   }, []);
 
   const handleSelectDevice = async (deviceId: string) => {
+    const reqGen = ++selectReqGenRef.current;
     setSelectedDeviceId(deviceId);
     setRemoteError(null);
     if (deviceId === "web_local") {
       setRemoteSchema(null);
+      setRemoteLoading(false);
       setRemoteStatus("Local");
       return;
     }
     const target = fleetDevices.find((d) => d.deviceId === deviceId);
     if (target && !target.online) {
       setRemoteSchema(null);
+      setRemoteLoading(false);
       setRemoteError(`${target.name} is offline`);
       setRemoteStatus("Offline");
       return;
@@ -183,14 +188,16 @@ export function SettingsView({
     setRemoteStatus("Connecting…");
     try {
       const schema = await fetchRemoteSettingsSchema(deviceId);
+      if (selectReqGenRef.current !== reqGen) return;
       setRemoteSchema(schema);
       setRemoteStatus(`Live · ${schema.transport ?? "ha_ws"}`);
     } catch (err) {
+      if (selectReqGenRef.current !== reqGen) return;
       setRemoteSchema(null);
       setRemoteError(err instanceof Error ? err.message : "Unable to load remote settings");
       setRemoteStatus("Unavailable");
     } finally {
-      setRemoteLoading(false);
+      if (selectReqGenRef.current === reqGen) setRemoteLoading(false);
     }
   };
 
