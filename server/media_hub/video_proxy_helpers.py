@@ -68,12 +68,12 @@ def is_allowed_video_proxy_url(raw_url: str, *, extra_allowed_suffixes: tuple[st
     return host in _ALLOWED_PROXY_EXACT or any(host.endswith(suffix) for suffix in suffixes)
 
 
-def _safe_float(val: Any, default: float) -> float:
+def _safe_pos_float(val: Any, default: float, max_val: float = 1e9) -> float:
     try:
         f = float(val if val is not None else default)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return default
-    return f if math.isfinite(f) else default
+    return f if (math.isfinite(f) and 0 < f <= max_val) else default
 
 
 def build_synthetic_dash_mpd(
@@ -119,8 +119,8 @@ def build_synthetic_dash_mpd(
         for rep_i, fmt in enumerate(group):
             rep_id = quoteattr(str(fmt.get("format_id") or f"v_{idx}_{rep_i}"))
             width, height = int(fmt.get("width") or 0), int(fmt.get("height") or 0)
-            fps = int(round(_safe_float(fmt.get("fps"), 30.0))) or 30
-            bw = max(64_000, int(round(_safe_float(fmt.get("tbr"), 1000.0) * 1000)))
+            fps = int(round(_safe_pos_float(fmt.get("fps"), 30.0, 240.0))) or 30
+            bw = max(64_000, int(round(_safe_pos_float(fmt.get("tbr"), 1000.0) * 1000)))
             codec = str(fmt.get("vcodec") or "").strip()
             codec_attr = f" codecs={quoteattr(codec)}" if codec and codec != "none" else ""
             dim_attr = f' width="{width}" height="{height}"' if width > 0 and height > 0 else f' height="{height}"'
@@ -137,7 +137,7 @@ def build_synthetic_dash_mpd(
         mime = str(track.get("mime_type") or "audio/mp4").split(";")[0].strip()
         lang = quoteattr(str(track.get("language") or "und"))
         rep_id = quoteattr(str(track.get("format_id") or f"a_{idx}"))
-        bw = max(32_000, int(round(_safe_float(track.get("bitrate_kbps"), 128.0) * 1000)))
+        bw = max(32_000, int(round(_safe_pos_float(track.get("bitrate_kbps"), 128.0) * 1000)))
         raw_url = str(track["url"])
         base_url = f"{proxy_prefix}{quote(raw_url, safe='')}" if is_allowed_video_proxy_url(raw_url) else raw_url
         role_val = "main" if track.get("is_original") or track.get("is_default") else "alternate"
@@ -456,7 +456,7 @@ def extract_piped_tracks(data: dict[str, Any]) -> tuple[list[dict[str, Any]], li
 def filter_video_streams(formats: list[dict[str, Any]], max_height: int, codec: str) -> list[dict[str, Any]]:
     vids = [f for f in formats if isinstance(f, dict) and not f.get("is_audio_only") and int(f.get("height") or 0) <= max_height]
     want = _CODEC_ALIASES.get(codec.strip().lower(), "")
-    vids.sort(key=lambda f: (want in str(f.get("vcodec") or "").lower() if want else False, int(f.get("height") or 0), _safe_float(f.get("tbr"), 0.0)), reverse=True)
+    vids.sort(key=lambda f: (want in str(f.get("vcodec") or "").lower() if want else False, int(f.get("height") or 0), _safe_pos_float(f.get("tbr"), 0.0)), reverse=True)
     return vids
 
 

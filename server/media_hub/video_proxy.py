@@ -250,12 +250,12 @@ def _proxy_ref(raw_url: str, headers: dict[str, str] | None = None) -> str:
     return f"/api/v1/video/proxy?url={quote(raw_url, safe='')}"
 
 
-def _safe_float(val: Any, default: float) -> float:
+def _safe_pos_float(val: Any, default: float, max_val: float = 1e9) -> float:
     try:
         parsed = float(val if val is not None else default)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return default
-    return parsed if math.isfinite(parsed) else default
+    return parsed if (math.isfinite(parsed) and 0 < parsed <= max_val) else default
 
 
 def build_synthetic_dash_mpd(
@@ -290,12 +290,12 @@ def build_synthetic_dash_mpd(
         seen_ids.add(rep_id)
         width = max(0, int(fmt.get("width") or 0))
         height = max(0, int(fmt.get("height") or 0))
-        tbr_bps = max(128_000, round(_safe_float(fmt.get("tbr"), 0.0) * 1000))
+        tbr_bps = max(128_000, round(_safe_pos_float(fmt.get("tbr"), 0.0) * 1000))
         mime = str(fmt.get("mime_type") or "video/mp4").split(";")[0]
         if mime.startswith("application/"):
             continue
         codecs = _normalize_codec(str(fmt.get("vcodec") or ""), is_audio=False)
-        fps = _safe_float(fmt.get("fps"), 0.0)
+        fps = _safe_pos_float(fmt.get("fps"), 0.0, 240.0)
         fps_attr = f" frameRate={quoteattr(str(round(fps)))}" if fps > 0 else ""
         dim_attrs = f" width={quoteattr(str(width))} height={quoteattr(str(height))}" if width and height else ""
         base_url = _proxy_ref(url, headers) if use_proxy else url
@@ -317,7 +317,7 @@ def build_synthetic_dash_mpd(
             rep_id = f"{rep_id}_{idx}"
         seen_ids.add(rep_id)
         mime = str(track.get("mime_type") or "audio/mp4").split(";")[0]
-        kbps = max(64, int(_safe_float(track.get("bitrate_kbps"), 128.0)))
+        kbps = max(64, int(_safe_pos_float(track.get("bitrate_kbps"), 128.0)))
         bps = kbps * 1000
         codecs = "opus" if "webm" in mime else "mp4a.40.2"
         base_url = _proxy_ref(url, headers) if use_proxy else url

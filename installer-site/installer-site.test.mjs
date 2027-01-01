@@ -69,8 +69,17 @@ test("installer.js uses case-sensitive /Cevlon/ URL and valid syntax", () => {
   const src = fs.readFileSync(full, "utf-8");
   assert.ok(!src.includes("faserf.github.io/cevlon/"), "must use case-sensitive /Cevlon/ GitHub Pages path");
   assert.ok(!src.includes("cevlon-x86_64.img.zst"), "must not hardcode unversioned 404 .img.zst URL");
-  for (const key of ["cardImacTitle", "cardPcTitle", "cardDebianTitle", "cardHaTitle", "footerTagline", "footerAiNotice", "navAria", "dockAria"]) {
-    assert.ok(src.includes(`${key}:`), `installer.js missing i18n key ${key}`);
+  const enMatch = src.match(/\ben:\s*\{([\s\S]*?)\n  \},/);
+  const deMatch = src.match(/\bde:\s*\{([\s\S]*?)\n  \},/);
+  assert.ok(enMatch && deMatch, "installer.js should define en and de I18N blocks");
+  for (const key of [
+    "cardImacTitle", "cardImacDesc", "cardPcTitle", "cardPcDesc",
+    "cardDebianTitle", "cardDebianDesc", "cardHaTitle", "cardHaDesc",
+    "footerTagline", "footerRepo", "footerDesignSystem", "footerAiNotice",
+    "navAria", "dockAria", "langMenuAria", "langLabelPrefix",
+  ]) {
+    assert.match(enMatch[1], new RegExp(`\\b${key}:`), `en block missing i18n key ${key}`);
+    assert.match(deMatch[1], new RegExp(`\\b${key}:`), `de block missing i18n key ${key}`);
   }
   execFileSync(process.execPath, ["--check", full], { stdio: "pipe" });
 });

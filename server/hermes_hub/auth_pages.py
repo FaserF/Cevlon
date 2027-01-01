@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import logging
 import os
 from urllib.parse import quote, urlencode, urlparse
 
@@ -13,16 +14,27 @@ ALLOWED_REDIRECT_DOMAINS = {
 }
 
 
-def _allowed_redirect_hosts() -> set[str]:
-    hosts = set(ALLOWED_REDIRECT_DOMAINS)
-    pub_host = (urlparse(os.getenv("PUBLIC_URL", "")).hostname or "").strip().lower()
-    if pub_host:
-        hosts.add(pub_host)
+def _allowed_redirect_hosts() -> tuple[set[str], tuple[str, ...]]:
+    exact = set(ALLOWED_REDIRECT_DOMAINS)
+    suffixes: list[str] = [".hub.example.com"]
+    raw_pub = os.getenv("PUBLIC_URL", "").strip()
+    if raw_pub:
+        try:
+            pub_host = (urlparse(raw_pub if "://" in raw_pub else f"https://{raw_pub}").hostname or "").strip().lower()
+            if pub_host:
+                exact.add(pub_host)
+        except ValueError as exc:
+            logging.getLogger("hub.auth").warning("Ignoring malformed PUBLIC_URL: %s", exc)
     for raw in os.getenv("HUB_ALLOWED_REDIRECT_DOMAINS", "").split(","):
-        cleaned = raw.strip().lower().lstrip(".")
-        if cleaned:
-            hosts.add(cleaned)
-    return hosts
+        cleaned = raw.strip().lower()
+        if not cleaned:
+            continue
+        if cleaned.startswith("."):
+            if "." in cleaned[1:]:
+                suffixes.append(cleaned)
+        else:
+            exact.add(cleaned)
+    return exact, tuple(suffixes)
 
 
 def _is_safe_redirect(url: str) -> bool:
@@ -32,12 +44,12 @@ def _is_safe_redirect(url: str) -> bool:
         return True
     try:
         parsed = urlparse(url)
-        if parsed.scheme in ("http", "https"):
-            host = (parsed.hostname or "").lower()
-            allowed = _allowed_redirect_hosts()
-            return host in allowed or any(host.endswith(f".{d}") for d in allowed if d != "localhost")
     except ValueError:
         return False
+    if parsed.scheme in ("http", "https"):
+        host = (parsed.hostname or "").lower()
+        exact, suffixes = _allowed_redirect_hosts()
+        return host in exact or any(host.endswith(suf) for suf in suffixes)
     return False
 
 
