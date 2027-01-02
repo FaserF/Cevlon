@@ -128,7 +128,7 @@ fun HaExclusionListDialog(
     ) {
         Column(
             Modifier
-                .fillMaxWidth(0.72f)
+                .fillMaxWidth(0.92f)
                 .clip(RoundedCornerShape(22.dp))
                 .background(Color(0xF00F172A))
                 .border(1.dp, Color(0x4438BDF8), RoundedCornerShape(22.dp))
@@ -136,8 +136,8 @@ fun HaExclusionListDialog(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.ha_exclusions_title), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.ha_exclusions_title), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Close", tint = Color.White) }
             }
             Text(
@@ -145,8 +145,8 @@ fun HaExclusionListDialog(
                 color = Color(0xFFCBD5E1),
                 fontSize = 12.sp,
             )
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.ha_exclusions_show_hidden), color = Color.White, fontSize = 13.sp)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.ha_exclusions_show_hidden), color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 Switch(
                     checked = tuning.haShowHidden,
                     onCheckedChange = { checked -> tuningStore.update { it.copy(haShowHidden = checked) } },
@@ -162,7 +162,7 @@ fun HaExclusionListDialog(
                 )
                 Button(onClick = ::addEntry) {
                     Icon(Icons.Default.Add, null)
-                    Text(stringResource(R.string.style_add))
+                    Text(stringResource(R.string.style_add), maxLines = 1, softWrap = false)
                 }
                 IconButton(onClick = { pushToHub(entries) }) {
                     Icon(Icons.Default.Sync, "Sync to Hub", tint = Color(0xFF38BDF8))

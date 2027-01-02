@@ -130,12 +130,13 @@ internal fun ConditionalSnapchatCard(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
                     text = stringResource(R.string.ai_notif_snapchat_title),
                     color = scheme.onTertiaryContainer,
                     fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
                 )
                 Switch(checked = enabled, onCheckedChange = onToggle)
             }

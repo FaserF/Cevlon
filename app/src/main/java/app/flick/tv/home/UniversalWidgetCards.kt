@@ -17,8 +17,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tune
@@ -423,65 +421,19 @@ fun UniversalWidgetsGrid(
                             }
                         }
 
-                        if (partitioned.unconfigured.isNotEmpty()) {
-                            item(key = "unconfigured_toggle", span = { GridItemSpan(cols) }) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = if (german) "Verfügbar zum Verbinden (${partitioned.unconfigured.size})"
-                                        else "Available to Connect (${partitioned.unconfigured.size})",
-                                        color = M3ExpressiveTokens.OnSurfaceMuted,
-                                        fontSize = if (isPhone) 13.sp else 14.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                    WidgetActionChip(
-                                        label = if (showUnconfigured) (if (german) "Ausblenden" else "Collapse") else (if (german) "Anzeigen" else "Show"),
-                                        accent = M3ExpressiveTokens.OnSurfaceSubtle,
-                                        icon = if (showUnconfigured) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                                        isPhone = isPhone,
-                                        onClick = { showUnconfigured = !showUnconfigured },
-                                    )
-                                }
-                            }
-                            if (showUnconfigured) {
-                                itemsIndexed(
-                                    items = partitioned.unconfigured,
-                                    key = { _, id -> "avail_${id.name}" },
-                                ) { _, id ->
-                                    val openSetupTarget: () -> Unit = {
-                                        when (id) {
-                                            SmartWidgetId.TAILSCALE -> openOverlayOr(EcosystemOverlay.Tailscale, onOpenHa)
-                                            SmartWidgetId.DBF_DEPARTURES -> openOverlayOr(EcosystemOverlay.DbfDepartures, onOpenHa)
-                                            SmartWidgetId.FLEET_STATUS -> openOverlayOr(EcosystemOverlay.Agents(), onOpenRemote)
-                                            SmartWidgetId.HERMES_AI -> onOpenHermes()
-                                            SmartWidgetId.JELLYFIN_PICKS -> onOpenMedia()
-                                            else -> openOverlayOr(EcosystemOverlay.IntegrationsHub, onOpenHa)
-                                        }
-                                    }
-                                    IntegrationBentoWidgetCard(
-                                        title = widgetFallbackTitle(id, german),
-                                        subtitle = widgetFallbackSubtitle(id, german),
-                                        badge = if (german) "VERBINDEN" else "CONNECT",
-                                        accent = M3Theme.colorScheme.outline,
-                                        icon = widgetIconFor(id),
-                                        isPhone = isPhone,
-                                        onClick = openSetupTarget,
-                                        actions = listOf(
-                                            de.faserf.common.widgets.WidgetActionSpec(
-                                                id = "setup",
-                                                label = if (german) "Einrichten" else "Set up",
-                                                isPrimary = false,
-                                            ),
-                                        ),
-                                        onAction = { openSetupTarget() },
-                                        german = german,
-                                    )
-                                }
-                            }
-                        }
+                        universalWidgetUnconfiguredSection(
+                            unconfigured = partitioned.unconfigured,
+                            cols = cols,
+                            german = german,
+                            isPhone = isPhone,
+                            showUnconfigured = showUnconfigured,
+                            onToggleShow = { showUnconfigured = !showUnconfigured },
+                            openOverlayOr = ::openOverlayOr,
+                            onOpenHa = onOpenHa,
+                            onOpenMedia = onOpenMedia,
+                            onOpenRemote = onOpenRemote,
+                            onOpenHermes = onOpenHermes,
+                        )
                     }
                 }
             }

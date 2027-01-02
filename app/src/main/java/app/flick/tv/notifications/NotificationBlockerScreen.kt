@@ -359,15 +359,15 @@ fun NotificationBlockerScreen(
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = { showHistory = !showHistory }) {
-                    Text(stringResource(R.string.notif_blocker_history_toggle, history.size), color = Color(0xFF7DD3FC))
+                TextButton(onClick = { showHistory = !showHistory }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.notif_blocker_history_toggle, history.size), color = Color(0xFF7DD3FC), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (history.isNotEmpty() && showHistory) {
                     TextButton(onClick = { store.clearHistory() }) {
-                        Text(stringResource(R.string.notif_blocker_clear_history), color = Color(0xFFF87171))
+                        Text(stringResource(R.string.notif_blocker_clear_history), color = Color(0xFFF87171), maxLines = 1, softWrap = false)
                     }
                 }
             }
