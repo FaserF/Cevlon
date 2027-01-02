@@ -51,6 +51,7 @@ private data class NexScoreBannerStyle(
 internal fun NexScoreChannelBanner(
     item: PluginShelfItem,
     modifier: Modifier = Modifier,
+    showText: Boolean = true,
 ) {
     val variant = item.metadata["banner_variant"]?.lowercase().orEmpty()
     val style = when {
@@ -115,48 +116,67 @@ internal fun NexScoreChannelBanner(
                 modifier = Modifier.size(26.dp),
             )
         }
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+        if (!showText) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(12.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(style.accentColor.copy(alpha = 0.25f))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(style.accentColor.copy(alpha = 0.25f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                ) {
-                    Text(
-                        text = style.label,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = style.accentColor,
-                        letterSpacing = 0.6.sp,
-                    )
-                }
-            }
-            Text(
-                text = item.title,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val subtitle = item.subtitle
-            if (!subtitle.isNullOrBlank()) {
                 Text(
-                    text = subtitle,
-                    fontSize = 10.5.sp,
-                    color = Color.White.copy(alpha = 0.78f),
+                    text = style.label,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = style.accentColor,
+                    letterSpacing = 0.6.sp,
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(style.accentColor.copy(alpha = 0.25f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = style.label,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = style.accentColor,
+                            letterSpacing = 0.6.sp,
+                        )
+                    }
+                }
+                Text(
+                    text = item.title,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                val subtitle = item.subtitle
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        fontSize = 10.5.sp,
+                        color = Color.White.copy(alpha = 0.78f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

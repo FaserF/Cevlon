@@ -347,7 +347,7 @@ fun UnifiedMediaVirtualAppScreen(
                         onOpenDownloads = { activeTab = UnifiedMediaTab.LIVE_OFFLINE; liveOfflineMode = "downloads" },
                     )
                     UnifiedMediaTab.CINEMA -> Column(modifier = Modifier.fillMaxSize()) {
-                        de.faserf.designsystem.components.FaserfScrollableChipBar(isTv = isTv) {
+                        de.faserf.designsystem.components.FaserfScrollableChipBar(isTv = isTv, verticalPadding = if (isTv) 2.dp else 4.dp) {
                             item("sub_lib") { MediaSubModeChip(stringResource(R.string.media_tab_library), cinemaSubMode == "library", isTv) { cinemaSubMode = "library" } }
                             item("sub_stream") { MediaSubModeChip(stringResource(R.string.media_tab_streaming), cinemaSubMode == "streaming", isTv) { cinemaSubMode = "streaming" } }
                             item("sub_req") { MediaSubModeChip(stringResource(R.string.media_sub_requests), cinemaSubMode == "explore", isTv) { cinemaSubMode = "explore" } }
@@ -393,7 +393,7 @@ fun UnifiedMediaVirtualAppScreen(
                         onOpenWebViewSignIn = if (!isTv) ({ showYtWebLogin = true }) else null,
                     )
                     UnifiedMediaTab.LIVE_OFFLINE -> Column(modifier = Modifier.fillMaxSize()) {
-                        de.faserf.designsystem.components.FaserfScrollableChipBar(isTv = isTv) {
+                        de.faserf.designsystem.components.FaserfScrollableChipBar(isTv = isTv, verticalPadding = if (isTv) 2.dp else 4.dp) {
                             item("sub_live") { MediaSubModeChip(stringResource(R.string.media_live_tv), liveOfflineMode == "live", isTv) { liveOfflineMode = "live" } }
                             item("sub_dl") { MediaSubModeChip(stringResource(R.string.media_downloads), liveOfflineMode == "downloads", isTv) { liveOfflineMode = "downloads" } }
                         }

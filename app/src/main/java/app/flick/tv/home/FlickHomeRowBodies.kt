@@ -441,7 +441,7 @@ internal fun PluginShelfChannelRowBody(
                         }
                         AsyncImage(model = pluginReq, contentDescription = item.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                     } else if (shelf.id.startsWith("nexscore:")) {
-                        NexScoreChannelBanner(item = item)
+                        NexScoreChannelBanner(item = item, showText = !channel.showItemTitle)
                     } else {
                         Box(
                             modifier = Modifier.fillMaxSize().background(M3Theme.colorScheme.surfaceContainerHigh),

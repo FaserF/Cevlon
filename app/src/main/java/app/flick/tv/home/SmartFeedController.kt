@@ -169,6 +169,13 @@ internal fun rememberSmartFeedCards(
             }
             .filterNot { c -> c.title.trim().lowercase() in heroExcludedTitles }
             .distinctBy { it.id }
+            .groupBy { c ->
+                val badgeKey = c.badge.substringBefore('·').trim().lowercase()
+                val titleKey = c.title.trim().lowercase()
+                "$badgeKey|$titleKey"
+            }
+            .values
+            .map { group -> group.maxByOrNull { it.quickActions.size } ?: group.first() }
     }
 }
 

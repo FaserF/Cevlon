@@ -82,10 +82,10 @@ fun LibraryFacetFilterBar(
 
     var expandedCategory by remember { mutableStateOf<FacetCategory?>(null) }
 
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         de.faserf.designsystem.components.FaserfScrollableChipBar(
             horizontalPadding = 4.dp,
-            verticalPadding = 2.dp,
+            verticalPadding = 0.dp,
             spacing = 6.dp,
         ) {
             if (available.genres.isNotEmpty()) {
