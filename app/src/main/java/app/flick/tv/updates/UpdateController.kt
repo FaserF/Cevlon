@@ -82,7 +82,7 @@ class UpdateController(context: Context, private val scope: CoroutineScope, priv
     private val mutableState = MutableStateFlow(
         UpdateState(
             currentVersion = installedVersionName,
-            channel = otaSettings.channel,
+            channel = if (UpdatePreferencesStore.isPrereleaseVersion(installedVersionName)) UpdateChannel.DEV else otaSettings.channel,
             includePrerelease = otaSettings.channel != UpdateChannel.STABLE || UpdatePreferencesStore.isPrereleaseVersion(installedVersionName),
             isDevBuild = UpdatePreferencesStore.isPrereleaseVersion(installedVersionName),
             ignoredVersion = prefs.ignoredVersion,

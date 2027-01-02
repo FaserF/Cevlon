@@ -123,10 +123,15 @@ class FleetUpdateOrchestrator(
                 subtitle = "Self-update from GitHub Releases",
                 checkSelfOta = { ctx ->
                     val item = checkers.checkLauncherSelf(ctx.channel)
+                    val effectiveChannel = if (de.faserf.updater.UpdatePreferencesStore.isPrereleaseVersion(item.installedVersion)) {
+                        UpdateChannel.DEV
+                    } else {
+                        ctx.channel
+                    }
                     SelfOtaSnapshot(
                         installedVersion = item.installedVersion,
                         latestVersion = item.latestVersion,
-                        channel = ctx.channel,
+                        channel = effectiveChannel,
                         releaseNotes = item.changelogMarkdown,
                         releaseUrl = item.releaseUrl,
                         downloadUrl = item.downloadUrl,
@@ -321,11 +326,19 @@ class FleetUpdateOrchestrator(
 
     suspend fun checkAll(): List<ManagedUpdateItem> = withContext(Dispatchers.IO) {
         val cfg = configStore.current
+        val installedVersion = runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+        }.getOrDefault("")
+        val effectiveChannel = if (de.faserf.updater.UpdatePreferencesStore.isPrereleaseVersion(installedVersion)) {
+            UpdateChannel.DEV
+        } else {
+            UpdateChannel.fromWire(cfg.updateChannel)
+        }
         val ctx = UpdateCheckContext(
             deviceId = cfg.deviceId,
             deviceName = cfg.deviceName,
             devicePlatform = if (isTvDevice) "android-tv" else "android",
-            channel = UpdateChannel.fromWire(cfg.updateChannel),
+            channel = effectiveChannel,
             force = true,
             excludedDeviceIds = remoteSnapshots.keys + cfg.deviceId,
         )

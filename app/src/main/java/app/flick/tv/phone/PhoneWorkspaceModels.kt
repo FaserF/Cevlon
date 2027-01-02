@@ -380,7 +380,7 @@ class PhoneWorkspaceStore(context: Context) {
         }
         val base = if (prunedItems.size != cur.items.size) cur.copy(items = prunedItems).normalized() else cur
         val hasOutOfBounds = base.items.any { it.cellX + it.spanX > c || it.cellY + it.spanY > r }
-        if (base.gridCols != c || base.gridRows != r || hasOutOfBounds) {
+        if (base.gridCols != c || base.gridRows != r || hasOutOfBounds || prunedItems.size != cur.items.size) {
             save(PhoneWorkspaceOps.reflowForGrid(base, c, r))
         } else if (base !== cur) {
             save(base)
