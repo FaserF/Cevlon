@@ -148,7 +148,19 @@ async function verifyThemes(page, hubUrl) {
   await page.waitForTimeout(300);
 
   // Light mode -> html:not(.dark)
-  const lightBtn = page.getByRole("button", { name: /^Light$|^Hell$/i }).first();
+  let lightBtn = page.getByRole("button", { name: /^Light$|^Hell$/i }).first();
+  if (!(await lightBtn.isVisible().catch(() => false))) {
+    const appearanceTab = page.getByRole("tab", { name: /^Appearance$|^Darstellung$/i }).first();
+    const appearanceBtn = page.getByRole("button", { name: /^Appearance$|^Darstellung$/i }).first();
+    if (await appearanceTab.isVisible().catch(() => false)) {
+      await appearanceTab.click({ timeout: 5000 });
+      await page.waitForTimeout(250);
+    } else if (await appearanceBtn.isVisible().catch(() => false)) {
+      await appearanceBtn.click({ timeout: 5000 });
+      await page.waitForTimeout(250);
+    }
+    lightBtn = page.getByRole("button", { name: /^Light$|^Hell$/i }).first();
+  }
   assert.ok(await lightBtn.isVisible().catch(() => false), "Light theme button not visible");
   await lightBtn.click({ timeout: 5000 });
   await page.waitForTimeout(200);

@@ -8,6 +8,7 @@ import { searchMediaCatalog } from "../media/mediaHubApi";
 import { searchVideos } from "../media/videoApi";
 import type { MediaTrack } from "../media/mediaTypes";
 import { apiFetch } from "../lib/api";
+import { hasSessionAuth } from "../lib/sessionAuth";
 import { useDialogA11y } from "../lib/useDialogA11y";
 import { useEdgeBump, useRejectShake } from "../lib/useQolMotion";
 import type { MediaSuiteTab } from "../lib/routeResolver";
@@ -81,8 +82,11 @@ export function GlobalCommandPalette({
   useEffect(() => {
     if (!open) return;
     setRecents(webSearchPersonalizer.getRecentQueries(5));
-    void webSearchPersonalizer.pullRemoteProfile().then((ok) => {
-      if (ok) setRecents(webSearchPersonalizer.getRecentQueries(5));
+    void hasSessionAuth().then((authed) => {
+      if (!authed) return;
+      void webSearchPersonalizer.pullRemoteProfile().then((ok) => {
+        if (ok) setRecents(webSearchPersonalizer.getRecentQueries(5));
+      });
     });
   }, [open]);
 
