@@ -376,12 +376,12 @@ class AmbilightController(
             val live = haClient.getState(id, quiet404 = true) ?: continue
             val wasActive = activeLights[id] == true
             if (wasActive && !live.isOn) {
-                activeLights.remove(id)
+                activeLights.remove(id); snapshots.remove(id)
                 lastSentRgb.remove(id)
                 lastSentBrightness.remove(id)
                 smoothedRgbByEntity.remove(id)
                 brightnessEngine.resetEntity(id)
-                FaserfLogger.i("Ambilight", "Light $id turned OFF externally — leaving OFF")
+                FaserfLogger.i("Ambilight", "Light $id turned OFF externally — leaving OFF and dropping snapshot")
             } else if (!wasActive && live.isOn) {
                 snapshots.putIfAbsent(id, live)
                 activeLights[id] = true
@@ -447,7 +447,7 @@ class AmbilightController(
         val cfg = tuningStore.current
         val lamps = configuredLamps(cfg)
         val toRestore = snapshots.values.toList()
-        for (snap in toRestore) haClient.restore(snap)
+        haClient.restoreSnapshots(toRestore, reason)
         pauseAdaptiveLighting(cfg, lamps, toRestore.map { it.entityId }, manualControl = false)
         haClient.setInputBoolean(HA_AMBI_HELPER, turnOn = false)
         snapshots.clear(); activeLights.clear(); lastSentRgb.clear(); lastSentBrightness.clear()

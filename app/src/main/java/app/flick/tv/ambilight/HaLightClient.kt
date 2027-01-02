@@ -124,6 +124,29 @@ class HaLightClient(private val configStore: EcosystemConfigStore) {
 
     suspend fun restore(snapshot: LightSnapshot): Boolean = coreClient.restore(snapshot.toCore())
 
+    /**
+     * Restores pre-session light snapshots safely: never turns a light back ON if it is
+     * already OFF externally, and during TV standby skips restoring lights ON while HA's
+     * room daylight rules suppress automatic lighting.
+     */
+    suspend fun restoreSnapshots(snapshots: List<LightSnapshot>, reason: String) {
+        val suppressTurnOn = reason == "standby" && isDaytimeLightSuppress()
+        for (snap in snapshots) {
+            if (snap.isOn) {
+                val live = getState(snap.entityId, quiet404 = true)
+                if (live != null && !live.isOn) {
+                    FaserfLogger.i("Ambilight", "Skipping restore ON for ${snap.entityId} (already OFF, reason=$reason)")
+                    continue
+                }
+                if (suppressTurnOn) {
+                    FaserfLogger.i("Ambilight", "Skipping restore ON for ${snap.entityId} (daytime suppress, reason=$reason)")
+                    continue
+                }
+            }
+            restore(snap)
+        }
+    }
+
     suspend fun setAdaptiveLightingManualControl(
         switchEntity: String,
         lights: List<String>,
@@ -164,9 +187,28 @@ class HaLightClient(private val configStore: EcosystemConfigStore) {
     suspend fun isSleepModeActive(): Boolean =
         coreClient.isSleepModeActive("input_boolean.sleep_mode_active")
 
+    /** Returns true when HA's living-room daylight rules suppress turning lights ON automatically. */
+    suspend fun isDaytimeLightSuppress(
+        coversEntityId: String = "binary_sensor.wohnzimmer_covers_open",
+        darkEntityId: String = "binary_sensor.dark_outside",
+        brightEntityId: String = "binary_sensor.daylight_bright_outside",
+        sunupSuppressEntityId: String = "binary_sensor.weekend_sunup_auto_light_suppress",
+    ): Boolean {
+        if (getRawState(coversEntityId) != "on") return false
+        return getRawState(darkEntityId) == "off" ||
+            getRawState(brightEntityId) == "on" ||
+            getRawState(sunupSuppressEntityId) == "on"
+    }
+
     /** Reads `input_text.wz_manual_off_lights` CSV of lamps manually turned OFF this session. */
-    suspend fun getManualOffLights(entityId: String = "input_text.wz_manual_off_lights"): Set<String> = withContext(dispatcher) {
-        val (base, token) = auth() ?: return@withContext emptySet()
+    suspend fun getManualOffLights(entityId: String = "input_text.wz_manual_off_lights"): Set<String> {
+        val raw = getRawState(entityId).orEmpty()
+        if (raw.isBlank() || raw == "unknown" || raw == "unavailable") return emptySet()
+        return raw.split(',').map { it.trim().lowercase() }.filter { it.isNotBlank() }.toSet()
+    }
+
+    private suspend fun getRawState(entityId: String): String? = withContext(dispatcher) {
+        val (base, token) = auth() ?: return@withContext null
         runCatching {
             val req = Request.Builder()
                 .url("$base/api/states/$entityId")
@@ -174,12 +216,10 @@ class HaLightClient(private val configStore: EcosystemConfigStore) {
                 .get()
                 .build()
             http.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return@use emptySet()
-                val raw = JSONObject(resp.body?.string().orEmpty()).optString("state", "")
-                if (raw.isBlank() || raw == "unknown" || raw == "unavailable") return@use emptySet()
-                raw.split(',').map { it.trim().lowercase() }.filter { it.isNotBlank() }.toSet()
+                if (!resp.isSuccessful) return@use null
+                JSONObject(resp.body?.string().orEmpty()).optString("state", "").takeIf { it.isNotBlank() }
             }
-        }.getOrDefault(emptySet())
+        }.getOrNull()
     }
 
     /** Fires `cevlon_wallpaper_sync` event so HA stays synced with screensaver/dimming state. */
