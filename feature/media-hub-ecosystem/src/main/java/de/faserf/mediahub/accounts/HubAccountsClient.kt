@@ -105,6 +105,7 @@ class HubAccountsClient(
         provider: String,
         cookie: String = "",
         tokenJson: String = "",
+        accessToken: String = "",
         linkBothYouTube: Boolean = true,
         deviceId: String = "android",
     ): ProviderConnectResult = withContext(Dispatchers.IO) {
@@ -112,6 +113,7 @@ class HubAccountsClient(
             .put("provider", provider)
             .put("cookie", cookie)
             .put("token_json", tokenJson)
+            .put("access_token", accessToken)
             .put("link_both_youtube", linkBothYouTube)
             .put("device_id", deviceId)
         postJson("/api/v1/accounts/sync/provider-session", body) { json ->

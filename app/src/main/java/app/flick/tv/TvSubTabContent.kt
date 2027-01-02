@@ -55,6 +55,7 @@ internal fun TvSubTabContent(
     onBindWidgetsFocus: (() -> Unit) -> Unit,
     onMessage: (String) -> Unit,
     onMoveToHeader: (() -> Unit)? = null,
+    onShowNowPlaying: ((Boolean) -> Unit)? = null,
 ) {
     Box(Modifier.fillMaxSize()) {
         val subTabTopInset = SUB_TAB_TOP_INSET_DP.dp
@@ -101,6 +102,7 @@ internal fun TvSubTabContent(
                 topContentInset = subTabTopInset,
                 embeddedInLauncher = true,
                 onMoveToHeader = onMoveToHeader,
+                onOpenFullNowPlaying = onShowNowPlaying?.let { cb -> { cb(true) } },
             )
             LauncherTab.HomeAssistant -> HomeAssistantTabScreen(
                 configStore = ecosystem.configStore,

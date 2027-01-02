@@ -123,17 +123,6 @@ internal fun MusicTvLauncherSubBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (currentTrack != null) {
-                Box(modifier = Modifier.widthIn(max = 260.dp)) {
-                    TvFloatingMiniPlayerPill(
-                        track = currentTrack,
-                        isPlaying = isPlaying,
-                        onOpen = onOpenNowPlaying,
-                        onTogglePlay = onTogglePlayPause,
-                        controller = controller,
-                    )
-                }
-            }
             SubBarPill(
                 label = "${activeSource.shortLabel} ▾",
                 icon = null,

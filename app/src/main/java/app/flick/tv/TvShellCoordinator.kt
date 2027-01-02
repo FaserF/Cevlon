@@ -418,6 +418,7 @@ internal fun TvShellCoordinator(
                 onBindWidgetsFocus = { focusTabAction = it },
                 onMessage = onMessage,
                 onMoveToHeader = { markUserActivity(); headerFocusTrigger++ },
+                onShowNowPlaying = onShowNowPlaying,
             )
         }
 

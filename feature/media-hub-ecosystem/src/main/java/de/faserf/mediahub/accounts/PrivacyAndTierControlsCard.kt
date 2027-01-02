@@ -3,12 +3,14 @@ package de.faserf.mediahub.accounts
 
 import de.faserf.mediahub.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
@@ -67,12 +69,13 @@ fun PrivacyAndTierControlsCard(
                 Icon(Icons.Rounded.Security, contentDescription = null, tint = Color(0xFF22C55E))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Separate Per-Device Login (Recommended)",
+                        if (sharingEnabled) "Hub Account Sync Active (Phone ↔ TV)" else "Separate Per-Device Login",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        "AES-256-GCM Keystore vault · zero telemetry · Phone, TV & Server stay isolated.",
+                        if (sharingEnabled) "AES-256-GCM Keystore vault + encrypted Hub sync · sessions mirror across your signed-in devices."
+                        else "AES-256-GCM Keystore vault · zero telemetry · Phone, TV & Server stay isolated.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -101,7 +104,13 @@ fun PrivacyAndTierControlsCard(
                 }
             }
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable {
+                        privacy = vault.updatePrivacy { it.copy(strictFreeTierFiltering = !it.strictFreeTierFiltering) }
+                    }
+                    .padding(vertical = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -121,7 +130,13 @@ fun PrivacyAndTierControlsCard(
                 )
             }
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable {
+                        privacy = vault.updatePrivacy { it.copy(incognitoMode = !it.incognitoMode) }
+                    }
+                    .padding(vertical = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -141,16 +156,30 @@ fun PrivacyAndTierControlsCard(
                 )
             }
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable {
+                        val next = !sharingEnabled
+                        privacy = vault.updatePrivacy {
+                            it.copy(
+                                sessionIsolationMode = if (next) SessionIsolationMode.SHARED_WITH_HUB_OPT_IN
+                                else SessionIsolationMode.SEPARATE_PER_DEVICE,
+                                allowHubSync = next,
+                            )
+                        }
+                    }
+                    .padding(vertical = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(stringResource(R.string.media_share_session_hub), style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        "Optional. Sharing raw cookies across different IPs may trigger provider re-auth.",
+                        if (sharingEnabled) "Encrypted Hub sync active. Turn off anytime to isolate this device."
+                        else "Optional. Sharing cookies across different IPs may trigger provider re-auth.",
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (sharingEnabled) Color(0xFFF59E0B) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (sharingEnabled) Color(0xFF22C55E) else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Switch(
@@ -168,11 +197,11 @@ fun PrivacyAndTierControlsCard(
             }
             if (sharingEnabled) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = Color(0xFFF59E0B))
+                    Icon(Icons.Rounded.Security, contentDescription = null, tint = Color(0xFF22C55E))
                     Text(
-                        "Dual-IP risk active — recommended to re-login separately on each device.",
+                        "Encrypted Hub sync active — sessions mirror across signed-in devices.",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFFF59E0B),
+                        color = Color(0xFF22C55E),
                     )
                 }
             }

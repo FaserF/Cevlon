@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Brightness2
 import androidx.compose.material.icons.filled.Headphones
@@ -227,7 +228,14 @@ fun TvNowPlayingScreen(
                                     .pauseShrink(ui.isPlaying)
                                     .clip(RoundedCornerShape(20.dp))
                                     .background(FaserfDarkColors.Surface2),
+                                contentAlignment = Alignment.Center,
                             ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MusicNote,
+                                    contentDescription = null,
+                                    tint = Color.White.copy(alpha = 0.28f),
+                                    modifier = Modifier.size(artSize * 0.36f),
+                                )
                                 val artUrl = ui.track?.artworkUrl.orEmpty()
                                 if (artUrl.isNotBlank()) {
                                     AsyncImage(

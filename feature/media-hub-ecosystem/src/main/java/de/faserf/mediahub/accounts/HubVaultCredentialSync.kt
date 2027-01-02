@@ -215,9 +215,15 @@ suspend fun HubAccountsClient.syncWithLocalVault(
     val canMirror = vault.readPrivacy().canMirrorCredentialsToHub
     if (canMirror) {
         val localSp = vault.readSpotify()?.spDc.orEmpty().trim()
+        val localSpToken = vault.readSpotify()?.accessToken.orEmpty().trim()
         val hubSpConnected = status.providers["spotify"]?.connected == true
-        if (localSp.length >= 16 && !hubSpConnected) {
-            val res = connectSession(provider = "spotify", cookie = localSp, deviceId = deviceId)
+        if ((localSp.length >= 16 || localSpToken.isNotBlank()) && !hubSpConnected) {
+            val res = connectSession(
+                provider = "spotify",
+                cookie = localSp,
+                accessToken = localSpToken,
+                deviceId = deviceId,
+            )
             if (res.ok) pushed.add("spotify")
         }
         val localYt = vault.readYouTube()?.cookieHeader.orEmpty().trim()
