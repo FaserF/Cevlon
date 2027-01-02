@@ -42,6 +42,11 @@ object RemoteMediaSessionRepository {
     val expandedSheetOpen: StateFlow<Boolean> = _expandedSheetOpen.asStateFlow()
 
     private val _optimisticPlayState = MutableStateFlow<Map<String, Pair<Boolean, Long>>>(emptyMap())
+    private val _dismissedFingerprints = MutableStateFlow<Set<String>>(emptySet())
+    val dismissedFingerprints: StateFlow<Set<String>> = _dismissedFingerprints.asStateFlow()
+    private val HA_DUMMY_TITLES = setOf("not provided", "none", "n/a", "null", "idle", "off", "no title", "unknown", "unavailable")
+    fun dismissFingerprint(fp: String) { if (fp.isNotBlank()) _dismissedFingerprints.value = _dismissedFingerprints.value + fp }
+    fun clearDismissedFingerprint(fp: String) { if (fp in _dismissedFingerprints.value) _dismissedFingerprints.value = _dismissedFingerprints.value - fp }
 
     private val _speedIndex = MutableStateFlow(1) // 1.0f default
     private val SPEED_STEPS = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
@@ -230,8 +235,7 @@ object RemoteMediaSessionRepository {
             val rawDetail = entity.detail.trim().takeIf {
                 it.isNotBlank() &&
                     !it.equals(entity.state, ignoreCase = true) &&
-                    !it.equals("unknown", ignoreCase = true) &&
-                    !it.equals("unavailable", ignoreCase = true)
+                    it.lowercase() !in HA_DUMMY_TITLES
             }.orEmpty()
             if (!isPlaying && rawDetail.isBlank()) continue
             seenRemoteIds.add(entity.entityId)

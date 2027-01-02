@@ -33,6 +33,10 @@ internal suspend fun FaserfPlaybackController.resolvePlayableUrl(
 ): ResolvedPlayback? {
     val enriched = if (track.title.isBlank() || track.artist.isBlank()) innerTubeAudio.normalizeSpotifyTrack(track) else track
     val provider = MusicSourceProvider.fromRaw(enriched.source)
+    // Live radio stations must play strictly via their direct HTTPS stream URL and never fall back to Jellyfin/InnerTube.
+    if (provider == MusicSourceProvider.RADIO) {
+        return resolveOfflineDirectTier(enriched)
+    }
     val order = WaterfallStreamResolver.HYBRID_AUDIO_WATERFALL_ORDER.filterNot { it in skipTiers }
 
     if (StreamSourceTier.OFFLINE_CACHE in order) {
@@ -188,6 +192,7 @@ internal fun FaserfPlaybackController.loadTrackIntoMediaController(
     }
     val bitrateKbps = _uiState.value.musicBitratePreset.toKbpsOrDefault()
     val cacheKey = TrackCacheKeyPolicy.keyFor(track.source, track.id, bitrateKbps)
+    val isLiveRadio = MusicSourceProvider.fromRaw(track.source) == MusicSourceProvider.RADIO
     val item = MediaItem.Builder()
         .setMediaId(track.id)
         .setUri(resolved.url)
@@ -197,8 +202,9 @@ internal fun FaserfPlaybackController.loadTrackIntoMediaController(
             if (m.equals("application/x-mpegURL", ignoreCase = true) || m.equals("application/dash+xml", ignoreCase = true)) {
                 setMimeType(m)
             }
+            // Never cache unbounded live radio streams under a track disk cache key.
+            if (!isLiveRadio) setCustomCacheKey(cacheKey)
         }
-        .setCustomCacheKey(cacheKey)
         .setRequestMetadata(MediaItem.RequestMetadata.Builder().setExtras(extras).build())
         .setMediaMetadata(
             MediaMetadata.Builder()

@@ -71,7 +71,6 @@ sealed interface EcosystemOverlay {
      */
     val showsFloatingMiniPlayer: Boolean
         get() = when (this) {
-            is LauncherSettings,
             WallpaperAndStyle,
             is HomeChannelsManager,
             IntegrationsHub,

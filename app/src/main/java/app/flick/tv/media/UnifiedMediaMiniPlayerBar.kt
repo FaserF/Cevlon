@@ -306,6 +306,7 @@ internal fun rememberUnifiedMediaActions(
                 }
             },
             onDismiss = {
+                RemoteMediaSessionRepository.dismissFingerprint(envelope.sessionFingerprint)
                 when (envelope.source) {
                     NowPlayingSource.MUSIC -> {
                         if (ecosystem.playbackController.uiState.value.isPlaying) {
@@ -355,6 +356,7 @@ fun UnifiedMediaMiniPlayerBar(
     val handoffTargets by ecosystem.universalHandoff.allTargets.collectAsStateWithLifecycle()
     val haSnap by ecosystem.haLiveRepo.state.collectAsStateWithLifecycle()
     val selectedDeviceId by RemoteMediaSessionRepository.selectedDeviceId.collectAsStateWithLifecycle()
+    val dismissedFingerprints by RemoteMediaSessionRepository.dismissedFingerprints.collectAsStateWithLifecycle()
     val proactive by ecosystem.universalHandoff.proactiveSuggestion.collectAsStateWithLifecycle()
     val showExpandedSheet by RemoteMediaSessionRepository.expandedSheetOpen.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -410,7 +412,7 @@ fun UnifiedMediaMiniPlayerBar(
     androidx.compose.runtime.LaunchedEffect(computedSuggestion?.id) {
         ecosystem.universalHandoff.publishProactiveSuggestion(computedSuggestion)
     }
-    if (!activeEnvelope.isActive) return
+    if (!activeEnvelope.isActive || activeEnvelope.sessionFingerprint in dismissedFingerprints) return
 
     val actions = rememberUnifiedMediaActions(ecosystem, activeEnvelope, onSwitchToVideo)
     val isRemote = activeEnvelope.targetDeviceKind != TargetDeviceKind.LOCAL
@@ -419,6 +421,7 @@ fun UnifiedMediaMiniPlayerBar(
         else actions.onOpenPlayer()
     }
     val effectiveToggle = {
+        RemoteMediaSessionRepository.clearDismissedFingerprint(activeEnvelope.sessionFingerprint)
         if (isRemote) RemoteMediaSessionRepository.dispatchRemoteTogglePlayPause(ecosystem, activeEnvelope)
         else actions.onTogglePlayPause()
     }

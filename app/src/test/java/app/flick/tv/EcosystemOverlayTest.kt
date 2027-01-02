@@ -10,6 +10,7 @@ class EcosystemOverlayTest {
     fun floatingMiniPlayerHiddenInMediaMusicAndFullApps() {
         val hidden = listOf(
             EcosystemOverlay.None,
+            EcosystemOverlay.LauncherSettings(),
             EcosystemOverlay.Music,
             EcosystemOverlay.Media(),
             EcosystemOverlay.Cinema(),
@@ -41,7 +42,6 @@ class EcosystemOverlayTest {
     @Test
     fun floatingMiniPlayerAllowedOnLauncherSettingsPanels() {
         val allowed = listOf(
-            EcosystemOverlay.LauncherSettings(),
             EcosystemOverlay.WallpaperAndStyle,
             EcosystemOverlay.HomeChannelsManager(),
             EcosystemOverlay.IntegrationsHub,

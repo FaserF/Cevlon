@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -60,6 +61,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -171,15 +173,22 @@ fun TvNowPlayingScreen(
             ProvideFaserfTvPivotScroll(anchorFraction = 0.35f) {
                 if (showSignalPath) TvSignalPathDialogHost(controller, ui) { showSignalPath = false }
 
-                Row(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = FaserfTvTokens.DetailStartDp.dp, vertical = 56.dp),
-                    horizontalArrangement = Arrangement.spacedBy(44.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(0.45f), verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.Start) {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val isCompactHeight = maxHeight <= 600.dp
+                    val artSize = if (isCompactHeight) 168.dp else 220.dp
+                    val titleSp = if (isCompactHeight) 26f else TvPlayerHudTokens.TITLE_SP
+                    val colGap = if (isCompactHeight) 10.dp else 14.dp
+                    val hPad = if (isCompactHeight) 36.dp else FaserfTvTokens.DetailStartDp.dp
+                    val vPad = if (isCompactHeight) 20.dp else 36.dp
+                    Row(
+                        modifier = Modifier.fillMaxSize().padding(horizontal = hPad, vertical = vPad),
+                        horizontalArrangement = Arrangement.spacedBy(if (isCompactHeight) 28.dp else 44.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                    Column(Modifier.weight(0.45f), verticalArrangement = Arrangement.spacedBy(colGap), horizontalAlignment = Alignment.Start) {
                         Box(
                             Modifier
-                                .size(260.dp)
+                                .size(artSize)
                                 .pauseShrink(ui.isPlaying)
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(FaserfDarkColors.Surface2),
@@ -200,12 +209,15 @@ fun TvNowPlayingScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 ui.track?.title?.ifBlank { "Nothing Playing" } ?: "Nothing Playing",
-                                color = Color.White, fontSize = TvPlayerHudTokens.TITLE_SP.sp,
+                                color = Color.White, fontSize = titleSp.sp,
+                                lineHeight = (titleSp * 1.28f).sp,
                                 fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 listOfNotNull(ui.track?.artist?.takeIf { it.isNotBlank() }, ui.codecBadge.takeIf { it.isNotBlank() }).joinToString("  •  "),
-                                color = Color.White.copy(alpha = 0.85f), fontSize = TvPlayerHudTokens.ARTIST_SP.sp,
+                                color = Color.White.copy(alpha = 0.85f),
+                                fontSize = (if (isCompactHeight) 15f else TvPlayerHudTokens.ARTIST_SP).sp,
+                                lineHeight = (if (isCompactHeight) 20f else 26f).sp,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
@@ -214,34 +226,38 @@ fun TvNowPlayingScreen(
                             durationMs = ui.durationMs,
                             skipSegments = ui.sponsorSegments.map { WaveformSkipSegment(it.startMs, it.endMs, it.category) },
                         )
-                        Row(Modifier.graphicsLayer { alpha = chromeAlpha }, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.graphicsLayer { alpha = chromeAlpha }, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             TvTransportBtn(Icons.Default.Shuffle, if (ui.shuffle) "Shuffle ON" else "Shuffle OFF", controller::toggleShuffle, ui.shuffle)
                             TvTransportBtn(Icons.Default.SkipPrevious, "Previous", controller::skipPrevious)
-                            MorphingPlayPauseButton(ui.isPlaying, controller::togglePlayPause, size = 62.dp, accentColor = M3ExpressiveTokens.AccentPrimary, contentColor = M3ExpressiveTokens.SurfaceBase, isTv = true)
+                            MorphingPlayPauseButton(ui.isPlaying, controller::togglePlayPause, size = if (isCompactHeight) 56.dp else 62.dp, accentColor = M3ExpressiveTokens.AccentPrimary, contentColor = M3ExpressiveTokens.SurfaceBase, isTv = true)
                             TvTransportBtn(Icons.Default.SkipNext, "Next", controller::skipNext)
                             TvTransportBtn(if (ui.repeatMode == "one") Icons.Default.RepeatOne else Icons.Default.Repeat, "Repeat: ${ui.repeatMode}", controller::cycleRepeatMode, ui.repeatMode != "off")
+                        }
+                        Row(Modifier.graphicsLayer { alpha = chromeAlpha }, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             val liked = ui.track?.id?.let { it in ui.likedTrackIds } == true
                             TvTransportBtn(if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder, if (liked) "Unlike" else "Like", { controller.toggleLikeTrack() }, liked)
                             TvTransportBtn(if (showQueue) Icons.Default.Lyrics else Icons.AutoMirrored.Filled.QueueMusic, "Toggle lyrics or queue", { showQueue = !showQueue })
                             TvTransportBtn(Icons.Default.Brightness2, "OLED Blackout", { oledBlackout = true })
                             onToggleAudioOnly?.let { TvTransportBtn(Icons.Default.Headphones, "Audio Only", it) }
                         }
-                        Column(Modifier.graphicsLayer { alpha = chromeAlpha }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MusicStatsForNerdsHud(controller = controller)
+                        Column(Modifier.graphicsLayer { alpha = chromeAlpha }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (!isCompactHeight) MusicStatsForNerdsHud(controller = controller)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 SignalPathFidelityBadge(ui.signalPathReport.badgeLabel, ui.signalPathReport.isBitPerfect, ui.signalPathReport.fidelityScore, { controller.refreshSignalPath(); showSignalPath = true }, isTv = true)
                                 TvPillAction(Icons.Default.PhoneAndroid, stringResource(R.string.media_continue_phone)) { controller.sendUniversalHandoff("phone") }
                                 TvPillAction(Icons.Default.QrCode2, stringResource(R.string.mh_together)) { controller.startTogetherForCurrentTrack() }
                             }
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.tvAdaptiveGlass(tier = tvTier, shape = RoundedCornerShape(12.dp), baseFill = M3ExpressiveTokens.SurfaceContainerLow.copy(alpha = 0.27f)).padding(horizontal = 10.dp, vertical = 8.dp),
-                            ) {
-                                val qrPayload = if (ui.togetherRoomCode.isNotBlank()) "faserf-app://music?together=${ui.togetherRoomCode}" else "faserf-app://music"
-                                QrCodeImage(payload = qrPayload, sizeDp = 72.dp)
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(if (ui.togetherRoomCode.isNotBlank()) "Together Room ${ui.togetherRoomCode}" else "Scan QR to join on phone", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    ActionChip("Watch Video") { controller.watchCurrentTrackVideo() }
+                            if (!isCompactHeight) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.tvAdaptiveGlass(tier = tvTier, shape = RoundedCornerShape(12.dp), baseFill = M3ExpressiveTokens.SurfaceContainerLow.copy(alpha = 0.27f)).padding(horizontal = 10.dp, vertical = 8.dp),
+                                ) {
+                                    val qrPayload = if (ui.togetherRoomCode.isNotBlank()) "faserf-app://music?together=${ui.togetherRoomCode}" else "faserf-app://music"
+                                    QrCodeImage(payload = qrPayload, sizeDp = 72.dp)
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(if (ui.togetherRoomCode.isNotBlank()) "Together Room ${ui.togetherRoomCode}" else "Scan QR to join on phone", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        ActionChip("Watch Video") { controller.watchCurrentTrackVideo() }
+                                    }
                                 }
                             }
                             if (ui.statusMessage.isNotBlank()) {
@@ -282,13 +298,23 @@ fun TvNowPlayingScreen(
                                     }
                                 }
                             } else if (ui.lyrics.isEmpty()) {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Text(stringResource(R.string.media_synced_lyrics_hint), color = Color.White.copy(alpha = 0.72f), fontSize = 18.sp)
+                                Box(
+                                    Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 20.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        stringResource(R.string.media_synced_lyrics_hint),
+                                        color = Color.White.copy(alpha = 0.72f),
+                                        fontSize = 18.sp,
+                                        lineHeight = 25.sp,
+                                        textAlign = TextAlign.Center,
+                                    )
                                 }
                             } else {
                                 TvLiveKaraokeLyrics(controller = controller, lines = ui.lyrics)
                             }
                         }
+                    }
                     }
                 }
             }
