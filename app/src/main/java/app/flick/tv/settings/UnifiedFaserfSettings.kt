@@ -325,9 +325,9 @@ fun UnifiedFaserfSettingsHost(
                             id = "plugins_updates_hub_entry", title = "Plugins & Updates Hub",
                             summary = "Manage launcher OTA, fleet updates, installed plugins & marketplace",
                             iconKey = "plugins_updates", slotKey = PLUGINS_UPDATES_HUB_SLOT,
+                            fullBleed = true,
                             keywords = listOf("plugins", "updates", "ota", "marketplace"),
                         ),
-                        SettingsEntry.Action("open_legacy_store", "Open Classic Store & AI Studio", "Full-screen plugin studio and audio extension tools", iconKey = "apps", onClick = onOpenStore),
                     ),
                 ),
             ),
@@ -401,6 +401,7 @@ fun UnifiedFaserfSettingsHost(
             slotKey = slotKey, context = context, eco = eco, isTv = isTv,
             initialHubTabWire = activeEntryId, scope = scope,
             onOpenDocsUrl = onOpenDocsUrl,
+            onOpenStore = onOpenStore,
             onOpenPluginSettings = { slug ->
                 val (targetSection, targetEntry) = resolvePluginSettingsTarget(activeSchema, slug)
                 activeSectionId = targetSection

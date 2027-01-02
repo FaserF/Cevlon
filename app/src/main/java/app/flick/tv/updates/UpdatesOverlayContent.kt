@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.dp
 import app.flick.tv.BuildConfig
 import app.flick.tv.R
 import de.faserf.common.DeviceModeHelper
@@ -214,6 +215,7 @@ internal fun UpdatesOverlayContent(
         state = centerState,
         isTv = isTv,
         focusChangelog = focusChangelog,
+        bottomContentPadding = 40.dp + de.faserf.designsystem.components.LocalBottomBarInsetDp.current,
         onBack = dismissOverlay,
         onCheckAll = {
             updateController?.check(replaceInFlight = true)

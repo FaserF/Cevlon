@@ -2,6 +2,7 @@
 package app.flick.tv.settings
 
 import android.content.Context
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
@@ -49,6 +50,7 @@ internal fun UnifiedFaserfCustomSlotContent(
     initialHubTabWire: String?,
     scope: CoroutineScope,
     onOpenDocsUrl: (String) -> Unit,
+    onOpenStore: (() -> Unit)? = null,
     onOpenPluginSettings: (String) -> Unit,
     onMessage: (String) -> Unit,
 ) {
@@ -99,7 +101,7 @@ internal fun UnifiedFaserfCustomSlotContent(
                     selectedCategory = selectedCategory,
                 )
             }
-            val callbacks = remember(storeController, orchestrator, scope) {
+            val callbacks = remember(storeController, orchestrator, scope, onOpenStore) {
                 StorePluginHubBridge.buildCallbacks(
                     controller = storeController,
                     scope = scope,
@@ -114,6 +116,7 @@ internal fun UnifiedFaserfCustomSlotContent(
                     onLoadReleaseNotes = { orchestrator.loadReleaseNotes(it) },
                     itemsProvider = { orchestrator.allItems.value },
                     onOpenPluginSettings = { entry -> onOpenPluginSettings(entry.slug) },
+                    onOpenAiStudio = onOpenStore,
                     onOpenUrl = onOpenDocsUrl,
                     onMessage = onMessage,
                 )
@@ -123,7 +126,8 @@ internal fun UnifiedFaserfCustomSlotContent(
                 callbacks = callbacks,
                 isTv = isTv,
                 showHeader = false,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 420.dp, max = 960.dp),
+                bottomContentPadding = 36.dp + de.faserf.designsystem.components.LocalBottomBarInsetDp.current,
+                modifier = Modifier.fillMaxSize(),
             )
         }
         PrivateDnsSettingsPluginFacet.SLOT_ID -> {

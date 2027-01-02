@@ -4,6 +4,7 @@ package app.flick.tv
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import app.flick.tv.automation.RoutineStudioScreen
 import app.flick.tv.diagnostics.IssueReporterSettingsScreen
 import app.flick.tv.notifications.AiNotificationHubScreen
@@ -107,6 +108,7 @@ internal fun FaserfUtilityOverlayRoute(
         EcosystemOverlay.IssueReporter -> IssueReporterSettingsScreen(onBack = dismissOverlay, onMessage = onMessage)
         EcosystemOverlay.PwaManager -> PwaManagerScreen(
             onClose = dismissOverlay,
+            bottomContentPadding = 16.dp + de.faserf.designsystem.components.LocalBottomBarInsetDp.current,
             onLaunchPwa = { pwa -> PwaLauncherBridge.tryLaunch(context, "${PwaLauncherBridge.PKG_PREFIX}${pwa.id}") },
         )
         is EcosystemOverlay.HaHybridApp -> HaHybridAppScreen(
