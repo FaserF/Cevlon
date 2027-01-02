@@ -97,6 +97,38 @@ fun AmbilightSettingsItems(
             tuningStore.update { it.copy(ambilightWarmthBias = next) }
             onNotice("Warmth balance: ${(next * 100).toInt()}%")
         }
+        AmbilightRow(
+            title = "Direct BLE strip (H6199)",
+            detail = if (tuning.ambilightBleEnabled) "ON · 15-zone local Bluetooth LE (${tuning.ambilightBleMac.ifBlank { "auto-scan" }})" else "OFF · Use Home Assistant only",
+            icon = Icons.Default.Tune,
+        ) {
+            val next = !tuning.ambilightBleEnabled
+            tuningStore.update { it.copy(ambilightBleEnabled = next) }
+            onNotice("BLE Ambilight: ${if (next) "ON" else "OFF"}")
+        }
+        AmbilightRow(
+            title = "Strip coverage (15 zones)",
+            detail = if (tuning.ambilightBleSides == "3_sided") "3-sided · Left, Top, Right (4 / 7 / 4)" else "4-sided · Left, Top, Right, Bottom (3 / 5 / 3 / 4)",
+            icon = Icons.Default.Tune,
+        ) {
+            val next = if (tuning.ambilightBleSides == "3_sided") "4_sided" else "3_sided"
+            tuningStore.update { it.copy(ambilightBleSides = next) }
+            onNotice("Strip coverage: ${if (next == "3_sided") "3-sided" else "4-sided"}")
+        }
+        AmbilightRow(
+            title = "Smooth gradient & per-zone brightness",
+            detail = "Gradient: ${if (tuning.ambilightBleGradient) "ON" else "OFF"} · Brightness: ${if (tuning.ambilightBlePerZoneBrightness) "ON" else "OFF"}",
+            icon = Icons.Default.Palette,
+        ) {
+            val (nextGrad, nextBri) = when {
+                tuning.ambilightBleGradient && tuning.ambilightBlePerZoneBrightness -> true to false
+                tuning.ambilightBleGradient && !tuning.ambilightBlePerZoneBrightness -> false to true
+                !tuning.ambilightBleGradient && tuning.ambilightBlePerZoneBrightness -> false to false
+                else -> true to true
+            }
+            tuningStore.update { it.copy(ambilightBleGradient = nextGrad, ambilightBlePerZoneBrightness = nextBri) }
+            onNotice("Gradient=${if (nextGrad) "ON" else "OFF"}, Per-zone brightness=${if (nextBri) "ON" else "OFF"}")
+        }
         if (hasSegments) {
             AmbilightRow(
                 title = "Calibrate segments",

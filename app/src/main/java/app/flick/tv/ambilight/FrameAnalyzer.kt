@@ -95,7 +95,10 @@ data class FrameAnalysis(
     val dominantColor: RgbColor,
     val isBlackFrame: Boolean,
     val meanLuma: Float,
+    val segmentLumas: List<Float> = emptyList(),
 )
+
+private data class RegionSample(val rgb: RgbColor, val meanLuma: Float)
 
 /**
  * Pure ARGB frame analyzer:
@@ -133,7 +136,8 @@ object FrameAnalyzer {
         val meanLuma = (lumaSum / total).toFloat()
         if (meanLuma < BLACK_LUMA_THRESHOLD) {
             val segs = List(expectedSegments.coerceAtLeast(0)) { RgbColor(0, 0, 0) }
-            return FrameAnalysis(segs, RgbColor(0, 0, 0), isBlackFrame = true, meanLuma = meanLuma)
+            val lumas = List(expectedSegments.coerceAtLeast(0)) { meanLuma }
+            return FrameAnalysis(segs, RgbColor(0, 0, 0), isBlackFrame = true, meanLuma = meanLuma, segmentLumas = lumas)
         }
 
         // Detect top/bottom letterbox bars (up to 25% each side) so cinema bars don't wash out top/bottom segments.
@@ -149,25 +153,31 @@ object FrameAnalyzer {
         val activeHeight = (activeBottom - activeTop + 1).coerceAtLeast(1)
 
         val rects = layout.segmentRects()
-        val rawSegments = rects.map { rect ->
+        val rawSamples = rects.map { rect ->
             val x0 = (rect.left * width).roundToInt().coerceIn(0, width - 1)
             val x1 = (rect.right * width).roundToInt().coerceIn(x0 + 1, width)
             val y0 = (activeTop + rect.top * activeHeight).roundToInt().coerceIn(activeTop, activeBottom)
             val y1 = (activeTop + rect.bottom * activeHeight).roundToInt().coerceIn(y0 + 1, activeBottom + 1)
             sampleRegionAverage(pixels, width, x0, y0, x1, y1)
         }
-        val segments = if (expectedSegments > 0 && rawSegments.size != expectedSegments) {
-            List(expectedSegments) { i ->
-                val mapped = ((i.toFloat() / expectedSegments) * rawSegments.size).toInt()
-                    .coerceIn(0, (rawSegments.size - 1).coerceAtLeast(0))
-                rawSegments.getOrElse(mapped) { RgbColor(0, 0, 0) }
+        val (segments, segmentLumas) = if (expectedSegments > 0 && rawSamples.size != expectedSegments) {
+            val colors = List(expectedSegments) { i ->
+                val mapped = ((i.toFloat() / expectedSegments) * rawSamples.size).toInt()
+                    .coerceIn(0, (rawSamples.size - 1).coerceAtLeast(0))
+                rawSamples.getOrNull(mapped)?.rgb ?: RgbColor(0, 0, 0)
             }
+            val lumas = List(expectedSegments) { i ->
+                val mapped = ((i.toFloat() / expectedSegments) * rawSamples.size).toInt()
+                    .coerceIn(0, (rawSamples.size - 1).coerceAtLeast(0))
+                rawSamples.getOrNull(mapped)?.meanLuma ?: meanLuma
+            }
+            colors to lumas
         } else {
-            rawSegments
+            rawSamples.map { it.rgb } to rawSamples.map { it.meanLuma }
         }
 
         val dominant = computeDominantColor(pixels, width, activeTop, activeBottom)
-        return FrameAnalysis(segments, dominant, isBlackFrame = false, meanLuma = meanLuma)
+        return FrameAnalysis(segments, dominant, isBlackFrame = false, meanLuma = meanLuma, segmentLumas = segmentLumas)
     }
 
     private fun rowMeanLuma(pixels: IntArray, width: Int, y: Int): Float {
@@ -183,14 +193,17 @@ object FrameAnalyzer {
         return (sum / width).toFloat()
     }
 
-    private fun sampleRegionAverage(pixels: IntArray, width: Int, x0: Int, y0: Int, x1: Int, y1: Int): RgbColor {
+    private fun sampleRegionAverage(pixels: IntArray, width: Int, x0: Int, y0: Int, x1: Int, y1: Int): RegionSample {
         var rLinSum = 0.0
         var gLinSum = 0.0
         var bLinSum = 0.0
+        var weightSum = 0.0
+        var lumaSum = 0.0
         var count = 0L
         var fallbackRLin = 0.0
         var fallbackGLin = 0.0
         var fallbackBLin = 0.0
+        var fallbackLuma = 0.0
         var fallbackCount = 0L
         for (y in y0 until y1) {
             val rowStart = y * width
@@ -202,27 +215,38 @@ object FrameAnalyzer {
                 val rLin = ColorMath.srgbToLinear(r)
                 val gLin = ColorMath.srgbToLinear(g)
                 val bLin = ColorMath.srgbToLinear(b)
-                fallbackRLin += rLin; fallbackGLin += gLin; fallbackBLin += bLin; fallbackCount++
                 val luma = 0.2126f * r + 0.7152f * g + 0.0722f * b
+                fallbackRLin += rLin; fallbackGLin += gLin; fallbackBLin += bLin; fallbackLuma += luma; fallbackCount++
                 if (luma >= LETTERBOX_LUMA_THRESHOLD) {
-                    rLinSum += rLin; gLinSum += gLin; bLinSum += bLin; count++
+                    val hsv = ColorMath.rgbToHsv(RgbColor(r, g, b))
+                    val s = hsv[1]
+                    val v = hsv[2]
+                    val w = ((0.20f + s * s * 2.8f) * (0.35f + 0.65f * v)).toDouble()
+                    rLinSum += rLin * w; gLinSum += gLin * w; bLinSum += bLin * w; weightSum += w
+                    lumaSum += luma; count++
                 }
             }
         }
-        return if (count > 0L) {
-            RgbColor(
-                r = ColorMath.linearToSrgb((rLinSum / count).toFloat()),
-                g = ColorMath.linearToSrgb((gLinSum / count).toFloat()),
-                b = ColorMath.linearToSrgb((bLinSum / count).toFloat()),
+        return if (count > 0L && weightSum > 0.0) {
+            RegionSample(
+                RgbColor(
+                    r = ColorMath.linearToSrgb((rLinSum / weightSum).toFloat()),
+                    g = ColorMath.linearToSrgb((gLinSum / weightSum).toFloat()),
+                    b = ColorMath.linearToSrgb((bLinSum / weightSum).toFloat()),
+                ),
+                (lumaSum / count).toFloat(),
             )
         } else if (fallbackCount > 0L) {
-            RgbColor(
-                r = ColorMath.linearToSrgb((fallbackRLin / fallbackCount).toFloat()),
-                g = ColorMath.linearToSrgb((fallbackGLin / fallbackCount).toFloat()),
-                b = ColorMath.linearToSrgb((fallbackBLin / fallbackCount).toFloat()),
+            RegionSample(
+                RgbColor(
+                    r = ColorMath.linearToSrgb((fallbackRLin / fallbackCount).toFloat()),
+                    g = ColorMath.linearToSrgb((fallbackGLin / fallbackCount).toFloat()),
+                    b = ColorMath.linearToSrgb((fallbackBLin / fallbackCount).toFloat()),
+                ),
+                (fallbackLuma / fallbackCount).toFloat(),
             )
         } else {
-            RgbColor(0, 0, 0)
+            RegionSample(RgbColor(0, 0, 0), 0f)
         }
     }
 

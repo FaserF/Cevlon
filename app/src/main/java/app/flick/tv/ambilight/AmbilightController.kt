@@ -46,6 +46,7 @@ class AmbilightController(
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val haClient = HaLightClient(ecosystemStore)
+    private val bleClient = GoveeH6199BleClient(appContext)
     private val musicSync = MusicPaletteSync(haClient)
     private val artworkResolver = MediaArtworkColorResolver(appContext)
     private val budget = BudgetGuard(appContext)
@@ -149,63 +150,57 @@ class AmbilightController(
         val cfg = tuningStore.current
         if (!cfg.ambilightEnabled || active) return
         active = true
-        lastLampConfigSignature = AmbilightDirectPaletteHandler.lampConfigSignature(cfg)
-        mode = "starting"
-        lastError = ""
-        snapshots.clear(); activeLights.clear(); lastSentRgb.clear(); lastSentBrightness.clear()
-        lastSendMsByEntity.clear(); smoothedRgbByEntity.clear(); brightnessEngine.reset()
-        blackSinceMs = 0L; val now = SystemClock.elapsedRealtime()
-        lastStateRefreshMs = now; lastEnvRefreshMs = now
+        try {
+            lastLampConfigSignature = AmbilightDirectPaletteHandler.lampConfigSignature(cfg)
+            mode = "starting"
+            lastError = ""
+            snapshots.clear(); activeLights.clear(); lastSentRgb.clear(); lastSentBrightness.clear()
+            lastSendMsByEntity.clear(); smoothedRgbByEntity.clear(); brightnessEngine.reset()
+            blackSinceMs = 0L; val now = SystemClock.elapsedRealtime()
+            lastStateRefreshMs = now; lastEnvRefreshMs = now
 
-        val lamps = configuredLamps(cfg)
-        val darkOutside = haClient.isDarkOutside()
-        val manualOffLights = haClient.getManualOffLights()
-        nightModeActive = haClient.isSleepModeActive()
-        haClient.setInputBoolean(HA_AMBI_HELPER, turnOn = true)
+            val lamps = configuredLamps(cfg)
+            val darkOutside = haClient.isDarkOutside()
+            val manualOffLights = haClient.getManualOffLights()
+            nightModeActive = haClient.isSleepModeActive()
+            haClient.setInputBoolean(HA_AMBI_HELPER, turnOn = true)
 
-        for (lamp in lamps) {
-            haClient.getState(lamp.entityId, quiet404 = true)?.let { snap ->
-                snapshots[lamp.entityId] = snap
-                if (snap.isOn) {
-                    activeLights[lamp.entityId] = true
-                } else if (cfg.ambilightAutoTurnOnDark && darkOutside && lamp.entityId.lowercase() !in manualOffLights) {
-                    val startBri = lamp.minBrightnessPct.coerceIn(1, 100)
-                    val ok = haClient.setColor(listOf(lamp.entityId), AmbilightDirectPaletteHandler.WARM_START_RGB, transitionSeconds = 2.0, brightnessPct = startBri)
-                    if (ok) {
+            for (lamp in lamps) {
+                haClient.getState(lamp.entityId, quiet404 = true)?.let { snap ->
+                    snapshots[lamp.entityId] = snap
+                    if (snap.isOn) {
                         activeLights[lamp.entityId] = true
-                        lastSentBrightness[lamp.entityId] = startBri
-                        FaserfLogger.i("Ambilight", "Auto-turned ON ${lamp.entityId} at min $startBri% (dark outside)")
+                    } else if (cfg.ambilightAutoTurnOnDark && darkOutside && lamp.entityId.lowercase() !in manualOffLights) {
+                        val startBri = lamp.minBrightnessPct.coerceIn(1, 100)
+                        val ok = haClient.setColor(listOf(lamp.entityId), AmbilightDirectPaletteHandler.WARM_START_RGB, 2.0, startBri)
+                        if (ok) { activeLights[lamp.entityId] = true; lastSentBrightness[lamp.entityId] = startBri }
+                    } else if (lamp.entityId.lowercase() in manualOffLights) {
+                        FaserfLogger.i("Ambilight", "Respecting manual-OFF lock for ${lamp.entityId}")
                     }
-                } else if (lamp.entityId.lowercase() in manualOffLights) {
-                    FaserfLogger.i("Ambilight", "Respecting manual-OFF lock for ${lamp.entityId}")
                 }
             }
-        }
 
-        val activeIds = activeLights.keys.toList()
-        if (activeIds.isEmpty()) {
-            mode = "waiting_lights_on"
-        } else {
-            mode = "capturing"
-            pauseAdaptiveLighting(cfg, lamps, activeIds, manualControl = true)
-        }
-
-        ensureScreenCaptureRunning()
-        workerJob?.cancel()
-        workerJob = scope.launch { processLoop() }
-        directPaletteJob?.cancel()
-        directPaletteJob = scope.launch { collectDirectPalettes() }
-        statePollJob?.cancel()
-        statePollJob = scope.launch {
-            while (active) {
-                delay(STATE_REFRESH_INTERVAL_MS)
-                if (!active || calibrating) continue
-                val pollNow = SystemClock.elapsedRealtime()
-                val curCfg = tuningStore.current
-                refreshEnvIfDue(pollNow)
-                refreshTrackedStatesIfDue(pollNow, curCfg, configuredLamps(curCfg))
-                ensureScreenCaptureRunning()
+            val activeIds = activeLights.keys.toList()
+            if (activeIds.isEmpty()) mode = "waiting_lights_on" else {
+                mode = "capturing"; pauseAdaptiveLighting(cfg, lamps, activeIds, manualControl = true)
             }
+            ensureScreenCaptureRunning()
+            if (cfg.ambilightBleEnabled) bleClient.start(cfg)
+            workerJob?.cancel(); workerJob = scope.launch { processLoop() }
+            directPaletteJob?.cancel(); directPaletteJob = scope.launch { collectDirectPalettes() }
+            statePollJob?.cancel(); statePollJob = scope.launch {
+                while (active) {
+                    delay(STATE_REFRESH_INTERVAL_MS)
+                    if (!active || calibrating) continue
+                    val pollNow = SystemClock.elapsedRealtime()
+                    val curCfg = tuningStore.current
+                    refreshEnvIfDue(pollNow)
+                    refreshTrackedStatesIfDue(pollNow, curCfg, configuredLamps(curCfg))
+                    ensureScreenCaptureRunning()
+                }
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            active = false; mode = "off"; throw e
         }
     }
 
@@ -223,9 +218,14 @@ class AmbilightController(
             AmbilightIpcBridge.sendConfig(appContext, paused = true, slowPollMode = false)
             mode = "direct_${palette!!.source}"
             val cfg = tuningStore.current
-            if (!cfg.ambilightEnabled || activeLights.isEmpty()) return@collectLatest
+            if (!cfg.ambilightEnabled) return@collectLatest
+            if (cfg.ambilightBleEnabled) {
+                bleClient.onDirectPalette(palette!!, cfg, AmbilightProfile.resolve(cfg), nightModeActive)
+            }
+            val haLights = activeLights.filterKeys { !bleClient.isOverridingEntity(it, cfg) }
+            if (haLights.isEmpty()) return@collectLatest
             AmbilightDirectPaletteHandler.pushDirectPalette(
-                palette, cfg, configuredLamps(cfg), activeLights, lastSentRgb, lastSentBrightness,
+                palette, cfg, configuredLamps(cfg), haLights, lastSentRgb, lastSentBrightness,
                 lastSendMsByEntity, nightModeActive, budget, haClient, SystemClock.elapsedRealtime(),
                 onSuccess = { ts -> lastUpdateMs = ts },
                 onFailure = { handleHaFailure() },
@@ -233,19 +233,9 @@ class AmbilightController(
         }
     }
 
-    private suspend fun pauseAdaptiveLighting(
-        cfg: TuningConfig,
-        lamps: List<SpatialLampSpec>,
-        entityIds: List<String>,
-        manualControl: Boolean,
-    ) {
-        val grouped = entityIds.groupBy { id ->
-            resolveAdaptiveLightingSwitch(cfg, lamps.firstOrNull { it.entityId.equals(id, ignoreCase = true) })
-        }
-        for ((sw, ids) in grouped) {
-            if (sw.isNotBlank() && ids.isNotEmpty()) {
-                haClient.setAdaptiveLightingManualControl(sw, ids, manualControl)
-            }
+    private suspend fun pauseAdaptiveLighting(cfg: TuningConfig, lamps: List<SpatialLampSpec>, entityIds: List<String>, manualControl: Boolean) {
+        for ((sw, ids) in entityIds.groupBy { id -> resolveAdaptiveLightingSwitch(cfg, lamps.firstOrNull { it.entityId.equals(id, ignoreCase = true) }) }) {
+            if (sw.isNotBlank() && ids.isNotEmpty()) haClient.setAdaptiveLightingManualControl(sw, ids, manualControl)
         }
     }
 
@@ -266,6 +256,7 @@ class AmbilightController(
             }
 
             val profile = AmbilightProfile.resolve(cfg)
+            if (cfg.ambilightBleEnabled) bleClient.onFrame(frame, cfg, profile, nightModeActive)
             val analysis = SpatialFrameAnalyzer.analyze(ColorMath.stripOverlayTint(frame.pixels, activeEyeCareOverlayArgb()), frame.width, frame.height)
             if (analysis.isBlackFrame) {
                 if (blackSinceMs == 0L) blackSinceMs = now
@@ -289,36 +280,25 @@ class AmbilightController(
             mode = "capturing"
 
             val targets = SpatialFrameAnalyzer.resolveTargets(
-                analysis = analysis,
-                lamps = lamps,
-                brightnessEngine = brightnessEngine,
-                dynamicBrightness = cfg.ambilightDynamicBrightness,
-                nightModeActive = nightModeActive,
-                nightMaxBrightnessPct = cfg.ambilightNightMaxBrightness,
-                saturationBoost = profile.saturationBoost,
-                warmthBias = cfg.ambilightWarmthBias,
-                smoothing = profile.smoothing,
+                analysis, lamps, brightnessEngine, cfg.ambilightDynamicBrightness, nightModeActive,
+                cfg.ambilightNightMaxBrightness, profile.saturationBoost, cfg.ambilightWarmthBias, profile.smoothing,
             )
 
             for (target in targets) {
                 val id = target.spec.entityId
-                if (activeLights[id] != true) continue
-                val minInterval = if (target.spec.zone == de.faserf.ambilight.LampZone.BEHIND_TV) {
-                    profile.segmentIntervalMs
-                } else {
-                    profile.wholeIntervalMs
-                }
+                if (activeLights[id] != true || bleClient.isOverridingEntity(id, cfg)) continue
+                val zp = profile.forZone(target.spec.zone)
                 val lastMs = lastSendMsByEntity[id] ?: 0L
-                if (now - lastMs < minInterval) continue
+                if (now - lastMs < zp.intervalMs) continue
 
                 val rawRgb = RgbColor(target.rgb.r, target.rgb.g, target.rgb.b)
-                val smoothFactor = (profile.smoothing + target.spec.distance.smoothingBonus).coerceIn(0f, 0.95f)
+                val smoothFactor = (zp.smoothing + target.spec.distance.smoothingBonus).coerceIn(0f, 0.95f)
                 val smoothed = smoothedRgbByEntity[id]?.let { ColorMath.ema(it, rawRgb, smoothFactor) } ?: rawRgb
                 smoothedRgbByEntity[id] = smoothed
 
                 val prevRgb = lastSentRgb[id]
                 val prevBri = lastSentBrightness[id]
-                val colorChanged = prevRgb == null || ColorMath.deltaE76(prevRgb, smoothed) >= profile.deltaE
+                val colorChanged = prevRgb == null || ColorMath.deltaE76(prevRgb, smoothed) >= zp.deltaE
                 val briChanged = cfg.ambilightDynamicBrightness && target.spec.dynamicBrightness &&
                     brightnessEngine.shouldSend(prevBri, target.brightnessPct)
 
@@ -327,12 +307,7 @@ class AmbilightController(
                         target.brightnessPct.coerceAtLeast(target.spec.minBrightnessPct)
                     } else null
                     val sendBri = rawBri?.let { if (de.faserf.hamqtt.dnd.CevlonDndCoordinator.isActiveForDevice()) (it * 0.55f).toInt().coerceAtLeast(target.spec.minBrightnessPct) else it }
-                    val ok = haClient.setColor(
-                        entities = listOf(id),
-                        color = smoothed,
-                        transitionSeconds = profile.transitionSeconds,
-                        brightnessPct = sendBri,
-                    )
+                    val ok = haClient.setColor(listOf(id), smoothed, zp.transitionSeconds, sendBri)
                     if (ok) {
                         lastSentRgb[id] = smoothed
                         if (sendBri != null) lastSentBrightness[id] = sendBri
@@ -348,18 +323,12 @@ class AmbilightController(
         }
     }
 
-    private suspend fun pushArtworkFallback(
-        cfg: TuningConfig,
-        lamps: List<SpatialLampSpec>,
-        profile: ResolvedAmbilightProfile,
-        artColor: RgbColor,
-        now: Long,
-    ) = AmbilightDirectPaletteHandler.pushArtworkFallback(
-        cfg, lamps, profile, artColor, activeLights, lastSentRgb, lastSentBrightness,
-        lastSendMsByEntity, haClient, now,
-        onSuccess = { ts -> lastUpdateMs = ts },
-        onFailure = { handleHaFailure() },
-    )
+    private suspend fun pushArtworkFallback(cfg: TuningConfig, lamps: List<SpatialLampSpec>, profile: ResolvedAmbilightProfile, artColor: RgbColor, now: Long) {
+        if (cfg.ambilightBleEnabled) bleClient.onAmbientFallbackColor(artColor, cfg, nightModeActive)
+        val haLights = activeLights.filterKeys { !bleClient.isOverridingEntity(it, cfg) }
+        if (haLights.isEmpty()) return
+        AmbilightDirectPaletteHandler.pushArtworkFallback(cfg, lamps, profile, artColor, haLights, lastSentRgb, lastSentBrightness, lastSendMsByEntity, haClient, now, { lastUpdateMs = it }, { handleHaFailure() })
+    }
 
     private suspend fun refreshEnvIfDue(now: Long) {
         if (now - lastEnvRefreshMs < ENV_REFRESH_INTERVAL_MS) return
@@ -399,10 +368,22 @@ class AmbilightController(
     }
 
     fun setMusicPalette(dominant: Int, vibrant: Int) {
-        if (active || calibrating || ScreenCaptureService.running || SystemClock.elapsedRealtime() < backoffUntilMs) return
+        if (calibrating || SystemClock.elapsedRealtime() < backoffUntilMs) return
+        val videoBusy = active && ScreenCaptureService.running && !ScreenCaptureService.paused &&
+            !isLauncherForeground() && !mode.startsWith("direct_") &&
+            mode != "artwork_fallback" && mode != "drm_bias_fallback"
+        if (videoBusy) return
+        val cfg = tuningStore.current
+        if (!cfg.ambilightEnabled) return
+        if (cfg.ambilightBleEnabled) {
+            bleClient.onMusicPalette(dominant, vibrant, cfg, nightModeActive)
+            mode = "cover_music"
+            lastUpdateMs = System.currentTimeMillis()
+        }
         scope.launch {
-            musicSync.push(dominant, vibrant, tuningStore.current) { active || calibrating || ScreenCaptureService.running }
-                ?.let { ts -> lastUpdateMs = ts; mode = "cover_music" }
+            musicSync.push(dominant, vibrant, cfg) {
+                calibrating || (active && ScreenCaptureService.running && !ScreenCaptureService.paused && !isLauncherForeground())
+            }?.let { ts -> lastUpdateMs = ts; mode = "cover_music" }
         }
     }
 
@@ -443,6 +424,7 @@ class AmbilightController(
         ScreenCaptureService.slowPollMode = false
         AmbilightIpcBridge.sendConfig(appContext, paused = false, slowPollMode = false)
         ScreenCaptureService.stop(appContext)
+        bleClient.disconnect()
         mode = "restoring"
         val cfg = tuningStore.current
         val lamps = configuredLamps(cfg)
@@ -464,6 +446,7 @@ class AmbilightController(
             try {
                 mode = "calibrating"
                 AmbilightDirectPaletteHandler.runCalibration(configuredLamps(tuningStore.current), haClient)
+                if (bleClient.isConnected) bleClient.runBleCalibration()
             } finally {
                 calibrating = false
                 if (!active) mode = "off"
@@ -488,6 +471,8 @@ class AmbilightController(
             .put("calibrating", calibrating).put("mode", mode).put("budget_used", budget.used())
             .put("budget_remaining", budget.remaining(cfg.ambilightDailyBudget)).put("budget_daily", cfg.ambilightDailyBudget)
             .put("active_lights", activeLights.size).put("last_update_ms", lastUpdateMs).put("last_error", lastError.ifBlank { haClient.lastError })
+            .put("ble_enabled", cfg.ambilightBleEnabled).put("ble_connected", bleClient.isConnected).put("ble_last_error", bleClient.lastError)
+            .put("ble_sides", cfg.ambilightBleSides).put("ble_mac", bleClient.connectedMac)
     }
 
     companion object {
