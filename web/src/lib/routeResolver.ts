@@ -290,6 +290,36 @@ export function resolveInitialShellContext(loc?: LocationLike): InitialShellCont
     return { initialRoute: "about", initialMediaTab, mode: "hub", ...extras };
   }
 
+  // Direct pathname routing (preserves HA Ingress prefixes /api/hassio_ingress/<token>/<route>)
+  const pathSegs = pathname.split("/").filter(Boolean);
+  const directSeg =
+    pathSegs[0] === "api" && pathSegs[1] === "hassio_ingress"
+      ? (pathSegs[3] ?? "")
+      : (pathSegs[0] ?? "");
+  if (directSeg === "overview") {
+    return { initialRoute: "home", initialMediaTab, mode: "hub", ...extras };
+  }
+  if (directSeg === "music") {
+    return { initialRoute: "media", initialMediaTab: explicitMediaTab ?? parsedHash.mediaTab ?? "discover", mode: "music", ...extras };
+  }
+  if (directSeg === "cinema" || directSeg === "video" || directSeg === "radio") {
+    return { initialRoute: "media", initialMediaTab: explicitMediaTab ?? parsedHash.mediaTab ?? directSeg, mode: "music", ...extras };
+  }
+  if (directSeg === "shorts") {
+    return { initialRoute: "media", initialMediaTab: explicitMediaTab ?? parsedHash.mediaTab ?? "video", mode: "music", ...extras };
+  }
+  if (directSeg === "wellbeing") {
+    return { initialRoute: "settings", initialMediaTab, mode: "hub", ...extras };
+  }
+  if (ALL_ROUTES.has(directSeg)) {
+    return {
+      initialRoute: directSeg as AppRouteId,
+      initialMediaTab,
+      mode: directSeg === "media" ? "music" : "hub",
+      ...extras,
+    };
+  }
+
   if (viewParam && ALL_ROUTES.has(viewParam)) {
     return {
       initialRoute: viewParam as AppRouteId,

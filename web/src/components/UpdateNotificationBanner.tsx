@@ -60,6 +60,8 @@ export function UpdateNotificationBanner({
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let backoffResetTimer: ReturnType<typeof setTimeout> | null = null;
     let backoffMs = 3000;
+    let failedAttempts = 0;
+    const maxFailedAttempts = 4;
     let cancelled = false;
     const connect = () => {
       if (cancelled || typeof WebSocket === "undefined") return;
@@ -71,7 +73,7 @@ export function UpdateNotificationBanner({
         sock.onopen = () => {
           if (ws !== sock) return;
           if (backoffResetTimer) clearTimeout(backoffResetTimer);
-          backoffResetTimer = setTimeout(() => { backoffMs = 3000; }, 5000);
+          backoffResetTimer = setTimeout(() => { backoffMs = 3000; failedAttempts = 0; }, 5000);
         };
         sock.onmessage = (ev) => {
           try {
@@ -99,7 +101,8 @@ export function UpdateNotificationBanner({
           ws = null;
           if (backoffResetTimer) { clearTimeout(backoffResetTimer); backoffResetTimer = null; }
           const code = ev?.code;
-          if (cancelled || code === 1008 || code === 4401 || code === 4403) return;
+          failedAttempts += 1;
+          if (cancelled || code === 1008 || code === 4401 || code === 4403 || failedAttempts >= maxFailedAttempts) return;
           if (reconnectTimer) clearTimeout(reconnectTimer);
           reconnectTimer = setTimeout(() => {
             void hasSessionAuth().then((authed) => { if (!cancelled && authed) connect(); }).catch(() => undefined);

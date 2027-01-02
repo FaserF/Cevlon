@@ -12,12 +12,30 @@ import {
 } from "./api";
 import { hasSessionAuth } from "./sessionAuth";
 
+const SETUP_DONE_KEY = "cevlon.setupDone";
+
+function readSetupDone(): boolean {
+  try {
+    return typeof localStorage !== "undefined" && localStorage.getItem(SETUP_DONE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeSetupDone(): void {
+  try {
+    if (typeof localStorage !== "undefined") localStorage.setItem(SETUP_DONE_KEY, "1");
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+}
+
 export function useBootstrapState(refreshHealth: () => void) {
   const [setupStatus, setSetupStatus] = useState<SetupConfig | null>(null);
   const [bootstrap, setBootstrap] = useState<ClientBootstrapPayload | null>(null);
   const [activePreset, setActivePreset] = useState<PresetId>("default");
   const [hideUnavailableFeatures, setHideUnavailableFeatures] = useState<boolean>(() => readHideUnavailable());
-  const [wizardDismissed, setWizardDismissed] = useState(false);
+  const [wizardDismissed, setWizardDismissed] = useState<boolean>(() => readSetupDone());
   const [wizardOpen, setWizardOpen] = useState(false);
 
   const loadBootstrapState = useCallback(async () => {
@@ -65,6 +83,7 @@ export function useBootstrapState(refreshHealth: () => void) {
     (cfg: SetupConfig) => {
       setSetupStatus(cfg);
       if (cfg.preset) setActivePreset(cfg.preset);
+      writeSetupDone();
       setWizardOpen(false);
       setWizardDismissed(true);
       void loadBootstrapState();
@@ -83,6 +102,7 @@ export function useBootstrapState(refreshHealth: () => void) {
     showWizard,
     openWizard: () => setWizardOpen(true),
     closeWizard: () => {
+      writeSetupDone();
       setWizardOpen(false);
       setWizardDismissed(true);
     },

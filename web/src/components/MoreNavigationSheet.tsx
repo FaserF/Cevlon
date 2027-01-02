@@ -47,7 +47,7 @@ export function MoreNavigationSheet({
 
   return (
     <ModalSheet open={open} onClose={onClose} title={t("app.title")} maxWidthClass="max-w-md">
-      <div className="space-y-4">
+      <div className="space-y-4 pb-24 sm:pb-0">
         <div className="grid grid-cols-2 gap-2.5">
           {items.map(({ id, label, icon: Icon }) => {
             const active = activeRoute === id;
