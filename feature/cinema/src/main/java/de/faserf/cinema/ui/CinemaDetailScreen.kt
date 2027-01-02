@@ -292,7 +292,7 @@ fun CinemaDetailScreen(
             if (ratings.ratings.isNotEmpty()) {
                 item {
                     LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(ratings.ratings) { r ->
+                        items(ratings.ratings.withIndex().toList(), key = { (i, r) -> "rat_${i}_${r.source.name}" }) { (_, r) ->
                             Surface(shape = RoundedCornerShape(10.dp), color = CinemaColors.SurfaceElevated) {
                                 Text("${r.source.displayName}: ${"%.1f".format(r.value)}", color = CinemaColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
                             }
@@ -360,7 +360,7 @@ fun CinemaDetailScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(stringResource(R.string.cinema_cast_crew), color = CinemaColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp))
                         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(detail.people.take(20)) { p ->
+                            items(detail.people.take(20).withIndex().toList(), key = { (i, p) -> "ppl_${i}_${p.id ?: p.name}" }) { (_, p) ->
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
                                     color = CinemaColors.SurfaceElevated,

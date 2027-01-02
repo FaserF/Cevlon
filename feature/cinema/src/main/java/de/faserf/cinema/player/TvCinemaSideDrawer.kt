@@ -147,7 +147,7 @@ internal fun TvCinemaSideDrawer(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        itemsIndexed(TvDrawerSection.entries) { idx, tab ->
+                        itemsIndexed(TvDrawerSection.entries, key = { _, tab -> tab.name }) { idx, tab ->
                             TvDrawerPill(
                                 label = tab.label,
                                 selected = section == tab,

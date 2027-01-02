@@ -58,7 +58,7 @@ internal fun CinemaShortcutSettingsSection(
             OutlinedButton(onClick = onResetDefaults) { Text(stringResource(R.string.cinema_reset_defaults), fontSize = 11.sp) }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            itemsIndexed(CinemaShortcutAction.entries) { _, action ->
+            itemsIndexed(CinemaShortcutAction.entries, key = { _, action -> action.name }) { _, action ->
                 val curKey = shortcutMap.keyCodeFor(action)
                 val cycle = PRESET_KEY_CYCLE[action]
                 FilterChip(
@@ -114,7 +114,7 @@ internal fun CinemaChapterThumbnailStrip(
 ) {
     if (chapters.isEmpty()) return
     LazyRow(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        itemsIndexed(chapters) { idx, ch ->
+        itemsIndexed(chapters, key = { idx, ch -> "chap_${idx}_${ch.startPositionMs}" }) { idx, ch ->
             val isActive = activePositionMs >= ch.startPositionMs &&
                 (idx == chapters.lastIndex || activePositionMs < chapters[idx + 1].startPositionMs)
             val crop = crops.getOrNull(idx)

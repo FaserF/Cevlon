@@ -201,7 +201,7 @@ fun SeerrInlineRequestDialog(
                     if (isTv && availableSeasons.isNotEmpty()) {
                         Text(stringResource(R.string.cinema_select_seasons), color = CinemaColors.TextMuted, fontSize = 12.sp)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            items(availableSeasons) { seasonNum ->
+                            items(availableSeasons.withIndex().toList(), key = { (i, s) -> "s_${i}_$s" }) { (_, seasonNum) ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(
                                         checked = seasonNum in selectedSeasons,

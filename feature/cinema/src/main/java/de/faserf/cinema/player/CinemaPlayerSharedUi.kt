@@ -393,7 +393,7 @@ internal fun CinemaPlayerSettingsDrawer(
                 if (state.chapters.isNotEmpty()) {
                     Text(stringResource(R.string.cinema_chapters), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(state.chapters) { ch ->
+                        items(state.chapters.withIndex().toList(), key = { (i, ch) -> "ch_${i}_${ch.startPositionMs}" }) { (_, ch) ->
                             FilterChip(
                                 selected = state.positionMs >= ch.startPositionMs &&
                                     state.chapters.lastOrNull { it.startPositionMs <= state.positionMs } == ch,
@@ -433,7 +433,7 @@ internal fun CinemaPlayerSettingsDrawer(
                     fontSize = 13.sp,
                 )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(CinemaPlayerStateLogic.SPEED_PRESETS) { spd ->
+                    items(CinemaPlayerStateLogic.SPEED_PRESETS, key = { "spd_$it" }) { spd ->
                         FilterChip(selected = state.speed == spd, onClick = { callbacks.onSelectSpeed(spd) }, label = { Text("${spd}x") })
                     }
                     item { FilterChip(selected = false, onClick = { callbacks.onAdjustAudioOffset(-50) }, label = { Text(stringResource(R.string.cinema_offset_minus_50)) }) }
@@ -449,15 +449,15 @@ internal fun CinemaPlayerSettingsDrawer(
                     OutlinedButton(onClick = callbacks.onImportCustomFont) { Text(stringResource(R.string.cinema_import_ttf), fontSize = 11.sp) }
                 }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(ShaderPreset.entries.filter { it != ShaderPreset.CUSTOM }) { preset ->
+                    items(ShaderPreset.entries.filter { it != ShaderPreset.CUSTOM }, key = { "shd_${it.name}" }) { preset ->
                         FilterChip(selected = state.activeShader == preset, onClick = { callbacks.onSelectShader(preset) }, label = { Text(preset.label) })
                     }
                     item { FilterChip(selected = state.ambientGlowEnabled, onClick = callbacks.onToggleAmbientGlow, label = { Text(stringResource(R.string.cinema_ambient_glow)) }) }
-                    items(CinemaZoomPreset.entries) { zoom ->
+                    items(CinemaZoomPreset.entries, key = { "zm_${it.name}" }) { zoom ->
                         FilterChip(selected = state.zoomPreset == zoom, onClick = { callbacks.onSelectZoom(state.zoomPercent, zoom) }, label = { Text(zoom.label) })
                     }
                     item { FilterChip(selected = state.sleepTimerRemainingMin == null, onClick = { callbacks.onSetSleepTimer(null) }, label = { Text(stringResource(R.string.cinema_timer_off)) }) }
-                    items(CinemaPlayerStateLogic.SLEEP_TIMER_PRESETS_MIN) { min ->
+                    items(CinemaPlayerStateLogic.SLEEP_TIMER_PRESETS_MIN, key = { "slp_$it" }) { min ->
                         FilterChip(selected = state.sleepTimerRemainingMin == min, onClick = { callbacks.onSetSleepTimer(min) }, label = { Text("${min}m") })
                     }
                 }
