@@ -26,6 +26,7 @@ val tvOnly = providers.gradleProperty("tvOnly").orNull?.toBooleanStrictOrNull() 
 val targetAbi = providers.gradleProperty("targetAbi").orNull?.trim()?.takeIf { it.isNotBlank() }
 val overrideVersionName = providers.gradleProperty("overrideVersionName").orNull?.trim()?.takeIf { it.isNotBlank() }
 val overrideVersionCode = providers.gradleProperty("overrideVersionCode").orNull?.trim()?.toIntOrNull()
+val skipMinify = providers.gradleProperty("skipMinify").orNull?.toBooleanStrictOrNull() ?: false
 val appBuildDate = LocalDate.now(ZoneOffset.UTC).toString()
 val appLinkPrivateHost = providers.gradleProperty("flick.appLinkPrivateHost")
     .orElse(providers.environmentVariable("FLICK_APP_LINK_HOST"))
@@ -141,8 +142,8 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = !skipMinify
+            isShrinkResources = !skipMinify
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }

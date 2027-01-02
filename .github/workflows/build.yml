@@ -98,6 +98,10 @@ jobs:
         uses: FaserF/repo-template/.github/actions/setup-android-gradle@fb44325f01b51298cb2cbe2380b40c870af99aed # v12
         with:
           java_version: "25"
+          sdk_packages: "'platforms;android-37.2' 'build-tools;37.0.0'"
+          sdk_cache_paths: |
+            /usr/local/lib/android/sdk/platforms/android-37.2
+            /usr/local/lib/android/sdk/build-tools/37.0.0
           sdk_cache_key: android-sdk-37.2-bt-37.0.0-${{ runner.os }}
           gradle_cache_read_only: "${{ github.ref != 'refs/heads/main' }}"
 
@@ -174,6 +178,10 @@ jobs:
         uses: FaserF/repo-template/.github/actions/setup-android-gradle@fb44325f01b51298cb2cbe2380b40c870af99aed # v12
         with:
           java_version: "25"
+          sdk_packages: "'platforms;android-37.2' 'build-tools;37.0.0'"
+          sdk_cache_paths: |
+            /usr/local/lib/android/sdk/platforms/android-37.2
+            /usr/local/lib/android/sdk/build-tools/37.0.0
           sdk_cache_key: android-sdk-37.2-bt-37.0.0-${{ runner.os }}
           gradle_cache_read_only: "${{ github.ref != 'refs/heads/main' }}"
 
@@ -195,6 +203,10 @@ jobs:
       (github.event_name != 'workflow_dispatch' || inputs.apk_targets != 'none')
     runs-on: ${{ needs.changes.outputs.heavy_runner_json != '' && fromJSON(needs.changes.outputs.heavy_runner_json) || 'ubuntu-latest' }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [arm64, armv7-tv]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: {path: smarthome-launcher}
@@ -206,6 +218,10 @@ jobs:
         uses: FaserF/repo-template/.github/actions/setup-android-gradle@fb44325f01b51298cb2cbe2380b40c870af99aed # v12
         with:
           java_version: "25"
+          sdk_packages: "'platforms;android-37.2' 'build-tools;37.0.0'"
+          sdk_cache_paths: |
+            /usr/local/lib/android/sdk/platforms/android-37.2
+            /usr/local/lib/android/sdk/build-tools/37.0.0
           sdk_cache_key: android-sdk-37.2-bt-37.0.0-${{ runner.os }}
           gradle_cache_read_only: "${{ github.ref != 'refs/heads/main' }}"
 
@@ -235,6 +251,7 @@ jobs:
           KS_ALIAS_FALLBACK: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
           KS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           BUILD_VERSION: ${{ inputs.build_version }}
+          TARGET: ${{ matrix.target }}
           IS_FULL_APK: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_call' || inputs.apk_targets == 'all' }}
         run: |
           set -euo pipefail
@@ -265,40 +282,38 @@ jobs:
             VERSION_PROPS=("-PoverrideVersionName=${APP_VER}" "-PoverrideVersionCode=${APP_CODE}")
           fi
 
-          # 1. ARM64 Phone/Full-Fleet release APK
-          env "${SIGN_ENV[@]}" sh ./gradlew --parallel --build-cache "${VERSION_PROPS[@]}" -PtvOnly=false -PtargetAbi=arm64-v8a assembleFullFleetRelease
-          ARM64_APK="out-apks/arm64/${APP_PREFIX}-${APP_VER}-arm64-fullfleet.apk"
-          cp "app/build/outputs/apk/fullFleet/release/app-fullFleet-release${APK_SUFFIX}.apk" "$ARM64_APK"
-          "$BT/aapt2" dump badging "$ARM64_APK" | grep -E "uses-feature-not-required:( name=)?'android\.software\.leanback'"
-
-          # 2. ARMv7 TV release (main/tag/call/all) or debug smoke (PR)
-          if [ "$IS_FULL_APK" = "true" ]; then
+          if [ "$TARGET" = "arm64" ]; then
+            env "${SIGN_ENV[@]}" sh ./gradlew --parallel --build-cache "${VERSION_PROPS[@]}" -PtvOnly=false -PtargetAbi=arm64-v8a assembleFullFleetRelease
+            BUILT_APK="out-apks/arm64/${APP_PREFIX}-${APP_VER}-arm64-fullfleet.apk"
+            cp "app/build/outputs/apk/fullFleet/release/app-fullFleet-release${APK_SUFFIX}.apk" "$BUILT_APK"
+            "$BT/aapt2" dump badging "$BUILT_APK" | grep -E "uses-feature-not-required:( name=)?'android\.software\.leanback'"
+          elif [ "$IS_FULL_APK" = "true" ]; then
             env "${SIGN_ENV[@]}" sh ./gradlew --parallel --build-cache "${VERSION_PROPS[@]}" -PtvOnly=true -PtargetAbi=armeabi-v7a assembleStandardRelease
-            TV_APK="out-apks/armv7-tv/${APP_PREFIX}-${APP_VER}-tv-armv7.apk"
-            cp "app/build/outputs/apk/standard/release/app-standard-release${APK_SUFFIX}.apk" "$TV_APK"
+            BUILT_APK="out-apks/armv7-tv/${APP_PREFIX}-${APP_VER}-tv-armv7.apk"
+            cp "app/build/outputs/apk/standard/release/app-standard-release${APK_SUFFIX}.apk" "$BUILT_APK"
+            "$BT/aapt2" dump badging "$BUILT_APK" | grep -E "uses-feature:( name=)?'android\.software\.leanback'"
             echo "tv_release=true" >> "$GITHUB_OUTPUT"
           else
             sh ./gradlew --parallel --build-cache -PtvOnly=true -PtargetAbi=armeabi-v7a assembleStandardDebug
-            TV_APK="out-apks/armv7-tv-smoke/${APP_PREFIX}-${APP_VER}-tv-armv7-debug.apk"
-            cp "app/build/outputs/apk/standard/debug/app-standard-debug.apk" "$TV_APK"
+            BUILT_APK="out-apks/armv7-tv-smoke/${APP_PREFIX}-${APP_VER}-tv-armv7-debug.apk"
+            cp "app/build/outputs/apk/standard/debug/app-standard-debug.apk" "$BUILT_APK"
+            "$BT/aapt2" dump badging "$BUILT_APK" | grep -E "uses-feature:( name=)?'android\.software\.leanback'"
             echo "tv_release=false" >> "$GITHUB_OUTPUT"
           fi
-          "$BT/aapt2" dump badging "$TV_APK" | grep -E "uses-feature:( name=)?'android\.software\.leanback'"
 
-          for apk in "$ARM64_APK" "$TV_APK"; do
-            if [ "$HAS_KEYSTORE" = "true" ] && [[ "$apk" != *-debug.apk ]]; then "$BT/apksigner" verify --print-certs "$apk"; fi
-            "$BT/zipalign" -c -P 16 -v 4 "$apk" | tail -n 5
-            python3 ../repo-template/scripts/check_16kb_alignment.py "$apk"
-          done
+          if [ "$HAS_KEYSTORE" = "true" ] && [[ "$BUILT_APK" != *-debug.apk ]]; then "$BT/apksigner" verify --print-certs "$BUILT_APK"; fi
+          "$BT/zipalign" -c -P 16 -v 4 "$BUILT_APK" | tail -n 5
+          python3 ../repo-template/scripts/check_16kb_alignment.py "$BUILT_APK"
           ls -lh out-apks/*/*.apk
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: matrix.target == 'arm64'
         with: {name: apk-shard-arm64, path: smarthome-launcher/out-apks/arm64/*.apk, if-no-files-found: error, retention-days: 5}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: steps.build-apks.outputs.tv_release == 'true'
+        if: matrix.target == 'armv7-tv' && steps.build-apks.outputs.tv_release == 'true'
         with: {name: apk-shard-armv7-tv, path: smarthome-launcher/out-apks/armv7-tv/*.apk, if-no-files-found: error, retention-days: 5}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: steps.build-apks.outputs.tv_release != 'true'
+        if: matrix.target == 'armv7-tv' && steps.build-apks.outputs.tv_release != 'true'
         with: {name: apk-shard-armv7-tv-smoke, path: smarthome-launcher/out-apks/armv7-tv-smoke/*.apk, if-no-files-found: error, retention-days: 5}
 
   windows-desktop:
