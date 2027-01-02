@@ -58,4 +58,6 @@ line_limit:
       reason: Generated plugin changelog cache (auto-validated by scripts/generate-plugin-changelog.py)
     - path: server/subapps_catalog.json
       reason: Generated sub-app registry catalog index
+    - path: app/src/main/AndroidManifest.xml
+      reason: Android single main application manifest declaring permissions, package visibility queries, and standalone Virtual App host activities/aliases
 releases: {}

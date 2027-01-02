@@ -169,6 +169,17 @@ internal fun LazyListScope.renderSettingsCategoryItems(
             item { OsSettingRow("Core Themes, Clock & Controls", "Open classic launcher drawer options", Icons.Default.Palette, onClick = onOpenCoreSettings) }
         }
         SettingsCategory.VirtualApps -> {
+            item {
+                OsSettingRow(
+                    "Standalone Virtual App Identities",
+                    if (cfg.virtualAppStandaloneIdentitiesEnabled) "ON — Own name & icon in Android Recents" else "OFF — Grouped under Cevlon in Recents",
+                    Icons.Default.Apps,
+                ) {
+                    val next = !cfg.virtualAppStandaloneIdentitiesEnabled
+                    configStore.update { it.copy(virtualAppStandaloneIdentitiesEnabled = next) }
+                    onNotice(if (next) "Standalone Recents identities enabled" else "Virtual Apps grouped under Cevlon")
+                }
+            }
             item { OsSettingRow("Launcher Virtual App Tile", if (cfg.launcherTileHidden) "Hidden — ${DeviceCopy.action(isPhoneUi, "restore to dock")}" else "Visible in dock (deletable)", Icons.Default.Apps) { onRestoreLauncherTile(); onNotice("Launcher tile visible") } }
             item { OsSettingRow("Media Hub Virtual App", "Pinned at slot 13 before All Apps", Icons.Default.GraphicEq, onClick = onOpenMediaHub) }
             item { OsSettingRow("Google Play Store Virtual App", "Auto-managed fallback tile for Play Store", Icons.Default.Apps) { launchSystem(context, Settings.ACTION_APPLICATION_SETTINGS) } }

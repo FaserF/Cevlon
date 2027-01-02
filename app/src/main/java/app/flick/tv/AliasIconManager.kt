@@ -65,27 +65,12 @@ object AliasIconManager {
 
     fun aliasClassFor(appId: String): String? = aliasMap[appId.trim().lowercase()]
 
-    fun iconResFor(appId: String): Int = when (appId.trim().lowercase()) {
-        VirtualAppRegistry.CORE_SETTINGS, "central_settings", "launcher_settings" -> R.drawable.ic_virtual_settings
-        VirtualAppRegistry.CORE_TV_REMOTE, "remote", "pc-remote", "pc_remote" -> R.drawable.ic_virtual_remote
-        VirtualAppRegistry.CORE_MEDIA, "media_hub", "mediahub" -> R.drawable.ic_virtual_mediahub
-        VirtualAppRegistry.CORE_CINEMA, "streaming_hub", "streaming" -> R.drawable.ic_virtual_cinema
-        VirtualAppRegistry.CORE_MUSIC -> R.drawable.ic_virtual_music
-        VirtualAppRegistry.CORE_SHORTS, "shorts_hub", "reels" -> R.drawable.ic_virtual_shorts
-        VirtualAppRegistry.CORE_VIRTUAL_ANDROID, "virtual-android", "cloud_android" -> R.drawable.ic_virtual_android
-        VirtualAppRegistry.CORE_VIDEO -> R.drawable.ic_virtual_video
-        VirtualAppRegistry.CORE_HERMES -> R.drawable.ic_virtual_hermes
-        VirtualAppRegistry.CORE_AGENTS, "agy", "antigravity", "coding_fleet" -> R.drawable.ic_virtual_agents
-        VirtualAppRegistry.CORE_INTEGRATIONS, "plugins" -> R.drawable.ic_virtual_integrations
-        "nexscore" -> R.drawable.ic_virtual_nexscore
-        "switchcraft" -> R.drawable.ic_virtual_switchcraft
-        VirtualAppRegistry.CORE_UPDATES, "fleet_updates" -> R.drawable.ic_virtual_updates
-        VirtualAppRegistry.CORE_STORE, "plugin_store" -> R.drawable.ic_virtual_store
-        VirtualAppRegistry.CORE_MESSAGING_HUB, "messaging", "messages" -> R.drawable.ic_virtual_messaging
-        VirtualAppRegistry.CORE_GOOGLE_HOME, "googlehome" -> R.drawable.ic_virtual_google_home
-        VirtualAppRegistry.CORE_TRANSIT, "dbf", "dbf-transit", "dbf_transit", "bahnvorhersage" -> R.drawable.ic_virtual_integrations
-        else -> R.drawable.ic_virtual_hermes
-    }
+    fun iconResFor(appId: String): Int =
+        app.flick.tv.vapp.VirtualAppIdentityCatalog.resolve(appId)?.iconRes
+            ?: when (appId.trim().lowercase()) {
+                VirtualAppRegistry.CORE_VIDEO -> R.drawable.ic_virtual_video
+                else -> R.drawable.ic_virtual_hermes
+            }
 
     fun bannerResFor(appId: String): Int = when (appId.trim().lowercase()) {
         VirtualAppRegistry.CORE_SETTINGS -> R.drawable.banner_virtual_settings
