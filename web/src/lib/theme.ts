@@ -163,7 +163,8 @@ export function applyTheme(mode: ThemeMode): ResolvedTheme {
   const resolved = resolveTheme(mode);
   const { theme, oled } = toFaserfPref(mode);
   if (typeof document !== "undefined") {
-    void runFaserfViewTransition(() => {
+    const prevResolved = document.documentElement.dataset.theme;
+    const applyDom = () => {
       applyFaserfTheme(theme, oled, {
         root: document.documentElement,
         eco: "app",
@@ -188,7 +189,12 @@ export function applyTheme(mode: ThemeMode): ResolvedTheme {
           resolved === "light" ? "#f4f6fa" : resolved === "oled" ? "#000000" : "#07070b",
         );
       }
-    });
+    };
+    if (prevResolved && prevResolved !== resolved) {
+      void runFaserfViewTransition(applyDom);
+    } else {
+      applyDom();
+    }
   }
   try {
     localStorage.setItem(THEME_STORAGE_KEY, mode);
