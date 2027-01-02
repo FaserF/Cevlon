@@ -256,7 +256,7 @@ fun CrossServerSearchScreen(
                         }
                         if (turn.options.isNotEmpty()) {
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(turn.options) { opt ->
+                                items(turn.options.withIndex().toList(), key = { (i, opt) -> "opt_${i}_${opt.hashCode()}" }) { (_, opt) ->
                                     OutlinedButton(onClick = {
                                         val plugins = coordinator.vaultManager.activeClient()?.faserfPlugins ?: return@OutlinedButton
                                         scope.launch {

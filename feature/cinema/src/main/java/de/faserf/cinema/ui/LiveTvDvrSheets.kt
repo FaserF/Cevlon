@@ -163,7 +163,7 @@ fun DvrProgramActionDialog(
                     DvrToggleRow("Record on any channel", recordAnyChannel) { recordAnyChannel = it }
                 }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(DvrKeepUntil.entries) { policy ->
+                    items(DvrKeepUntil.entries, key = { it.name }) { policy ->
                         FilterChip(
                             selected = keepUntil == policy,
                             onClick = { keepUntil = policy },

@@ -126,7 +126,7 @@ fun OfflineDownloadsTab(
                     }
                     Text(stringResource(R.string.cinema_download_transcode_profile), color = CinemaColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(StreamQualityPreset.entries) { preset ->
+                        items(StreamQualityPreset.entries, key = { it.name }) { preset ->
                             FilterChip(
                                 selected = downloadQuality == preset,
                                 onClick = { offlineStore.setDownloadQualityPreset(preset) },

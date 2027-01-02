@@ -178,7 +178,7 @@ fun ModularLibraryView(
             )
             if (mode == ModularLibraryMode.COLLECTIONS) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-                    items(CollectionsSubTab.entries) { tab ->
+                    items(CollectionsSubTab.entries, key = { it.name }) { tab ->
                         CinemaTvActionChip(
                             label = tab.label,
                             selected = subTab == tab,
@@ -242,7 +242,7 @@ fun ModularLibraryView(
             )
             val alpha = remember { listOf("All") + ('A'..'Z').map { it.toString() } }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(alpha) { letter ->
+                items(alpha, key = { "alpha_$it" }) { letter ->
                     val target = if (letter == "All") null else letter
                     CinemaTvActionChip(
                         label = letter,

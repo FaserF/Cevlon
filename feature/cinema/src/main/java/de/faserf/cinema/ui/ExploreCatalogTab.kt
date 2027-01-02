@@ -69,7 +69,7 @@ fun ExploreCatalogTab(
             item {
                 FilterChip(selected = selectedSource == null, onClick = { selectedSource = null }, label = { Text(stringResource(R.string.cinema_all_sources)) })
             }
-            items(ExploreSource.entries) { src ->
+            items(ExploreSource.entries, key = { it.name }) { src ->
                 FilterChip(selected = selectedSource == src, onClick = { selectedSource = src }, label = { Text(src.label) })
             }
         }

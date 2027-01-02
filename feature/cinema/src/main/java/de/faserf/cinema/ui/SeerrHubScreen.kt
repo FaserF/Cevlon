@@ -190,7 +190,7 @@ fun SeerrHubScreen(
         ) {
             Text("Seerr", color = CinemaColors.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-                items(SeerrHubSection.entries) { item ->
+                items(SeerrHubSection.entries, key = { it.name }) { item ->
                     CinemaTvActionChip(
                         label = item.label,
                         selected = section == item && query.isBlank(),
