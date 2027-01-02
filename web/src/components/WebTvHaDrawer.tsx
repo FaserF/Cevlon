@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Lightbulb, RefreshCw, Sparkles, X } from "lucide-react";
 import { fetchEcosystemSnapshot, toggleSmartHomeEntity } from "../lib/ecosystemApi";
+import { hasSessionAuth } from "../lib/sessionAuth";
 import { useDialogA11y } from "../lib/useDialogA11y";
 
 export interface WebTvHaDrawerProps {
@@ -33,6 +34,7 @@ export function WebTvHaDrawer({ open, onClose, onOpenFullSmartHome }: WebTvHaDra
   const load = useCallback(async () => {
     setLoading(true);
     try {
+      if (!(await hasSessionAuth())) return;
       const snap = await fetchEcosystemSnapshot();
       setEntities(snap.entities ?? {});
       setStates(snap.states ?? {});

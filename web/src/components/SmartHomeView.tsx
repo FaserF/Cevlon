@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Archive, Download, Lightbulb, RefreshCw, Settings, Thermometer, Trash2, UploadCloud } from "lucide-react";
 import { useI18n } from "../i18n";
 import { fetchClientBootstrap } from "../lib/api";
+import { hasSessionAuth } from "../lib/sessionAuth";
 import { TvRemoteCard } from "./TvRemoteCard";
 import { HandoffActionButton } from "./handoff/HandoffActionButton";
 import type { UniversalHandoffPayload } from "../lib/handoffTypes";
@@ -73,6 +74,14 @@ export function SmartHomeView({
 
   const loadAll = useCallback(async () => {
     setLoading(true);
+    if (!(await hasSessionAuth())) {
+      setEntityIds(bootstrapEntities ?? {});
+      setEntityStates({});
+      setBackups([]);
+      setUpdates(null);
+      setLoading(false);
+      return;
+    }
     const [ecoRes, bootRes, backupsRes, updatesRes] = await Promise.allSettled([
       fetchEcosystemSnapshot(),
       fetchClientBootstrap(),

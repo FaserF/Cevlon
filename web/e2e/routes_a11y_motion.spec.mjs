@@ -21,7 +21,7 @@ const ROUTE_TARGETS = [
   { id: "home", button: /^Home$/i },
   { id: "media", button: /^(Media Hub|Media|Cinema|Listen Now)$/i },
   { id: "music", button: /^Music$/i },
-  { id: "smarthome", button: /^Smart Home$/i },
+  { id: "smarthome", button: /^(Smart Home|Control)$/i },
   { id: "hermes", button: /^Hermes AI$/i },
   { id: "antigravity", button: /^Antigravity$/i },
   { id: "apps", button: /^Mini-Apps$/i },

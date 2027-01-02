@@ -1,10 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SmartHomeView } from "../components/SmartHomeView";
+import { resetSessionAuthCache } from "../lib/sessionAuth";
 import { I18nProvider } from "../i18n";
 
 describe("SmartHomeView", () => {
+  beforeEach(() => {
+    resetSessionAuthCache(true);
+  });
+
   afterEach(() => {
+    resetSessionAuthCache(null);
     vi.restoreAllMocks();
   });
 
