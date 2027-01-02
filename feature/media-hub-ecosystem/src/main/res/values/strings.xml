@@ -89,4 +89,7 @@
     <string name="media_clear_ab">Clear A-B</string>
     <string name="media_search_music_placeholder">Search songs, artists, albums…</string>
     <string name="media_searching">Searching…</string>
+    <string name="media_loading_video">Loading video…</string>
+    <string name="media_music_source">Music Source</string>
+    <string name="media_music_options">Music Options</string>
 </resources>

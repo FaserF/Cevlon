@@ -464,4 +464,6 @@
     <string name="app_action_force_stop_fallback_toast">App-Info geöffnet — tippe auf „Beenden erzwingen“, um %1$s zu schließen</string>
     <string name="app_action_store_unavailable">Kein App Store für %1$s verfügbar</string>
     <string name="auth_sign_in_passkey">Mit Passkey anmelden</string>
+    <string name="tv_media_tab_shorts">Shorts</string>
+    <string name="tv_media_tab_streaming">Streaming</string>
 </resources>

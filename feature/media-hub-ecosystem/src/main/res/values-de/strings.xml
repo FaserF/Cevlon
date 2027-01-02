@@ -89,4 +89,7 @@
     <string name="media_clear_ab">A-B löschen</string>
     <string name="media_search_music_placeholder">Songs, Künstler, Alben suchen…</string>
     <string name="media_searching">Suche…</string>
+    <string name="media_loading_video">Video wird geladen…</string>
+    <string name="media_music_source">Musikquelle</string>
+    <string name="media_music_options">Musikoptionen</string>
 </resources>

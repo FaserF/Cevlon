@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +41,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface as TvSurface
 import de.faserf.common.M3ExpressiveTokens
 import de.faserf.designsystem.tokens.FaserfTvTokens
+import de.faserf.mediahub.R
 import de.faserf.mediahub.controller.FaserfPlaybackController
 import de.faserf.mediahub.controller.InlineMusicVideoPool
 import de.faserf.mediahub.controller.InlineVideoStatus
@@ -110,7 +112,7 @@ fun InlineMusicVideoSurface(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = Color.White)
-                    Text("Loading video…", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.media_loading_video), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }

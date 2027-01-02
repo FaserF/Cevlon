@@ -465,4 +465,6 @@
     <string name="app_action_force_stop_fallback_toast">Opened App info — tap Force stop to close %1$s</string>
     <string name="app_action_store_unavailable">No app store available for %1$s</string>
     <string name="auth_sign_in_passkey">Sign in with Passkey</string>
+    <string name="tv_media_tab_shorts">Shorts</string>
+    <string name="tv_media_tab_streaming">Streaming</string>
 </resources>

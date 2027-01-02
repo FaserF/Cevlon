@@ -22,6 +22,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -31,6 +32,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import app.flick.tv.EcosystemOverlay
 import app.flick.tv.FaserfEcosystemHost
+import app.flick.tv.R
 import de.faserf.cinema.player.CinemaPlayerIntentBuilder
 import de.faserf.cinema.ui.LiveTvEpgTab
 import de.faserf.cinema.ui.ModularLibraryMode
@@ -161,17 +163,17 @@ internal fun TvModularMediaTabContent(
                 onClick = { ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "video"), pushToBackStack = true) },
                 shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
                 colors = ClickableSurfaceDefaults.colors(containerColor = Color.White.copy(alpha = 0.08f), contentColor = Color.White.copy(alpha = 0.85f), focusedContainerColor = Color.White, focusedContentColor = Color(0xFF0F172A)),
-            ) { Text("Video", modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 13.sp) }
+            ) { Text(stringResource(R.string.media_tab_videos), modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 13.sp) }
             Surface(
                 onClick = { ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "shorts"), pushToBackStack = true) },
                 shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
                 colors = ClickableSurfaceDefaults.colors(containerColor = Color.White.copy(alpha = 0.08f), contentColor = Color.White.copy(alpha = 0.85f), focusedContainerColor = Color.White, focusedContentColor = Color(0xFF0F172A)),
-            ) { Text("Shorts", modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 13.sp) }
+            ) { Text(stringResource(R.string.tv_media_tab_shorts), modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 13.sp) }
             Surface(
                 onClick = { ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "streaming"), pushToBackStack = true) },
                 shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
                 colors = ClickableSurfaceDefaults.colors(containerColor = Color.White.copy(alpha = 0.08f), contentColor = Color.White.copy(alpha = 0.85f), focusedContainerColor = Color.White, focusedContentColor = Color(0xFF0F172A)),
-            ) { Text("Streaming", modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 13.sp) }
+            ) { Text(stringResource(R.string.tv_media_tab_streaming), modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 13.sp) }
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {

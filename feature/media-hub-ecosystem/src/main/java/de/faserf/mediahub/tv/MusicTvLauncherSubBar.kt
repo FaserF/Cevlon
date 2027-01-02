@@ -42,7 +42,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import de.faserf.mediahub.R
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -193,7 +195,7 @@ internal fun MusicTvSourcePickerDialog(
                 .padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("Music Source", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.media_music_source), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             MusicProviderFilter.entries.forEach { src ->
                 val selected = src == activeSource
                 Surface(
@@ -239,7 +241,7 @@ internal fun MusicTvOptionsSheet(
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Music Options", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.media_music_options), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             if (hasConfigStore) {
                 val acctLabel = if (linkedAccountCount != null && linkedAccountCount > 0) "Connected Accounts ($linkedAccountCount linked)" else "Connected Accounts"
                 OptionRow(Icons.Rounded.AccountCircle, acctLabel, "Spotify, YouTube & Phone-to-TV sync") { onDismiss(); onOpenAccounts() }
