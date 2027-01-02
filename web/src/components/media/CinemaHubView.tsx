@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Clapperboard, Film, RefreshCw, Search, Server, Sparkles } from "lucide-react";
+import { Clapperboard, Film, Sparkles } from "lucide-react";
 import { ArtworkCard, HorizontalShelf } from "@faserf/addon-ui";
 import {
   deleteDvrTimer,
@@ -35,6 +35,7 @@ import {
 } from "../../media/cinemaApi";
 import type { UniversalHandoffPayload } from "../../lib/handoffTypes";
 import { CinemaEveningSection, CinemaPreviewCard } from "./CinemaEveningSection";
+import { CinemaHubHeader } from "./CinemaHubHeader";
 import { CinemaPlayerPanel } from "./CinemaPlayerPanel";
 import { CinemaPartyDvrPanels } from "./CinemaPartyDvrPanels";
 
@@ -271,87 +272,19 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
 
   return (
     <div className="space-y-7">
-      {/* Header + Server Selector + Search */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[var(--faserf-text)]">
-            <Clapperboard className="h-4 w-4 text-[var(--faserf-accent)]" aria-hidden="true" />
-            Cinema Hub
-          </span>
-          {servers.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {servers.map((srv) => {
-                const selected = activeServerId ? activeServerId === srv.id : srv.is_primary;
-                return (
-                  <button
-                    key={srv.id}
-                    type="button"
-                    onClick={() => setActiveServerId(srv.id)}
-                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] ${
-                      selected
-                        ? "bg-[var(--faserf-accent)] text-on-accent"
-                        : "border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)]"
-                    }`}
-                  >
-                    <Server className="h-3 w-3" aria-hidden="true" />
-                    {srv.name}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-        <button
-          type="button"
-          onClick={() => void loadOverview(activeServerId)}
-          aria-label="Refresh Cinema Hub"
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-3 text-xs text-[var(--faserf-text)] hover:bg-[var(--faserf-glass-surface-3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "faserf-nonlinear-spin" : ""}`} aria-hidden="true" />
-          Refresh
-        </button>
-      </div>
-
-      {notice && (
-        <div
-          role="status"
-          className="rounded-2xl border border-[var(--faserf-accent)]/35 bg-[color-mix(in_oklch,var(--faserf-accent)_12%,transparent)] px-3.5 py-2 text-xs text-[var(--faserf-text)]"
-        >
-          {notice}
-        </div>
-      )}
-
-      {!loading && configured === false && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-dashed border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-1)] p-4 text-xs text-[var(--faserf-text-muted)]"
-        >
-          <span>
-            Jellyfin / Emby is not configured yet. Connect your media server in <strong className="text-[var(--faserf-text)]">Provider Vault</strong> or hub settings to stream movies, series, and DVR.
-          </span>
-        </div>
-      )}
-
-      {/* Cross-Server Cinema Search */}
-      <form onSubmit={(e) => void handleSearch(e)} className="flex gap-2">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--faserf-text-muted)]" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search movies, series, episodes across Jellyfin / Emby…"
-            className="min-h-[42px] w-full rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-1)] pl-10 pr-4 text-xs text-[var(--faserf-text)] placeholder-[var(--faserf-text-subtle)] backdrop-blur-xl focus:border-[var(--faserf-accent)] focus:outline-none"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={searching}
-          className="min-h-[42px] rounded-full bg-[var(--faserf-accent)] px-5 text-xs font-semibold text-on-accent transition hover:brightness-110 disabled:opacity-50"
-        >
-          {searching ? "Searching…" : "Search"}
-        </button>
-      </form>
+      <CinemaHubHeader
+        servers={servers}
+        activeServerId={activeServerId}
+        loading={loading}
+        configured={configured}
+        notice={notice}
+        searchQuery={searchQuery}
+        searching={searching}
+        onSelectServer={setActiveServerId}
+        onRefresh={() => void loadOverview(activeServerId)}
+        onSearchQueryChange={setSearchQuery}
+        onSearch={(e) => void handleSearch(e)}
+      />
 
       {selectedItem && (() => {
         const cwIdx = continueWatching.findIndex((it) => it.id === selectedItem.id);

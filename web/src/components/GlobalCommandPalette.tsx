@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Mic, MicOff, Search, X } from "lucide-react";
+import { CommandPaletteSearchBar } from "./CommandPaletteSearchBar";
 import { GlobalCommandPaletteResults, type PaletteResultItem } from "./GlobalCommandPaletteResults";
 import { fetchLiveTvChannels, searchCinemaCatalog } from "../media/cinemaApi";
 import { searchMediaCatalog } from "../media/mediaHubApi";
@@ -9,7 +9,7 @@ import { searchVideos } from "../media/videoApi";
 import type { MediaTrack } from "../media/mediaTypes";
 import { apiFetch } from "../lib/api";
 import { useDialogA11y } from "../lib/useDialogA11y";
-import { shouldTriggerEmptyBackspace, useEdgeBump, useRejectShake } from "../lib/useQolMotion";
+import { useEdgeBump, useRejectShake } from "../lib/useQolMotion";
 import type { MediaSuiteTab } from "../lib/routeResolver";
 import {
   buildInAppDeepSearchItems,
@@ -402,47 +402,26 @@ export function GlobalCommandPalette({
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div ref={dialogRef} className={`w-full max-w-xl overflow-hidden rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-surface)] shadow-2xl ${edgeBump.className}`.trim()}>
-        <div className={`flex items-center gap-2 border-b border-[var(--faserf-glass-border)] px-4 py-3 ${rejectShake.className}`.trim()}>
-          <Search className="h-4 w-4 shrink-0 text-[var(--faserf-accent)]" aria-hidden="true" />
-          <input
-            ref={inputRef} type="search" role="combobox" aria-label="Search commands and apps" aria-expanded="true" aria-controls="global-palette-list" aria-activedescendant={navItems[activeIdx]?.id}
-            value={query} onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") onClose();
-              else if (shouldTriggerEmptyBackspace(e.key, query)) { rejectShake.trigger(true); }
-              else if (e.key === "ArrowDown") {
-                e.preventDefault();
-                if (navItems.length === 0 || activeIdx >= navItems.length - 1) edgeBump.bump("down");
-                else setActiveIdx((i) => Math.min(navItems.length - 1, i + 1));
-              }
-              else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                if (navItems.length === 0 || activeIdx <= 0) edgeBump.bump("up");
-                else setActiveIdx((i) => Math.max(0, i - 1));
-              }
-              else if (e.key === "Enter") {
-                e.preventDefault();
-                if (!navItems[activeIdx]) rejectShake.trigger();
-                else choose(navItems[activeIdx]);
-              }
-            }}
-            placeholder="Search apps, /ha, /scrum, /hermes, /med, or navigate…"
-            className="w-full rounded-md bg-transparent text-sm text-[var(--faserf-text)] placeholder-[var(--faserf-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
-          />
-          {query && (
-            <button type="button" aria-label="Clear search" onClick={() => { setQuery(""); inputRef.current?.focus(); }} className="faserf-pressable grid min-h-[36px] min-w-[36px] shrink-0 place-items-center rounded-full text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-glass-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]">
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          )}
-          {speechSupported && (
-            <button type="button" aria-label={listening ? "Stop voice search" : "Start voice search"} onClick={toggleVoiceSearch} className={`grid min-h-[36px] min-w-[36px] shrink-0 place-items-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] ${listening ? "bg-err/20 text-err ring-2 ring-err/50" : "text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-glass-surface-2)]"}`}>
-              {listening ? <MicOff className="h-4 w-4" aria-hidden="true" /> : <Mic className="h-4 w-4" aria-hidden="true" />}
-            </button>
-          )}
-          <button type="button" aria-label="Close command palette" onClick={onClose} className="grid min-h-[36px] min-w-[36px] shrink-0 place-items-center rounded-full text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-glass-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]">
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
+        <CommandPaletteSearchBar
+          inputRef={inputRef}
+          query={query}
+          activeItemId={navItems[activeIdx]?.id}
+          navCount={navItems.length}
+          activeIdx={activeIdx}
+          speechSupported={speechSupported}
+          listening={listening}
+          rejectShakeClass={rejectShake.className}
+          onQueryChange={setQuery}
+          onSetActiveIdx={setActiveIdx}
+          onBump={(dir) => edgeBump.bump(dir)}
+          onReject={(empty) => rejectShake.trigger(empty)}
+          onChooseActive={() => {
+            if (!navItems[activeIdx]) rejectShake.trigger();
+            else choose(navItems[activeIdx]);
+          }}
+          onToggleVoice={toggleVoiceSearch}
+          onClose={onClose}
+        />
 
         <GlobalCommandPaletteResults
           loading={loading}
