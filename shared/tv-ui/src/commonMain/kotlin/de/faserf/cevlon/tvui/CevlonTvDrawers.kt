@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -197,8 +198,8 @@ fun CevlonTvAllAppsDrawer(
     onLaunch: (TvAppTileModel) -> Unit,
     onBack: () -> Unit,
 ) {
+    val grouped = remember(apps) { apps.groupBy { it.category } }
     TvLazyPanel(title = "All apps", onBack = onBack) {
-        val grouped = apps.groupBy { it.category }
         grouped.forEach { (cat, entries) ->
             item(key = "hdr_$cat") { TvSectionHeader(cat) }
             items(entries, key = { it.id }) { app ->
@@ -246,8 +247,8 @@ fun CevlonTvOobeDrawer(
             TvOobeStep.DONE -> "Ready" to "Enjoy your unified Cevlon TV OS."
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
-            Text(heading, style = MaterialTheme.typography.titleMedium, color = Color.White)
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFB8C6DA))
+            Text(heading, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             TvFocusSurface(
                 onClick = onNext,
                 shape = RoundedCornerShape(12.dp),

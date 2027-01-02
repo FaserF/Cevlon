@@ -251,10 +251,18 @@ fun MessagingInboxScreen(
                         },
                 ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(thread.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = if (isTvMode) 17.sp else 15.sp)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = thread.title,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = if (isTvMode) 17.sp else 15.sp,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
                             val badge = if (thread.unreadCount > 0) "${thread.app.displayName} · ${thread.unreadCount}" else thread.app.displayName
-                            Text(badge, color = M3ExpressiveTokens.AccentPrimary, fontSize = 12.sp)
+                            Text(badge, color = M3ExpressiveTokens.AccentPrimary, fontSize = 12.sp, maxLines = 1)
                         }
                         Text(
                             text = if (thread.redacted) {
