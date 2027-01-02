@@ -25,11 +25,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.flick.tv.R
 import de.faserf.cast.discovery.CastDiscoverySource
 import de.faserf.cast.discovery.CastServiceAnnouncement
 import de.faserf.cast.handoff.HandoffDeviceCategory
@@ -159,7 +161,7 @@ internal fun UniversalHandoffManualEntry(
                 disabledContentColor = Color(0x78CBD5E1),
             ),
         ) {
-            Text("Connect", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.handoff_connect_cta), fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
