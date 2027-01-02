@@ -15,7 +15,7 @@
   "imageRepo": "ghcr.io/faserf/cevlon-hub",
   "packageId": "de.fabiseitz.launcher",
   "mdnsService": "_cevlon-hub._tcp.local.",
-  "version": "0.13.1-dev0",
+  "version": "0.13.1",
   "versionCode": 13001,
   "defaultHost": "0.0.0.0",
   "defaultPort": 8198,
