@@ -466,7 +466,10 @@ async def paperless_webhook(request: web.Request) -> web.Response:
 
     from .webhooks_extra import register_paperless_open_loop
 
-    await asyncio.to_thread(_send_telegram, register_paperless_open_loop(data, text.strip()), thread_id=TOPIC_OFFICE)
+    def _notify_paperless() -> None:
+        _send_telegram(register_paperless_open_loop(data, text.strip()), thread_id=TOPIC_OFFICE)
+
+    await asyncio.to_thread(_notify_paperless)
     _schedule_paperless_pipeline(doc_id)
     return web.json_response({"ok": True})
 

@@ -51,6 +51,8 @@ log = logging.getLogger("hub.webhooks.extra")
 
 extra_webhook_routes = web.RouteTableDef()
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent.parent / "personal" / "hermes" / "scripts")
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
 
 
 @extra_webhook_routes.post("/api/webhook/cloudplow")
@@ -156,8 +158,6 @@ async def whatsapp_webhook(request: web.Request) -> web.Response:
 
     target_number = clean_sender or sender_number
     def _extract_intents() -> None:
-        if _SCRIPTS_DIR not in sys.path:
-            sys.path.insert(0, _SCRIPTS_DIR)
         import world_state_engine
         world_state_engine.extract_implicit_intents_from_text(text, source=f"whatsapp:{sender_name}")
 

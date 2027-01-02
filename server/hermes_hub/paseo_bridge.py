@@ -165,9 +165,9 @@ class PaseoBridge:
                             elif msg.type in (WSMsgType.CLOSED, WSMsgType.ERROR):
                                 log.info("[%s] WebSocket closed: %s", node_name, ws.exception())
                                 break
+                    finally:
                         if asyncio.get_running_loop().time() - connected_at >= 10.0:
                             backoff = 5
-                    finally:
                         if self._ws_connections.get(node_name) is ws:
                             self._ws_connections.pop(node_name, None)
 

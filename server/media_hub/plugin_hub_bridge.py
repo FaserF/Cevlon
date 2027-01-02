@@ -5,6 +5,9 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
+import time
+import weakref
 from pathlib import Path
 from typing import Any
 
@@ -234,25 +237,48 @@ def build_unified_catalog_payload(
 
 
 _PLUGINS_CACHE_TTL_S = 10.0
-_plugins_payload_cache: dict[int, tuple[float, dict[str, Any]]] = {}
+_plugins_cache_lock = threading.Lock()
+_plugins_payload_cache: weakref.WeakKeyDictionary[
+    Any, tuple[float, int, weakref.ReferenceType[Any], dict[str, Any]]
+] = weakref.WeakKeyDictionary()
+_plugins_cache_gen: weakref.WeakKeyDictionary[Any, int] = weakref.WeakKeyDictionary()
 
 
 def invalidate_unified_plugins_cache(state: Any) -> None:
     """Drop the short-lived `/api/v1/plugins` payload cache for `state`."""
-    _plugins_payload_cache.pop(id(state), None)
+    if state is None:
+        return
+    with _plugins_cache_lock:
+        try:
+            _plugins_cache_gen[state] = _plugins_cache_gen.get(state, 0) + 1
+            _plugins_payload_cache.pop(state, None)
+        except TypeError:
+            return
 
 
 def build_unified_plugins_payload_cached(hub: PluginHubService, state: Any) -> dict[str, Any]:
     """Return cached unified plugins payload (10s TTL) to avoid rebuilding on every request."""
-    import time
-
-    key = id(state)
+    if state is None:
+        return build_unified_plugins_payload(hub, state)
     now = time.monotonic()
-    cached = _plugins_payload_cache.get(key)
-    if cached is not None and (now - cached[0]) < _PLUGINS_CACHE_TTL_S:
-        return cached[1]
+    try:
+        hub_ref = weakref.ref(hub)
+        with _plugins_cache_lock:
+            gen = _plugins_cache_gen.get(state, 0)
+            cached = _plugins_payload_cache.get(state)
+            if (
+                cached is not None
+                and cached[1] == gen
+                and cached[2]() is hub
+                and (now - cached[0]) < _PLUGINS_CACHE_TTL_S
+            ):
+                return cached[3]
+    except TypeError:
+        return build_unified_plugins_payload(hub, state)
     payload = build_unified_plugins_payload(hub, state)
-    _plugins_payload_cache[key] = (time.monotonic(), payload)
+    with _plugins_cache_lock:
+        if _plugins_cache_gen.get(state, 0) == gen:
+            _plugins_payload_cache[state] = (time.monotonic(), gen, hub_ref, payload)
     return payload
 
 
