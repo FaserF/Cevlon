@@ -162,7 +162,7 @@ export function PluginsAndUpdatesHub({
   return (
     <div className="space-y-4 rounded-[24px] border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="tablist" aria-label="Plugins and Updates" className="flex flex-wrap gap-1.5 rounded-full bg-[var(--faserf-surface-3)] p-1">
+        <div role="tablist" aria-label="Plugins and Updates" className="flex max-w-full gap-1.5 overflow-x-auto rounded-full bg-[var(--faserf-surface-3)] p-1">
           {tabs.map((item) => {
             const active = tab === item.id;
             return (
@@ -172,7 +172,7 @@ export function PluginsAndUpdatesHub({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTab(item.id)}
-                className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition ${
+                className={`inline-flex min-h-[40px] shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] ${
                   active
                     ? "bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)]"
                     : "text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)]"
@@ -207,7 +207,7 @@ export function PluginsAndUpdatesHub({
             type="button"
             disabled={syncing}
             onClick={() => void handleSyncNow()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50"
+            className="inline-flex min-h-[40px] shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "faserf-nonlinear-spin" : ""}`} aria-hidden="true" />
             {syncing ? t("plugins.syncing") : t("plugins.sync_now")}
