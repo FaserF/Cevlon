@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.cevlon.tvui
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Hub
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +34,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
@@ -102,27 +107,36 @@ fun CevlonTvHomeContent(
     }
 
     if (state.settings.layoutStyle == TvHomeLayoutStyle.CLASSIC_DOCK) {
+        val dockFirstFocus = remember { FocusRequester() }
+        LaunchedEffect(state.dockApps.firstOrNull()?.id) {
+            runCatching { dockFirstFocus.requestFocus() }
+        }
         Box(modifier = Modifier.fillMaxSize()) {
-            Row(
+            LazyRow(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(start = TvLayout.SafeHorizontal, end = TvLayout.SafeHorizontal, bottom = TvLayout.AppDockBottom),
+                    .padding(bottom = TvLayout.AppDockBottom),
+                contentPadding = PaddingValues(horizontal = TvLayout.SafeHorizontal),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                state.dockApps.take(6).forEach { app ->
-                    TvAppCard(
-                        title = app.title,
-                        icon = appFallbackIcon(app.id),
-                        artworkUrl = app.artworkUrl,
-                        accentColor = app.accentColor,
-                        badge = app.badge,
-                        onFocusChanged = { if (it) onFocusBackdrop(app.artworkUrl) },
-                        onClick = { onAppClick(app) },
-                    )
+                itemsIndexed(state.dockApps.take(6), key = { _, app -> app.id }) { idx, app ->
+                    Box(modifier = if (idx == 0) Modifier.focusRequester(dockFirstFocus).focusGroup() else Modifier) {
+                        TvAppCard(
+                            title = app.title,
+                            icon = appFallbackIcon(app.id),
+                            artworkUrl = app.artworkUrl,
+                            accentColor = app.accentColor,
+                            badge = app.badge,
+                            onFocusChanged = { if (it) onFocusBackdrop(app.artworkUrl) },
+                            onClick = { onAppClick(app) },
+                        )
+                    }
                 }
-                TvAllAppsTile(onClick = onOpenAllApps)
+                item(key = "all_apps") {
+                    TvAllAppsTile(onClick = onOpenAllApps)
+                }
             }
         }
         return

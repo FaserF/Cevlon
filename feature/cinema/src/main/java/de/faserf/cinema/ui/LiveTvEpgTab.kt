@@ -277,7 +277,7 @@ fun LiveTvEpgTab(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(8.dp))
-                                .focusable()
+                                .let { if (isTv) it.faserfFocus(RoundedCornerShape(8.dp), accent = CinemaColors.Accent, borderWidth = 2.dp) else it }
                                 .clickable { onTuneChannel(ch.serverId, ch.id, ch.name) }
                                 .padding(horizontal = 4.dp, vertical = 4.dp),
                         ) {
@@ -321,7 +321,7 @@ fun LiveTvEpgTab(
                             Surface(
                                 modifier = Modifier
                                     .width(totalTimelineWidth.coerceAtMost(240.dp))
-                                    .focusable()
+                                    .let { if (isTv) it.faserfFocus(RoundedCornerShape(8.dp), accent = CinemaColors.Accent, borderWidth = 2.dp) else it }
                                     .clickable { onTuneChannel(ch.serverId, ch.id, ch.name) },
                                 shape = RoundedCornerShape(8.dp),
                                 color = CinemaColors.SurfaceElevated,
@@ -340,7 +340,7 @@ fun LiveTvEpgTab(
                                     modifier = Modifier
                                         .width((EPG_DP_PER_MINUTE * durMin.toFloat()) - 2.dp)
                                         .padding(end = 2.dp)
-                                        .focusable()
+                                        .let { if (isTv) it.faserfFocus(RoundedCornerShape(8.dp), accent = CinemaColors.Accent, borderWidth = 2.dp) else it }
                                         .clickable { selectedProgram = ch to prog },
                                     shape = RoundedCornerShape(8.dp),
                                     color = if (prog.isLive) accent.copy(alpha = 0.22f) else CinemaColors.SurfaceElevated,

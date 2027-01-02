@@ -58,7 +58,7 @@ fun CevlonTvSubTabContent(
                         Text(
                             "Connect Jellyfin / Media Hub in Settings to populate ${tab.label}.",
                             style = MaterialTheme.typography.bodyLarge,
-                            color = Color(0xCCD8E2F0),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = TvLayout.SafeHorizontal),
                         )
                     }
@@ -87,17 +87,28 @@ fun CevlonTvSubTabContent(
                 contentPadding = PaddingValues(top = TvLayout.SubTabTopInset + 16.dp, bottom = 48.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                item {
-                    TvShelfRow(title = "Music Library") {
-                        items(state.musicRow, key = { it.id }) { item ->
-                            TvMediaPosterCard(
-                                title = item.title,
-                                subtitle = item.subtitle,
-                                artworkUrl = item.artworkUrl,
-                                landscape = true,
-                                onFocusChanged = { if (it) onFocusBackdrop(item.artworkUrl) },
-                                onClick = { onMediaClick(item) },
-                            )
+                if (state.musicRow.isEmpty()) {
+                    item(key = "music_empty") {
+                        Text(
+                            "No music tracks synced yet. Connect a music provider in Settings.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = TvLayout.SafeHorizontal),
+                        )
+                    }
+                } else {
+                    item {
+                        TvShelfRow(title = "Music Library") {
+                            items(state.musicRow, key = { it.id }) { item ->
+                                TvMediaPosterCard(
+                                    title = item.title,
+                                    subtitle = item.subtitle,
+                                    artworkUrl = item.artworkUrl,
+                                    landscape = true,
+                                    onFocusChanged = { if (it) onFocusBackdrop(item.artworkUrl) },
+                                    onClick = { onMediaClick(item) },
+                                )
+                            }
                         }
                     }
                 }
@@ -164,7 +175,7 @@ fun CevlonTvSubTabContent(
                             title = "Open Hermes AI Assistant",
                             icon = Icons.Default.SmartToy,
                             tileWidth = 260.dp,
-                            accentColor = Color(0xFF1B2B4B),
+                            accentColor = MaterialTheme.colorScheme.primaryContainer,
                             onClick = {
                                 state.allApps.firstOrNull { it.id.contains("hermes") }?.let(onAppClick)
                             },
@@ -184,14 +195,24 @@ fun CevlonTvSubTabContent(
                 ),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                items(state.storeEntries, key = { it.id }) { entry ->
-                    TvSettingRow(
-                        title = entry.title,
-                        subtitle = "${entry.kind} · ${entry.description}",
-                        trailingText = if (entry.installed) "Installed" else "Install",
-                        selected = entry.installed,
-                        onClick = { onStoreInstall(entry) },
-                    )
+                if (state.storeEntries.isEmpty()) {
+                    item(key = "store_empty") {
+                        Text(
+                            "No store items available right now. Check your connection or refresh.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    items(state.storeEntries, key = { it.id }) { entry ->
+                        TvSettingRow(
+                            title = entry.title,
+                            subtitle = "${entry.kind} · ${entry.description}",
+                            trailingText = if (entry.installed) "Installed" else "Install",
+                            selected = entry.installed,
+                            onClick = { onStoreInstall(entry) },
+                        )
+                    }
                 }
             }
         }

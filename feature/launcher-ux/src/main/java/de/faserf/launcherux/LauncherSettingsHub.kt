@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.launcherux
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -146,6 +147,7 @@ fun LauncherSettingsHub(
     var wallState by remember { mutableStateOf(UnifiedWallpaperStore.get(context)) }
     var selected by remember { mutableStateOf(SettingsCategory.System) }
     var notice by remember { mutableStateOf("") }
+    BackHandler(onBack = onBack)
 
     Row(
         modifier = Modifier

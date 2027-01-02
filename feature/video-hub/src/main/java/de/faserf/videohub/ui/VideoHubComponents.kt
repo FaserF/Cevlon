@@ -57,6 +57,7 @@ import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface as TvSurface
 import coil.compose.AsyncImage
+import de.faserf.designsystem.dpad.faserfFocus
 import de.faserf.designsystem.glass.FaserfGlassTier
 import de.faserf.designsystem.glass.GlassSurface
 import de.faserf.designsystem.tokens.FaserfTvTokens
@@ -272,7 +273,10 @@ internal fun VideoHubPlaylistsRow(
         } else {
             playlists.forEach { pl ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().background(VideoHubDesign.CardFill, RoundedCornerShape(12.dp))
+                    modifier = Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(VideoHubDesign.CardFill, RoundedCornerShape(12.dp))
+                        .faserfFocus(RoundedCornerShape(12.dp), accent = VideoHubDesign.AccentBlue, borderWidth = 2.dp)
                         .clickable { onPlayPlaylist(pl) }.padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -303,8 +307,16 @@ internal fun VideoHubPlaylistsRow(
                 }
                 val isReady = dl.status == VideoDownloadStatus.COMPLETED && dl.localPath.isNotBlank()
                 Row(
-                    modifier = Modifier.fillMaxWidth().background(VideoHubDesign.CardFill, RoundedCornerShape(12.dp))
-                        .then(if (isReady) Modifier.clickable { onPlayOffline(dl) } else Modifier)
+                    modifier = Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(VideoHubDesign.CardFill, RoundedCornerShape(12.dp))
+                        .then(
+                            if (isReady) {
+                                Modifier
+                                    .faserfFocus(RoundedCornerShape(12.dp), accent = VideoHubDesign.AccentGreen, borderWidth = 2.dp)
+                                    .clickable { onPlayOffline(dl) }
+                            } else Modifier,
+                        )
                         .padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

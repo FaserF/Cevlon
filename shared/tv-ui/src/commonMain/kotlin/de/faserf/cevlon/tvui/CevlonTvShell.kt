@@ -7,6 +7,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -227,7 +229,24 @@ fun CevlonTvShell(
                 enter = fadeIn(),
                 exit = fadeOut(),
             ) {
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)))
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.25f))
+                        .then(
+                            if (!drawer.showOobe) {
+                                Modifier.clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) {
+                                    onUserActivity()
+                                    drawer = drawer.copy(showSettings = false, showNotifications = false, showAllApps = false)
+                                }
+                            } else {
+                                Modifier
+                            },
+                        ),
+                )
             }
             AnimatedVisibility(
                 visible = anyDrawerOpen,
