@@ -467,4 +467,6 @@
     <string name="tv_media_tab_shorts">Shorts</string>
     <string name="tv_media_tab_streaming">Streaming</string>
     <string name="handoff_connect_cta">Verbinden</string>
+    <string name="handoff_continue_app">%1$s fortsetzen</string>
+    <string name="handoff_from_device">Auf %1$s</string>
 </resources>

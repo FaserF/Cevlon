@@ -172,4 +172,24 @@ class PhoneDrawerSearchStateTest {
         assertTrue(shouldResetLazyGridToTop(firstVisibleItemIndex = 1, firstVisibleItemScrollOffset = 0))
         assertTrue(shouldResetLazyGridToTop(firstVisibleItemIndex = 0, firstVisibleItemScrollOffset = 12))
     }
+
+    @Test
+    fun drawerSwipeDownDismissesKeyboardOrSearchBeforeClosingDrawer() {
+        assertTrue(
+            app.flick.tv.phone.search.resolveDrawerSwipeDownAction(imeVisible = true, searchQuery = "", hasScopeFilter = false) ==
+                app.flick.tv.phone.search.DrawerSwipeDownAction.DISMISS_KEYBOARD_AND_SEARCH,
+        )
+        assertTrue(
+            app.flick.tv.phone.search.resolveDrawerSwipeDownAction(imeVisible = false, searchQuery = "spot", hasScopeFilter = false) ==
+                app.flick.tv.phone.search.DrawerSwipeDownAction.DISMISS_KEYBOARD_AND_SEARCH,
+        )
+        assertTrue(
+            app.flick.tv.phone.search.resolveDrawerSwipeDownAction(imeVisible = false, searchQuery = "", hasScopeFilter = true) ==
+                app.flick.tv.phone.search.DrawerSwipeDownAction.DISMISS_KEYBOARD_AND_SEARCH,
+        )
+        assertTrue(
+            app.flick.tv.phone.search.resolveDrawerSwipeDownAction(imeVisible = false, searchQuery = "  ", hasScopeFilter = false) ==
+                app.flick.tv.phone.search.DrawerSwipeDownAction.CLOSE_DRAWER,
+        )
+    }
 }

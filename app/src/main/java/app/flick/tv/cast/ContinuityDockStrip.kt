@@ -234,7 +234,7 @@ fun HandoffOverlayCluster(
     onResultMessage: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     bottomClearance: Dp = 0.dp,
-    hideDockStrip: Boolean = false,
+    hideDockStrip: Boolean = true,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         if (!hideDockStrip) {

@@ -3,6 +3,8 @@ package app.flick.tv.phone.search
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,11 +14,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import app.flick.tv.apps.AppEntry
 import app.flick.tv.phone.PhoneDrawerMotion
 import app.flick.tv.phone.PhoneSearchEngine
@@ -58,6 +66,88 @@ internal fun PhoneDrawerDragHandle(
                 .clip(RoundedCornerShape(999.dp))
                 .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.42f)),
         )
+    }
+}
+
+internal enum class DrawerSwipeDownAction {
+    DISMISS_KEYBOARD_AND_SEARCH,
+    CLOSE_DRAWER,
+}
+
+internal fun resolveDrawerSwipeDownAction(
+    imeVisible: Boolean,
+    searchQuery: String,
+    hasScopeFilter: Boolean,
+): DrawerSwipeDownAction =
+    if (imeVisible || searchQuery.isNotBlank() || hasScopeFilter) {
+        DrawerSwipeDownAction.DISMISS_KEYBOARD_AND_SEARCH
+    } else {
+        DrawerSwipeDownAction.CLOSE_DRAWER
+    }
+
+/**
+ * Allows swiping down on the search bar, category chips, or app suggestions:
+ * - If keyboard or search is active, dismisses the keyboard & clears search.
+ * - Otherwise smoothly drags/closes the App Drawer without blocking taps or horizontal scrolls.
+ */
+internal fun Modifier.drawerSwipeDownDismiss(
+    motion: PhoneDrawerMotion,
+    isSearchOrKeyboardActive: () -> Boolean,
+    onDismissKeyboardAndSearch: () -> Unit,
+): Modifier = composed {
+    val curActive by rememberUpdatedState(isSearchOrKeyboardActive)
+    val curDismiss by rememberUpdatedState(onDismissKeyboardAndSearch)
+    this.pointerInput(motion) {
+        val slopPx = viewConfiguration.touchSlop
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var totalDx = 0f
+            var totalDy = 0f
+            var lockedAction: DrawerSwipeDownAction? = null
+            var velY = 0f
+            try {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val ch = event.changes.firstOrNull { it.id == down.id }
+                    if (ch == null || !ch.pressed) {
+                        if (lockedAction != null) ch?.consume()
+                        break
+                    }
+                    val delta = ch.positionChange()
+                    totalDx += delta.x
+                    totalDy += delta.y
+                    if (lockedAction == null) {
+                        if (abs(totalDx) > slopPx && abs(totalDx) >= abs(totalDy)) break
+                        if (totalDy < -slopPx && abs(totalDy) > abs(totalDx)) break
+                        if (totalDy > slopPx && totalDy > abs(totalDx) * 1.25f) {
+                            val action = if (curActive()) {
+                                DrawerSwipeDownAction.DISMISS_KEYBOARD_AND_SEARCH
+                            } else {
+                                DrawerSwipeDownAction.CLOSE_DRAWER
+                            }
+                            lockedAction = action
+                            ch.consume()
+                            if (action == DrawerSwipeDownAction.DISMISS_KEYBOARD_AND_SEARCH) {
+                                curDismiss()
+                            } else {
+                                velY = delta.y * 24f
+                                motion.snapDrag(delta.y)
+                            }
+                        }
+                    } else if (lockedAction == DrawerSwipeDownAction.DISMISS_KEYBOARD_AND_SEARCH) {
+                        ch.consume()
+                    } else {
+                        ch.consume()
+                        velY = delta.y * 24f
+                        motion.snapDrag(delta.y)
+                    }
+                }
+            } finally {
+                if (lockedAction == DrawerSwipeDownAction.CLOSE_DRAWER) {
+                    motion.settle(velY)
+                }
+            }
+        }
     }
 }
 

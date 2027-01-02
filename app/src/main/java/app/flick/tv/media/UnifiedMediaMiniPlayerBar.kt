@@ -331,7 +331,13 @@ internal fun rememberUnifiedMediaActions(
             },
             onSeekDelta = { delta -> RemoteMediaSessionRepository.dispatchSeekDelta(context, ecosystem, envelope, delta) },
             onCycleSpeed = { RemoteMediaSessionRepository.dispatchCycleSpeed(context, ecosystem, envelope) },
-            onOpenHandoff = { RemoteMediaSessionRepository.triggerHandoffPicker(ecosystem, envelope) },
+            onOpenHandoff = {
+                if (envelope.source == NowPlayingSource.REMOTE_DEVICE && envelope.targetDeviceId.isNotBlank()) {
+                    ecosystem.universalHandoff.requestPull(envelope.targetDeviceId)
+                } else {
+                    RemoteMediaSessionRepository.triggerHandoffPicker(ecosystem, envelope)
+                }
+            },
         )
     }
 }
@@ -349,15 +355,7 @@ fun UnifiedMediaMiniPlayerBar(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val localEnvelope = rememberActiveNowPlayingEnvelope(ecosystem)
     val systemMedia by LauncherNotificationListenerService.media.collectAsStateWithLifecycle()
-    val remotePeers by CrossDeviceSynergyBus.remotePeers.collectAsStateWithLifecycle()
-    val liveActivities by ecosystem.universalHandoff.liveActivities.collectAsStateWithLifecycle()
-    val handoffTargets by ecosystem.universalHandoff.allTargets.collectAsStateWithLifecycle()
-    val haSnap by ecosystem.haLiveRepo.state.collectAsStateWithLifecycle()
-    val selectedDeviceId by RemoteMediaSessionRepository.selectedDeviceId.collectAsStateWithLifecycle()
-    val dismissedFingerprints by RemoteMediaSessionRepository.dismissedFingerprints.collectAsStateWithLifecycle()
-    val proactive by ecosystem.universalHandoff.proactiveSuggestion.collectAsStateWithLifecycle()
     val showExpandedSheet by RemoteMediaSessionRepository.expandedSheetOpen.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -375,49 +373,16 @@ fun UnifiedMediaMiniPlayerBar(
     }
 
     val cfg = ecosystem.configStore.current
-    val isTvLocal = app.flick.tv.BuildConfig.TV_ONLY || de.faserf.common.DeviceModeHelper.isTvHardware(context)
-    val allTargets = remember(localEnvelope, remotePeers, liveActivities, handoffTargets, haSnap.entities, cfg.deviceId, cfg.deviceName, cfg.pairedTvDeviceId, proactive) {
-        RemoteMediaSessionRepository.buildAllTargets(
-            localRaw = localEnvelope,
-            remotePeers = remotePeers,
-            liveActivities = liveActivities,
-            localDeviceId = cfg.deviceId,
-            localDeviceName = cfg.deviceName,
-            suggestion = proactive,
-            handoffTargets = handoffTargets,
-            pairedTvDeviceId = cfg.pairedTvDeviceId,
-            haMediaPlayers = haSnap.entities,
-        )
-    }
-    val activeEnvelope = remember(allTargets, selectedDeviceId) {
-        RemoteMediaSessionRepository.selectActiveEnvelope(allTargets, selectedDeviceId)
-    }
+    val unifiedState = rememberUnifiedNowPlayingState(ecosystem)
+    val allTargets = unifiedState.allTargets
+    val activeEnvelope = unifiedState.activeEnvelope
+    val proactive = unifiedState.proactiveSuggestion
     val resolvedArtwork = rememberSmartMediaArtwork(
         envelope = activeEnvelope,
         cfg = cfg,
         systemBitmap = systemMedia.artworkBitmap,
     )
-    val computedSuggestion = remember(localEnvelope, activeEnvelope, handoffTargets, liveActivities, cfg.deviceId, cfg.deviceName, isTvLocal) {
-        HandoffMediaBridger.computeProactiveSuggestion(
-            localEnv = localEnvelope,
-            remoteEnv = activeEnvelope.takeIf { it.targetDeviceKind != TargetDeviceKind.LOCAL },
-            targets = handoffTargets,
-            liveActivities = liveActivities,
-            localDeviceId = cfg.deviceId,
-            localDeviceName = cfg.deviceName,
-            isTvLocal = isTvLocal,
-            dismissedIds = emptySet(),
-        )
-    }
-    androidx.compose.runtime.LaunchedEffect(computedSuggestion?.id) {
-        ecosystem.universalHandoff.publishProactiveSuggestion(computedSuggestion)
-    }
-    androidx.compose.runtime.LaunchedEffect(activeEnvelope.sessionFingerprint, activeEnvelope.isPlaying) {
-        if (activeEnvelope.isPlaying && activeEnvelope.sessionFingerprint in dismissedFingerprints) {
-            RemoteMediaSessionRepository.clearDismissedFingerprint(activeEnvelope.sessionFingerprint)
-        }
-    }
-    if (!activeEnvelope.isActive || activeEnvelope.sessionFingerprint in dismissedFingerprints) return
+    if (unifiedState.isDismissed) return
 
     val actions = rememberUnifiedMediaActions(ecosystem, activeEnvelope, onSwitchToVideo)
     val isRemote = activeEnvelope.targetDeviceKind != TargetDeviceKind.LOCAL

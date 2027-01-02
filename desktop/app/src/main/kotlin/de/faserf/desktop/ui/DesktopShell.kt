@@ -62,7 +62,6 @@ import de.faserf.desktop.windows.GamepadEvents
 import de.faserf.desktop.windows.XInputGamepads
 import de.faserf.wallpaperstyle.WallpaperCatalogRegistry
 import kotlinx.coroutines.launch
-import de.faserf.desktop.ui.handoff.DesktopActiveHandoffBar
 import de.faserf.desktop.ui.handoff.DesktopContinuityDock
 import de.faserf.desktop.ui.handoff.DesktopExternalPairingDialog
 import de.faserf.desktop.ui.handoff.DesktopHandoffModal
@@ -325,21 +324,15 @@ fun DesktopShell(
                     topBar = {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             DesktopUpdateBanner(controller = controller)
-                            val activeRemote by controller.universalHandoff.activeRemoteSession.collectAsState()
-                            val syncBanner by controller.universalHandoff.virtualAppSyncBanner.collectAsState()
-                            val proximity by controller.universalHandoff.proximitySuggestion.collectAsState()
-                            when {
-                                phoneLinkState.incomingCall != null -> de.faserf.desktop.ui.phonelink.IncomingCallBanner(
+                            if (phoneLinkState.incomingCall != null) {
+                                de.faserf.desktop.ui.phonelink.IncomingCallBanner(
                                     alert = phoneLinkState.incomingCall,
                                     client = controller.phoneLink,
                                     autoMuteOnCall = state.preferences.autoMuteOnCall,
                                     onDismiss = { controller.phoneLink.clearIncomingCall() },
                                 )
-                                activeRemote != null || syncBanner != null || proximity != null -> DesktopActiveHandoffBar(
-                                    handoff = controller.universalHandoff,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                                )
-                                else -> DesktopContinuityDock(
+                            } else {
+                                DesktopContinuityDock(
                                     controller = controller,
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                                 )

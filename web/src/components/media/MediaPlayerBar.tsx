@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Cast, Heart, ListMusic, PlaySquare, Sliders, Tv, Volume2, VolumeX } from "lucide-react";
+import { ArrowDownToLine, Cast, Heart, ListMusic, PlaySquare, Send, Sliders, Tv, Volume2, VolumeX } from "lucide-react";
 import { FloatingMiniPlayer } from "@faserf/addon-ui";
 import { useMediaPlaybackTime, useMediaPlayer } from "../../media/MediaPlayerContext";
 import { sendTvRemoteCommand } from "../../lib/ecosystemApi";
 import { controlHandoff, fetchHandoffTargets, type HandoffControlAction } from "../../lib/handoffApi";
+import { payloadFromActivity } from "../../lib/appShellHelpers";
+import type { ActiveHandoffSession, LiveActivityRecord, UniversalHandoffPayload } from "../../lib/handoffTypes";
 import { FloatingRemoteDrawer } from "../remote/FloatingRemoteDrawer";
 
 const HANDOFF_CMD_MAP: Record<string, HandoffControlAction> = {
@@ -20,7 +22,25 @@ const HANDOFF_CMD_MAP: Record<string, HandoffControlAction> = {
   media_previous: "previous",
 };
 
-export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" }) {
+export interface MediaPlayerBarProps {
+  variant?: "pill" | "bar";
+  remoteSession?: ActiveHandoffSession | null;
+  remoteActivities?: LiveActivityRecord[];
+  localDeviceId?: string;
+  onRemoteControl?: (action: HandoffControlAction) => void;
+  onPullHere?: (targetId: string, payload?: UniversalHandoffPayload) => void;
+  onOpenHandoff?: (payload?: UniversalHandoffPayload) => void;
+}
+
+export function MediaPlayerBar({
+  variant = "pill",
+  remoteSession = null,
+  remoteActivities = [],
+  localDeviceId = "",
+  onRemoteControl,
+  onPullHere,
+  onOpenHandoff,
+}: MediaPlayerBarProps) {
   const mp = useMediaPlayer();
   const { positionSec, durationSec } = useMediaPlaybackTime();
   const [remoteOpen, setRemoteOpen] = useState(false);
@@ -49,7 +69,89 @@ export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" 
     };
   }, [remoteOpen]);
 
-  if (!mp.currentTrack) return null;
+  const remoteActivity = remoteActivities.find(
+    (act) => Boolean(act.title) && Boolean(act.device_id) && act.device_id !== localDeviceId,
+  );
+  if (!mp.currentTrack) {
+    if (!remoteSession && !remoteActivity) return null;
+    const targetId = remoteSession?.target_id || remoteActivity?.device_id || "";
+    const deviceLabel = remoteSession?.target_name || remoteActivity?.device_name || "Paired device";
+    const remoteTitle = remoteSession?.payload.title || remoteActivity?.title || "Active Session";
+    const remoteSubtitle = [deviceLabel, remoteSession?.payload.subtitle || remoteActivity?.subtitle]
+      .filter(Boolean)
+      .join(" · ");
+    const actState = remoteActivity?.state ?? {};
+    const actArtwork = typeof actState.artwork_url === "string" ? actState.artwork_url : undefined;
+    const remoteArtwork = remoteSession?.payload.artwork_url || actArtwork || undefined;
+    const remotePlaying = remoteSession
+      ? remoteSession.is_playing
+      : Boolean(actState.is_playing) || String(actState.playback_state ?? actState.state ?? "").toLowerCase() === "playing";
+    const remoteProgress =
+      remoteSession && remoteSession.duration_ms > 0
+        ? Math.min(1, Math.max(0, remoteSession.position_ms / remoteSession.duration_ms))
+        : typeof remoteActivity?.progress === "number"
+          ? Math.min(1, Math.max(0, remoteActivity.progress))
+          : 0;
+    const pullPayload = remoteSession?.payload ?? (remoteActivity ? payloadFromActivity(remoteActivity) : undefined);
+    const dispatchRemote = (act: HandoffControlAction) => {
+      if (remoteSession && onRemoteControl) {
+        onRemoteControl(act);
+      } else if (targetId) {
+        void controlHandoff(targetId, act).catch(() => undefined);
+      }
+    };
+    return (
+      <motion.div
+        key={`remote-${targetId}-${remoteTitle}`}
+        initial={{ opacity: 0.85, y: 3 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        className="rounded-full"
+      >
+        <FloatingMiniPlayer
+          dataTestId="media-player-bar-remote"
+          variant={variant}
+          title={remoteTitle}
+          subtitle={remoteSubtitle}
+          artwork={remoteArtwork}
+          isPlaying={remotePlaying}
+          isLive={false}
+          progressRatio={remoteProgress}
+          onExpand={() => (targetId && onPullHere ? onPullHere(targetId, pullPayload) : onOpenHandoff?.(pullPayload))}
+          onTogglePlayPause={() => dispatchRemote(remotePlaying ? "pause" : "play")}
+          onPrevious={() => dispatchRemote("previous")}
+          onNext={() => dispatchRemote("next")}
+          trailingActions={
+            <>
+              {targetId && onPullHere && (
+                <button
+                  type="button"
+                  aria-label="Continue here"
+                  title={`Continue from ${deviceLabel}`}
+                  onClick={() => onPullHere(targetId, pullPayload)}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--faserf-accent)]/15 px-3 text-xs font-semibold text-[var(--faserf-accent)] transition hover:bg-[var(--faserf-accent)]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
+                >
+                  <ArrowDownToLine className="h-3.5 w-3.5" />
+                  <span>Here</span>
+                </button>
+              )}
+              {onOpenHandoff && (
+                <button
+                  type="button"
+                  aria-label="Handoff to another device"
+                  title="Send to TV or Phone"
+                  onClick={() => onOpenHandoff(pullPayload)}
+                  className="grid min-h-[44px] min-w-[44px] place-items-center rounded-full text-[var(--faserf-text-muted)] transition hover:bg-[var(--faserf-glass-surface-2)] hover:text-[var(--faserf-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
+                >
+                  <Send className="h-4 w-4" />
+                </button>
+              )}
+            </>
+          }
+        />
+      </motion.div>
+    );
+  }
 
   const isLiked = mp.likedIds.has(mp.currentTrack.id);
   const isRadio = mp.currentTrack.type === "radio";
@@ -125,6 +227,17 @@ export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" 
           >
             <Tv className="h-4 w-4" />
           </button>
+          {onOpenHandoff && (
+            <button
+              type="button"
+              aria-label="Handoff playback"
+              title="Handoff to TV or Phone"
+              onClick={() => onOpenHandoff()}
+              className="grid min-h-[44px] min-w-[44px] place-items-center rounded-full text-[var(--faserf-text-muted)] transition hover:bg-[var(--faserf-glass-surface-2)] hover:text-[var(--faserf-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
+            >
+              <Send className="h-4 w-4" />
+            </button>
+          )}
           <button
             type="button"
             aria-label="Cast"

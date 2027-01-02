@@ -478,7 +478,7 @@ internal fun TvShellCoordinator(
             coordinator = ecosystem.universalHandoff,
             onOpenVirtualApp = { b -> ecosystem.openSurfaceById(b.appId) },
             onResultMessage = onMessage,
-            hideDockStrip = selectedTab != LauncherTab.ForYou || homePanelOpen || showNowPlaying,
+            hideDockStrip = true,
         )
         TvShellCameraPipAndPrompt(
             activeCameraPip, tvPipMode, cameraPipCorner, cameraPipPlaying, tvTier, configurePromptTarget, onOpenHomeCamera,

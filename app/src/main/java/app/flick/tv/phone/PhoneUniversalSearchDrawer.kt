@@ -4,12 +4,8 @@ package app.flick.tv.phone
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.*
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -17,18 +13,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -37,12 +22,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.flick.tv.phone.search.drawerSwipeDownDismiss
+import app.flick.tv.phone.search.resolveDrawerSwipeDownAction
 import app.flick.tv.R
 import app.flick.tv.apps.AppEntry
 import app.flick.tv.apps.VirtualAppCatalogueBuilder
@@ -320,10 +308,17 @@ fun PhoneUniversalSearchDrawer(
     }
 
     val searchBarAtTop = config.drawerSearchPosition == PhoneSearchBarPosition.TOP
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val swipeDownDismissMod = Modifier.drawerSwipeDownDismiss(
+        motion = motion,
+        isSearchOrKeyboardActive = { resolveDrawerSwipeDownAction(imeVisible, searchQuery, activeChipScope != de.faserf.search.SearchScope.ALL) == app.flick.tv.phone.search.DrawerSwipeDownAction.DISMISS_KEYBOARD_AND_SEARCH },
+        onDismissKeyboardAndSearch = { keyboard?.hide(); focusManager.clearFocus(); if (activeChipScope != de.faserf.search.SearchScope.ALL) activeChipScope = de.faserf.search.SearchScope.ALL; if (searchQuery.isNotBlank()) onSearchChange("") },
+    )
     val searchBarSlot: @Composable () -> Unit = {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(swipeDownDismissMod)
                 .padding(horizontal = 16.dp)
                 .graphicsLayer {
                     val frac = motion.currentFraction().coerceIn(0f, 1f)
@@ -467,6 +462,7 @@ fun PhoneUniversalSearchDrawer(
                                 else openVaultKind = de.faserf.designsystem.launcher.AppVaultKind.HIDDEN
                             },
                             onOpenLockedVault = { vaultAuth.verify(lockedAuthTitle, vaultAuthDesc) { if (it) openVaultKind = de.faserf.designsystem.launcher.AppVaultKind.LOCKED } },
+                            swipeDownModifier = swipeDownDismissMod,
                         )
                     }
                 }

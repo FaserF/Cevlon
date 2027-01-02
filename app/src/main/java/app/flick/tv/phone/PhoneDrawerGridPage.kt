@@ -136,6 +136,7 @@ internal fun PhoneDrawerGridPage(
     onOpenLockedVault: (() -> Unit)? = null,
     ecoCfg: de.faserf.common.FaserfRuntimeConfig? = null,
     onUnavailableAppClick: ((de.faserf.common.FeatureAvailability) -> Unit)? = null,
+    swipeDownModifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
     val cols = config.drawerColumns.coerceIn(3, 6)
@@ -190,6 +191,7 @@ internal fun PhoneDrawerGridPage(
                         onLongPressApp = onLongPressApp,
                         onDragAppToHome = onDragAppToHome,
                         onDragStartDismissPopup = onDragStartDismissPopup,
+                        modifier = swipeDownModifier,
                     )
                 }
             }
@@ -201,7 +203,7 @@ internal fun PhoneDrawerGridPage(
                         selectedCategory = selectedCategory,
                         onSelect = onSelectCategory,
                         reducedMotion = reducedMotion,
-                        modifier = Modifier.padding(top = if (showSuggestions) 4.dp else 0.dp, bottom = 4.dp, end = if (letters.size > 3 && !isSearchMode) 12.dp else 0.dp),
+                        modifier = swipeDownModifier.padding(top = if (showSuggestions) 4.dp else 0.dp, bottom = 4.dp, end = if (letters.size > 3 && !isSearchMode) 12.dp else 0.dp),
                     )
                 }
             }
@@ -359,7 +361,7 @@ internal fun PhoneDrawerGridPage(
         }
     }
     if (thumbFooter) {
-        Column(modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().then(swipeDownModifier).padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (showCategoryChips) {
                 PhoneDrawerCategoryStrip(availableCategories, selectedCategory, onSelectCategory, reducedMotion = reducedMotion)
             }
@@ -382,10 +384,11 @@ private fun DrawerSuggestedSection(
     onLongPressApp: (AppEntry, Rect?) -> Unit,
     onDragAppToHome: ((AppEntry) -> Unit)? = null,
     onDragStartDismissPopup: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     if (suggestedApps.isNotEmpty()) {
         Column(
-            modifier = Modifier.animateContentSize(
+            modifier = modifier.animateContentSize(
                 animationSpec = if (reducedMotion) snap() else FaserfMotion.spatialSnappy(),
             ),
             verticalArrangement = Arrangement.spacedBy(6.dp),

@@ -108,7 +108,7 @@ internal fun MainActivityRootContent(
             else kotlinx.coroutines.flow.flowOf(false)
         }
         val isPlayingMediaOnTv by isPlayingForLifecycleFlow.collectAsStateWithLifecycle(initialValue = false)
-        val activeEnvelope = if (playbackReady) app.flick.tv.media.rememberActiveNowPlayingEnvelope(ecosystem) else de.faserf.designsystem.media.NowPlayingEnvelope.Empty
+        val activeEnvelope = if (playbackReady) app.flick.tv.media.rememberUnifiedNowPlayingState(ecosystem).activeEnvelope else de.faserf.designsystem.media.NowPlayingEnvelope.Empty
         val djHandler = remember(ecosystem, model, djScope) {
             HermesDjHandler(djScope, ecosystem.configStore, ecosystem.tuning, { ecosystem.playbackController }, { selectedTab = it }, model::message)
         }

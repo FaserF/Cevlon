@@ -405,6 +405,11 @@ function AppShellInner() {
   }
 
   const isMobilePreviewOnDesktop = uiMode === "mobile" && isDesktopViewport;
+  const hasRemoteMedia = Boolean(handoff.activeSession) || handoff.liveActivities.some((a) => Boolean(a.title && a.device_id && a.device_id !== handoff.deviceId));
+  const renderMediaBar = (variant: "pill" | "bar") =>
+    hasTrack || hasRemoteMedia ? (
+      <MediaPlayerBar variant={variant} remoteSession={handoff.activeSession} remoteActivities={handoff.liveActivities} localDeviceId={handoff.deviceId} onRemoteControl={(a) => void handoff.sendControl(a as never)} onPullHere={(tid, pl) => void handoff.pullHere(tid, pl)} onOpenHandoff={(pl) => openHandoffPicker(pl)} />
+    ) : undefined;
 
   return (
     <div
@@ -418,8 +423,8 @@ function AppShellInner() {
           subAppConfig={subAppConfig}
           backdrop={shellBackdrop}
           banners={shellBanners}
-          mobileMiniBar={hasTrack ? <MediaPlayerBar variant="pill" /> : undefined}
-          bottomBar={hasTrack ? <MediaPlayerBar variant="bar" /> : undefined}
+          mobileMiniBar={renderMediaBar("pill")}
+          bottomBar={renderMediaBar("bar")}
           onOpenPalette={() => setPaletteOpen(true)}
           onOpenHandoff={() => openHandoffPicker()}
         >
@@ -444,8 +449,8 @@ function AppShellInner() {
             onOpenHandoff={() => openHandoffPicker()}
           />
         }
-        banners={shellBanners} mobileMiniBar={hasTrack ? <MediaPlayerBar variant="pill" /> : undefined}
-        bottomBar={hasTrack ? <MediaPlayerBar variant="bar" /> : undefined}
+        banners={shellBanners} mobileMiniBar={renderMediaBar("pill")}
+        bottomBar={renderMediaBar("bar")}
       >{shellBody}</ResponsiveAppShell>
       )}
 

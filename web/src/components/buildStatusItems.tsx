@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { ActiveHandoffBar } from "./handoff/ActiveHandoffBar";
 import { ContinuityDockBar } from "./handoff/ContinuityDockBar";
-import { ProximityHandoffBanner } from "./handoff/ProximityHandoffBanner";
 import { DndStatusPanel } from "./dnd/DndStatusPanel";
 import { PwaStatusBanners } from "./pwa/PwaStatusBanners";
 import type { StatusPillItem } from "./StatusPillHub";
@@ -54,21 +53,6 @@ export function buildStatusItems(p: BuildStatusItemsInput): StatusPillItem[] {
           onPullHere={(targetId) => p.onPullHere(targetId)}
           onSyncVirtualApp={(s) => p.onSetRoute(resolveRouteFromPayload(s.payload))}
           onDisconnect={p.onDisconnect}
-        />
-      ),
-    });
-  }
-  if (p.proximitySuggestion && !p.dndStatus?.active) {
-    items.push({
-      id: "proximity",
-      label: "Nearby Device",
-      tone: "info",
-      content: (
-        <ProximityHandoffBanner
-          suggestion={p.proximitySuggestion}
-          onAccept={p.onAcceptProximity}
-          onDismiss={p.onDismissProximity}
-          onToggleAutoSwitch={p.onSetRoomAutoSwitch}
         />
       ),
     });
