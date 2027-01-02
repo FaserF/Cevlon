@@ -119,8 +119,7 @@ class PaseoBridge:
                     heartbeat=20,
                 ) as ws:
                     self._ws_connections[node_name] = ws
-                    log.info("[%s] Connected to Paseo stream at %s", node_name, ws_url)
-                    backoff = 5
+                    log.debug("[%s] TCP/WS opened to Paseo stream at %s", node_name, ws_url)
 
                     # 1. Send Hello handshake
                     hello_payload = {
@@ -147,6 +146,8 @@ class PaseoBridge:
                         },
                     }
                     await ws.send_json(sub_payload)
+                    connected_at = asyncio.get_running_loop().time()
+                    log.info("[%s] Subscribed to Paseo stream at %s", node_name, ws_url)
 
                     # 4. Ingest and dispatch events
                     try:
@@ -157,11 +158,15 @@ class PaseoBridge:
                                 try:
                                     data = json.loads(msg.data)
                                     self._dispatch_message(node_name, data)
+                                    if asyncio.get_running_loop().time() - connected_at >= 10.0:
+                                        backoff = 5
                                 except json.JSONDecodeError:
                                     log.warning("[%s] Non-JSON message: %r", node_name, msg.data[:120])
                             elif msg.type in (WSMsgType.CLOSED, WSMsgType.ERROR):
                                 log.info("[%s] WebSocket closed: %s", node_name, ws.exception())
                                 break
+                        if asyncio.get_running_loop().time() - connected_at >= 10.0:
+                            backoff = 5
                     finally:
                         if self._ws_connections.get(node_name) is ws:
                             self._ws_connections.pop(node_name, None)

@@ -233,6 +233,29 @@ def build_unified_catalog_payload(
     }
 
 
+_PLUGINS_CACHE_TTL_S = 10.0
+_plugins_payload_cache: dict[int, tuple[float, dict[str, Any]]] = {}
+
+
+def invalidate_unified_plugins_cache(state: Any) -> None:
+    """Drop the short-lived `/api/v1/plugins` payload cache for `state`."""
+    _plugins_payload_cache.pop(id(state), None)
+
+
+def build_unified_plugins_payload_cached(hub: PluginHubService, state: Any) -> dict[str, Any]:
+    """Return cached unified plugins payload (10s TTL) to avoid rebuilding on every request."""
+    import time
+
+    key = id(state)
+    now = time.monotonic()
+    cached = _plugins_payload_cache.get(key)
+    if cached is not None and (now - cached[0]) < _PLUGINS_CACHE_TTL_S:
+        return cached[1]
+    payload = build_unified_plugins_payload(hub, state)
+    _plugins_payload_cache[key] = (time.monotonic(), payload)
+    return payload
+
+
 def build_unified_plugins_payload(hub: PluginHubService, state: Any) -> dict[str, Any]:
     """Return merged catalog + installed + health + settings_placement + schema + extensions."""
     rich = load_plugin_catalog()

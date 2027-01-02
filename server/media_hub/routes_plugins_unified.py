@@ -16,8 +16,9 @@ from pydantic import BaseModel
 from .auth import AuthPrincipal
 from .plugin_hub_bridge import (
     build_unified_catalog_payload,
-    build_unified_plugins_payload,
+    build_unified_plugins_payload_cached,
     get_plugin_hub,
+    invalidate_unified_plugins_cache,
 )
 from .routes_extensions import _read_ext_manifest_meta, download_extension_zip_bytes
 from .routes_plugin_sync import (
@@ -51,6 +52,7 @@ class PluginRepoRequest(BaseModel):
 
 
 async def _broadcast_plugins_updated(state: Any, payload: dict[str, Any]) -> None:
+    invalidate_unified_plugins_cache(state)
     ws_bus = getattr(state, "ws_bus", None)
     if ws_bus is not None and hasattr(ws_bus, "broadcast"):
         await ws_bus.broadcast("extensions_updated", payload)
@@ -127,7 +129,7 @@ def build_unified_plugins_router(state: Any, get_user: Any, get_admin: Any, data
 
     @router.get("/api/v1/plugins", dependencies=user_auth)
     async def list_plugins() -> dict[str, Any]:
-        return build_unified_plugins_payload(_hub(), state)
+        return await asyncio.to_thread(build_unified_plugins_payload_cached, _hub(), state)
 
     @router.get("/api/v1/plugins/catalog", dependencies=user_auth)
     async def get_plugins_catalog(
