@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 package app.flick.tv.phone
 
-import app.flick.tv.ui.components.blockUnderlyingTouches
+import de.faserf.designsystem.components.faserfBlockUnderlyingTouches
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
@@ -162,7 +162,7 @@ fun PhoneFolderSheet(
                 .heightIn(max = 520.dp)
                 .clip(shape)
                 .then(containerBgModifier)
-                .blockUnderlyingTouches()
+                .faserfBlockUnderlyingTouches()
                 .animateContentSize(FaserfMotion.spatialSnappy())
                 .padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),

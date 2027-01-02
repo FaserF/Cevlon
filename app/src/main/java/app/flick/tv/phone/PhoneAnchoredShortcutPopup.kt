@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 package app.flick.tv.phone
 
-import app.flick.tv.ui.components.blockUnderlyingTouches
+import de.faserf.designsystem.components.faserfBlockUnderlyingTouches
 
 import android.appwidget.AppWidgetManager
 import android.os.Build
@@ -258,7 +258,7 @@ fun PhoneAnchoredShortcutPopup(
                     )
                 }
                 .verticalScroll(rememberScrollState())
-                .blockUnderlyingTouches(),
+                .faserfBlockUnderlyingTouches(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (showHeaderPill) {

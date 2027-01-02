@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.home
 
-import app.flick.tv.ui.components.blockUnderlyingTouches
+import de.faserf.designsystem.components.faserfBlockUnderlyingTouches
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -174,7 +174,7 @@ fun NotificationCenterDrawer(
                     ),
                 )
                 .border(1.dp, M3Theme.colorScheme.outlineVariant, sheetShape)
-                .blockUnderlyingTouches()
+                .faserfBlockUnderlyingTouches()
                 .focusProperties { onExit = { cancelFocusChange() } }
                 .focusGroup()
                 .padding(horizontal = 22.dp, vertical = 20.dp),

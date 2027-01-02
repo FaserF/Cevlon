@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 package app.flick.tv.phone
 
-import app.flick.tv.ui.components.blockUnderlyingTouches
+import de.faserf.designsystem.components.faserfBlockUnderlyingTouches
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -89,7 +89,7 @@ fun PhoneHomeLongPressMenu(
                 .clip(cardShape)
                 .background(scheme.surfaceContainerHigh.copy(alpha = 0.96f))
                 .border(1.dp, rimBrush, cardShape)
-                .blockUnderlyingTouches()
+                .faserfBlockUnderlyingTouches()
                 .padding(vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
