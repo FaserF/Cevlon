@@ -7,6 +7,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -87,6 +89,7 @@ import java.util.Locale
  * trickplay/storyboard scrub preview, SponsorBlock/intro skip, next-episode countdown, stats overlay,
  * keyboard shortcuts (`J/K/L`, `Space`, `,/.`, `[/]`, `S`, `F`, `M`), and 1-tap Audio ↔ Video switch.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DesktopPlayerOverlay(
     playback: ActivePlaybackState,
@@ -262,7 +265,7 @@ fun DesktopPlayerOverlay(
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (!playback.pipMode) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             AssistChip(onClick = controller::cycleShaderPreset, label = { Text(tr("desk_player_shader", playback.shaderPreset.label)) })
                             AssistChip(onClick = controller::toggleHdrOutput, label = { Text(if (playback.hdrActive) tr("desk_player_hdr_auto") else tr("desk_player_sdr")) })
                             AssistChip(onClick = controller::toggleAudioPassthrough, label = { Text(if (playback.passthroughActive) tr("desk_player_wasapi") else tr("desk_player_pcm")) })
