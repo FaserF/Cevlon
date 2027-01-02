@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Lightbulb, RefreshCw, Sparkles, X } from "lucide-react";
 import { fetchEcosystemSnapshot, toggleSmartHomeEntity } from "../lib/ecosystemApi";
+import { useDialogA11y } from "../lib/useDialogA11y";
 
 export interface WebTvHaDrawerProps {
   open: boolean;
@@ -23,6 +24,7 @@ const PRETTY_LABELS: Record<string, string> = {
 const TOGGLEABLE_PREFIXES = ["light.", "switch.", "scene.", "input_boolean.", "fan."];
 
 export function WebTvHaDrawer({ open, onClose, onOpenFullSmartHome }: WebTvHaDrawerProps) {
+  const drawerRef = useDialogA11y({ open, onClose });
   const [entities, setEntities] = useState<Record<string, string>>({});
   const [states, setStates] = useState<Record<string, string>>({});
   const [roomFilter, setRoomFilter] = useState<"all" | "lights" | "sensors">("all");
@@ -67,17 +69,25 @@ export function WebTvHaDrawer({ open, onClose, onOpenFullSmartHome }: WebTvHaDra
   };
 
   return (
-    <aside className="cevlon-tv-drawer" aria-label="Home Assistant Drawer" data-testid="tv-ha-drawer">
+    <aside
+      ref={drawerRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Home Assistant Drawer"
+      tabIndex={-1}
+      className="cevlon-tv-drawer"
+      data-testid="tv-ha-drawer"
+    >
       <div className="flex items-center justify-between gap-2 pb-2">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-sky-300" aria-hidden="true" />
           <h2 className="cevlon-tv-drawer-title !m-0">Home Assistant</h2>
         </div>
         <div className="flex items-center gap-1">
-          <button type="button" className="cevlon-tv-action !w-8 !h-8" onClick={() => void load()} aria-label="Refresh">
+          <button type="button" className="cevlon-tv-action !min-w-[44px] !min-h-[44px]" onClick={() => void load()} aria-label="Refresh">
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "faserf-nonlinear-spin" : ""}`} />
           </button>
-          <button type="button" className="cevlon-tv-action !w-8 !h-8" onClick={onClose} aria-label="Close drawer">
+          <button type="button" className="cevlon-tv-action !min-w-[44px] !min-h-[44px]" onClick={onClose} aria-label="Close drawer">
             <X className="h-4 w-4" />
           </button>
         </div>

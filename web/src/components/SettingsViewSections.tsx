@@ -2,7 +2,6 @@
 import { ArrowUpCircle, BookOpen, ExternalLink, Info } from "lucide-react";
 import { APP_IDENTITY } from "../config/appIdentity";
 import type { PluginSettingsContribution, UnifiedSettingsGroupId } from "../lib/uiCoreContracts";
-import { DndSettingsSection } from "./dnd/DndSettingsSection";
 import { PluginSettingsRenderer } from "./PluginSettingsRenderer";
 
 export function SettingsDynamicPluginGroup({
@@ -36,7 +35,7 @@ export function SettingsRuntimeFlagsCard({
 }) {
   const entries = Object.entries(features);
   if (entries.length === 0) {
-    return <DndSettingsSection />;
+    return null;
   }
 
   const labelFor = (id: string) => {
@@ -47,7 +46,6 @@ export function SettingsRuntimeFlagsCard({
   };
 
   return (
-    <>
       <section className="space-y-3 rounded-[24px] bg-[var(--faserf-surface-2)] p-5">
         <div>
           <h3 className="text-base font-normal text-text">{t("settings.plugins")}</h3>
@@ -82,8 +80,6 @@ export function SettingsRuntimeFlagsCard({
           })}
         </div>
       </section>
-      <DndSettingsSection />
-    </>
   );
 }
 

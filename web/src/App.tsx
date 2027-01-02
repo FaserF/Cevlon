@@ -85,6 +85,15 @@ function AppShellInner() {
   } = useAppRouteState(initialCtx, routeHandlers);
   const [shellMode] = useState(initialCtx.mode);
   const [theme, setTheme] = useState<ThemeMode>(readStoredTheme);
+  const [isDesktopViewport, setIsDesktopViewport] = useState(
+    () => (typeof window !== "undefined" ? window.innerWidth >= 768 : false),
+  );
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onResize = () => setIsDesktopViewport(window.innerWidth >= 768);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
   const { uiMode, resolved: uiModeResolved, setUiMode } = useUiMode();
   const [health, setHealth] = useState<HubHealth | null>(null);
   const refreshHealth = useCallback(() => {
@@ -310,7 +319,7 @@ function AppShellInner() {
   const activeRequirement = routeRequirement[route] ?? null;
   const shellBackdrop = (
     <LiquidMeshBackdrop
-      enabled={false}
+      enabled={mp.appearance.meshEnabled}
       amoledBlack={mp.appearance.amoledBlack}
       dominantHex={mp.artworkPalette.dominant}
       vibrantHex={mp.artworkPalette.vibrant}
@@ -398,7 +407,7 @@ function AppShellInner() {
     );
   }
 
-  const isMobilePreviewOnDesktop = uiMode === "mobile" && typeof window !== "undefined" && window.innerWidth >= 768;
+  const isMobilePreviewOnDesktop = uiMode === "mobile" && isDesktopViewport;
 
   return (
     <div
@@ -429,16 +438,16 @@ function AppShellInner() {
           <div className="flex items-center gap-1.5">
             <DemoHeaderControls uiModeResolved={uiModeResolved} onChangeUiMode={setUiMode} compact={isMobilePreviewOnDesktop} />
             <StatusPillHub items={statusItems} />
-            <button type="button" onClick={() => setPaletteOpen(true)} title="Search" className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-3 text-xs font-medium text-[var(--faserf-text)] transition hover:bg-[var(--faserf-surface-3)]">
+            <button type="button" onClick={() => setPaletteOpen(true)} title="Search" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-3 text-xs font-medium text-[var(--faserf-text)] transition hover:bg-[var(--faserf-surface-3)]">
               <Search className="h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only sm:not-sr-only">Search</span>
               <kbd aria-hidden="true" className="hidden rounded bg-[var(--faserf-surface-3)] px-1.5 py-0.5 font-mono text-[10px] md:inline">⌘K</kbd>
             </button>
             <WellbeingQuickControls />
             <NotificationCenterHost />
-            <button type="button" onClick={() => setRoute("settings")} aria-label={t("nav.settings")} title={t("nav.settings")} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-3 text-xs font-medium text-[var(--faserf-text)] transition hover:bg-[var(--faserf-surface-3)]">
+            <button type="button" onClick={() => setRoute("settings")} aria-label={t("nav.settings")} title={t("nav.settings")} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-3 text-xs font-medium text-[var(--faserf-text)] transition hover:bg-[var(--faserf-surface-3)]">
               <Settings className="h-3.5 w-3.5" aria-hidden="true" /><span className="hidden sm:inline">{t("nav.settings")}</span>
             </button>
-            <button type="button" onClick={() => openHandoffPicker()} aria-label={t("handoff.button")} title={t("handoff.button")} className="grid min-h-[40px] min-w-[40px] place-items-center rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] text-[var(--faserf-text)] transition hover:border-[var(--faserf-accent)]/50">
+            <button type="button" onClick={() => openHandoffPicker()} aria-label={t("handoff.button")} title={t("handoff.button")} className="grid min-h-[44px] min-w-[44px] place-items-center rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] text-[var(--faserf-text)] transition hover:border-[var(--faserf-accent)]/50">
               <Share2 className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>

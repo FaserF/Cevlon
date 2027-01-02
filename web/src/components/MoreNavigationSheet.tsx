@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { LayoutGrid, Monitor, Moon, PhoneCall, Puzzle, Settings, Share2, Sparkles, Sun } from "lucide-react";
 import { ModalSheet } from "@faserf/addon-ui";
 import { useI18n } from "../i18n";
@@ -32,15 +31,6 @@ export function MoreNavigationSheet({
   onToggleMesh,
 }: MoreNavigationSheetProps) {
   const { t } = useI18n();
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
 
   const items: Array<{ id: AppRouteId; label: string; icon: typeof LayoutGrid }> = [
     { id: "apps", label: t("nav.apps"), icon: LayoutGrid },
@@ -107,7 +97,7 @@ export function MoreNavigationSheet({
                   aria-label={label}
                   aria-pressed={theme === id}
                   onClick={() => onThemeChange(id)}
-                  className={`grid min-h-[36px] min-w-[36px] place-items-center rounded-full transition ${
+                  className={`grid min-h-[44px] min-w-[44px] place-items-center rounded-full transition ${
                     theme === id
                       ? "bg-[var(--faserf-accent)] text-on-accent"
                       : "text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)]"

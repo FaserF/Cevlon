@@ -4,6 +4,7 @@ import { Users, X } from "lucide-react";
 import { computeDriftCorrection, estimateClockOffsetMs } from "../../media/togetherSync";
 import { getOrCreateWebDeviceId } from "../../lib/handoffTypes";
 import { buildWsUrl } from "../../lib/handoffBusHelpers";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 
 export interface TogetherRemoteRoomState {
   room_id: string;
@@ -58,19 +59,9 @@ export function TogetherRoomModal({
   const remoteSyncRef = useRef(onRemoteSync);
   remoteSyncRef.current = onRemoteSync;
   const lastSentSigRef = useRef<string>("");
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useDialogA11y({ open, onClose });
   const liveRef = useRef({ trackId, trackTitle, trackArtist, artworkUrl, positionSec, isPlaying });
   liveRef.current = { trackId, trackTitle, trackArtist, artworkUrl, positionSec, isPlaying };
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    dialogRef.current?.focus();
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
 
   const disconnect = () => {
     wsRef.current?.close();
