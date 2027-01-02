@@ -66,19 +66,19 @@ data class ProviderConnectResult(
  */
 class HubAccountsClient(
     private val configStore: EcosystemConfigStore,
-    private val http: OkHttpClient = defaultClient(),
+    internal val http: OkHttpClient = defaultClient(),
 ) {
-    private fun baseUrl(): String {
+    internal fun baseUrl(): String {
         val cfg = configStore.current
         return cfg.mediaHubUrl.trimEnd('/').ifBlank { cfg.mediaHubPublicUrl.trimEnd('/') }
     }
 
-    private fun authToken(): String {
+    internal fun authToken(): String {
         val cfg = configStore.current
         return cfg.mediaHubToken.ifBlank { cfg.haToken }
     }
 
-    private fun Request.Builder.withAuth(): Request.Builder {
+    internal fun Request.Builder.withAuth(): Request.Builder {
         val tok = authToken()
         if (tok.isNotBlank()) header("Authorization", "Bearer $tok")
         return this

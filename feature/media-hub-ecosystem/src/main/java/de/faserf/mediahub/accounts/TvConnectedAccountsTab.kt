@@ -93,6 +93,8 @@ fun TvConnectedAccountsTab(
     onStatusUpdated: (HubAccountsSnapshot) -> Unit = {},
 ) {
     val client = remember(configStore) { HubAccountsClient(configStore) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val vault = remember(ctx) { de.faserf.mediacore.auth.MusicCredentialVault.forContext(ctx) }
     val scope = rememberCoroutineScope()
 
     var snapshot by remember { mutableStateOf<HubAccountsSnapshot?>(null) }
@@ -103,9 +105,9 @@ fun TvConnectedAccountsTab(
 
     fun refresh() {
         scope.launch {
-            val next = client.fetchStatus()
-            snapshot = next
-            onStatusUpdated(next)
+            val synced = client.syncWithLocalVault(vault, deviceId = "android_tv")
+            snapshot = synced.snapshot
+            onStatusUpdated(synced.snapshot)
         }
     }
 
@@ -120,6 +122,9 @@ fun TvConnectedAccountsTab(
             snapshot = next
             onStatusUpdated(next)
             if (next.providers[prov]?.connected == true) {
+                val synced = client.syncWithLocalVault(vault, deviceId = "android_tv")
+                snapshot = synced.snapshot
+                onStatusUpdated(synced.snapshot)
                 pollingProvider = null
                 qrOverlay = null
                 notice = "$prov linked from your phone and synced to TV."

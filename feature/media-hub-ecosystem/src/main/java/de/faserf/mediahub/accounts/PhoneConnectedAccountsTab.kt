@@ -118,10 +118,11 @@ fun PhoneConnectedAccountsTab(
         refreshLocalVault()
         loading = true
         scope.launch {
-            val next = client.fetchStatus()
-            snapshot = next
+            val synced = client.syncWithLocalVault(vault, deviceId = "android_phone")
+            refreshLocalVault()
+            snapshot = synced.snapshot
             loading = false
-            onStatusUpdated(next)
+            onStatusUpdated(synced.snapshot)
         }
     }
 

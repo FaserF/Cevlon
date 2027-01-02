@@ -8,6 +8,8 @@ import de.faserf.mediacore.sync.MediaHubShelf
 import de.faserf.mediacore.sync.MediaHubTrack
 import de.faserf.mediacore.sync.MusicSourceProvider
 import de.faserf.mediacore.sync.PlaybackTrack
+import de.faserf.mediahub.accounts.HubAccountsClient
+import de.faserf.mediahub.accounts.syncWithLocalVault
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -33,6 +35,14 @@ fun FaserfPlaybackController.refreshHomeAndLibrary() {
     _uiState.value = _uiState.value.copy(isLoadingCatalog = true, catalogError = "")
     scope.launch {
         val useHub = directDeps.canUseHubSync()
+        if (useHub) {
+            runCatching {
+                HubAccountsClient(configStore).syncWithLocalVault(
+                    vault = directDeps.credentialVault,
+                    deviceId = if (de.faserf.common.DeviceModeHelper.isTvHardware(appContext)) "android_tv" else "android_phone",
+                )
+            }.onFailure { FaserfLogger.w(FaserfPlaybackController.TAG, "Vault sync skipped", it) }
+        }
         val hasSpotify = directDeps.credentialVault.readSpotify()?.hasSession == true
         val hasYouTube = directDeps.credentialVault.readYouTube()?.hasSession == true
 
