@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -106,10 +108,13 @@ fun IssueReporterSettingsScreen(
         )
     }
 
+    val scheme = MaterialTheme.colorScheme
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF0B1221))
+            .background(scheme.background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -120,14 +125,14 @@ fun IssueReporterSettingsScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = scheme.onBackground)
                 }
-                Icon(Icons.Rounded.BugReport, contentDescription = null, tint = Color(0xFFFBBF24))
+                Icon(Icons.Rounded.BugReport, contentDescription = null, tint = scheme.tertiary)
                 Text(
                     text = stringResource(R.string.issue_reporter_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = scheme.onBackground,
                 )
             }
         }
@@ -135,8 +140,8 @@ fun IssueReporterSettingsScreen(
         item {
             Card(
                 shape = LauncherShapeTokens.CardLarge,
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF151F33)),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainer),
+                border = BorderStroke(1.dp, scheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

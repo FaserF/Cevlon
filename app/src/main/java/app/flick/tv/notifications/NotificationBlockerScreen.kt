@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -121,10 +123,13 @@ fun NotificationBlockerScreen(
         )
     }
 
+    val scheme = MaterialTheme.colorScheme
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF0B1221))
+            .background(scheme.background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -135,20 +140,20 @@ fun NotificationBlockerScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = scheme.onBackground)
                 }
-                Icon(Icons.Rounded.NotificationsOff, contentDescription = null, tint = Color(0xFF38BDF8))
+                Icon(Icons.Rounded.NotificationsOff, contentDescription = null, tint = scheme.primary)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.notif_blocker_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = scheme.onBackground,
                     )
                     Text(
                         text = stringResource(R.string.notif_blocker_stats, rules.count { it.enabled }, totalBlocked),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF94A3B8),
+                        color = scheme.onSurfaceVariant,
                     )
                 }
                 if (onOpenChannels != null) {

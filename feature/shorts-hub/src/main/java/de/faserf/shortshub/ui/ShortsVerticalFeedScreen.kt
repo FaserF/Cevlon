@@ -24,8 +24,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +37,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -283,10 +286,8 @@ fun ShortsVerticalFeedScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         if (state.feed.isEmpty()) {
-            Column(
-                modifier = Modifier.align(Alignment.Center).padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (state.isLoadingFeed) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(32.dp))
                 Text(if (state.isLoadingFeed) "Loading Shorts…" else "No shorts available", color = Color.White, style = MaterialTheme.typography.titleMedium)
             }
         } else {
@@ -336,7 +337,7 @@ fun ShortsVerticalFeedScreen(
                     if (!cleanMode) {
                         Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1.0f to Color.Black.copy(alpha = 0.78f))))
                         Column(
-                            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 84.dp, bottom = 24.dp),
+                            modifier = Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 16.dp, end = 84.dp, bottom = 24.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -371,7 +372,7 @@ fun ShortsVerticalFeedScreen(
                             onLessLikeThis = { controller.markLessLikeThis(item) },
                             onBlockCreator = { controller.blockCreator(item) },
                             onBlockTopic = { tag -> controller.blockTopic(item, tag) },
-                            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 24.dp),
+                            modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 10.dp, bottom = 24.dp),
                         )
                     }
                 }
@@ -381,10 +382,7 @@ fun ShortsVerticalFeedScreen(
 
         // Top provider filter bar + subtle Wellbeing remaining indicator.
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().statusBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
