@@ -23,6 +23,14 @@ from server.subapps import (
 )
 
 
+def _resolve_static_candidate(static_root: Path, norm_rel: str) -> str | None:
+    base_abs = os.path.normpath(os.path.realpath(os.fspath(static_root)))
+    candidate_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, norm_rel)))
+    if candidate_abs.startswith(base_abs + os.sep) and os.path.isfile(candidate_abs):
+        return candidate_abs
+    return None
+
+
 def register_subapp_routes(
     app: FastAPI,
     resolved_static: Path,
@@ -103,9 +111,8 @@ def register_subapp_routes(
             norm_rel = rel.replace("\\", "/")
             if "\x00" in norm_rel or os.path.isabs(norm_rel) or ".." in norm_rel.split("/"):
                 return JSONResponse({"error": "not_found"}, status_code=404)
-            base_abs = os.path.normpath(os.path.realpath(os.fspath(static_root)))
-            candidate_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, norm_rel)))
-            if candidate_abs.startswith(base_abs + os.sep) and os.path.isfile(candidate_abs):
+            candidate_abs = await asyncio.to_thread(_resolve_static_candidate, static_root, norm_rel)
+            if candidate_abs is not None:
                 return FileResponse(candidate_abs)
         index = resolved_static / "index.html"
         if index.is_file():

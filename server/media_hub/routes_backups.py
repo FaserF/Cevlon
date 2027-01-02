@@ -166,6 +166,127 @@ def _prune_device(base_dir: Path, device_id: str, max_count: int) -> None:
             Path(path_abs).unlink(missing_ok=True)
 
 
+def _store_backup_sync(
+    base_dir: Path,
+    max_count: int,
+    dev: str,
+    raw: bytes,
+    fmt: str,
+    effective_content_sha: str,
+    sha256: str,
+    now: int,
+    platform: str,
+    app_version: str,
+    note: str,
+    auto: bool,
+) -> dict[str, Any]:
+    base_abs = os.path.normpath(os.path.realpath(os.fspath(base_dir)))
+    dev_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, dev)))
+    if not dev_abs.startswith(base_abs + os.sep):
+        raise HTTPException(status_code=400, detail="Invalid backup/device path.")
+    dev_dir = Path(dev_abs)
+    dev_dir.mkdir(parents=True, exist_ok=True)
+
+    existing = _list_device_backups(base_dir, dev)
+    if existing and (
+        existing[0].get("content_sha256") == effective_content_sha
+        or existing[0].get("sha256") == sha256
+    ):
+        meta = dict(existing[0])
+        meta["last_checked_at"] = now
+        meta_bid = _safe_id(str(meta["backup_id"]))
+        meta_abs = os.path.normpath(os.path.realpath(os.path.join(dev_abs, f"{meta_bid}.meta.json")))
+        if not meta_abs.startswith(dev_abs + os.sep):
+            raise HTTPException(status_code=400, detail="Invalid backup metadata path.")
+        _atomic_write_bytes(Path(meta_abs), json.dumps(meta).encode("utf-8"))
+        _prune_device(base_dir, dev, max_count)
+        return {"ok": True, "unchanged": True, "backup": meta}
+
+    backup_id = "latest" if max_count == 1 else f"{int(time.time() * 1000)}_{sha256[:8]}"
+    ext = "json" if fmt == "json" else "zip"
+    other_ext = "zip" if ext == "json" else "json"
+    arc_abs = os.path.normpath(os.path.realpath(os.path.join(dev_abs, f"{backup_id}.{ext}")))
+    other_abs = os.path.normpath(os.path.realpath(os.path.join(dev_abs, f"{backup_id}.{other_ext}")))
+    meta_abs = os.path.normpath(os.path.realpath(os.path.join(dev_abs, f"{backup_id}.meta.json")))
+    if not arc_abs.startswith(dev_abs + os.sep) or not other_abs.startswith(dev_abs + os.sep) or not meta_abs.startswith(dev_abs + os.sep):
+        raise HTTPException(status_code=400, detail="Invalid backup path.")
+    _atomic_write_bytes(Path(arc_abs), raw)
+    if max_count == 1:
+        Path(other_abs).unlink(missing_ok=True)
+    meta = {
+        "backup_id": backup_id,
+        "device_id": dev,
+        "platform": platform.strip() or "android_tv",
+        "created_at": now,
+        "last_checked_at": now,
+        "size_bytes": len(raw),
+        "sha256": sha256,
+        "content_sha256": effective_content_sha,
+        "format": fmt,
+        "app_version": app_version.strip(),
+        "note": note.strip()[:200],
+        "auto": bool(auto),
+    }
+    _atomic_write_bytes(Path(meta_abs), json.dumps(meta).encode("utf-8"))
+    _prune_device(base_dir, dev, max_count)
+    return {"ok": True, "unchanged": False, "backup": meta}
+
+
+def _resolve_latest_backup_sync(base_dir: Path, device_id: str) -> tuple[str, dict[str, Any]]:
+    items = _list_device_backups(base_dir, device_id)
+    if not items:
+        raise HTTPException(status_code=404, detail="No backups found for device.")
+    latest = items[0]
+    path = _find_archive(base_dir, device_id, latest)
+    if path is None:
+        raise HTTPException(status_code=404, detail="No backups found for device.")
+    base_abs = os.path.normpath(os.path.realpath(os.fspath(base_dir)))
+    path_abs = os.path.normpath(os.path.realpath(os.fspath(path)))
+    if not path_abs.startswith(base_abs + os.sep):
+        raise HTTPException(status_code=400, detail="Invalid backup path.")
+    return path_abs, latest
+
+
+def _resolve_backup_by_id_sync(base_dir: Path, bid: str, dev: str) -> tuple[str, str]:
+    items = _list_device_backups(base_dir, dev)
+    match = next((m for m in items if m.get("backup_id") == bid), None)
+    base_abs = os.path.normpath(os.path.realpath(os.fspath(base_dir)))
+    if match is not None:
+        path = _find_archive(base_dir, dev, match)
+        if path is not None:
+            path_abs = os.path.normpath(os.path.realpath(os.fspath(path)))
+            if not path_abs.startswith(base_abs + os.sep):
+                raise HTTPException(status_code=400, detail="Invalid backup path.")
+            media_type = "application/json" if match.get("format") == "json" else "application/zip"
+            return path_abs, media_type
+    dev_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, dev)))
+    if not dev_abs.startswith(base_abs + os.sep):
+        raise HTTPException(status_code=400, detail="Invalid backup/device path.")
+    zip_abs = os.path.normpath(os.path.realpath(os.path.join(dev_abs, f"{bid}.zip")))
+    if not zip_abs.startswith(dev_abs + os.sep) or not os.path.isfile(zip_abs):
+        raise HTTPException(status_code=404, detail="Backup not found.")
+    return zip_abs, "application/zip"
+
+
+def _delete_backup_sync(base_dir: Path, bid: str, dev: str) -> dict[str, Any]:
+    base_abs = os.path.normpath(os.path.realpath(os.fspath(base_dir)))
+    dev_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, dev)))
+    if not dev_abs.startswith(base_abs + os.sep):
+        raise HTTPException(status_code=400, detail="Invalid backup/device path.")
+    targets: list[Path] = []
+    for ext in ("zip", "json", "meta.json"):
+        cand_abs = os.path.normpath(os.path.realpath(os.path.join(dev_abs, f"{bid}.{ext}")))
+        if not cand_abs.startswith(dev_abs + os.sep):
+            raise HTTPException(status_code=400, detail="Invalid backup path.")
+        targets.append(Path(cand_abs))
+    existed = any(p.is_file() for p in targets)
+    for p in targets:
+        p.unlink(missing_ok=True)
+    if not existed:
+        raise HTTPException(status_code=404, detail="Backup not found.")
+    return {"ok": True, "deleted": bid}
+
+
 def build_backups_router(state: Any, get_user: Any, data_dir: Path) -> APIRouter:
     router = APIRouter(prefix="/api/v1/launcher/backups", tags=["launcher-backups"])
     user_auth = [Depends(get_user)]
@@ -209,56 +330,21 @@ def build_backups_router(state: Any, get_user: Any, data_dir: Path) -> APIRouter
         sha256 = hashlib.sha256(raw).hexdigest()
         effective_content_sha = content_sha256.strip().lower() or sha256
         fmt = _detect_format(raw, archive.filename or "", archive.content_type or "")
-        base_abs = os.path.normpath(os.path.realpath(os.fspath(base_dir)))
-        dev_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, dev)))
-        if not dev_abs.startswith(base_abs + os.sep):
-            raise HTTPException(status_code=400, detail="Invalid backup/device path.")
-        dev_dir = Path(dev_abs)
-        dev_dir.mkdir(parents=True, exist_ok=True)
-
-        existing = _list_device_backups(base_dir, dev)
-        if existing and (
-            existing[0].get("content_sha256") == effective_content_sha
-            or existing[0].get("sha256") == sha256
-        ):
-            meta = dict(existing[0])
-            meta["last_checked_at"] = now
-            meta_bid = _safe_id(str(meta["backup_id"]))
-            meta_abs = os.path.normpath(os.path.realpath(os.path.join(dev_abs, f"{meta_bid}.meta.json")))
-            if not meta_abs.startswith(dev_abs + os.sep):
-                raise HTTPException(status_code=400, detail="Invalid backup metadata path.")
-            _atomic_write_bytes(Path(meta_abs), json.dumps(meta).encode("utf-8"))
-            _prune_device(base_dir, dev, max_count)
-            return {"ok": True, "unchanged": True, "backup": meta}
-
-        backup_id = "latest" if max_count == 1 else f"{int(time.time() * 1000)}_{sha256[:8]}"
-        ext = "json" if fmt == "json" else "zip"
-        other_ext = "zip" if ext == "json" else "json"
-        arc_abs = os.path.normpath(os.path.realpath(os.path.join(dev_abs, f"{backup_id}.{ext}")))
-        other_abs = os.path.normpath(os.path.realpath(os.path.join(dev_abs, f"{backup_id}.{other_ext}")))
-        meta_abs = os.path.normpath(os.path.realpath(os.path.join(dev_abs, f"{backup_id}.meta.json")))
-        if not arc_abs.startswith(dev_abs + os.sep) or not other_abs.startswith(dev_abs + os.sep) or not meta_abs.startswith(dev_abs + os.sep):
-            raise HTTPException(status_code=400, detail="Invalid backup path.")
-        _atomic_write_bytes(Path(arc_abs), raw)
-        if max_count == 1:
-            Path(other_abs).unlink(missing_ok=True)
-        meta = {
-            "backup_id": backup_id,
-            "device_id": dev,
-            "platform": platform.strip() or "android_tv",
-            "created_at": now,
-            "last_checked_at": now,
-            "size_bytes": len(raw),
-            "sha256": sha256,
-            "content_sha256": effective_content_sha,
-            "format": fmt,
-            "app_version": app_version.strip(),
-            "note": note.strip()[:200],
-            "auto": bool(auto),
-        }
-        _atomic_write_bytes(Path(meta_abs), json.dumps(meta).encode("utf-8"))
-        _prune_device(base_dir, dev, max_count)
-        return {"ok": True, "unchanged": False, "backup": meta}
+        return await asyncio.to_thread(
+            _store_backup_sync,
+            base_dir,
+            max_count,
+            dev,
+            raw,
+            fmt,
+            effective_content_sha,
+            sha256,
+            now,
+            platform,
+            app_version,
+            note,
+            auto,
+        )
 
     @router.get("/latest/meta", dependencies=user_auth)
     async def get_latest_meta(device_id: str = "default") -> dict[str, Any]:
@@ -269,17 +355,7 @@ def build_backups_router(state: Any, get_user: Any, data_dir: Path) -> APIRouter
 
     @router.get("/latest", dependencies=user_auth)
     async def download_latest(device_id: str = "default") -> FileResponse:
-        items = _list_device_backups(base_dir, device_id)
-        if not items:
-            raise HTTPException(status_code=404, detail="No backups found for device.")
-        latest = items[0]
-        path = _find_archive(base_dir, device_id, latest)
-        if path is None:
-            raise HTTPException(status_code=404, detail="No backups found for device.")
-        base_abs = os.path.normpath(os.path.realpath(os.fspath(base_dir)))
-        path_abs = os.path.normpath(os.path.realpath(os.fspath(path)))
-        if not path_abs.startswith(base_abs + os.sep):
-            raise HTTPException(status_code=400, detail="Invalid backup path.")
+        path_abs, latest = await asyncio.to_thread(_resolve_latest_backup_sync, base_dir, device_id)
         media_type = "application/json" if latest.get("format") == "json" else "application/zip"
         return FileResponse(
             path_abs,
@@ -295,45 +371,14 @@ def build_backups_router(state: Any, get_user: Any, data_dir: Path) -> APIRouter
     async def download_backup(backup_id: str, device_id: str = "default") -> FileResponse:
         bid = _safe_id(backup_id)
         dev = _safe_id(device_id)
-        items = _list_device_backups(base_dir, dev)
-        match = next((m for m in items if m.get("backup_id") == bid), None)
-        base_abs = os.path.normpath(os.path.realpath(os.fspath(base_dir)))
-        if match is not None:
-            path = _find_archive(base_dir, dev, match)
-            if path is not None:
-                path_abs = os.path.normpath(os.path.realpath(os.fspath(path)))
-                if not path_abs.startswith(base_abs + os.sep):
-                    raise HTTPException(status_code=400, detail="Invalid backup path.")
-                media_type = "application/json" if match.get("format") == "json" else "application/zip"
-                return FileResponse(path_abs, media_type=media_type, filename=Path(path_abs).name)
-        dev_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, dev)))
-        if not dev_abs.startswith(base_abs + os.sep):
-            raise HTTPException(status_code=400, detail="Invalid backup/device path.")
-        zip_abs = os.path.normpath(os.path.realpath(os.path.join(dev_abs, f"{bid}.zip")))
-        if not zip_abs.startswith(dev_abs + os.sep) or not os.path.isfile(zip_abs):
-            raise HTTPException(status_code=404, detail="Backup not found.")
-        return FileResponse(zip_abs, media_type="application/zip", filename=Path(zip_abs).name)
+        path_abs, media_type = await asyncio.to_thread(_resolve_backup_by_id_sync, base_dir, bid, dev)
+        return FileResponse(path_abs, media_type=media_type, filename=Path(path_abs).name)
 
     @router.delete("/{backup_id}", dependencies=user_auth)
     async def delete_backup(backup_id: str, device_id: str = "default") -> dict[str, Any]:
         bid = _safe_id(backup_id)
         dev = _safe_id(device_id)
-        base_abs = os.path.normpath(os.path.realpath(os.fspath(base_dir)))
-        dev_abs = os.path.normpath(os.path.realpath(os.path.join(base_abs, dev)))
-        if not dev_abs.startswith(base_abs + os.sep):
-            raise HTTPException(status_code=400, detail="Invalid backup/device path.")
-        targets: list[Path] = []
-        for ext in ("zip", "json", "meta.json"):
-            cand_abs = os.path.normpath(os.path.realpath(os.path.join(dev_abs, f"{bid}.{ext}")))
-            if not cand_abs.startswith(dev_abs + os.sep):
-                raise HTTPException(status_code=400, detail="Invalid backup path.")
-            targets.append(Path(cand_abs))
-        existed = any(p.is_file() for p in targets)
-        for p in targets:
-            p.unlink(missing_ok=True)
-        if not existed:
-            raise HTTPException(status_code=404, detail="Backup not found.")
-        return {"ok": True, "deleted": bid}
+        return await asyncio.to_thread(_delete_backup_sync, base_dir, bid, dev)
 
     @router.post("/github/device/start", dependencies=user_auth)
     async def github_gist_device_start() -> dict[str, Any]:

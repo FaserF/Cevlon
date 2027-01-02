@@ -127,20 +127,27 @@ async def index(_request: web.Request) -> web.FileResponse:
     return web.FileResponse(os.path.join(STATIC, "index.html"), headers={"Cache-Control": "no-cache"})
 
 
+def _resolve_static_root_file(fname: str, norm_name: str) -> str | None:
+    base_abs = os.path.normpath(os.path.realpath(STATIC))
+    fpath = os.path.normpath(os.path.realpath(os.path.join(base_abs, norm_name)))
+    if not fpath.startswith(base_abs + os.sep):
+        return None
+    if not os.path.isfile(fpath) and fname in ("favicon.ico", "favicon.png"):
+        fpath = os.path.normpath(os.path.realpath(os.path.join(base_abs, "logo.png")))
+        if not fpath.startswith(base_abs + os.sep):
+            return None
+    if os.path.isfile(fpath):
+        return fpath
+    return None
+
+
 async def static_root(request: web.Request) -> web.StreamResponse:
     fname = request.path.lstrip("/")
     norm_name = fname.replace("\\", "/")
     if not norm_name or "\x00" in norm_name or os.path.isabs(norm_name) or ".." in norm_name.split("/"):
         raise web.HTTPNotFound()
-    base_abs = os.path.normpath(os.path.realpath(STATIC))
-    fpath = os.path.normpath(os.path.realpath(os.path.join(base_abs, norm_name)))
-    if not fpath.startswith(base_abs + os.sep):
-        raise web.HTTPNotFound()
-    if not await asyncio.to_thread(os.path.isfile, fpath) and fname in ("favicon.ico", "favicon.png"):
-        fpath = os.path.normpath(os.path.realpath(os.path.join(base_abs, "logo.png")))
-        if not fpath.startswith(base_abs + os.sep):
-            raise web.HTTPNotFound()
-    if await asyncio.to_thread(os.path.isfile, fpath):
+    fpath = await asyncio.to_thread(_resolve_static_root_file, fname, norm_name)
+    if fpath is not None:
         no_cache = ("sw.js", "flutter_service_worker.js", "flutter_bootstrap.js", "version.json")
         headers = {"Cache-Control": "no-cache"} if fname in no_cache else {}
         return web.FileResponse(fpath, headers=headers)

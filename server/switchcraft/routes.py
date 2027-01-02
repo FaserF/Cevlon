@@ -83,6 +83,19 @@ CAPABILITIES: tuple[str, ...] = (
 )
 
 
+def _resolve_safe_artifact_path(artifacts_dir: Path, artifact_id: str) -> str | None:
+    base_abs = os.path.normpath(os.path.realpath(os.fspath(artifacts_dir)))
+    joined = os.path.normpath(os.path.join(base_abs, f"{artifact_id}.intunewin"))
+    if not joined.startswith(base_abs + os.sep):
+        return None
+    if os.path.islink(joined):
+        return None
+    path_abs = os.path.normpath(os.path.realpath(joined))
+    if not path_abs.startswith(base_abs + os.sep) or not os.path.isfile(path_abs):
+        return None
+    return path_abs
+
+
 def _disabled() -> JSONResponse:
     return JSONResponse(
         status_code=503,
@@ -328,14 +341,9 @@ def build_switchcraft_router(state: Any = None, get_user: Any | None = None) -> 
             return resp
         if not re.fullmatch(r"[a-f0-9-]+", artifact_id) or artifact_id.startswith("-"):
             return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
-        base_abs = os.path.normpath(os.path.realpath(os.fspath(get_switchcraft_data_dir(state) / "artifacts")))
-        joined = os.path.normpath(os.path.join(base_abs, f"{artifact_id}.intunewin"))
-        if not joined.startswith(base_abs + os.sep):
-            return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
-        if os.path.islink(joined):
-            return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
-        path_abs = os.path.normpath(os.path.realpath(joined))
-        if not path_abs.startswith(base_abs + os.sep) or not os.path.isfile(path_abs):
+        artifacts_dir = get_switchcraft_data_dir(state) / "artifacts"
+        path_abs = await asyncio.to_thread(_resolve_safe_artifact_path, artifacts_dir, artifact_id)
+        if path_abs is None:
             return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
         return FileResponse(path=path_abs, filename=f"{artifact_id}.intunewin", media_type="application/octet-stream")
 
