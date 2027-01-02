@@ -371,6 +371,7 @@ class FaserfEcosystemHost(internal val context: Context) {
 
     fun openOverlay(target: EcosystemOverlay, standalone: Boolean = launchedStandalone, pushToBackStack: Boolean = false) {
         val isTv = BuildConfig.TV_ONLY || !de.faserf.common.DeviceModeHelper.isPhoneMode(context, configStore.current.formFactorOverride)
+        if (tryRedirectTvFusedOverlay(target, isTv, standalone, pushToBackStack, { overlayBackStack.clear(); _previousOverlay.value = EcosystemOverlay.None; _overlay.value = EcosystemOverlay.None }, ::requestTab) { universalHandoff.reportActiveContext(it, it) }) return
         if (de.faserf.virtualapps.VirtualAppTaskLauncher.shouldLaunchStandaloneTask(isTv, configStore.current.tvStandaloneVirtualAppsEnabled, standalone)) {
             val spec = VirtualAppOverlayCodec.toLaunchSpec(target)
             if (spec != null && VirtualAppHostActivity.launch(context, spec.surfaceId, spec.sectionId, extras = spec.extras.takeIf { it.isNotEmpty() }?.let { spec.toBundle() })) {

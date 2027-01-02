@@ -85,6 +85,8 @@ internal fun TvSubTabContent(
                 context = context,
                 ecosystem = ecosystem,
                 topContentInset = subTabTopInset,
+                onSelectTab = onSelectTab,
+                onMoveToHeader = onMoveToHeader,
                 onBindFocusAction = activeBinder,
                 onOpenExternalStream = { _, u -> openExternalVideo(context, ecosystem.configStore, u, onMessage) },
             )
@@ -96,7 +98,9 @@ internal fun TvSubTabContent(
                 configStore = ecosystem.configStore,
                 initialAiMood = pendingMusicAiMood,
                 onAiMoodConsumed = { onMusicAiMoodChange("") },
-                topContentInset = 0.dp,
+                topContentInset = subTabTopInset,
+                embeddedInLauncher = true,
+                onMoveToHeader = onMoveToHeader,
             )
             LauncherTab.HomeAssistant -> HomeAssistantTabScreen(
                 configStore = ecosystem.configStore,

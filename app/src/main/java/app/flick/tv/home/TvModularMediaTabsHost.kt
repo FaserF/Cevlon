@@ -3,12 +3,32 @@ package app.flick.tv.home
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Surface
 import app.flick.tv.EcosystemOverlay
 import app.flick.tv.FaserfEcosystemHost
 import de.faserf.cinema.player.CinemaPlayerIntentBuilder
@@ -79,6 +99,8 @@ internal fun TvModularMediaTabContent(
     context: Context,
     ecosystem: FaserfEcosystemHost,
     topContentInset: Dp,
+    onSelectTab: (LauncherTab) -> Unit = {},
+    onMoveToHeader: (() -> Unit)? = null,
     onBindFocusAction: ((() -> Unit) -> Unit)?,
     onOpenExternalStream: (title: String, url: String) -> Unit,
 ) {
@@ -96,46 +118,104 @@ internal fun TvModularMediaTabContent(
         )
     }
 
-    when (tab) {
-        LauncherTab.Movies -> ModularLibraryView(
-            mode = ModularLibraryMode.MOVIES,
-            coordinator = ecosystem.cinemaCoordinator,
-            onOpenItem = openDetail,
-            onPlayRandom = playDirect,
-            topContentInset = topContentInset,
-            onBindFocusAction = onBindFocusAction,
-        )
-        LauncherTab.Series -> ModularLibraryView(
-            mode = ModularLibraryMode.SERIES,
-            coordinator = ecosystem.cinemaCoordinator,
-            onOpenItem = openDetail,
-            onPlayRandom = playDirect,
-            topContentInset = topContentInset,
-            onBindFocusAction = onBindFocusAction,
-        )
-        LauncherTab.Collections -> ModularLibraryView(
-            mode = ModularLibraryMode.COLLECTIONS,
-            coordinator = ecosystem.cinemaCoordinator,
-            onOpenItem = openDetail,
-            onPlayRandom = playDirect,
-            topContentInset = topContentInset,
-            onBindFocusAction = onBindFocusAction,
-        )
-        LauncherTab.Seerr -> SeerrHubScreen(
-            coordinator = ecosystem.cinemaCoordinator,
-            onOpenLocalItem = openDetail,
-            onPlayStreamHub = onOpenExternalStream,
-            topContentInset = topContentInset,
-            onBindFocusAction = onBindFocusAction,
-        )
-        LauncherTab.LiveTv -> Box(modifier = Modifier.fillMaxSize().padding(top = topContentInset)) {
-            LiveTvEpgTab(
-                coordinator = ecosystem.cinemaCoordinator,
-                onTuneChannel = { srvId, chId, title ->
-                    launchNativeCinemaChannel(context, ecosystem, srvId, chId, title)
+    val mediaTabs = listOf(
+        LauncherTab.Movies to "Movies",
+        LauncherTab.Series to "Series",
+        LauncherTab.Collections to "Collections",
+        LauncherTab.Seerr to "Seerr",
+        LauncherTab.LiveTv to "Live TV",
+    )
+    Column(modifier = Modifier.fillMaxSize().padding(top = topContentInset)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 44.dp, vertical = 6.dp)
+                .onPreviewKeyEvent { ev ->
+                    if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp && onMoveToHeader != null) {
+                        onMoveToHeader(); true
+                    } else false
                 },
-            )
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            mediaTabs.forEach { (mTab, label) ->
+                val selected = tab == mTab
+                Surface(
+                    onClick = { onSelectTab(mTab) },
+                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
+                    colors = ClickableSurfaceDefaults.colors(
+                        containerColor = if (selected) Color(0x3D60A5FA) else Color.White.copy(alpha = 0.08f),
+                        contentColor = if (selected) Color.White else Color.White.copy(alpha = 0.85f),
+                        focusedContainerColor = Color.White,
+                        focusedContentColor = Color(0xFF0F172A),
+                    ),
+                    border = ClickableSurfaceDefaults.border(
+                        border = Border(BorderStroke(1.dp, if (selected) Color(0xB860A5FA) else Color.White.copy(alpha = 0.14f)), shape = RoundedCornerShape(999.dp)),
+                        focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = RoundedCornerShape(999.dp)),
+                    ),
+                ) {
+                    Text(label, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                }
+            }
+            Surface(
+                onClick = { ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "video"), pushToBackStack = true) },
+                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
+                colors = ClickableSurfaceDefaults.colors(containerColor = Color.White.copy(alpha = 0.08f), contentColor = Color.White.copy(alpha = 0.85f), focusedContainerColor = Color.White, focusedContentColor = Color(0xFF0F172A)),
+            ) { Text("Video", modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 13.sp) }
+            Surface(
+                onClick = { ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "shorts"), pushToBackStack = true) },
+                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
+                colors = ClickableSurfaceDefaults.colors(containerColor = Color.White.copy(alpha = 0.08f), contentColor = Color.White.copy(alpha = 0.85f), focusedContainerColor = Color.White, focusedContentColor = Color(0xFF0F172A)),
+            ) { Text("Shorts", modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 13.sp) }
+            Surface(
+                onClick = { ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "streaming"), pushToBackStack = true) },
+                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
+                colors = ClickableSurfaceDefaults.colors(containerColor = Color.White.copy(alpha = 0.08f), contentColor = Color.White.copy(alpha = 0.85f), focusedContainerColor = Color.White, focusedContentColor = Color(0xFF0F172A)),
+            ) { Text("Streaming", modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 13.sp) }
         }
-        else -> Unit
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            when (tab) {
+                LauncherTab.Movies -> ModularLibraryView(
+                    mode = ModularLibraryMode.MOVIES,
+                    coordinator = ecosystem.cinemaCoordinator,
+                    onOpenItem = openDetail,
+                    onPlayRandom = playDirect,
+                    topContentInset = 0.dp,
+                    onBindFocusAction = onBindFocusAction,
+                )
+                LauncherTab.Series -> ModularLibraryView(
+                    mode = ModularLibraryMode.SERIES,
+                    coordinator = ecosystem.cinemaCoordinator,
+                    onOpenItem = openDetail,
+                    onPlayRandom = playDirect,
+                    topContentInset = 0.dp,
+                    onBindFocusAction = onBindFocusAction,
+                )
+                LauncherTab.Collections -> ModularLibraryView(
+                    mode = ModularLibraryMode.COLLECTIONS,
+                    coordinator = ecosystem.cinemaCoordinator,
+                    onOpenItem = openDetail,
+                    onPlayRandom = playDirect,
+                    topContentInset = 0.dp,
+                    onBindFocusAction = onBindFocusAction,
+                )
+                LauncherTab.Seerr -> SeerrHubScreen(
+                    coordinator = ecosystem.cinemaCoordinator,
+                    onOpenLocalItem = openDetail,
+                    onPlayStreamHub = onOpenExternalStream,
+                    topContentInset = 0.dp,
+                    onBindFocusAction = onBindFocusAction,
+                )
+                LauncherTab.LiveTv -> Box(modifier = Modifier.fillMaxSize()) {
+                    LiveTvEpgTab(
+                        coordinator = ecosystem.cinemaCoordinator,
+                        onTuneChannel = { srvId, chId, title ->
+                            launchNativeCinemaChannel(context, ecosystem, srvId, chId, title)
+                        },
+                    )
+                }
+                else -> Unit
+            }
+        }
     }
 }

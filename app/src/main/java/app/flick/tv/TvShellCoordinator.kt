@@ -443,7 +443,7 @@ internal fun TvShellCoordinator(
             GoogleTvTopTabs(
                 selected = selectedTab, onSelect = navigateLauncherTab,
                 onOpenSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings()) },
-                onOpenMediaHub = { ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "for_you")) },
+                onOpenMediaHub = { onSelectTab(LauncherTab.Movies) },
                 onOpenQrLogin = { ecosystem.openOverlay(EcosystemOverlay.QrSsoLogin) },
                 onOpenAiAssistant = { DeviceModeHelper.launchAiAssistant(context, ecoCfg) { onSelectTab(LauncherTab.Hermes) } },
                 activeProfile = activeProfile, onOpenProfiles = { onSelectTab(LauncherTab.ForYou) },

@@ -108,14 +108,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
-private enum class MusicTvHubTab(val id: String, val label: String) {
+internal enum class MusicTvHubTab(val id: String, val label: String) {
     HOME("home", "Home"),
     SEARCH("search", "Search"),
     LIBRARY("library", "Library"),
     RADIO_PODS("radio", "Radio & Pods"),
 }
 
-private enum class TvMusicPanel { NONE, STUDIO, ACCOUNTS }
+internal enum class TvMusicPanel { NONE, STUDIO, ACCOUNTS }
 
 /**
  * Unified 4-tab 10-ft `Music` TV Virtual App matching Phone (`Home`, `Search`, `Library`, `Radio & Pods`)
@@ -132,7 +132,9 @@ fun MusicAudioTvScreen(
     @Suppress("UNUSED_PARAMETER") onOpenSpotify: (String) -> Unit = {},
     initialAiMood: String = "",
     onAiMoodConsumed: () -> Unit = {},
-    @Suppress("UNUSED_PARAMETER") topContentInset: Dp = 0.dp,
+    topContentInset: Dp = 0.dp,
+    embeddedInLauncher: Boolean = false,
+    onMoveToHeader: (() -> Unit)? = null,
 ) {
     val ui by controller.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -145,6 +147,8 @@ fun MusicAudioTvScreen(
     var showFullNowPlaying by remember { mutableStateOf(false) }
     var showCastPicker by remember { mutableStateOf(false) }
     var showToolsSheet by remember { mutableStateOf(false) }
+    var showOptionsSheet by remember { mutableStateOf(false) }
+    var showSourceDialog by remember { mutableStateOf(false) }
     var emergencyPwaService by remember { mutableStateOf<EmergencyMediaService?>(null) }
     var activeCollection by remember { mutableStateOf<MusicCollectionDetail?>(null) }
     var activeArtist by remember { mutableStateOf<MusicArtistDetail?>(null) }
@@ -250,69 +254,8 @@ fun MusicAudioTvScreen(
     )
 
     val backdropUrl = focusedRec?.artworkUrl ?: ui.track?.artworkUrl
-    val tvMusicRoot: @Composable () -> Unit = {
-        FaserfGlassAmbientStage(
-            modifier = Modifier.onPreviewKeyEvent { ev ->
-                if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                when (ev.key) {
-                    Key.MediaPlayPause -> { controller.togglePlayPause(); true }
-                    Key.MediaPlay -> { if (!ui.isPlaying) controller.togglePlayPause(); true }
-                    Key.MediaPause -> { if (ui.isPlaying) controller.togglePlayPause(); true }
-                    Key.MediaNext -> { controller.skipNext(); true }
-                    Key.MediaPrevious -> { controller.skipPrevious(); true }
-                    else -> false
-                }
-            },
-            backdropContent = if (!backdropUrl.isNullOrBlank()) {
-                {
-                    AsyncImage(
-                        model = remember(backdropUrl, ctx) {
-                            ImageRequest.Builder(ctx).data(backdropUrl).crossfade(true).size(1280, 720).allowHardware(true).build()
-                        },
-                        contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            } else null,
-            accentPrimary = ui.palette.vibrant, look = visualLook,
-        ) {
-            FaserfMediaShell(
-                title = stringResource(R.string.media_music_audio), accentColor = musicAccent, isTv = true,
-                onBack = { if (activePanel != TvMusicPanel.NONE) activePanel = TvMusicPanel.NONE else onBackHome() },
-                tabs = pillTabs, selectedTabId = activeTab.id,
-                onSelectTab = { id ->
-                    activePanel = TvMusicPanel.NONE
-                    activeTab = MusicTvHubTab.entries.firstOrNull { it.id == id } ?: MusicTvHubTab.HOME
-                },
-                sources = sources, selectedSourceId = ui.activeProviderFilter.name,
-                onSelectSource = { id ->
-                    controller.setProviderFilter(MusicProviderFilter.entries.firstOrNull { it.name == id } ?: MusicProviderFilter.ALL)
-                },
-                sourceSheetTitle = "Music Source",
-                actions = {
-                    if (configStore != null) {
-                        ActionChip("Accounts", activePanel == TvMusicPanel.ACCOUNTS) {
-                            activePanel = if (activePanel == TvMusicPanel.ACCOUNTS) TvMusicPanel.NONE else TvMusicPanel.ACCOUNTS
-                        }
-                    }
-                    ActionChip("Studio", activePanel == TvMusicPanel.STUDIO) {
-                        activePanel = if (activePanel == TvMusicPanel.STUDIO) TvMusicPanel.NONE else TvMusicPanel.STUDIO
-                    }
-                    ActionChip("Web") {
-                        emergencyPwaService = if (ui.activeProviderFilter == MusicProviderFilter.SPOTIFY) EmergencyMediaService.SPOTIFY else EmergencyMediaService.YOUTUBE_MUSIC
-                    }
-                    ActionChip("Tools", showToolsSheet) { showToolsSheet = true }
-                    ActionChip(if (visualLook == FaserfMediaVisualLook.IMMERSIVE) "Immersive" else "Dark", visualLook == FaserfMediaVisualLook.IMMERSIVE) {
-                        controller.setAmoledBlack(!ui.amoledBlack)
-                    }
-                    IconButton(onClick = { showCastPicker = true }, modifier = Modifier.size(48.dp).faserfFocus(CircleShape, accent = musicAccent)) {
-                        Icon(Icons.Rounded.Cast, "Cast Queue", tint = Color.White)
-                    }
-                },
-                miniPlayerSlot = if (ui.track != null) {
-                    { TvFloatingMiniPlayerPill(ui.track, ui.isPlaying, { showFullNowPlaying = true }, controller::togglePlayPause) }
-                } else null,
-            ) {
-                Box(modifier = Modifier.fillMaxSize().padding(horizontal = 36.dp).focusRequester(entryFocus)) {
+    val tvMusicBody: @Composable () -> Unit = {
+        Box(modifier = Modifier.fillMaxSize().padding(horizontal = if (embeddedInLauncher) 44.dp else 36.dp).then(if (!embeddedInLauncher) Modifier.focusRequester(entryFocus) else Modifier)) {
                     when (activePanel) {
                         TvMusicPanel.ACCOUNTS -> if (configStore != null) {
                             TvConnectedAccountsTab(configStore, onOpenQrLogin) { if (it.ok) linkedAccountCount = it.connectedCount }
@@ -347,15 +290,15 @@ fun MusicAudioTvScreen(
                                             }
                                         }
                                     }
-                                    if (configStore != null && tab == MusicTvHubTab.HOME && linkedAccountCount == 0) {
-                                        TvZeroAccountsBanner(onOpenAccounts = { activePanel = TvMusicPanel.ACCOUNTS })
-                                    }
                                     ShelvesAndLibrarySection(
                                         ui = ui, isLibrary = tab == MusicTvHubTab.LIBRARY, onRetry = controller::refreshHomeAndLibrary,
                                         onOpenQrLogin = onOpenQrLogin, onPlay = { t, q -> controller.playTrack(t, q); showFullNowPlaying = true },
                                         discovery = discovery, aiPlaylistShelf = aiPlaylistShelf, activeMood = activeMood,
                                         isGeneratingMood = isGeneratingMood, onSelectMood = ::triggerMoodMix,
                                         onRecFocused = { focusedRec = it }, onPlayRec = { playRecItem(it) },
+                                        bannerContent = if (configStore != null && tab == MusicTvHubTab.HOME && linkedAccountCount == 0) {
+                                            { TvZeroAccountsBanner(onOpenAccounts = { activePanel = TvMusicPanel.ACCOUNTS }) }
+                                        } else null,
                                         heroContent = {
                                             MusicHeroSpotlight(
                                                 focusedRec ?: discovery?.hero, activeMood, discovery?.source.orEmpty(), heroStatus, isGeneratingMood,
@@ -371,7 +314,98 @@ fun MusicAudioTvScreen(
                             }
                         }
                     }
+        }
+    }
+    val tvMusicRoot: @Composable () -> Unit = {
+        FaserfGlassAmbientStage(
+            modifier = Modifier.onPreviewKeyEvent { ev ->
+                if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (ev.key) {
+                    Key.MediaPlayPause -> { controller.togglePlayPause(); true }
+                    Key.MediaPlay -> { if (!ui.isPlaying) controller.togglePlayPause(); true }
+                    Key.MediaPause -> { if (ui.isPlaying) controller.togglePlayPause(); true }
+                    Key.MediaNext -> { controller.skipNext(); true }
+                    Key.MediaPrevious -> { controller.skipPrevious(); true }
+                    else -> false
                 }
+            },
+            backdropContent = if (!backdropUrl.isNullOrBlank()) {
+                {
+                    AsyncImage(
+                        model = remember(backdropUrl, ctx) {
+                            ImageRequest.Builder(ctx).data(backdropUrl).crossfade(true).size(1280, 720).allowHardware(true).build()
+                        },
+                        contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            } else null,
+            accentPrimary = ui.palette.vibrant, look = visualLook,
+        ) {
+            if (embeddedInLauncher) {
+                Column(modifier = Modifier.fillMaxSize().padding(top = topContentInset)) {
+                    MusicTvLauncherSubBar(
+                        activeTab = activeTab, activePanel = activePanel, activeSource = ui.activeProviderFilter,
+                        linkedAccountCount = linkedAccountCount, currentTrack = ui.track, isPlaying = ui.isPlaying,
+                        entryFocus = entryFocus,
+                        onSelectTab = { activePanel = TvMusicPanel.NONE; activeTab = it },
+                        onOpenSources = { showSourceDialog = true }, onOpenOptions = { showOptionsSheet = true },
+                        onOpenNowPlaying = { showFullNowPlaying = true }, onTogglePlayPause = controller::togglePlayPause,
+                        onMoveToHeader = onMoveToHeader,
+                    )
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) { tvMusicBody() }
+                }
+            } else {
+                FaserfMediaShell(
+                    title = stringResource(R.string.media_music_audio), accentColor = musicAccent, isTv = true,
+                    onBack = { if (activePanel != TvMusicPanel.NONE) activePanel = TvMusicPanel.NONE else onBackHome() },
+                    tabs = pillTabs, selectedTabId = activeTab.id,
+                    onSelectTab = { id ->
+                        activePanel = TvMusicPanel.NONE
+                        activeTab = MusicTvHubTab.entries.firstOrNull { it.id == id } ?: MusicTvHubTab.HOME
+                    },
+                    sources = sources, selectedSourceId = ui.activeProviderFilter.name,
+                    onSelectSource = { id ->
+                        controller.setProviderFilter(MusicProviderFilter.entries.firstOrNull { it.name == id } ?: MusicProviderFilter.ALL)
+                    },
+                    sourceSheetTitle = "Music Source",
+                    actions = {
+                        if (configStore != null) {
+                            ActionChip("Accounts", activePanel == TvMusicPanel.ACCOUNTS) {
+                                activePanel = if (activePanel == TvMusicPanel.ACCOUNTS) TvMusicPanel.NONE else TvMusicPanel.ACCOUNTS
+                            }
+                        }
+                        ActionChip("Studio", activePanel == TvMusicPanel.STUDIO) {
+                            activePanel = if (activePanel == TvMusicPanel.STUDIO) TvMusicPanel.NONE else TvMusicPanel.STUDIO
+                        }
+                        ActionChip("Options") { showOptionsSheet = true }
+                    },
+                    miniPlayerSlot = if (ui.track != null) {
+                        { TvFloatingMiniPlayerPill(ui.track, ui.isPlaying, { showFullNowPlaying = true }, controller::togglePlayPause) }
+                    } else null,
+                ) { tvMusicBody() }
+            }
+            if (showSourceDialog) {
+                MusicTvSourcePickerDialog(
+                    activeSource = ui.activeProviderFilter,
+                    onSelect = { controller.setProviderFilter(it) },
+                    onDismiss = { showSourceDialog = false },
+                )
+            }
+            if (showOptionsSheet) {
+                MusicTvOptionsSheet(
+                    linkedAccountCount = linkedAccountCount,
+                    isImmersive = visualLook == FaserfMediaVisualLook.IMMERSIVE,
+                    hasConfigStore = configStore != null,
+                    onOpenAccounts = { activePanel = TvMusicPanel.ACCOUNTS },
+                    onOpenStudio = { activePanel = TvMusicPanel.STUDIO },
+                    onOpenCast = { showCastPicker = true },
+                    onOpenTools = { showToolsSheet = true },
+                    onToggleLook = { controller.setAmoledBlack(!ui.amoledBlack) },
+                    onOpenWebFallback = {
+                        emergencyPwaService = if (ui.activeProviderFilter == MusicProviderFilter.SPOTIFY) EmergencyMediaService.SPOTIFY else EmergencyMediaService.YOUTUBE_MUSIC
+                    },
+                    onDismiss = { showOptionsSheet = false },
+                )
             }
             if (showCastPicker) {
                 androidx.compose.ui.window.Dialog(onDismissRequest = { showCastPicker = false }) {

@@ -44,18 +44,10 @@ internal fun isTvHomeFocusBlocked(
 
 internal fun navigateTvHeaderTab(
     target: LauncherTab,
-    ecosystem: FaserfEcosystemHost,
+    @Suppress("UNUSED_PARAMETER") ecosystem: FaserfEcosystemHost,
     onSelectTab: (LauncherTab) -> Unit,
 ) {
-    when (target) {
-        LauncherTab.Movies -> ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "movies"))
-        LauncherTab.Series -> ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "series"))
-        LauncherTab.Collections -> ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "collections"))
-        LauncherTab.Seerr -> ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "seerr"))
-        LauncherTab.LiveTv -> ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "live_offline"))
-        LauncherTab.Music -> ecosystem.openOverlay(EcosystemOverlay.Music)
-        else -> onSelectTab(target)
-    }
+    onSelectTab(target)
 }
 
 internal fun resolveTvHeaderTabHints(

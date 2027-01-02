@@ -279,6 +279,7 @@ internal fun ShelvesAndLibrarySection(
     onSelectMood: (String) -> Unit = {},
     onRecFocused: (MusicRecItem) -> Unit = {},
     onPlayRec: (MusicRecItem) -> Unit = {},
+    bannerContent: (@Composable () -> Unit)? = null,
     heroContent: (@Composable () -> Unit)? = null,
 ) {
     val filteredServerTracks = ui.serverMusic.tracks.filter { ui.activeProviderFilter.matchesTrack(it) }
@@ -288,6 +289,7 @@ internal fun ShelvesAndLibrarySection(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 110.dp),
         ) {
+            if (bannerContent != null) item(key = "lib_banner") { bannerContent() }
             if (ui.catalogError.isNotBlank()) item(key = "lib_err") { PairMediaHubBanner(ui.catalogError, onOpenQrLogin, onRetry) }
             item(key = "lib_hdr") { Text("Library · ${ui.activeProviderFilter.label}", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
             item(key = "lib_row") {
@@ -318,6 +320,7 @@ internal fun ShelvesAndLibrarySection(
     }
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 110.dp)) {
+        if (bannerContent != null) item(key = "music_banner") { bannerContent() }
         if (heroContent != null) item(key = "music_hero") { heroContent() }
         if (ui.catalogError.isNotBlank()) item(key = "pair_banner") { PairMediaHubBanner(ui.catalogError, onOpenQrLogin, onRetry) }
         item(key = "mood_chips") { MoodChipRow(activeMood, isGeneratingMood, onSelectMood) }
