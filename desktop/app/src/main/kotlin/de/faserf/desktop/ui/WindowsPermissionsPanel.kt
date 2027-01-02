@@ -74,10 +74,10 @@ fun WindowsPermissionsPanel(
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         tr("desk_win_perm_title"),
                         fontWeight = FontWeight.SemiBold,
@@ -90,7 +90,7 @@ fun WindowsPermissionsPanel(
                     )
                 }
                 OutlinedButton(onClick = { refreshTick++ }) {
-                    Text(tr("desk_win_perm_refresh"))
+                    Text(tr("desk_win_perm_refresh"), maxLines = 1, softWrap = false)
                 }
             }
 
@@ -169,10 +169,10 @@ fun WindowsPermissionsPanel(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(tr("desk_win_auto_mute_call"), color = DesktopColors.TextPrimary)
+                Text(tr("desk_win_auto_mute_call"), color = DesktopColors.TextPrimary, modifier = Modifier.weight(1f))
                 Switch(
                     checked = preferences.autoMuteOnCall,
                     onCheckedChange = { enabled ->

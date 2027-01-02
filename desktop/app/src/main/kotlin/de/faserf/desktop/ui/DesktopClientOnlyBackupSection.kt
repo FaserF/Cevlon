@@ -175,12 +175,20 @@ fun DesktopClientOnlyBackupSection(
         // GitHub Secret Gist controls
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(tr("desk_ui_gist_title"), fontWeight = FontWeight.Medium, color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodySmall)
+            Text(
+                tr("desk_ui_gist_title"),
+                fontWeight = FontWeight.Medium,
+                color = DesktopColors.TextPrimary,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
             if (gistToken.isNotBlank()) {
-                Text("@${gistMeta.login.ifBlank { "github" }}", color = DesktopColors.AccentSecondary, style = MaterialTheme.typography.bodySmall)
+                Text("@${gistMeta.login.ifBlank { "github" }}", color = DesktopColors.AccentSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, softWrap = false)
             }
         }
 
@@ -326,13 +334,16 @@ fun DesktopClientOnlyBackupSection(
                 gistDevices.forEach { entry ->
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             "${if (entry.encrypted) "AES-256 · " else ""}${entry.deviceId} (${entry.platform})",
                             color = DesktopColors.TextPrimary,
                             style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
                         OutlinedButton(enabled = !busy, onClick = {
                             busy = true
@@ -344,7 +355,7 @@ fun DesktopClientOnlyBackupSection(
                                 res.onSuccess { raw -> onPayloadLoaded(raw.toByteArray(Charsets.UTF_8), "Gist (${entry.fileName})") }
                                     .onFailure { err -> onStatus("Gist restore failed: ${err.message}") }
                             }
-                        }) { Text(tr("desk_ui_gist_restore")) }
+                        }) { Text(tr("desk_ui_gist_restore"), maxLines = 1, softWrap = false) }
                     }
                 }
             }

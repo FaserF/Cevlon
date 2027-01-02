@@ -339,10 +339,11 @@ fun PhoneConnectedAccountsTab(
                         Text(statusLabel, style = MaterialTheme.typography.labelSmall)
                     }
                     if (id == "youtube_music" || id == "youtube") {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 if (german) "YouTube & YouTube Music gemeinsam verknüpfen" else "Link both YouTube & YouTube Music",
                                 style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f),
                             )
                             Switch(checked = linkBothYt, onCheckedChange = { linkBothYt = it })
                         }

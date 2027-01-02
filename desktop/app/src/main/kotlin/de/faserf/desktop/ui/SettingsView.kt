@@ -253,16 +253,12 @@ fun SettingsView(
                 DesktopWellbeingSettingsPanel(controller = controller)
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(tr("desk_ui_config_preset"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(tr("desk_ui_config_preset"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             OutlinedButton(
                                 modifier = Modifier.testTag("action/open_setup_wizard"),
                                 onClick = onOpenSetupWizard,
-                            ) { Text(tr("desk_ui_open_setup_wizard")) }
+                            ) { Text(tr("desk_ui_open_setup_wizard"), maxLines = 1, softWrap = false) }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for ((presetId, label) in listOf(
@@ -323,10 +319,10 @@ fun SettingsView(
                             "toggleTvMode" to hk.toggleTvMode, "toggleCast" to hk.toggleCast,
                         )
                         for ((actionId, label) in DesktopHotkeyConfig.ACTION_IDS) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text(label, color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodySmall)
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(label, color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                 OutlinedButton(onClick = { capturingAction = if (capturingAction == actionId) null else actionId }) {
-                                    Text(if (capturingAction == actionId) tr("desk_hotkey_press") else currentBindings[actionId].orEmpty())
+                                    Text(if (capturingAction == actionId) tr("desk_hotkey_press") else currentBindings[actionId].orEmpty(), maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -400,9 +396,9 @@ fun SettingsView(
                             Text(tr("desk_no_paired"), color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
                         } else {
                             for (peer in pairedPeers) {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(peer.peerName, color = DesktopColors.TextPrimary)
-                                    OutlinedButton(onClick = { controller.cast.unpair(peer.peerId) }) { Text(tr("desk_unpair")) }
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(peer.peerName, color = DesktopColors.TextPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                    OutlinedButton(onClick = { controller.cast.unpair(peer.peerId) }) { Text(tr("desk_unpair"), maxLines = 1, softWrap = false) }
                                 }
                             }
                         }

@@ -86,15 +86,22 @@ fun PluginStoreView(controller: DesktopAppController) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(tr("desk_plugin_store_title"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
+                Text(
+                    tr("desk_plugin_store_title"),
+                    fontWeight = FontWeight.SemiBold,
+                    color = DesktopColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         modifier = Modifier.faserfPointerHand(),
                         onClick = { openExternalBrowserUrl("https://faserf.github.io/Cevlon/store/") },
-                    ) { Text(tr("desk_ui_web_store")) }
+                    ) { Text(tr("desk_ui_web_store"), maxLines = 1, softWrap = false) }
                     de.faserf.desktop.ui.handoff.HandoffActionButton(
                         onClick = {
                             controller.openHandoff(
@@ -309,16 +316,22 @@ fun PluginStoreView(controller: DesktopAppController) {
                     }
                     for (plugin in store.installedPlugins) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("${plugin.name} (${plugin.version})", color = DesktopColors.TextPrimary)
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "${plugin.name} (${plugin.version})",
+                                    color = DesktopColors.TextPrimary,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     OutlinedButton(onClick = { scope.launch { host.runPluginHook(plugin.slug, PluginHook.ON_HOME_SHELVES) } }) {
-                                        Text(tr("desk_plugin_run_hook"))
+                                        Text(tr("desk_plugin_run_hook"), maxLines = 1, softWrap = false)
                                     }
                                     TextButton(onClick = { expandedSlug = if (expandedSlug == plugin.slug) null else plugin.slug }) {
-                                        Text(tr("desk_configure"))
+                                        Text(tr("desk_configure"), maxLines = 1, softWrap = false)
                                     }
-                                    OutlinedButton(onClick = { host.uninstallPlugin(plugin.slug) }) { Text(tr("desk_plugin_uninstall")) }
+                                    OutlinedButton(onClick = { host.uninstallPlugin(plugin.slug) }) { Text(tr("desk_plugin_uninstall"), maxLines = 1, softWrap = false) }
                                 }
                             }
                             if (expandedSlug == plugin.slug) {
