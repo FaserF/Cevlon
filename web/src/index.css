@@ -238,6 +238,15 @@ dialog.faserf-dialog:not([open]) {
   display: none !important;
 }
 
+/* Never block pointer events while React/CSS View Transitions animate */
+::view-transition,
+::view-transition-group(*),
+::view-transition-image-pair(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  pointer-events: none;
+}
+
 /* Keep standard modal sheets cleanly above floating dock chrome */
 dialog.faserf-dialog[data-sheet-tier="standard"] {
   z-index: 60;

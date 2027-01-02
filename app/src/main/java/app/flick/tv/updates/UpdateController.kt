@@ -59,7 +59,7 @@ data class UpdateState(
     val etaSeconds: Long? = null,
     val waitingForNetwork: Boolean = false,
     val includePrerelease: Boolean = false,
-    val isDevBuild: Boolean = UpdatePreferencesStore.isPrereleaseVersion(BuildConfig.VERSION_NAME),
+    val isDevBuild: Boolean = UpdatePreferencesStore.isPrereleaseVersion(currentVersion),
     val changelogEntries: List<ChangelogEntry> = emptyList(),
     val abiWarningMessage: String? = null,
     val ignoredVersion: String? = null,
