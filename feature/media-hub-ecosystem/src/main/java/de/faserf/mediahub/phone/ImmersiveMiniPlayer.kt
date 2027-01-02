@@ -65,6 +65,10 @@ import de.faserf.designsystem.media.resolveMiniPlayerSwipe
 import de.faserf.designsystem.motion.GlyphSwap
 import de.faserf.designsystem.motion.drawInvalidation
 import de.faserf.mediahub.controller.FaserfPlaybackController
+import de.faserf.mediahub.controller.InlineMusicVideoPool
+import de.faserf.mediahub.controller.InlineVideoStatus
+import de.faserf.mediahub.controller.PlayerVisualMode
+import de.faserf.mediahub.ui.InlineMiniVideoPreview
 import kotlinx.coroutines.launch
 
 /**
@@ -74,6 +78,7 @@ import kotlinx.coroutines.launch
  * - Smooth `AnimatedContent` track transition + Coil `.crossfade(true)`
  * - Zero-recomposition `DrawInvalidationSignal` hairline progress bar
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 fun ImmersiveMiniPlayer(
     controller: FaserfPlaybackController,
@@ -83,6 +88,7 @@ fun ImmersiveMiniPlayer(
     onCastClick: (() -> Unit)? = null,
 ) {
     val ui by controller.uiState.collectAsState()
+    val videoSession by InlineMusicVideoPool.state.collectAsState()
     val track = ui.track
     val scope = rememberCoroutineScope()
     val swipeAnimX = remember { Animatable(0f) }
@@ -155,22 +161,32 @@ fun ImmersiveMiniPlayer(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Box(
-                            Modifier.size(40.dp).clip(CircleShape).background(M3ExpressiveTokens.SurfaceContainerHigh),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (active.artworkUrl.isNotBlank()) {
-                                val artCtx = LocalContext.current
-                                AsyncImage(
-                                    model = remember(active.artworkUrl, artCtx) {
-                                        ImageRequest.Builder(artCtx).data(active.artworkUrl).crossfade(true).size(120, 120).build()
-                                    },
-                                    contentDescription = active.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            } else {
-                                Icon(Icons.Default.MusicNote, null, tint = M3ExpressiveTokens.AccentPrimary, modifier = Modifier.size(20.dp))
+                        val showMiniVideo = ui.visualMode == PlayerVisualMode.VIDEO &&
+                            videoSession.trackId == active.id &&
+                            videoSession.status == InlineVideoStatus.READY
+                        if (showMiniVideo) {
+                            InlineMiniVideoPreview(
+                                controller = controller,
+                                modifier = Modifier.size(width = 56.dp, height = 32.dp).clip(RoundedCornerShape(8.dp)),
+                            )
+                        } else {
+                            Box(
+                                Modifier.size(40.dp).clip(CircleShape).background(M3ExpressiveTokens.SurfaceContainerHigh),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (active.artworkUrl.isNotBlank()) {
+                                    val artCtx = LocalContext.current
+                                    AsyncImage(
+                                        model = remember(active.artworkUrl, artCtx) {
+                                            ImageRequest.Builder(artCtx).data(active.artworkUrl).crossfade(true).size(120, 120).build()
+                                        },
+                                        contentDescription = active.title,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                } else {
+                                    Icon(Icons.Default.MusicNote, null, tint = M3ExpressiveTokens.AccentPrimary, modifier = Modifier.size(20.dp))
+                                }
                             }
                         }
                         Column(Modifier.weight(1f)) {

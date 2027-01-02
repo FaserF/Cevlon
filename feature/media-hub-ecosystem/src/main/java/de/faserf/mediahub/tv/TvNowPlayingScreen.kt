@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -93,14 +94,17 @@ import de.faserf.designsystem.tv.rememberTvGraphicsCapabilityTier
 import de.faserf.designsystem.tv.tvAdaptiveGlass
 import de.faserf.mediahub.R
 import de.faserf.mediahub.controller.FaserfPlaybackController
+import de.faserf.mediahub.controller.PlayerVisualMode
 import de.faserf.mediahub.controller.adjustLyricsOffsetBy
 import de.faserf.mediahub.controller.refreshSignalPath
 import de.faserf.mediahub.controller.sendUniversalHandoff
+import de.faserf.mediahub.controller.setSongVideoMode
 import de.faserf.mediahub.controller.startTogetherForCurrentTrack
-import de.faserf.mediahub.controller.watchCurrentTrackVideo
 import de.faserf.mediahub.phone.MusicStatsForNerdsHud
 import de.faserf.mediahub.phone.TvSignalPathDialogHost
+import de.faserf.mediahub.ui.InlineMusicVideoSurface
 import de.faserf.mediahub.ui.QrCodeImage
+import de.faserf.mediahub.ui.SongVideoModeTogglePill
 import kotlinx.coroutines.delay
 
 /**
@@ -186,24 +190,56 @@ fun TvNowPlayingScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                     Column(Modifier.weight(0.45f), verticalArrangement = Arrangement.spacedBy(colGap), horizontalAlignment = Alignment.Start) {
-                        Box(
-                            Modifier
-                                .size(artSize)
-                                .pauseShrink(ui.isPlaying)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(FaserfDarkColors.Surface2),
-                        ) {
-                            val artUrl = ui.track?.artworkUrl.orEmpty()
-                            if (artUrl.isNotBlank()) {
-                                AsyncImage(
-                                    model = remember(artUrl, artCtx, perfProfile.artworkDecodeSizePx) {
-                                        ImageRequest.Builder(artCtx).data(artUrl).crossfade(true)
-                                            .size(perfProfile.artworkDecodeSizePx, perfProfile.artworkDecodeSizePx).build()
-                                    },
-                                    contentDescription = ui.track?.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
+                        SongVideoModeTogglePill(
+                            visualMode = ui.visualMode,
+                            includeCanvas = false,
+                            isTv = true,
+                            onSelect = controller::setSongVideoMode,
+                            modifier = Modifier.graphicsLayer { alpha = chromeAlpha },
+                        )
+                        if (ui.visualMode == PlayerVisualMode.VIDEO) {
+                            InlineMusicVideoSurface(
+                                controller = controller,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = if (isCompactHeight) 168.dp else 236.dp)
+                                    .aspectRatio(16f / 9f)
+                                    .clip(RoundedCornerShape(20.dp)),
+                                artworkContent = {
+                                    val artUrl = ui.track?.artworkUrl.orEmpty()
+                                    if (artUrl.isNotBlank()) {
+                                        AsyncImage(
+                                            model = remember(artUrl, artCtx, perfProfile.artworkDecodeSizePx) {
+                                                ImageRequest.Builder(artCtx).data(artUrl).crossfade(true)
+                                                    .size(perfProfile.artworkDecodeSizePx, perfProfile.artworkDecodeSizePx).build()
+                                            },
+                                            contentDescription = ui.track?.title,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    }
+                                },
+                            )
+                        } else {
+                            Box(
+                                Modifier
+                                    .size(artSize)
+                                    .pauseShrink(ui.isPlaying)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(FaserfDarkColors.Surface2),
+                            ) {
+                                val artUrl = ui.track?.artworkUrl.orEmpty()
+                                if (artUrl.isNotBlank()) {
+                                    AsyncImage(
+                                        model = remember(artUrl, artCtx, perfProfile.artworkDecodeSizePx) {
+                                            ImageRequest.Builder(artCtx).data(artUrl).crossfade(true)
+                                                .size(perfProfile.artworkDecodeSizePx, perfProfile.artworkDecodeSizePx).build()
+                                        },
+                                        contentDescription = ui.track?.title,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
                             }
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -256,7 +292,9 @@ fun TvNowPlayingScreen(
                                     QrCodeImage(payload = qrPayload, sizeDp = 72.dp)
                                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(if (ui.togetherRoomCode.isNotBlank()) "Together Room ${ui.togetherRoomCode}" else "Scan QR to join on phone", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        ActionChip("Watch Video") { controller.watchCurrentTrackVideo() }
+                                        ActionChip(if (ui.visualMode == PlayerVisualMode.VIDEO) "Audio Mode" else "Inline Video") {
+                                            controller.setSongVideoMode(if (ui.visualMode == PlayerVisualMode.VIDEO) PlayerVisualMode.AUDIO else PlayerVisualMode.VIDEO)
+                                        }
                                     }
                                 }
                             }

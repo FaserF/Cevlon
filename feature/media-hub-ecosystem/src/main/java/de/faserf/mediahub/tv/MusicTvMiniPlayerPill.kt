@@ -19,6 +19,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,16 +37,29 @@ import coil.request.ImageRequest
 import de.faserf.common.M3ExpressiveTokens
 import de.faserf.designsystem.dpad.faserfFocus
 import de.faserf.mediacore.sync.PlaybackTrack
+import de.faserf.mediahub.controller.FaserfPlaybackController
+import de.faserf.mediahub.controller.InlineMusicVideoPool
+import de.faserf.mediahub.controller.InlineVideoStatus
+import de.faserf.mediahub.controller.PlayerVisualMode
+import de.faserf.mediahub.ui.InlineMiniVideoPreview
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 internal fun TvFloatingMiniPlayerPill(
     track: PlaybackTrack?,
     isPlaying: Boolean,
     onOpen: () -> Unit,
     onTogglePlay: () -> Unit,
+    controller: FaserfPlaybackController? = null,
 ) {
     if (track == null) return
     val ctx = LocalContext.current
+    val ui = controller?.uiState?.collectAsState()?.value
+    val videoSession by InlineMusicVideoPool.state.collectAsState()
+    val showMiniVideo = controller != null &&
+        ui?.visualMode == PlayerVisualMode.VIDEO &&
+        videoSession.trackId == track.id &&
+        videoSession.status == InlineVideoStatus.READY
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -65,14 +80,21 @@ internal fun TvFloatingMiniPlayerPill(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AsyncImage(
-                model = remember(track.artworkUrl, ctx) {
-                    ImageRequest.Builder(ctx).data(track.artworkUrl).size(96, 96).build()
-                },
-                contentDescription = track.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(44.dp).clip(CircleShape).background(M3ExpressiveTokens.SurfaceContainerHigh),
-            )
+            if (showMiniVideo && controller != null) {
+                InlineMiniVideoPreview(
+                    controller = controller,
+                    modifier = Modifier.size(width = 58.dp, height = 34.dp).clip(RoundedCornerShape(8.dp)),
+                )
+            } else {
+                AsyncImage(
+                    model = remember(track.artworkUrl, ctx) {
+                        ImageRequest.Builder(ctx).data(track.artworkUrl).size(96, 96).build()
+                    },
+                    contentDescription = track.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(44.dp).clip(CircleShape).background(M3ExpressiveTokens.SurfaceContainerHigh),
+                )
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(track.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(track.artist, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

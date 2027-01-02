@@ -350,7 +350,7 @@ fun MusicAudioTvScreen(
                         onSelectTab = { activePanel = TvMusicPanel.NONE; activeTab = it },
                         onOpenSources = { showSourceDialog = true }, onOpenOptions = { showOptionsSheet = true },
                         onOpenNowPlaying = { showFullNowPlaying = true }, onTogglePlayPause = controller::togglePlayPause,
-                        onMoveToHeader = onMoveToHeader,
+                        onMoveToHeader = onMoveToHeader, controller = controller,
                     )
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) { tvMusicBody() }
                 }
@@ -380,7 +380,7 @@ fun MusicAudioTvScreen(
                         ActionChip("Options") { showOptionsSheet = true }
                     },
                     miniPlayerSlot = if (ui.track != null) {
-                        { TvFloatingMiniPlayerPill(ui.track, ui.isPlaying, { showFullNowPlaying = true }, controller::togglePlayPause) }
+                        { TvFloatingMiniPlayerPill(ui.track, ui.isPlaying, { showFullNowPlaying = true }, controller::togglePlayPause, controller) }
                     } else null,
                 ) { tvMusicBody() }
             }

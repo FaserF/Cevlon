@@ -21,6 +21,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -103,11 +104,13 @@ import de.faserf.mediahub.controller.setAdaptiveDrcEnabled
 import de.faserf.mediahub.controller.setMusicHapticsEnabled
 import de.faserf.mediahub.controller.setReplayGainMode
 import de.faserf.mediahub.controller.setSampleRateCapHz
+import de.faserf.mediahub.controller.setSongVideoMode
 import de.faserf.mediahub.controller.setSurroundDownmixEnabled
 import de.faserf.mediahub.controller.setUsbBitPerfectPreferred
 import de.faserf.mediahub.controller.startTogetherForCurrentTrack
 import de.faserf.mediahub.controller.toggleDirectTrackLike
-import de.faserf.mediahub.controller.watchCurrentTrackVideo
+import de.faserf.mediahub.ui.InlineMusicVideoSurface
+import de.faserf.mediahub.ui.SongVideoModeTogglePill
 
 private enum class ActivePlayerSheet { NONE, LYRICS, QUEUE, PLAYLIST, AUDIO_LAB, TOGETHER, SIGNAL_PATH }
 
@@ -213,29 +216,15 @@ fun ImmersivePlayerOverlay(
                     ) {
                         Icon(Icons.Rounded.KeyboardArrowDown, "Collapse", tint = Color.White)
                     }
-                    Row(
-                        Modifier.clip(RoundedCornerShape(999.dp)).background(Color.Black.copy(alpha = 0.30f)).padding(3.dp),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        PlayerVisualMode.entries.forEach { mode ->
-                            val active = ui.visualMode == mode
-                            Text(
-                                mode.name.lowercase().replaceFirstChar { it.uppercase() },
-                                color = if (active) M3ExpressiveTokens.SurfaceBase else Color.White,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(if (active) Color.White else Color.Transparent)
-                                    .clickable {
-                                        PixelHapticsEngine.elasticTick(context, view)
-                                        controller.setVisualMode(mode)
-                                        if (mode == PlayerVisualMode.VIDEO) controller.watchCurrentTrackVideo()
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 5.dp),
-                            )
-                        }
-                    }
+                    SongVideoModeTogglePill(
+                        visualMode = ui.visualMode,
+                        includeCanvas = true,
+                        isTv = false,
+                        onSelect = { mode ->
+                            PixelHapticsEngine.elasticTick(context, view)
+                            controller.setSongVideoMode(mode)
+                        },
+                    )
                     Box(
                         Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f))
                             .clickable { onCastClick?.invoke() ?: controller.sendUniversalHandoff("picker") },
@@ -258,6 +247,26 @@ fun ImmersivePlayerOverlay(
                     if (showLyrics) {
                         Box(Modifier.fillMaxSize().padding(vertical = 14.dp)) {
                             LiveKaraokeLyricsPane(controller = controller, lines = ui.lyrics)
+                        }
+                    } else if (ui.visualMode == PlayerVisualMode.VIDEO) {
+                        Box(Modifier.fillMaxSize().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                            InlineMusicVideoSurface(
+                                controller = controller,
+                                modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(20.dp)),
+                                artworkContent = {
+                                    val artUrl = ui.track?.artworkUrl.orEmpty()
+                                    if (artUrl.isNotBlank()) {
+                                        AsyncImage(
+                                            model = remember(artUrl, context) {
+                                                ImageRequest.Builder(context).data(artUrl).crossfade(true).size(720, 720).build()
+                                            },
+                                            contentDescription = ui.track?.title,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    }
+                                },
+                            )
                         }
                     } else {
                         FaserfConstrainedHeroArtwork(
@@ -283,7 +292,7 @@ fun ImmersivePlayerOverlay(
                         }
                     }
                 }
-                if (activeSheet != ActivePlayerSheet.LYRICS && ui.visualMode == PlayerVisualMode.AUDIO) {
+                if (activeSheet != ActivePlayerSheet.LYRICS && ui.visualMode != PlayerVisualMode.CANVAS) {
                     LiveMiniLyricSlot(controller = controller, lines = ui.lyrics) { activeSheet = ActivePlayerSheet.LYRICS }
                 }
 

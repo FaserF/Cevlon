@@ -53,6 +53,7 @@ import androidx.tv.material3.Surface
 import de.faserf.common.M3ExpressiveTokens
 import de.faserf.designsystem.tokens.FaserfTvTokens
 import de.faserf.mediacore.sync.PlaybackTrack
+import de.faserf.mediahub.controller.FaserfPlaybackController
 import de.faserf.mediahub.controller.MusicProviderFilter
 
 /**
@@ -74,6 +75,7 @@ internal fun MusicTvLauncherSubBar(
     onOpenNowPlaying: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onMoveToHeader: (() -> Unit)?,
+    controller: FaserfPlaybackController? = null,
     modifier: Modifier = Modifier,
 ) {
     val tabs = listOf(
@@ -123,6 +125,7 @@ internal fun MusicTvLauncherSubBar(
                         isPlaying = isPlaying,
                         onOpen = onOpenNowPlaying,
                         onTogglePlay = onTogglePlayPause,
+                        controller = controller,
                     )
                 }
             }
