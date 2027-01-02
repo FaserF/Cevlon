@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsView } from "../components/SettingsView";
+import { resetSessionAuthCache } from "../lib/sessionAuth";
 import { I18nProvider } from "../i18n";
 
 function createMemoryStorage(): Storage {
@@ -18,9 +19,11 @@ function createMemoryStorage(): Storage {
 describe("SettingsView (5-group Settings & embedded hub)", () => {
   beforeEach(() => {
     vi.stubGlobal("localStorage", createMemoryStorage());
+    resetSessionAuthCache(true);
   });
 
   afterEach(() => {
+    resetSessionAuthCache(null);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });

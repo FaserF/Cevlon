@@ -6,6 +6,7 @@ import { DndSettingsSection } from "../components/dnd/DndSettingsSection";
 import { buildStatusItems } from "../components/buildStatusItems";
 import { describeStep } from "../components/routines/routineModel";
 import { DEFAULT_DND_CONFIG, DEFAULT_GERMAN_REGIONS, type DndStatus } from "../lib/dndApi";
+import { resetSessionAuthCache } from "../lib/sessionAuth";
 
 function makeStatus(overrides: Partial<DndStatus> = {}): DndStatus {
   return {
@@ -37,9 +38,11 @@ function makeStatus(overrides: Partial<DndStatus> = {}): DndStatus {
 describe("Focus & DND Web Hub UI", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    resetSessionAuthCache(true);
   });
 
   afterEach(() => {
+    resetSessionAuthCache(null);
     vi.restoreAllMocks();
   });
 

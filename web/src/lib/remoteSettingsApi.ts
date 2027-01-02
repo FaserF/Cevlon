@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { apiJson } from "./api";
+import { hasSessionAuth } from "./sessionAuth";
 import type {
   RemoteDeviceDescriptor,
   RemoteSettingsEntry,
@@ -51,6 +52,7 @@ export function applyOptimisticEntryMutation(
 
 export async function fetchFleetDevices(): Promise<RemoteDeviceDescriptor[]> {
   try {
+    if (!(await hasSessionAuth())) return [];
     const res = await apiJson<{ devices?: Array<Record<string, unknown>> }>("/api/v1/devices");
     return (res.devices ?? []).map((d) => ({
       deviceId: String(d.deviceId ?? d.device_id ?? ""),

@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { UpdateChangelogSheet } from "../components/UpdateChangelogSheet";
 import { triggerUpdateEngineCheck } from "../lib/ecosystemApi";
 import { UpdatesHubPanel } from "../components/UpdatesHubPanel";
+import { resetSessionAuthCache } from "../lib/sessionAuth";
 
 vi.mock("../lib/ecosystemApi", () => ({
   fetchManagedUpdateItems: vi.fn().mockResolvedValue({
@@ -95,6 +96,8 @@ describe("UpdateChangelogSheet", () => {
 });
 
 describe("UpdatesHubPanel", () => {
+  beforeEach(() => { resetSessionAuthCache(true); });
+  afterEach(() => { resetSessionAuthCache(null); });
   it("opens settings side sheet, switches channel, and triggers immediate re-check", async () => {
     render(<UpdatesHubPanel />);
     const settingsBtn = await screen.findByRole("button", { name: "Open update settings" });
