@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Folder, Image as ImageIcon, Monitor, Phone, RefreshCw, Send, Smartphone } from "lucide-react";
 import { apiJson } from "../../lib/api";
+import { hasSessionAuth } from "../../lib/sessionAuth";
 import { handleTablistKeyDown } from "../../lib/useDialogA11y";
 import {
   MeshDraftReplyBox,
@@ -54,6 +55,7 @@ export function WebPhoneLinkPanel() {
 
   const load = useCallback(async (dev?: string) => {
     try {
+      if (!(await hasSessionAuth())) return;
       const st = await fetchMobileStatus(dev || undefined);
       setDevices(st.devices ?? []);
       const nextDev = dev || st.devices?.[0]?.device_id || "";

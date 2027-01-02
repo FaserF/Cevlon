@@ -1,10 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CommsView } from "../components/CommsView";
+import { resetSessionAuthCache } from "../lib/sessionAuth";
 import { I18nProvider } from "../i18n";
 
 describe("CommsView", () => {
+  beforeEach(() => {
+    resetSessionAuthCache(true);
+  });
+
   afterEach(() => {
+    resetSessionAuthCache(null);
     vi.restoreAllMocks();
   });
 

@@ -74,6 +74,12 @@ export function CommsView({
 
   const loadAll = useCallback(async () => {
     setLoading(true);
+    if (!(await hasSessionAuth())) {
+      setNotifications([]);
+      setCalls([]);
+      setLoading(false);
+      return;
+    }
     const [threadsRes, notifsRes, callsRes] = await Promise.allSettled([
       fetchChatThreads(),
       fetchNotifications(15),
