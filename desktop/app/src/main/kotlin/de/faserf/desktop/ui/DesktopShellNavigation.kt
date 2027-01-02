@@ -4,6 +4,7 @@ package de.faserf.desktop.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -374,7 +375,7 @@ internal fun FooterNavRow(
                 .onFocusChanged { focused = it.isFocused }
                 .faserfPointerHand()
                 .testTag(tag)
-                .clickable(role = Role.Tab, onClick = onClick)
+                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
                 .padding(horizontal = if (expanded) 10.dp else 0.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (expanded) Arrangement.Start else Arrangement.Center,
