@@ -84,7 +84,7 @@ export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" 
             type="button"
             aria-label="Toggle like"
             onClick={() => void mp.toggleLike(mp.currentTrack!)}
-            className={`grid min-h-[40px] min-w-[40px] place-items-center rounded-full transition hover:bg-[var(--faserf-glass-surface-2)] ${
+            className={`grid min-h-[44px] min-w-[44px] place-items-center rounded-full transition hover:bg-[var(--faserf-glass-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] ${
               isLiked ? "text-err" : "text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)]"
             }`}
           >
@@ -96,7 +96,7 @@ export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" 
               aria-label="Switch to Video"
               title="Switch to Video at current timestamp"
               onClick={() => mp.switchToVideoAt(positionSec)}
-              className="grid min-h-[40px] min-w-[40px] place-items-center rounded-full text-[var(--faserf-text-muted)] transition hover:bg-[var(--faserf-glass-surface-2)] hover:text-[var(--faserf-accent)]"
+              className={`${variant === "pill" ? "hidden md:grid" : "grid"} min-h-[44px] min-w-[44px] place-items-center rounded-full text-[var(--faserf-text-muted)] transition hover:bg-[var(--faserf-glass-surface-2)] hover:text-[var(--faserf-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]`}
             >
               <PlaySquare className="h-4 w-4" />
             </button>
@@ -105,7 +105,7 @@ export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" 
             type="button"
             aria-label="Open Audio Lab"
             onClick={() => mp.openDrawer("audiolab")}
-            className="grid min-h-[40px] min-w-[40px] place-items-center rounded-full text-[var(--faserf-text-muted)] transition hover:bg-[var(--faserf-glass-surface-2)] hover:text-[var(--faserf-text)]"
+            className={`${variant === "pill" ? "hidden md:grid" : "grid"} min-h-[44px] min-w-[44px] place-items-center rounded-full text-[var(--faserf-text-muted)] transition hover:bg-[var(--faserf-glass-surface-2)] hover:text-[var(--faserf-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]`}
           >
             <Sliders className="h-4 w-4" />
           </button>
@@ -113,7 +113,7 @@ export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" 
             type="button"
             aria-label="Open Queue"
             onClick={() => mp.openDrawer("queue")}
-            className="grid min-h-[40px] min-w-[40px] place-items-center rounded-full text-[var(--faserf-text-muted)] transition hover:bg-[var(--faserf-glass-surface-2)] hover:text-[var(--faserf-text)]"
+            className={`${variant === "pill" ? "hidden md:grid" : "grid"} min-h-[44px] min-w-[44px] place-items-center rounded-full text-[var(--faserf-text-muted)] transition hover:bg-[var(--faserf-glass-surface-2)] hover:text-[var(--faserf-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]`}
           >
             <ListMusic className="h-4 w-4" />
           </button>
@@ -121,7 +121,7 @@ export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" 
             type="button"
             aria-label="Open Quick Remote"
             onClick={() => setRemoteOpen(true)}
-            className="grid min-h-[40px] min-w-[40px] place-items-center rounded-full text-[var(--faserf-text-muted)] transition hover:bg-[var(--faserf-glass-surface-2)] hover:text-[var(--faserf-text)]"
+            className={`${variant === "pill" ? "hidden md:grid" : "grid"} min-h-[44px] min-w-[44px] place-items-center rounded-full text-[var(--faserf-text-muted)] transition hover:bg-[var(--faserf-glass-surface-2)] hover:text-[var(--faserf-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]`}
           >
             <Tv className="h-4 w-4" />
           </button>
@@ -129,7 +129,7 @@ export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" 
             type="button"
             aria-label="Cast"
             onClick={() => mp.setCastModalOpen(true)}
-            className="grid min-h-[40px] min-w-[40px] place-items-center rounded-full text-[var(--faserf-text-muted)] transition hover:bg-[var(--faserf-glass-surface-2)] hover:text-[var(--faserf-text)]"
+            className={`${variant === "pill" ? "hidden md:grid" : "grid"} min-h-[44px] min-w-[44px] place-items-center rounded-full text-[var(--faserf-text-muted)] transition hover:bg-[var(--faserf-glass-surface-2)] hover:text-[var(--faserf-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]`}
           >
             <Cast className="h-4 w-4" />
           </button>
@@ -137,7 +137,7 @@ export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" 
             type="button"
             aria-label={mp.muted ? "Unmute" : "Mute"}
             onClick={mp.toggleMute}
-            className="grid min-h-[40px] min-w-[40px] place-items-center rounded-full text-[var(--faserf-text-muted)] transition hover:bg-[var(--faserf-glass-surface-2)] hover:text-[var(--faserf-text)]"
+            className={`${variant === "pill" ? "hidden md:grid" : "grid"} min-h-[44px] min-w-[44px] place-items-center rounded-full text-[var(--faserf-text-muted)] transition hover:bg-[var(--faserf-glass-surface-2)] hover:text-[var(--faserf-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]`}
           >
             {mp.muted || mp.volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </button>
@@ -149,7 +149,7 @@ export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" 
             step={0.02}
             value={mp.muted ? 0 : mp.volume}
             onChange={(e) => mp.setVolume(Number(e.target.value))}
-            className="h-1 w-20 cursor-pointer accent-[var(--faserf-accent)]"
+            className={`${variant === "pill" ? "hidden md:block" : "block"} h-1 w-20 cursor-pointer accent-[var(--faserf-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]`}
           />
         </>
       }

@@ -36,9 +36,9 @@ export function DemoHeaderControls({ uiModeResolved, onChangeUiMode, compact = f
               aria-pressed={active}
               title={label}
               onClick={() => onChangeUiMode(id)}
-              className={`inline-flex items-center gap-1 rounded-full px-1.5 sm:px-2 py-1 text-[11px] font-semibold transition-all ${
+              className={`inline-flex min-h-[44px] items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] ${
                 active
-                  ? "bg-[var(--faserf-accent)] text-white shadow-sm"
+                  ? "bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)] shadow-sm"
                   : "text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)]"
               }`}
             >
@@ -58,7 +58,7 @@ export function DemoHeaderControls({ uiModeResolved, onChangeUiMode, compact = f
             onClick={resetLiveDemo}
             title="Reset Demo State"
             aria-label="Reset Demo State"
-            className="inline-flex items-center gap-1 rounded-full p-1 sm:px-1.5 sm:py-0.5 hover:bg-white/10 transition-colors"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-full p-1 sm:px-2 hover:bg-[var(--faserf-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] transition-colors"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             <span className="hidden lg:inline">Reset</span>
@@ -67,7 +67,7 @@ export function DemoHeaderControls({ uiModeResolved, onChangeUiMode, compact = f
             href={getDemoBackUrl()}
             title="Back to Docs & Overview"
             aria-label="Back to Docs & Overview"
-            className="hidden sm:inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 hover:bg-white/10 transition-colors"
+            className="hidden sm:inline-flex min-h-[44px] items-center gap-1 rounded-full px-2 py-0.5 hover:bg-[var(--faserf-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] transition-colors"
           >
             <ArrowLeft className="h-3 w-3" aria-hidden="true" />
             <span className="hidden lg:inline">Docs</span>

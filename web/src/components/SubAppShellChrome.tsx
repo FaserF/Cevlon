@@ -73,7 +73,7 @@ export function SubAppShellChrome({
             type="button"
             onClick={onOpenPalette}
             aria-label="Search"
-            className="grid min-h-[36px] min-w-[36px] place-items-center rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] transition hover:border-[var(--faserf-accent)]/50"
+            className="grid min-h-[44px] min-w-[44px] place-items-center rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] transition hover:border-[var(--faserf-accent)]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -82,7 +82,7 @@ export function SubAppShellChrome({
             type="button"
             onClick={onOpenHandoff}
             aria-label="Handoff"
-            className="grid min-h-[36px] min-w-[36px] place-items-center rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] transition hover:border-[var(--faserf-accent)]/50"
+            className="grid min-h-[44px] min-w-[44px] place-items-center rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] transition hover:border-[var(--faserf-accent)]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
           >
             <Share2 className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -91,7 +91,7 @@ export function SubAppShellChrome({
             onClick={() => setSwitcherOpen((v) => !v)}
             aria-label="Switch app"
             aria-expanded={switcherOpen}
-            className="grid min-h-[36px] min-w-[36px] place-items-center rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] transition hover:border-[var(--faserf-accent)]/50"
+            className="grid min-h-[44px] min-w-[44px] place-items-center rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] transition hover:border-[var(--faserf-accent)]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
           >
             <Grid2X2 className="h-4 w-4" aria-hidden="true" />
           </button>

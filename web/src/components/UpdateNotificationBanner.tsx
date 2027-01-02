@@ -146,33 +146,33 @@ export function UpdateNotificationBanner({
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-4 top-4 z-50 w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] p-3.5 shadow-2xl backdrop-blur-xl space-y-2 text-xs"
+          className="fixed right-4 top-[4.5rem] z-40 w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] p-3.5 shadow-2xl backdrop-blur-xl space-y-2 text-xs"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <Download className="h-4 w-4 text-accent shrink-0" aria-hidden="true" />
+              <Download className="h-4 w-4 text-[var(--faserf-accent)] shrink-0" aria-hidden="true" />
               <div className="min-w-0">
-                <div className="font-semibold text-text truncate">
+                <div className="font-semibold text-[var(--faserf-text)] truncate">
                   Update v{available.latest_version} available
                 </div>
-                <div className="text-[11px] text-text-muted">Channel: {channel}</div>
+                <div className="text-[11px] text-[var(--faserf-text-muted)]">Channel: {channel}</div>
               </div>
             </div>
-            <button type="button" aria-label="Dismiss update notification" onClick={() => setDismissed(true)} className="text-text-muted hover:text-text">
-              <X className="h-3.5 w-3.5" />
+            <button type="button" aria-label="Dismiss update notification" onClick={() => setDismissed(true)} className="grid min-h-[44px] min-w-[44px] -mr-2 -mt-2 place-items-center rounded-full text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]">
+              <X className="h-4 w-4" />
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <button type="button" onClick={onOpenUpdates} className="rounded-lg bg-accent px-2.5 py-1 font-semibold text-on-accent">
+            <button type="button" onClick={onOpenUpdates} className="min-h-[44px] rounded-lg bg-[var(--faserf-accent)] px-3 py-2 font-semibold text-[var(--faserf-on-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]">
               Update
             </button>
-            <button type="button" onClick={handleToggleChangelog} className="rounded-lg border border-border px-2 py-1 text-text-muted hover:text-text">
+            <button type="button" onClick={handleToggleChangelog} className="min-h-[44px] rounded-lg border border-[var(--faserf-border)] px-3 py-2 text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]">
               {showNotes ? "Hide Notes" : "Changelog"}
             </button>
-            <button type="button" onClick={() => void handleSnooze()} className="rounded-lg px-2 py-1 text-text-muted hover:text-text">
+            <button type="button" onClick={() => void handleSnooze()} className="min-h-[44px] rounded-lg px-2.5 py-2 text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]">
               Snooze 24h
             </button>
-            <button type="button" onClick={() => void handleSkip()} className="rounded-lg px-2 py-1 text-text-muted hover:text-text">
+            <button type="button" onClick={() => void handleSkip()} className="min-h-[44px] rounded-lg px-2.5 py-2 text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]">
               Skip
             </button>
           </div>

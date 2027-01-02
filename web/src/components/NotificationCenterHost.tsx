@@ -285,13 +285,11 @@ export function NotificationCenterHost() {
   const portalContent = (
     <>
       {open && (
-        <div
-          className="fixed bottom-4 right-4 z-[9995] flex max-w-[min(428px,calc(100vw-2rem))] flex-col items-end gap-2"
-        >
+        <div className="fixed bottom-0 right-0 z-[9995] flex w-[min(460px,100vw)] flex-col gap-2 border-t border-[var(--faserf-border)] bg-[var(--faserf-surface)]/95 px-4 py-2.5 shadow-[0_-8px_24px_rgba(0,0,0,0.28)] backdrop-blur-xl">
           <div
             role="group"
             aria-label="Filter notifications by source"
-            className="flex flex-wrap justify-end gap-1 rounded-2xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)]/95 p-1.5 shadow-lg backdrop-blur-xl"
+            className="flex flex-nowrap gap-1 overflow-x-auto pb-0.5"
           >
             {SOURCE_FILTER_CHIPS.map((chip) => {
               const selected = sourceChip === chip.id;
@@ -301,10 +299,10 @@ export function NotificationCenterHost() {
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setSourceChip(chip.id)}
-                  className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide transition ${
+                  className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-semibold tracking-wide transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] ${
                     selected
-                      ? "border-accent bg-accent-soft text-accent-text"
-                      : "border-white/15 text-text-muted hover:border-white/30"
+                      ? "border-[var(--faserf-accent)] bg-[var(--faserf-accent-soft)] text-[var(--faserf-accent-text)]"
+                      : "border-[var(--faserf-border)] text-[var(--faserf-text-muted)] hover:border-[var(--faserf-accent)]/50 hover:text-[var(--faserf-text)]"
                   }`}
                 >
                   {chip.label}
@@ -312,13 +310,16 @@ export function NotificationCenterHost() {
               );
             })}
           </div>
-          <div className="flex items-center gap-2 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-3 py-1.5 text-xs text-[var(--faserf-text)] shadow-lg backdrop-blur-xl">
-            <BellRing className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2 text-xs text-[var(--faserf-text)]">
+            <span className="inline-flex items-center gap-1.5 text-[var(--faserf-text-muted)]">
+              <BellRing className="h-3.5 w-3.5 text-[var(--faserf-accent-text)]" aria-hidden="true" />
+              <span>Browser Push</span>
+            </span>
             <button
               type="button"
               disabled={pushBusy || pushStatus === "enabled" || pushStatus === "unsupported"}
               onClick={() => void handleEnablePush()}
-              className="font-semibold text-accent-text hover:underline disabled:opacity-60"
+              className="min-h-[32px] rounded-lg px-2 py-1 font-semibold text-[var(--faserf-accent-text)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] disabled:opacity-60"
             >
               {pushBusy ? "Enabling..." : pushLabel}
             </button>
@@ -355,7 +356,7 @@ export function NotificationCenterHost() {
         }}
         aria-label={activeCount > 0 ? `Notification Center (${activeCount} active)` : "Notification Center"}
         title="Notification Center"
-        className="relative grid min-h-[40px] min-w-[40px] place-items-center rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] text-[var(--faserf-text)] backdrop-blur-xl transition hover:border-[var(--faserf-accent)]/50"
+        className="relative grid min-h-[44px] min-w-[44px] place-items-center rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] text-[var(--faserf-text)] backdrop-blur-xl transition hover:border-[var(--faserf-accent)]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
         {activeCount > 0 && (
