@@ -99,12 +99,15 @@ internal fun MoodChipRow(
     onSelectMood: (String) -> Unit,
     firstChipFocusRequester: FocusRequester? = null,
 ) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
+    val rowState = rememberLazyListState()
+    val focusIdx by remember(rowState) { derivedStateOf { rowState.firstVisibleItemIndex } }
+    LazyRow(state = rowState, horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
         itemsIndexed(AI_MUSIC_MOODS, key = { _, m -> m }) { idx, mood ->
             val selected = activeMood.equals(mood, ignoreCase = true)
+            val attach = firstChipFocusRequester != null && idx == focusIdx
             Surface(
                 onClick = { onSelectMood(mood) },
-                modifier = if (idx == 0 && firstChipFocusRequester != null) Modifier.focusRequester(firstChipFocusRequester) else Modifier,
+                modifier = if (attach) Modifier.focusRequester(firstChipFocusRequester) else Modifier,
                 shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
                 colors = ClickableSurfaceDefaults.colors(
                     containerColor = if (selected) M3ExpressiveTokens.AccentTertiary else M3ExpressiveTokens.SurfaceContainerLow.copy(alpha = 0.40f),
@@ -162,6 +165,41 @@ private fun RecShelfHeader(title: String, badge: String, count: Int) {
 }
 
 @Composable
+private fun TrackShelfRow(
+    tracks: List<PlaybackTrack>,
+    keyBuilder: (Int, PlaybackTrack) -> Any,
+    focusRequester: FocusRequester?,
+    onPlay: (PlaybackTrack) -> Unit,
+) {
+    val rowState = rememberLazyListState()
+    val focusIdx by remember(rowState) { derivedStateOf { rowState.firstVisibleItemIndex } }
+    LazyRow(state = rowState, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        itemsIndexed(tracks, key = keyBuilder) { idx, t ->
+            val mod = if (focusRequester != null && idx == focusIdx) Modifier.focusRequester(focusRequester) else Modifier
+            TrackCard(t, mod) { onPlay(t) }
+        }
+    }
+}
+
+@Composable
+private fun RecShelfRow(
+    items: List<MusicRecItem>,
+    shelfId: String,
+    focusRequester: FocusRequester?,
+    onRecFocused: (MusicRecItem) -> Unit,
+    onPlayRec: (MusicRecItem) -> Unit,
+) {
+    val rowState = rememberLazyListState()
+    val focusIdx by remember(rowState) { derivedStateOf { rowState.firstVisibleItemIndex } }
+    LazyRow(state = rowState, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        itemsIndexed(items, key = { _, it -> "${shelfId}_${it.id}" }) { idx, rec ->
+            val mod = if (focusRequester != null && idx == focusIdx) Modifier.focusRequester(focusRequester) else Modifier
+            MusicRecCard(rec, mod, onFocused = { onRecFocused(rec) }, onClick = { onPlayRec(rec) })
+        }
+    }
+}
+
+@Composable
 internal fun ShelvesAndLibrarySection(
     ui: NativePlayerUiState,
     isLibrary: Boolean,
@@ -208,35 +246,35 @@ internal fun ShelvesAndLibrarySection(
                         Text("No tracks loaded for ${ui.activeProviderFilter.label} yet.", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp)
                     }
                 } else {
-                    val bindHere = scrolledFocusRequester != null && firstVisibleKey == "lib_row"
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        itemsIndexed(filteredLibrary, key = { i, t -> "lib_${i}_${t.source}_${t.id}" }) { idx, t ->
-                            TrackCard(t, if (bindHere && idx == 0) Modifier.focusRequester(scrolledFocusRequester!!) else Modifier) { onPlay(t, filteredLibrary) }
-                        }
-                    }
+                    TrackShelfRow(
+                        tracks = filteredLibrary,
+                        keyBuilder = { i, t -> "lib_${i}_${t.source}_${t.id}" },
+                        focusRequester = scrolledFocusRequester?.takeIf { firstVisibleKey == "lib_row" },
+                        onPlay = { t -> onPlay(t, filteredLibrary) },
+                    )
                 }
             }
             if (filteredServerTracks.isNotEmpty()) {
                 item(key = "srv_hdr") { Text("${ui.serverMusic.serverName.ifBlank { "Jellyfin" }} Music", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
                 item(key = "srv_row") {
-                    val bindHere = scrolledFocusRequester != null && firstVisibleKey == "srv_row"
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        itemsIndexed(filteredServerTracks, key = { i, t -> "srv_${i}_${t.id}" }) { idx, t ->
-                            TrackCard(t, if (bindHere && idx == 0) Modifier.focusRequester(scrolledFocusRequester!!) else Modifier) { onPlay(t, filteredServerTracks) }
-                        }
-                    }
+                    TrackShelfRow(
+                        tracks = filteredServerTracks,
+                        keyBuilder = { i, t -> "srv_${i}_${t.id}" },
+                        focusRequester = scrolledFocusRequester?.takeIf { firstVisibleKey == "srv_row" },
+                        onPlay = { t -> onPlay(t, filteredServerTracks) },
+                    )
                 }
             }
             if (ui.localTracks.isNotEmpty()) {
                 item(key = "loc_hdr") { Text(stringResource(R.string.mediahub_local_offline_audio), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
                 item(key = "loc_row") {
                     val locals = ui.localTracks.map { loc -> PlaybackTrack(id = loc.id, uri = loc.uri, title = loc.title, artist = loc.artist, album = "Local Audio", durationMs = loc.durationMs, source = "local") }
-                    val bindHere = scrolledFocusRequester != null && firstVisibleKey == "loc_row"
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        itemsIndexed(locals, key = { i, t -> "loc_${i}_${t.id}" }) { idx, t ->
-                            TrackCard(t, if (bindHere && idx == 0) Modifier.focusRequester(scrolledFocusRequester!!) else Modifier) { onPlay(t, locals) }
-                        }
-                    }
+                    TrackShelfRow(
+                        tracks = locals,
+                        keyBuilder = { i, t -> "loc_${i}_${t.id}" },
+                        focusRequester = scrolledFocusRequester?.takeIf { firstVisibleKey == "loc_row" },
+                        onPlay = { t -> onPlay(t, locals) },
+                    )
                 }
             }
         }
@@ -258,28 +296,30 @@ internal fun ShelvesAndLibrarySection(
         if (aiPlaylistShelf != null && aiPlaylistShelf.items.isNotEmpty()) {
             val shelfKey = "ai_mix_${aiPlaylistShelf.id}"
             item(key = shelfKey) {
-                val bindHere = scrolledFocusRequester != null && firstVisibleKey == shelfKey
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     RecShelfHeader(aiPlaylistShelf.title, aiPlaylistShelf.badge, aiPlaylistShelf.items.size)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        itemsIndexed(aiPlaylistShelf.items, key = { _, it -> "${aiPlaylistShelf.id}_${it.id}" }) { idx, rec ->
-                            MusicRecCard(rec, if (bindHere && idx == 0) Modifier.focusRequester(scrolledFocusRequester!!) else Modifier, onFocused = { onRecFocused(rec) }, onClick = { onPlayRec(rec) })
-                        }
-                    }
+                    RecShelfRow(
+                        items = aiPlaylistShelf.items,
+                        shelfId = aiPlaylistShelf.id,
+                        focusRequester = scrolledFocusRequester?.takeIf { firstVisibleKey == shelfKey },
+                        onRecFocused = onRecFocused,
+                        onPlayRec = onPlayRec,
+                    )
                 }
             }
         }
         val recShelves = discovery?.shelves.orEmpty().filter { it.items.isNotEmpty() }
         items(recShelves, key = { "rec_${it.id}" }) { shelf ->
             val shelfKey = "rec_${shelf.id}"
-            val bindHere = scrolledFocusRequester != null && firstVisibleKey == shelfKey
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 RecShelfHeader(shelf.title, shelf.badge, shelf.items.size)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    itemsIndexed(shelf.items, key = { _, it -> "${shelf.id}_${it.id}" }) { idx, rec ->
-                        MusicRecCard(rec, if (bindHere && idx == 0) Modifier.focusRequester(scrolledFocusRequester!!) else Modifier, onFocused = { onRecFocused(rec) }, onClick = { onPlayRec(rec) })
-                    }
-                }
+                RecShelfRow(
+                    items = shelf.items,
+                    shelfId = shelf.id,
+                    focusRequester = scrolledFocusRequester?.takeIf { firstVisibleKey == shelfKey },
+                    onRecFocused = onRecFocused,
+                    onPlayRec = onPlayRec,
+                )
             }
         }
         val filteredProviderShelves = ui.providerShelves.mapNotNull { shelf ->
@@ -288,14 +328,14 @@ internal fun ShelvesAndLibrarySection(
         }
         items(filteredProviderShelves, key = { "multi_${it.first}" }) { (id, titleAndItems) ->
             val shelfKey = "multi_$id"
-            val bindHere = scrolledFocusRequester != null && firstVisibleKey == shelfKey
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 RecShelfHeader(titleAndItems.first, ui.activeProviderFilter.shortLabel, titleAndItems.second.size)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    itemsIndexed(titleAndItems.second, key = { _, it -> "${it.source}_${it.id}" }) { idx, t ->
-                        TrackCard(t, if (bindHere && idx == 0) Modifier.focusRequester(scrolledFocusRequester!!) else Modifier) { onPlay(t, titleAndItems.second) }
-                    }
-                }
+                TrackShelfRow(
+                    tracks = titleAndItems.second,
+                    keyBuilder = { _, it -> "${it.source}_${it.id}" },
+                    focusRequester = scrolledFocusRequester?.takeIf { firstVisibleKey == shelfKey },
+                    onPlay = { t -> onPlay(t, titleAndItems.second) },
+                )
             }
         }
         val filteredHomeShelves = ui.homeShelves.mapNotNull { shelf ->
@@ -304,26 +344,26 @@ internal fun ShelvesAndLibrarySection(
         }
         items(filteredHomeShelves, key = { "hub_${it.id}" }) { shelf ->
             val shelfKey = "hub_${shelf.id}"
-            val bindHere = scrolledFocusRequester != null && firstVisibleKey == shelfKey
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 RecShelfHeader(shelf.title, "Media Hub", shelf.items.size)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    itemsIndexed(shelf.items, key = { _, it -> "${shelf.id}_${it.id}" }) { idx, t ->
-                        TrackCard(t, if (bindHere && idx == 0) Modifier.focusRequester(scrolledFocusRequester!!) else Modifier) { onPlay(t, shelf.items) }
-                    }
-                }
+                TrackShelfRow(
+                    tracks = shelf.items,
+                    keyBuilder = { _, it -> "${shelf.id}_${it.id}" },
+                    focusRequester = scrolledFocusRequester?.takeIf { firstVisibleKey == shelfKey },
+                    onPlay = { t -> onPlay(t, shelf.items) },
+                )
             }
         }
         if (filteredServerTracks.isNotEmpty()) {
             item(key = "server_music_rail") {
-                val bindHere = scrolledFocusRequester != null && firstVisibleKey == "server_music_rail"
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     RecShelfHeader("${ui.serverMusic.serverName.ifBlank { "Jellyfin" }} Music", "Direct", filteredServerTracks.size)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        itemsIndexed(filteredServerTracks, key = { i, t -> "srv_home_${i}_${t.id}" }) { idx, t ->
-                            TrackCard(t, if (bindHere && idx == 0) Modifier.focusRequester(scrolledFocusRequester!!) else Modifier) { onPlay(t, filteredServerTracks) }
-                        }
-                    }
+                    TrackShelfRow(
+                        tracks = filteredServerTracks,
+                        keyBuilder = { i, t -> "srv_home_${i}_${t.id}" },
+                        focusRequester = scrolledFocusRequester?.takeIf { firstVisibleKey == "server_music_rail" },
+                        onPlay = { t -> onPlay(t, filteredServerTracks) },
+                    )
                 }
             }
         }

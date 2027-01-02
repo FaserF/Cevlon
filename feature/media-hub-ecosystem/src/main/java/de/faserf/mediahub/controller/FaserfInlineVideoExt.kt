@@ -304,9 +304,13 @@ private suspend fun resolveInlineMusicVideo(
 
     var videoId = extractYouTubeVideoId(track.id, track.uri)
     if (videoId == null) {
-        val q = URLEncoder.encode("${track.artist} ${track.title} official video".trim(), "UTF-8")
+        val query = "${track.artist} ${track.title} official video".trim()
+        val q = URLEncoder.encode(query, "UTF-8")
         if (hub.isNotBlank()) {
             getBody("$hub/api/v1/video/search?q=$q&limit=3", true)?.let { videoId = pickBestSearchVideoId(it, track.durationMs) }
+        }
+        if (videoId == null) {
+            videoId = InlineVideoInnerTubeFallback.searchVideoId(http, query, track.durationMs)
         }
         if (videoId == null) {
             getBody("$PIPED_FALLBACK_BASE/search?q=$q&filter=videos", false)?.let { videoId = pickBestSearchVideoId(it, track.durationMs) }
@@ -318,6 +322,7 @@ private suspend fun resolveInlineMusicVideo(
             parseResolvedVideoStream(body, hub, tok)?.let { return@withContext it }
         }
     }
+    InlineVideoInnerTubeFallback.resolveDirectVideo(http, vid, maxHeight = 720)?.let { return@withContext it }
     getBody("$PIPED_FALLBACK_BASE/streams/$vid", false)?.let { body ->
         parseResolvedVideoStream(body, "", "")?.let { return@withContext it }
     }

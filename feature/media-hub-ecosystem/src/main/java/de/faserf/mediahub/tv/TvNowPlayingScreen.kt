@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -139,8 +140,17 @@ fun TvNowPlayingScreen(
     var oledBlackout by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
     var showSignalPath by remember { mutableStateOf(false) }
+    var visibleStatusMsg by remember { mutableStateOf("") }
     var chromeVisible by remember { mutableStateOf(true) }
     var lastActivityMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    LaunchedEffect(ui.statusMessage) {
+        visibleStatusMsg = ui.statusMessage
+        if (ui.statusMessage.isNotBlank()) {
+            delay(4_500L)
+            visibleStatusMsg = ""
+        }
+    }
 
     LaunchedEffect(ui.track?.id) { controller.refreshSignalPath() }
     LaunchedEffect(lastActivityMs, oledBlackout) {
@@ -324,9 +334,6 @@ fun TvNowPlayingScreen(
                                     }
                                 }
                             }
-                            if (ui.statusMessage.isNotBlank()) {
-                                Text(ui.statusMessage, color = FaserfDarkColors.Info, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
                         }
                     }
 
@@ -380,6 +387,27 @@ fun TvNowPlayingScreen(
                         }
                     }
                     }
+                }
+            }
+
+            if (visibleStatusMsg.isNotBlank()) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 14.dp, start = 24.dp, end = 24.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color(0xE0101828))
+                        .border(1.dp, FaserfDarkColors.Info.copy(alpha = 0.50f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 16.dp, vertical = 7.dp),
+                ) {
+                    Text(
+                        text = visibleStatusMsg,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
 
