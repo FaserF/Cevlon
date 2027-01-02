@@ -57,4 +57,22 @@ class ForegroundSocketGateTest {
         assertEquals(0, bg)
         assertEquals(0, fg)
     }
+
+    @Test
+    fun untrackedMainActivityStopDoesNotDisconnectActiveChildActivity() = runTest {
+        var bg = 0
+        val gate = ForegroundSocketGate(
+            scope = backgroundScope,
+            backgroundGraceMs = 15_000L,
+            onEnterForeground = {},
+            onEnterBackground = { bg++ },
+        )
+
+        gate.dispatchActivityStarted(2)
+        gate.dispatchActivityStopped(1)
+        advanceTimeBy(20_000L)
+        runCurrent()
+
+        assertEquals(0, bg)
+    }
 }

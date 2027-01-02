@@ -95,6 +95,28 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
         }
         runCatching { de.faserf.hermesjarvis.DreamIpcBridge.installMainProcess(this, appScope) }
         val isTv = BuildConfig.TV_ONLY || packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+        runCatching {
+            ForegroundSocketGate(
+                scope = appScope,
+                onEnterForeground = {
+                    runCatching { runtime.homeAssistant.resume() }
+                    runCatching { runtime.bridge.resume() }
+                    runCatching { ecosystem.universalHandoff.startDiscovery() }
+                    runCatching {
+                        val cfg = ecosystem.configStore.current
+                        if (cfg.haUrl.isNotBlank() && cfg.haToken.isNotBlank()) {
+                            ecosystem.meshWsClient.connect(cfg.haUrl, cfg.haToken, cfg.deviceId, cfg.mediaHubToken)
+                        }
+                    }
+                },
+                onEnterBackground = {
+                    runCatching { runtime.homeAssistant.pause() }
+                    runCatching { runtime.bridge.pause() }
+                    runCatching { ecosystem.meshWsClient.disconnect() }
+                    if (!app.flick.tv.media.InternalMediaCommandRegistrar.shouldKeepHandoffSocketAlive(ecosystem)) runCatching { ecosystem.universalHandoff.stopDiscovery() }
+                },
+            ).register(this@FlickApplication)
+        }
         appScope.launch {
             delay(if (isTv) 6_000L else 1_200L)
             if (isTv) {
@@ -173,28 +195,6 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
                         }
                     }
                 }
-            }
-            runCatching {
-                ForegroundSocketGate(
-                    scope = appScope,
-                    onEnterForeground = {
-                        runCatching { runtime.homeAssistant.resume() }
-                        runCatching { runtime.bridge.resume() }
-                        runCatching { ecosystem.universalHandoff.startDiscovery() }
-                        runCatching {
-                            val cfg = ecosystem.configStore.current
-                            if (cfg.haUrl.isNotBlank() && cfg.haToken.isNotBlank()) {
-                                ecosystem.meshWsClient.connect(cfg.haUrl, cfg.haToken, cfg.deviceId, cfg.mediaHubToken)
-                            }
-                        }
-                    },
-                    onEnterBackground = {
-                        runCatching { runtime.homeAssistant.pause() }
-                        runCatching { runtime.bridge.pause() }
-                        runCatching { ecosystem.meshWsClient.disconnect() }
-                        if (!app.flick.tv.media.InternalMediaCommandRegistrar.shouldKeepHandoffSocketAlive(ecosystem)) runCatching { ecosystem.universalHandoff.stopDiscovery() }
-                    },
-                ).register(this@FlickApplication)
             }
             runCatching {
                 val isDe = de.faserf.common.FaserfLocaleManager.resolveLocale(

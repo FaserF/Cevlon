@@ -8,7 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Gates non-essential WebSockets (`HaEventStream`, `HaRemoteSettingsWsClient`, `FlickBridgeClient`,
@@ -22,7 +22,7 @@ class ForegroundSocketGate(
     private val onEnterForeground: () -> Unit,
     private val onEnterBackground: () -> Unit,
 ) : Application.ActivityLifecycleCallbacks {
-    private val startedActivities = AtomicInteger(0)
+    private val startedActivityIds = ConcurrentHashMap.newKeySet<Int>()
     @Volatile private var pendingBackgroundJob: Job? = null
     @Volatile private var isInBackground: Boolean = false
 
@@ -34,12 +34,14 @@ class ForegroundSocketGate(
         app.unregisterActivityLifecycleCallbacks(this)
         pendingBackgroundJob?.cancel()
         pendingBackgroundJob = null
+        startedActivityIds.clear()
     }
 
     /** Exposed for deterministic JVM unit tests. */
-    internal fun dispatchActivityStarted() {
-        val count = startedActivities.incrementAndGet()
-        if (count == 1) {
+    internal fun dispatchActivityStarted(activityId: Int = 0) {
+        val wasEmpty = startedActivityIds.isEmpty()
+        startedActivityIds.add(activityId)
+        if (wasEmpty) {
             pendingBackgroundJob?.cancel()
             pendingBackgroundJob = null
             if (isInBackground) {
@@ -50,13 +52,13 @@ class ForegroundSocketGate(
     }
 
     /** Exposed for deterministic JVM unit tests. */
-    internal fun dispatchActivityStopped() {
-        val count = startedActivities.decrementAndGet().coerceAtLeast(0)
-        if (count == 0) {
+    internal fun dispatchActivityStopped(activityId: Int = 0) {
+        if (!startedActivityIds.remove(activityId)) return
+        if (startedActivityIds.isEmpty()) {
             pendingBackgroundJob?.cancel()
             pendingBackgroundJob = scope.launch {
                 delay(backgroundGraceMs)
-                if (startedActivities.get() == 0 && !isInBackground) {
+                if (startedActivityIds.isEmpty() && !isInBackground) {
                     isInBackground = true
                     onEnterBackground()
                 }
@@ -64,8 +66,8 @@ class ForegroundSocketGate(
         }
     }
 
-    override fun onActivityStarted(activity: Activity) = dispatchActivityStarted()
-    override fun onActivityStopped(activity: Activity) = dispatchActivityStopped()
+    override fun onActivityStarted(activity: Activity) = dispatchActivityStarted(System.identityHashCode(activity))
+    override fun onActivityStopped(activity: Activity) = dispatchActivityStopped(System.identityHashCode(activity))
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
     override fun onActivityResumed(activity: Activity) = Unit
     override fun onActivityPaused(activity: Activity) = Unit
