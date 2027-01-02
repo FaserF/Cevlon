@@ -151,7 +151,7 @@ export function MediaView({
           <p className="mt-0.5 text-sm text-[var(--faserf-text-muted)]">{t("media.subtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {notice && <span className="text-xs font-medium text-[var(--faserf-accent)]">{notice}</span>}
+          {notice && <span role="alert" aria-live="polite" className="text-xs font-medium text-[var(--faserf-accent)]">{notice}</span>}
           <HandoffActionButton
             onOpen={onHandoff}
             payload={{
@@ -226,13 +226,13 @@ export function MediaView({
 
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => void runTransport("previous")} aria-label={t("media.previous")} className="grid min-h-[42px] min-w-[42px] place-items-center rounded-full bg-[var(--faserf-glass-surface-2)] text-[var(--faserf-text)] transition hover:bg-[var(--faserf-glass-surface-3)]">
+              <button type="button" onClick={() => void runTransport("previous")} aria-label={t("media.previous")} className="grid min-h-[44px] min-w-[44px] place-items-center rounded-full bg-[var(--faserf-glass-surface-2)] text-[var(--faserf-text)] transition hover:bg-[var(--faserf-glass-surface-3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]">
                 <SkipBack className="h-4 w-4" aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => void runTransport(isPlaying ? "pause" : "play")} aria-label={isPlaying ? t("media.pause") : t("media.play")} className="grid min-h-[44px] min-w-[44px] place-items-center rounded-full bg-[var(--faserf-accent)] text-on-accent shadow-md transition hover:brightness-110">
+              <button type="button" onClick={() => void runTransport(isPlaying ? "pause" : "play")} aria-label={isPlaying ? t("media.pause") : t("media.play")} className="grid min-h-[44px] min-w-[44px] place-items-center rounded-full bg-[var(--faserf-accent)] text-on-accent shadow-md transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]">
                 {isPlaying ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4 translate-x-[1px]" aria-hidden="true" />}
               </button>
-              <button type="button" onClick={() => void runTransport("next")} aria-label={t("media.next")} className="grid min-h-[42px] min-w-[42px] place-items-center rounded-full bg-[var(--faserf-glass-surface-2)] text-[var(--faserf-text)] transition hover:bg-[var(--faserf-glass-surface-3)]">
+              <button type="button" onClick={() => void runTransport("next")} aria-label={t("media.next")} className="grid min-h-[44px] min-w-[44px] place-items-center rounded-full bg-[var(--faserf-glass-surface-2)] text-[var(--faserf-text)] transition hover:bg-[var(--faserf-glass-surface-3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]">
                 <SkipForward className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
@@ -261,9 +261,9 @@ export function MediaView({
               </h2>
               <button
                 type="button"
-                onClick={() => void fetchCastDevices(true).then(setCastDevices).catch(() => setCastDevices([]))}
+                onClick={() => void fetchCastDevices(true).then(setCastDevices).catch(() => { setCastDevices([]); setNotice(t("common.error")); })}
                 aria-label={t("media.cast_refresh")}
-                className="rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-3 py-1 text-[11px] text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)]"
+                className="min-h-[36px] rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-3 py-1.5 text-[11px] text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
               >
                 {t("media.cast_refresh")}
               </button>
@@ -308,7 +308,7 @@ export function MediaView({
                   <div className="text-[11px] text-info">{t("media.room_participants", { count: activeRoom.participant_count ?? 1 })}</div>
                 </div>
                 <div className="flex gap-1.5">
-                  <button type="button" onClick={() => void reactTogetherRoom(activeRoom.room_id, "❤️").catch((err: unknown) => console.warn("Room reaction failed", err))} aria-label={t("media.room_react")} className="inline-flex items-center gap-1 rounded-full bg-info-soft px-2.5 py-1 text-info hover:bg-info/35">
+                  <button type="button" onClick={() => void reactTogetherRoom(activeRoom.room_id, "❤️").catch(() => setNotice(t("common.error")))} aria-label={t("media.room_react")} className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center gap-1 rounded-full bg-info-soft px-2.5 py-1 text-info hover:bg-info/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]">
                     <Heart className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                   <button type="button" onClick={() => setActiveRoom(null)} className="inline-flex items-center gap-1 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-2.5 py-1 text-[var(--faserf-text)]">

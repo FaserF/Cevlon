@@ -178,7 +178,7 @@ export function IntegrationsHubPanel() {
                   disabled={loading}
                   onClick={() => void probeAll(c.title)}
                   aria-label={`Test ${c.title}`}
-                  className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-border bg-surface px-2.5 text-[11px] font-medium text-text hover:border-accent/40 disabled:opacity-50"
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-text hover:border-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] disabled:opacity-50"
                 >
                   <Activity className="h-3 w-3" aria-hidden="true" /> Test
                 </button>
@@ -186,7 +186,7 @@ export function IntegrationsHubPanel() {
                   <a
                     href={c.routeHash}
                     aria-label={`Open ${c.title}`}
-                    className="inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-border bg-surface px-2.5 text-[11px] font-medium text-text-muted hover:border-accent/40 hover:text-text"
+                    className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-border bg-surface px-3 text-xs font-medium text-text-muted hover:border-accent/40 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
                   >
                     <ExternalLink className="h-3 w-3" aria-hidden="true" /> Open
                   </a>

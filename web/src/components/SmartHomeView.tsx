@@ -3,7 +3,6 @@ import { Archive, Download, Lightbulb, RefreshCw, Settings, Thermometer, Trash2,
 import { useI18n } from "../i18n";
 import { fetchClientBootstrap } from "../lib/api";
 import { TvRemoteCard } from "./TvRemoteCard";
-import { UpdatesHubPanel } from "./UpdatesHubPanel";
 import { HandoffActionButton } from "./handoff/HandoffActionButton";
 import type { UniversalHandoffPayload } from "../lib/handoffTypes";
 import {
@@ -208,7 +207,7 @@ export function SmartHomeView({
           <p className="text-sm text-text-muted">{t("smarthome.subtitle")}</p>
         </div>
         <div className="flex items-center gap-2">
-          {feedback && <span className="text-xs text-accent-text">{feedback}</span>}
+          {feedback && <span role="status" aria-live="polite" className="text-xs text-accent-text">{feedback}</span>}
           <HandoffActionButton
             onOpen={onHandoff}
             payload={{
@@ -410,13 +409,12 @@ export function SmartHomeView({
               <button
                 type="button"
                 onClick={() => void handleResolveUpdate()}
-                className="mt-2 rounded-xl bg-warn px-3 py-1.5 font-semibold text-on-accent hover:bg-warn/90"
+                className="mt-2 min-h-[44px] rounded-xl bg-warn px-3.5 py-2 font-semibold text-on-accent hover:bg-warn/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
               >
                 {t("smarthome.updates_apply")}
               </button>
             )}
           </div>
-          <UpdatesHubPanel />
         </section>
       </div>
     </div>

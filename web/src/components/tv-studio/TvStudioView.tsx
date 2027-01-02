@@ -127,7 +127,7 @@ export const TvStudioView = ({
             <button type="button" onClick={() => setDevicesRetry((n) => n + 1)} className="rounded border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-3 py-1.5 text-sm text-[var(--faserf-text)] hover:bg-[var(--faserf-surface-3)]">Retry</button>
           </div>
         ) : devices.length > 0 ? (
-          <><p>Select a device to begin</p><select aria-label="Select TV device" value={deviceId ?? ""} onChange={(e) => { if (e.target.value) setDeviceId(e.target.value); }} className="mt-2 p-2 border rounded"><option value="">Select a TV…</option>{devices.map((d) => (<option key={d.device_id} value={d.device_id}>{d.name}</option>))}</select></>
+          <><p>Select a device to begin</p><select aria-label="Select TV device" value={deviceId ?? ""} onChange={(e) => { if (e.target.value) setDeviceId(e.target.value); }} className="mt-2 rounded-lg border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-3 py-2 text-sm text-[var(--faserf-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"><option value="">Select a TV…</option>{devices.map((d) => (<option key={d.device_id} value={d.device_id}>{d.name}</option>))}</select></>
         ) : (
           <p className="mt-2 text-sm text-[var(--faserf-text-muted)]">No devices available</p>
         )}
@@ -139,7 +139,7 @@ export const TvStudioView = ({
   const allChannels = channels;
 
   return (
-    <div className="bg-[var(--faserf-bg)] text-[var(--faserf-text)] min-h-screen">
+    <div className="bg-[var(--faserf-bg)] text-[var(--faserf-text)] min-h-0 flex-1 rounded-2xl">
       {/* Header */}
       <header className="border-b border-[var(--faserf-border)] p-4 bg-[var(--faserf-surface-1)]">
         <h1 className="text-xl font-medium">TV Studio</h1>
@@ -220,7 +220,7 @@ export const TvStudioView = ({
                   setCardSize(nextSize);
                   setChannels((prev) => prev.map((c) => ({ ...c, size: nextSize })));
                 }}
-                className="mt-1 p-1 border rounded"
+                className="mt-1 rounded-md border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-2 py-1 text-xs text-[var(--faserf-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
               >
                 {CARD_SIZES.map((size) => (
                   <option key={size} value={size}>
@@ -237,7 +237,7 @@ export const TvStudioView = ({
                   setLayout(nextLayout);
                   setChannels((prev) => prev.map((c) => ({ ...c, layout: nextLayout })));
                 }}
-                className="mt-1 p-1 border rounded"
+                className="mt-1 rounded-md border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-2 py-1 text-xs text-[var(--faserf-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
               >
                 <option value="row">Row</option>
                 <option value="grid">Grid</option>
@@ -252,7 +252,7 @@ export const TvStudioView = ({
                   setMaxItems(nextMax);
                   setChannels((prev) => prev.map((c) => ({ ...c, maxItems: nextMax })));
                 }}
-                className="mt-1 p-1 border rounded"
+                className="mt-1 rounded-md border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-2 py-1 text-xs text-[var(--faserf-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
               >
                 <option value={10}>10</option>
                 <option value={15}>15</option>
@@ -295,7 +295,7 @@ export const TvStudioView = ({
                   }
                 }}
                 placeholder="App name"
-                className="mt-1 p-1 border rounded w-full"
+                className="mt-1 w-full rounded-md border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-2.5 py-1.5 text-sm text-[var(--faserf-text)] placeholder:text-[var(--faserf-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
               />
               <button
                 type="button"
@@ -322,7 +322,7 @@ export const TvStudioView = ({
                 aria-label="Wallpaper mode"
                 value={wallpaper.mode}
                 onChange={(e) => setWallpaper({ ...wallpaper, mode: e.target.value as TvStudioTypes.TVWallpaper["mode"] })}
-                className="mt-1 p-1 border rounded w-full"
+                className="mt-1 w-full rounded-md border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-2.5 py-1.5 text-sm text-[var(--faserf-text)] placeholder:text-[var(--faserf-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
               >
                 <option value="solid">Solid</option>
                 <option value="carousel">Carousel</option>
@@ -344,7 +344,7 @@ export const TvStudioView = ({
                   const v = Number.parseInt(e.target.value, 10);
                   setWallpaper({ ...wallpaper, interval: Number.isFinite(v) ? Math.min(3600, Math.max(5, v)) : 30 });
                 }}
-                className="mt-1 p-1 border rounded w-full"
+                className="mt-1 w-full rounded-md border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-2.5 py-1.5 text-sm text-[var(--faserf-text)] placeholder:text-[var(--faserf-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
               />
             </div>
             <div className="mt-2 space-y-2">
@@ -353,7 +353,7 @@ export const TvStudioView = ({
                 aria-label="Theme"
                 value={appearance.theme}
                 onChange={(e) => setAppearance({ ...appearance, theme: e.target.value as TvStudioTypes.TVAppearance["theme"] })}
-                className="mt-1 p-1 border rounded w-full"
+                className="mt-1 w-full rounded-md border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-2.5 py-1.5 text-sm text-[var(--faserf-text)] placeholder:text-[var(--faserf-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
               >
                 <option value="light">Light</option>
                 <option value="dark">Dark</option>
@@ -372,7 +372,7 @@ export const TvStudioView = ({
                   const v = Number.parseInt(e.target.value, 10);
                   setAppearance({ ...appearance, contrast: Number.isFinite(v) ? Math.min(150, Math.max(50, v)) : 100 });
                 }}
-                className="mt-1 p-1 border rounded w-full"
+                className="mt-1 w-full rounded-md border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-2.5 py-1.5 text-sm text-[var(--faserf-text)] placeholder:text-[var(--faserf-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
               />
               <label className="text-xs ml-2">Brightness:</label>
               <input
@@ -388,7 +388,7 @@ export const TvStudioView = ({
                   const v = Number.parseInt(e.target.value, 10);
                   setAppearance({ ...appearance, brightness: Number.isFinite(v) ? Math.min(150, Math.max(10, v)) : 50 });
                 }}
-                className="mt-1 p-1 border rounded w-full"
+                className="mt-1 w-full rounded-md border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-2.5 py-1.5 text-sm text-[var(--faserf-text)] placeholder:text-[var(--faserf-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
               />
             </div>
             <div className="mt-2">

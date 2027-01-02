@@ -430,16 +430,16 @@ export function GlobalCommandPalette({
             className="w-full rounded-md bg-transparent text-sm text-[var(--faserf-text)] placeholder-[var(--faserf-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
           />
           {query && (
-            <button type="button" aria-label="Clear search" onClick={() => { setQuery(""); inputRef.current?.focus(); }} className="faserf-pressable grid h-7 w-7 shrink-0 place-items-center rounded-full text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-glass-surface-2)]">
+            <button type="button" aria-label="Clear search" onClick={() => { setQuery(""); inputRef.current?.focus(); }} className="faserf-pressable grid min-h-[36px] min-w-[36px] shrink-0 place-items-center rounded-full text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-glass-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]">
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}
           {speechSupported && (
-            <button type="button" aria-label={listening ? "Stop voice search" : "Start voice search"} onClick={toggleVoiceSearch} className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition ${listening ? "bg-err/20 text-err ring-2 ring-err/50" : "text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-glass-surface-2)]"}`}>
+            <button type="button" aria-label={listening ? "Stop voice search" : "Start voice search"} onClick={toggleVoiceSearch} className={`grid min-h-[36px] min-w-[36px] shrink-0 place-items-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] ${listening ? "bg-err/20 text-err ring-2 ring-err/50" : "text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-glass-surface-2)]"}`}>
               {listening ? <MicOff className="h-4 w-4" aria-hidden="true" /> : <Mic className="h-4 w-4" aria-hidden="true" />}
             </button>
           )}
-          <button type="button" aria-label="Close command palette" onClick={onClose} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-glass-surface-2)]">
+          <button type="button" aria-label="Close command palette" onClick={onClose} className="grid min-h-[36px] min-w-[36px] shrink-0 place-items-center rounded-full text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-glass-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>

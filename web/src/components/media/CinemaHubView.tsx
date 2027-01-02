@@ -177,11 +177,8 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
       const res = await searchCinemaCatalog(q, { serverId: activeServerId, useAi: true, limit: 24 });
       setSearchResults(res.items ?? []);
       setSearchSource(res.source ?? "");
-    } catch {
-      setSearchResults([]);
-    } finally {
-      setSearching(false);
-    }
+    } catch { setSearchResults([]); showNotice("Cinema search failed. Please check the server connection."); }
+    finally { setSearching(false); }
   };
 
   const handleCreateParty = async () => {
@@ -260,10 +257,10 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
     try {
       const saved = await updateCinemaNewsletterPrefs({ includeWatchedOrInProgress: nextVal }, activeServerId);
       setNewsletterPrefs({ ...saved, includeWatchedOrInProgress: Boolean(saved.includeWatchedOrInProgress) });
-      showNotice("Newsletter-Einstellungen gespeichert.");
+      showNotice("Newsletter settings saved.");
     } catch {
       setNewsletterPrefs(prevPrefs);
-      showNotice("Newsletter-Einstellungen konnten nicht gespeichert werden (StreamHub nicht erreichbar).");
+      showNotice("Could not save newsletter settings (StreamHub unreachable).");
     } finally {
       setSavingPrefs(false);
     }
@@ -290,7 +287,7 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
                     key={srv.id}
                     type="button"
                     onClick={() => setActiveServerId(srv.id)}
-                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 text-xs font-medium transition ${
+                    className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] ${
                       selected
                         ? "bg-[var(--faserf-accent)] text-on-accent"
                         : "border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)]"
@@ -308,7 +305,7 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
           type="button"
           onClick={() => void loadOverview(activeServerId)}
           aria-label="Refresh Cinema Hub"
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-3 text-xs text-[var(--faserf-text)] hover:bg-[var(--faserf-glass-surface-3)]"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-3 text-xs text-[var(--faserf-text)] hover:bg-[var(--faserf-glass-surface-3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "faserf-nonlinear-spin" : ""}`} aria-hidden="true" />
           Refresh
