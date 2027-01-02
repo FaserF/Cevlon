@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -194,7 +196,7 @@ fun DesktopShell(
                         showImmersiveMusic -> showImmersiveMusic = false
                         musicState.audioLabOpen -> controller.musicController.setAudioLabOpen(false)
                         musicState.shortcutsOpen -> controller.musicController.setShortcutsOpen(false)
-                        showSetupWizard -> showSetupWizard = false
+                        showSetupWizard || (!state.preferences.setupCompleted && !setupDismissed) -> { showSetupWizard = false; setupDismissed = true }
                         handoffOpen || state.showCastSheet -> { controller.universalHandoff.closeModal(); controller.toggleCastSheet(false) }
                         state.playback != null -> controller.stopPlayback()
                         else -> controller.toggleCastSheet(false)
@@ -295,7 +297,7 @@ fun DesktopShell(
                     footer = { expanded ->
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             FooterNavRow(
-                                icon = Icons.Default.Cast,
+                                icon = Icons.Default.Tv,
                                 label = "TV Mode",
                                 selected = false,
                                 expanded = expanded,
@@ -321,27 +323,23 @@ fun DesktopShell(
                         }
                     },
                     topBar = {
-                        val activeRemote by controller.universalHandoff.activeRemoteSession.collectAsState()
-                        val syncBanner by controller.universalHandoff.virtualAppSyncBanner.collectAsState()
-                        val proximity by controller.universalHandoff.proximitySuggestion.collectAsState()
-                        val handoffActive = activeRemote != null || syncBanner != null || proximity != null
-                        when {
-                            phoneLinkState.incomingCall != null -> {
-                                de.faserf.desktop.ui.phonelink.IncomingCallBanner(
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            DesktopUpdateBanner(controller = controller)
+                            val activeRemote by controller.universalHandoff.activeRemoteSession.collectAsState()
+                            val syncBanner by controller.universalHandoff.virtualAppSyncBanner.collectAsState()
+                            val proximity by controller.universalHandoff.proximitySuggestion.collectAsState()
+                            when {
+                                phoneLinkState.incomingCall != null -> de.faserf.desktop.ui.phonelink.IncomingCallBanner(
                                     alert = phoneLinkState.incomingCall,
                                     client = controller.phoneLink,
                                     autoMuteOnCall = state.preferences.autoMuteOnCall,
                                     onDismiss = { controller.phoneLink.clearIncomingCall() },
                                 )
-                            }
-                            handoffActive -> {
-                                DesktopActiveHandoffBar(
+                                activeRemote != null || syncBanner != null || proximity != null -> DesktopActiveHandoffBar(
                                     handoff = controller.universalHandoff,
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                                 )
-                            }
-                            else -> {
-                                DesktopContinuityDock(
+                                else -> DesktopContinuityDock(
                                     controller = controller,
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                                 )
@@ -398,10 +396,7 @@ fun DesktopShell(
                     )
                 }
 
-                DesktopUpdateBannerAndModal(
-                    controller = controller,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
+                DesktopUpdateWhatsNewModal(controller = controller)
 
                 state.toast?.let { message ->
                     Snackbar(

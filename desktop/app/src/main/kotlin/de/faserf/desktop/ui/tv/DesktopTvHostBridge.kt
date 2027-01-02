@@ -359,19 +359,19 @@ fun DesktopTvShellHost(
             CevlonTvShell(
                 state = uiState,
                 forceOobe = forceOobe || !prefs.setupCompleted,
-                onHeroPrimary = { controller.navigate(DesktopRoute.CINEMA) },
+                onHeroPrimary = { exitToDesktopAction(); controller.navigate(DesktopRoute.CINEMA) },
                 onAppClick = { app ->
                     when (app.id) {
-                        "route:cinema" -> controller.navigate(DesktopRoute.CINEMA)
-                        "route:music" -> controller.navigate(DesktopRoute.MUSIC)
-                        "route:home" -> controller.navigate(DesktopRoute.GOOGLE_HOME)
-                        "route:hermes" -> controller.navigate(DesktopRoute.HERMES_CHAT)
-                        "route:store" -> controller.navigate(DesktopRoute.STORE)
-                        "route:video" -> controller.navigate(DesktopRoute.VIDEO)
+                        "route:cinema" -> { exitToDesktopAction(); controller.navigate(DesktopRoute.CINEMA) }
+                        "route:music" -> { exitToDesktopAction(); controller.navigate(DesktopRoute.MUSIC) }
+                        "route:home" -> { exitToDesktopAction(); controller.navigate(DesktopRoute.GOOGLE_HOME) }
+                        "route:hermes" -> { exitToDesktopAction(); controller.navigate(DesktopRoute.HERMES_CHAT) }
+                        "route:store" -> { exitToDesktopAction(); controller.navigate(DesktopRoute.STORE) }
+                        "route:video" -> { exitToDesktopAction(); controller.navigate(DesktopRoute.VIDEO) }
                         else -> linuxRuntime?.openWebApp(app.id)
                     }
                 },
-                onMediaClick = { item -> controller.openMediaById(item.id) },
+                onMediaClick = { item -> exitToDesktopAction(); controller.openMediaById(item.id) },
                 onStoreInstall = { entry -> controller.pluginHost.setPluginEnabled(entry.id, !entry.installed) },
                 onClearNotifications = { controller.clearNotifications() },
                 onSelectWallpaper = { id -> controller.updatePreferences { it.copy(tvWallpaperId = id) } },

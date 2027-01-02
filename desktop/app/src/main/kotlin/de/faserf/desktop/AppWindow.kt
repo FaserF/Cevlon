@@ -94,19 +94,24 @@ internal class AppWindow(
     ) {
         slot.value = content
         val fit = if (isWindowsOs) runCatching { Win32WorkArea.fit(widthDp, heightDp) }.getOrNull() else null
+        val dpiScale = if (isWindowsOs) {
+            runCatching { Win32WorkArea.dpiScale() }.getOrDefault(1f).coerceAtLeast(1f)
+        } else 1f
+        val restoredWidthDp = restoredBounds?.let { (it.width / dpiScale).roundToInt() }
+        val restoredHeightDp = restoredBounds?.let { (it.height / dpiScale).roundToInt() }
         val rawX = restoredBounds?.left ?: fit?.x ?: Int.MIN_VALUE
         val rawY = restoredBounds?.top ?: fit?.y ?: Int.MIN_VALUE
-        val rawW = restoredBounds?.width ?: fit?.widthDp ?: widthDp
-        val rawH = restoredBounds?.height ?: fit?.heightDp ?: heightDp
+        val rawW = restoredWidthDp ?: fit?.widthDp ?: widthDp
+        val rawH = restoredHeightDp ?: fit?.heightDp ?: heightDp
         val clamped = if (rawX != Int.MIN_VALUE && rawY != Int.MIN_VALUE) {
             runCatching {
                 clampBoundsToMonitors(
                     x = rawX,
                     y = rawY,
-                    width = rawW,
-                    height = rawH,
-                    minWidth = minOf(MIN_WINDOW_WIDTH_DP, rawW),
-                    minHeight = minOf(MIN_WINDOW_HEIGHT_DP, rawH),
+                    width = restoredBounds?.width ?: (rawW * dpiScale).roundToInt(),
+                    height = restoredBounds?.height ?: (rawH * dpiScale).roundToInt(),
+                    minWidth = minOf((MIN_WINDOW_WIDTH_DP * dpiScale).roundToInt(), restoredBounds?.width ?: (rawW * dpiScale).roundToInt()),
+                    minHeight = minOf((MIN_WINDOW_HEIGHT_DP * dpiScale).roundToInt(), restoredBounds?.height ?: (rawH * dpiScale).roundToInt()),
                 )
             }.getOrNull()
         } else {
@@ -117,8 +122,8 @@ internal class AppWindow(
             candidate.takeIf { Files.isRegularFile(it) }
         }
         val config = DirectCompositionConfig(
-            widthDp = clamped?.width ?: rawW,
-            heightDp = clamped?.height ?: rawH,
+            widthDp = clamped?.let { (it.width / dpiScale).roundToInt() } ?: rawW,
+            heightDp = clamped?.let { (it.height / dpiScale).roundToInt() } ?: rawH,
             x = clamped?.left ?: rawX,
             y = clamped?.top ?: rawY,
             appId = appId,
@@ -374,6 +379,8 @@ private object Win32WorkArea {
         user32.find("AdjustWindowRectExForDpi").orElseThrow(),
         FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT),
     )
+
+    fun dpiScale(): Float = ((getDpiForSystem.invokeExact() as Int) / 96f).coerceAtLeast(1f)
 
     fun fit(widthDp: Int, heightDp: Int): Fit = Arena.ofConfined().use { arena ->
         val work = arena.allocate(16L, 4L)

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -21,14 +20,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import de.faserf.desktop.shell.FaserfScrollableAlertDialog
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopRoute
 import de.faserf.desktop.updates.DesktopUpdatePhase
 import de.faserf.desktop.i18n.tr
 
-/** OS-style dismissible update banner & post-update What's New dialog for DesktopShell. */
+/** OS-style dismissible update banner slotted inside DesktopShell's topBar (zero overlap). */
 @Composable
-internal fun DesktopUpdateBannerAndModal(
+internal fun DesktopUpdateBanner(
     controller: DesktopAppController,
     modifier: Modifier = Modifier,
 ) {
@@ -95,26 +95,37 @@ internal fun DesktopUpdateBannerAndModal(
             }
         }
     }
+}
 
+/** Scroll-safe post-update What's New dialog using centralized FaserfScrollableAlertDialog. */
+@Composable
+internal fun DesktopUpdateWhatsNewModal(controller: DesktopAppController) {
+    val upd by controller.updateManager.state.collectAsState()
     upd.whatsNewRelease?.let { notes ->
-        AlertDialog(
+        FaserfScrollableAlertDialog(
+            title = "What's New in ${notes.tag}",
             onDismissRequest = { controller.updateManager.dismissWhatsNew() },
-            title = { Text("What's New in ${notes.tag}") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (notes.sections.isNotEmpty()) {
-                        notes.sections.forEach { sec ->
-                            Text(sec.category, fontWeight = FontWeight.Bold)
-                            sec.items.take(8).forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
-                        }
-                    } else {
-                        Text(notes.rawMarkdown.ifBlank { "Successfully updated to v${notes.version}." })
-                    }
-                }
-            },
             confirmButton = {
                 Button(onClick = { controller.updateManager.dismissWhatsNew() }) { Text(tr("desk_vid_done")) }
             },
-        )
+        ) {
+            if (notes.sections.isNotEmpty()) {
+                notes.sections.forEach { sec ->
+                    Text(sec.category, fontWeight = FontWeight.Bold)
+                    sec.items.take(8).forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+                }
+            } else {
+                Text(notes.rawMarkdown.ifBlank { "Successfully updated to v${notes.version}." })
+            }
+        }
     }
+}
+
+@Composable
+internal fun DesktopUpdateBannerAndModal(
+    controller: DesktopAppController,
+    modifier: Modifier = Modifier,
+) {
+    DesktopUpdateBanner(controller = controller, modifier = modifier)
+    DesktopUpdateWhatsNewModal(controller = controller)
 }
