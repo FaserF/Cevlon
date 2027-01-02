@@ -33,7 +33,7 @@ export function OfflineModeBanner() {
         type="button"
         onClick={() => setDismissed(true)}
         aria-label="Dismiss offline banner"
-        className="rounded p-1 hover:bg-surface-2"
+        className="grid min-h-[36px] min-w-[36px] place-items-center rounded-full p-1 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
       >
         <X className="h-3.5 w-3.5" />
       </button>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Disc3, Home, LayoutGrid, Search, Settings, Share2, Tv } from "lucide-react";
+import { Disc3, Home, LayoutGrid, Tv } from "lucide-react";
 import {
   LiquidMeshBackdrop,
   ResponsiveAppShell,
@@ -29,12 +29,10 @@ import { useHandoffBus } from "./lib/useHandoffBus";
 import { useClipboardSync } from "./lib/useClipboardSync";
 import type { ProximitySuggestion, UniversalHandoffPayload } from "./lib/handoffTypes";
 import { AppRouteContent } from "./components/AppRouteContent";
+import { AppHeaderActions } from "./components/AppHeaderActions";
 import { buildStatusItems } from "./components/buildStatusItems";
-import { StatusPillHub } from "./components/StatusPillHub";
 import { usePwaRuntime } from "./lib/usePwaRuntime";
 import { useCevlonDnd } from "./lib/dndApi";
-import { NotificationCenterHost } from "./components/NotificationCenterHost";
-import { WellbeingQuickControls } from "./components/wellbeing/WellbeingQuickControls";
 import { SubAppShellChrome } from "./components/SubAppShellChrome";
 import { fetchSubAppConfig, type SubAppPublicConfig } from "./lib/subAppBridge";
 import { APP_IDENTITY } from "./config/appIdentity";
@@ -48,7 +46,6 @@ import { PwaInstallBanner } from "./components/PwaInstallBanner";
 import { TvPairApprovalModal } from "./components/TvPairApprovalModal";
 import { WebAmbientScreensaver } from "./components/WebAmbientScreensaver";
 import { WebTvShell } from "./components/WebTvShell";
-import { DemoHeaderControls } from "./components/DemoHeaderControls";
 import { useUiMode } from "./lib/uiMode";
 import { useWebCastRuntime } from "./lib/useWebCastRuntime";
 import pkg from "../package.json";
@@ -435,22 +432,17 @@ function AppShellInner() {
         activeTab={route === "media" ? `media:${mediaTab}` : route} onSelectTab={handleDockSelect}
         pageTitle={pageTitle} amoled={mp.appearance.amoledBlack} density={mp.appearance.density} backdrop={shellBackdrop} forceMobile={isMobilePreviewOnDesktop}
         headerActions={
-          <div className="flex items-center gap-1.5">
-            <DemoHeaderControls uiModeResolved={uiModeResolved} onChangeUiMode={setUiMode} compact={isMobilePreviewOnDesktop} />
-            <StatusPillHub items={statusItems} />
-            <button type="button" onClick={() => setPaletteOpen(true)} title="Search" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-3 text-xs font-medium text-[var(--faserf-text)] transition hover:bg-[var(--faserf-surface-3)]">
-              <Search className="h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only sm:not-sr-only">Search</span>
-              <kbd aria-hidden="true" className="hidden rounded bg-[var(--faserf-surface-3)] px-1.5 py-0.5 font-mono text-[10px] md:inline">⌘K</kbd>
-            </button>
-            <WellbeingQuickControls />
-            <NotificationCenterHost />
-            <button type="button" onClick={() => setRoute("settings")} aria-label={t("nav.settings")} title={t("nav.settings")} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-3 text-xs font-medium text-[var(--faserf-text)] transition hover:bg-[var(--faserf-surface-3)]">
-              <Settings className="h-3.5 w-3.5" aria-hidden="true" /><span className="hidden sm:inline">{t("nav.settings")}</span>
-            </button>
-            <button type="button" onClick={() => openHandoffPicker()} aria-label={t("handoff.button")} title={t("handoff.button")} className="grid min-h-[44px] min-w-[44px] place-items-center rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] text-[var(--faserf-text)] transition hover:border-[var(--faserf-accent)]/50">
-              <Share2 className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
+          <AppHeaderActions
+            uiModeResolved={uiModeResolved}
+            onChangeUiMode={setUiMode}
+            compact={isMobilePreviewOnDesktop}
+            statusItems={statusItems}
+            settingsLabel={t("nav.settings")}
+            handoffLabel={t("handoff.button")}
+            onOpenPalette={() => setPaletteOpen(true)}
+            onOpenSettings={() => setRoute("settings")}
+            onOpenHandoff={() => openHandoffPicker()}
+          />
         }
         banners={shellBanners} mobileMiniBar={hasTrack ? <MediaPlayerBar variant="pill" /> : undefined}
         bottomBar={hasTrack ? <MediaPlayerBar variant="bar" /> : undefined}

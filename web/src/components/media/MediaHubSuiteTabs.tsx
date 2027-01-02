@@ -63,6 +63,7 @@ export function MediaHubSuiteTabs({
   const [loginOpen, setLoginOpen] = useState(false);
   const [focusProvider, setFocusProvider] = useState<AccountProviderId | null>(null);
   const [accountsStatus, setAccountsStatus] = useState<AccountsHubStatus | null>(null);
+  const [vaultError, setVaultError] = useState<string | null>(null);
   const [deepLinkUrl, setDeepLinkUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -97,7 +98,8 @@ export function MediaHubSuiteTabs({
 
   useEffect(() => {
     if (tab !== "accounts" && tab !== "streaming") return;
-    void fetchVaultEntries().then((r) => setVaultEntries(r.entries ?? [])).catch(() => undefined);
+    setVaultError(null);
+    void fetchVaultEntries().then((r) => setVaultEntries(r.entries ?? [])).catch(() => setVaultError("Could not load provider vault entries."));
   }, [tab]);
 
   if (!mp) return null;
@@ -126,7 +128,7 @@ export function MediaHubSuiteTabs({
                     setCollection(null);
                     setTab(id);
                   }}
-                  className={`flex min-h-[38px] shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition ${
+                  className={`flex min-h-[40px] shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] ${
                     active
                       ? "bg-[var(--faserf-accent)] text-on-accent shadow-[0_6px_18px_color-mix(in_oklch,var(--faserf-accent)_35%,transparent)]"
                       : "text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-glass-surface-2)] hover:text-[var(--faserf-text)]"
@@ -144,7 +146,7 @@ export function MediaHubSuiteTabs({
               if (mp.currentTrack) mp.setImmersiveOpen(true);
               else setTab("discover");
             }}
-            className="flex min-h-[38px] shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-[var(--faserf-accent)]/30 bg-[color-mix(in_oklch,var(--faserf-accent)_10%,transparent)] px-3.5 text-xs font-semibold text-[var(--faserf-text)] transition hover:brightness-110"
+            className="flex min-h-[40px] shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-[var(--faserf-accent)]/30 bg-[color-mix(in_oklch,var(--faserf-accent)_10%,transparent)] px-3.5 text-xs font-semibold text-[var(--faserf-text)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
           >
             <Disc3 className="h-3.5 w-3.5 shrink-0 text-[var(--faserf-accent)]" /> Music
           </button>
@@ -170,6 +172,11 @@ export function MediaHubSuiteTabs({
           </button>
         </div>
       </div>
+      {vaultError && (
+        <div role="alert" className="rounded-xl border border-err/40 bg-err-soft px-3.5 py-2 text-xs text-err">
+          {vaultError}
+        </div>
+      )}
 
       {accountsStatus && accountsStatus.connected_count === 0 && tab !== "accounts" && (
         <div
