@@ -72,7 +72,7 @@ internal fun AppsAndWindowsTab(
                 }
                 if (state.apps.isNotEmpty()) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(state.apps) { app ->
+                        items(state.apps.withIndex().toList(), key = { (i, app) -> "pc_app_${i}_$app" }) { (_, app) ->
                             PcRemoteButton(app, isTv = isTv, enabled = state.isPaired) {
                                 scope.launch { controller.launchApp(app) }
                             }

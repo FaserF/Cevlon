@@ -150,13 +150,13 @@ fun AutomationPresetWizardContent(
                     item {
                         Text(stringResource(R.string.auto_wizard_ringer_home), style = MaterialTheme.typography.labelLarge)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(listOf("silent", "vibrate", "normal")) { m ->
+                            items(listOf("silent", "vibrate", "normal"), key = { "dnd_a_$it" }) { m ->
                                 FilterChip(selected = homeMode == m, onClick = { homeMode = m }, label = { Text(m.replaceFirstChar(Char::uppercase)) })
                             }
                         }
                         Text(stringResource(R.string.auto_wizard_ringer_away), style = MaterialTheme.typography.labelLarge)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(listOf("vibrate", "normal", "silent")) { m ->
+                            items(listOf("vibrate", "normal", "silent"), key = { "dnd_b_$it" }) { m ->
                                 FilterChip(selected = awayMode == m, onClick = { awayMode = m }, label = { Text(m.replaceFirstChar(Char::uppercase)) })
                             }
                         }
@@ -199,7 +199,7 @@ fun AutomationPresetWizardContent(
                     item {
                         Text(stringResource(R.string.auto_wizard_sound_preset), style = MaterialTheme.typography.labelLarge)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(listOf("doorbell_chime", "doorbell_westminster", "soft_chime", "alert_pulse")) { p ->
+                            items(listOf("doorbell_chime", "doorbell_westminster", "soft_chime", "alert_pulse"), key = { "chime_$it" }) { p ->
                                 FilterChip(
                                     selected = soundPreset == p,
                                     onClick = { soundPreset = p; customUri = "" },

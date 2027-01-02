@@ -262,7 +262,7 @@ internal fun ScreenAndMouseTab(
                     "Mute" to RemoteInputEvent.keyPress("VOLUME_MUTE"),
                 )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(shortcuts) { (label, event) ->
+                    items(shortcuts, key = { (_, event) -> event }) { (label, event) ->
                         PcRemoteButton(label, isTv = isTv, enabled = state.isPaired) {
                             scope.launch { controller.sendInput(event) }
                         }

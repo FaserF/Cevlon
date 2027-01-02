@@ -351,7 +351,7 @@ private fun ConnectionsTabContent(
         state.journeyError?.let { err ->
             item { Text(err, color = Color(0xFFF87171), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp)) }
         }
-        items(state.journeys) { journey ->
+        items(state.journeys.withIndex().toList(), key = { (i, j) -> "j_${i}_${j.hashCode()}" }) { (_, journey) ->
             TransitJourneyCard(journey = journey, german = german, arriveBy = state.searchForArrival, onOpenUrl = onOpenUrl)
         }
     }
@@ -419,7 +419,7 @@ private fun LiveBoardTabContent(
         state.boardError?.let { err ->
             item { Text(err, color = Color(0xFFF87171), fontSize = 13.sp) }
         }
-        items(departures) { dep ->
+        items(departures.withIndex().toList(), key = { (i, d) -> "dep_${i}_${d.train}_${d.scheduledDeparture}" }) { (_, dep) ->
             val tracked = app.flick.tv.home.TransitLiveUpdatePolicy.matchesPinnedTrip(
                 pinnedTrip, state.activeStation, dep.train, dep.destination, dep.scheduledDeparture,
             )
@@ -455,7 +455,7 @@ private fun FavoritesTabContent(
                 )
             }
         }
-        items(state.favorites) { entry ->
+        items(state.favorites.withIndex().toList(), key = { (i, e) -> "fav_${i}_${e.name}" }) { (_, entry) ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

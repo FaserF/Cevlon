@@ -244,7 +244,6 @@ fun MessagingInboxScreen(
                         .fillMaxWidth()
                         .faserfFocus(RoundedCornerShape(14.dp), focused = focused || isSelected)
                         .onFocusChanged { focused = it.isFocused }
-                        .focusable()
                         .clickable {
                             selectedThreadId = thread.threadId
                             if (thread.redacted && (!isTvMode || focused)) onRevealThread(thread.threadId)
@@ -333,7 +332,7 @@ fun MessagingInboxScreen(
         if (enableInlineReply && activeThread.hasInlineReply && !activeThread.redacted) {
             if (isTvMode) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(quickReplies) { chip ->
+                    items(quickReplies, key = { "qr_$it" }) { chip ->
                         Button(
                             onClick = { onSendReply(activeThread.threadId, chip) },
                             colors = primaryButtonColors,
