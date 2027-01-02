@@ -470,4 +470,6 @@
     <string name="handoff_connect_cta">Connect</string>
     <string name="handoff_continue_app">Continue %1$s</string>
     <string name="handoff_from_device">On %1$s</string>
+    <string name="handoff_continue_on_tv">Play on TV</string>
+    <string name="handoff_here">Here</string>
 </resources>

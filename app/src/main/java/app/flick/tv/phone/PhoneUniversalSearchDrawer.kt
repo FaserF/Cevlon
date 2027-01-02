@@ -376,6 +376,7 @@ fun PhoneUniversalSearchDrawer(
                 onDismissKeyboard = { keyboard?.hide(); focusManager.clearFocus() },
             )
             if (searchBarAtTop) searchBarSlot()
+            PhoneDrawerHandoffPill(ecosystem = ecosystem, modifier = swipeDownDismissMod.padding(horizontal = 16.dp))
 
             if (!isSearchMode && hasWorkTab) {
                 PhoneDrawerProfileSegmentBar(

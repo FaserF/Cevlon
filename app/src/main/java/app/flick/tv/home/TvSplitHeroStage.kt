@@ -7,11 +7,22 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CastConnected
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,8 +38,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.flick.tv.R
+import de.faserf.designsystem.dpad.faserfFocus
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -101,29 +117,63 @@ internal fun TvSplitHeroStage(
         ) {
             if (mediaActions != null) {
                 val livePosMs = rememberLivePlaybackPositionMs(envelope)
-                FaserfHeroNowPlayingCard(
-                    envelope = envelope,
-                    onOpenPlayer = mediaActions.onOpenPlayer,
-                    onTogglePlayPause = mediaActions.onTogglePlayPause,
-                    onSkipPrevious = mediaActions.onSkipPrevious,
-                    onSkipNext = mediaActions.onSkipNext,
-                    onDismiss = mediaActions.onDismiss,
-                    onSeekDelta = mediaActions.onSeekDelta,
-                    onCycleSpeed = mediaActions.onCycleSpeed,
-                    onOpenHandoff = mediaActions.onOpenHandoff,
-                    onSwitchAudioVideo = mediaActions.onSwitchAudioVideo,
-                    cardHeight = cardHeight,
-                    compact = false,
-                    accentColor = accent,
-                    livePositionMs = livePosMs,
-                    backdropSlot = heroCardBackdropSlot(resolvedArtwork, allowCardBlur),
-                    artworkSlot = heroCardArtworkSlot(resolvedArtwork, envelope.title),
-                    playFocusModifier = mediaCardPlayFocusModifier.focusRequester(mediaPlayRequester),
-                    rightEscapeFocusRequester = heroCardRequester,
-                    onCardFocusChanged = onMediaCardFocusChanged,
-                    onVerticalZoneChanged = onMediaVerticalZoneChanged,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    FaserfHeroNowPlayingCard(
+                        envelope = envelope,
+                        onOpenPlayer = mediaActions.onOpenPlayer,
+                        onTogglePlayPause = mediaActions.onTogglePlayPause,
+                        onSkipPrevious = mediaActions.onSkipPrevious,
+                        onSkipNext = mediaActions.onSkipNext,
+                        onDismiss = mediaActions.onDismiss,
+                        onSeekDelta = mediaActions.onSeekDelta,
+                        onCycleSpeed = mediaActions.onCycleSpeed,
+                        onOpenHandoff = mediaActions.onOpenHandoff,
+                        onSwitchAudioVideo = mediaActions.onSwitchAudioVideo,
+                        cardHeight = cardHeight,
+                        compact = false,
+                        accentColor = accent,
+                        livePositionMs = livePosMs,
+                        backdropSlot = heroCardBackdropSlot(resolvedArtwork, allowCardBlur),
+                        artworkSlot = heroCardArtworkSlot(resolvedArtwork, envelope.title),
+                        playFocusModifier = mediaCardPlayFocusModifier.focusRequester(mediaPlayRequester),
+                        rightEscapeFocusRequester = heroCardRequester,
+                        onCardFocusChanged = onMediaCardFocusChanged,
+                        onVerticalZoneChanged = onMediaVerticalZoneChanged,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (envelope.source == NowPlayingSource.REMOTE_DEVICE && envelope.targetDeviceId.isNotBlank()) {
+                        Surface(
+                            onClick = mediaActions.onOpenPlayer,
+                            shape = RoundedCornerShape(999.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(10.dp)
+                                .faserfFocus(RoundedCornerShape(999.dp)),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CastConnected,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.handoff_continue_on_tv),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
         HeroCarouselRow(

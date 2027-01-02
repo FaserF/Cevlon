@@ -469,4 +469,6 @@
     <string name="handoff_connect_cta">Verbinden</string>
     <string name="handoff_continue_app">%1$s fortsetzen</string>
     <string name="handoff_from_device">Auf %1$s</string>
+    <string name="handoff_continue_on_tv">Auf TV abspielen</string>
+    <string name="handoff_here">Hier</string>
 </resources>

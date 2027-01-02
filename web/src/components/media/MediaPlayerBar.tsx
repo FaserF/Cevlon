@@ -44,6 +44,7 @@ export function MediaPlayerBar({
   const mp = useMediaPlayer();
   const { positionSec, durationSec } = useMediaPlaybackTime();
   const [remoteOpen, setRemoteOpen] = useState(false);
+  const [preferRemote, setPreferRemote] = useState(false);
   const [tvEntity, setTvEntity] = useState("remote.living_room_tv");
   const [handoffTargetId, setHandoffTargetId] = useState("");
 
@@ -72,8 +73,8 @@ export function MediaPlayerBar({
   const remoteActivity = remoteActivities.find(
     (act) => Boolean(act.title) && Boolean(act.device_id) && act.device_id !== localDeviceId,
   );
-  if (!mp.currentTrack) {
-    if (!remoteSession && !remoteActivity) return null;
+  const hasRemote = Boolean(remoteSession || remoteActivity);
+  if ((!mp.currentTrack || preferRemote) && hasRemote) {
     const targetId = remoteSession?.target_id || remoteActivity?.device_id || "";
     const deviceLabel = remoteSession?.target_name || remoteActivity?.device_name || "Paired device";
     const remoteTitle = remoteSession?.payload.title || remoteActivity?.title || "Active Session";
@@ -123,6 +124,17 @@ export function MediaPlayerBar({
           onNext={() => dispatchRemote("next")}
           trailingActions={
             <>
+              {mp.currentTrack && (
+                <button
+                  type="button"
+                  aria-label="Switch to local playback"
+                  title="Switch to local playback"
+                  onClick={() => setPreferRemote(false)}
+                  className="inline-flex min-h-[40px] items-center rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-3 text-xs font-medium text-[var(--faserf-text)] transition hover:bg-[var(--faserf-surface-3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
+                >
+                  Local
+                </button>
+              )}
               {targetId && onPullHere && (
                 <button
                   type="button"
@@ -153,6 +165,8 @@ export function MediaPlayerBar({
     );
   }
 
+  if (!mp.currentTrack) return null;
+  const remoteLabel = remoteSession?.target_name || remoteActivity?.device_name || "Device";
   const isLiked = mp.likedIds.has(mp.currentTrack.id);
   const isRadio = mp.currentTrack.type === "radio";
   const progressRatio = isRadio ? 0 : durationSec > 0 ? positionSec / durationSec : 0;
@@ -182,6 +196,18 @@ export function MediaPlayerBar({
       onNext={mp.nextTrack}
       trailingActions={
         <>
+          {hasRemote && (
+            <button
+              type="button"
+              aria-label={`Switch to ${remoteLabel}`}
+              title={`Control or pull from ${remoteLabel}`}
+              onClick={() => setPreferRemote(true)}
+              className="inline-flex min-h-[40px] max-w-[120px] items-center gap-1 rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-2.5 text-xs font-medium text-[var(--faserf-accent)] transition hover:bg-[var(--faserf-surface-3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
+            >
+              <ArrowDownToLine className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{remoteLabel}</span>
+            </button>
+          )}
           <button
             type="button"
             aria-label="Toggle like"

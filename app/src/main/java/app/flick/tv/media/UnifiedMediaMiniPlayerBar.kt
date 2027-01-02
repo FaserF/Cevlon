@@ -243,7 +243,13 @@ internal fun rememberUnifiedMediaActions(
                     NowPlayingSource.CINEMA -> ecosystem.openOverlay(
                         EcosystemOverlay.Cinema(initialItemId = envelope.mediaId.ifBlank { null }),
                     )
-                    NowPlayingSource.REMOTE_DEVICE -> ecosystem.openOverlay(EcosystemOverlay.TvRemote)
+                    NowPlayingSource.REMOTE_DEVICE -> {
+                        if (de.faserf.common.DeviceModeHelper.isTvHardware(context) && envelope.targetDeviceId.isNotBlank()) {
+                            ecosystem.universalHandoff.requestPull(envelope.targetDeviceId)
+                        } else {
+                            ecosystem.openOverlay(EcosystemOverlay.TvRemote)
+                        }
+                    }
                     NowPlayingSource.SYSTEM_MEDIA, NowPlayingSource.NONE -> {
                         if (!LauncherNotificationListenerService.openActiveApp(context)) {
                             ecosystem.openOverlay(EcosystemOverlay.Music)

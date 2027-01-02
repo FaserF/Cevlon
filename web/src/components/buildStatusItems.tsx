@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { ActiveHandoffBar } from "./handoff/ActiveHandoffBar";
 import { ContinuityDockBar } from "./handoff/ContinuityDockBar";
 import { DndStatusPanel } from "./dnd/DndStatusPanel";
 import { PwaStatusBanners } from "./pwa/PwaStatusBanners";
 import type { StatusPillItem } from "./StatusPillHub";
 import type { DndStatus } from "../lib/dndApi";
 import type { ActiveHandoffSession, LiveActivityRecord, ProximitySuggestion, UniversalHandoffPayload } from "../lib/handoffTypes";
-import { payloadFromActivity, resolveRouteFromPayload } from "../lib/appShellHelpers";
+import { payloadFromActivity } from "../lib/appShellHelpers";
 import type { AppRouteId } from "../lib/routeResolver";
 import type { usePwaRuntime } from "../lib/usePwaRuntime";
 import type { useClipboardSync } from "../lib/useClipboardSync";
@@ -41,22 +40,6 @@ export function buildStatusItems(p: BuildStatusItemsInput): StatusPillItem[] {
       content: <DndStatusPanel status={p.dndStatus} onRefresh={p.onDndRefresh} />,
     });
   }
-  if (p.activeSession) {
-    items.push({
-      id: "handoff",
-      label: "Active Handoff",
-      tone: "info",
-      content: (
-        <ActiveHandoffBar
-          session={p.activeSession}
-          onControl={p.onControl as never}
-          onPullHere={(targetId) => p.onPullHere(targetId)}
-          onSyncVirtualApp={(s) => p.onSetRoute(resolveRouteFromPayload(s.payload))}
-          onDisconnect={p.onDisconnect}
-        />
-      ),
-    });
-  }
   if (!p.pwaRuntime.isOnline || p.pwaRuntime.needRefresh) {
     items.push({
       id: "pwa",
@@ -65,7 +48,7 @@ export function buildStatusItems(p: BuildStatusItemsInput): StatusPillItem[] {
       content: <PwaStatusBanners runtime={p.pwaRuntime} />,
     });
   }
-  if (p.liveActivities.length > 0 || p.clipboard.entries.length > 0) {
+  if (p.clipboard.entries.length > 0) {
     items.push({
       id: "continuity",
       label: "Continuity",
