@@ -417,7 +417,14 @@ fun PixelPhoneShell(
                                         .graphicsLayer { val m = minusOneProgressProvider(); alpha = (1f - m * 1.15f).coerceIn(0f, 1f); translationY = m * 90.dp.toPx() },
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    PhonePageIndicatorRow(workspace.pageCount, workspace.defaultHomePage, pagerState.currentPage, onSelectPagerPage = { idx -> PhoneHaptics.tick(view); scope.launch { pagerState.animateScrollToPage(idx) } })
+                                    var scrubJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+                                    PhonePageIndicatorRow(
+                                        workspace.pageCount, workspace.defaultHomePage, pagerState.currentPage,
+                                        onSelectPagerPage = { idx -> scrubJob?.cancel(); scrubJob = scope.launch { pagerState.animateScrollToPage(idx, animationSpec = FaserfMotion.spatialStandard()) } },
+                                        hasMinusOne = hasMinusOne, editMode = editMode,
+                                        onScrubPagerPage = { idx -> scrubJob?.cancel(); scrubJob = scope.launch { pagerState.animateScrollToPage(idx, animationSpec = FaserfMotion.spatialSnappy()) } },
+                                        onTogglePageManager = { dismissTransientOverlays(""); editMode = !editMode },
+                                    )
                                     if (ecosystem != null && !editMode) PixelPhoneUnifiedNowPlayingDock(ecosystem = ecosystem)
                                     PhoneHomeFooterCluster(
                                         editMode = editMode, playbackController = if (ecosystem != null) null else playbackController, glassTier = glassTier,

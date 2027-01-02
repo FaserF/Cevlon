@@ -2,23 +2,15 @@
 package app.flick.tv.phone
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,18 +36,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.flick.tv.R
+import kotlin.math.abs
 
 private val EditGlassSurface = Color(0xD90B1220)
 private val EditGlassCard = Color(0x22FFFFFF)
@@ -64,11 +62,34 @@ private val EditGlassText = Color(0xFFF8FAFC)
 private val EditGlassMuted = Color(0xB8CBD5E1)
 private val EditGlassAccent = Color(0xFF93C5FD)
 
+internal sealed interface PageIndicatorTapAction {
+    data class SelectPage(val index: Int) : PageIndicatorTapAction
+    data object TogglePageManager : PageIndicatorTapAction
+    data object NoOp : PageIndicatorTapAction
+}
+
+internal fun resolvePageIndicatorIndex(xPx: Float, widthPx: Float, totalPages: Int): Int {
+    if (totalPages <= 1 || widthPx <= 0f) return 0
+    val fraction = (xPx / widthPx).coerceIn(0f, 0.9999f)
+    return (fraction * totalPages).toInt().coerceIn(0, totalPages - 1)
+}
+
+internal fun resolvePageIndicatorTapAction(
+    tappedIndex: Int,
+    currentIndex: Int,
+    totalPages: Int,
+    hasPageManager: Boolean,
+): PageIndicatorTapAction = when {
+    totalPages <= 1 -> if (hasPageManager) PageIndicatorTapAction.TogglePageManager else PageIndicatorTapAction.NoOp
+    tappedIndex != currentIndex -> PageIndicatorTapAction.SelectPage(tappedIndex)
+    hasPageManager -> PageIndicatorTapAction.TogglePageManager
+    else -> PageIndicatorTapAction.NoOp
+}
+
 /**
- * Interactive page indicator row for the Phone launcher:
- * - Index 0 = `-1` Discover icon
- * - Index `defaultHomePage + 1` = Home glyph
- * - Other workspace pages = tappable dots
+ * Interactive iOS-style page indicator capsule for the Phone launcher:
+ * - Tap inactive icon/dot to jump, tap active or long-press to toggle Page Manager
+ * - Drag or hold-and-slide horizontally to scrub across pages with haptic ticks
  */
 @Composable
 fun PhonePageIndicatorRow(
@@ -77,48 +98,108 @@ fun PhonePageIndicatorRow(
     currentPagerPage: Int,
     onSelectPagerPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    hasMinusOne: Boolean = true,
+    editMode: Boolean = false,
+    onScrubPagerPage: ((Int) -> Unit)? = null,
+    onTogglePageManager: (() -> Unit)? = null,
 ) {
-    val total = (pageCount + 1).coerceAtLeast(2)
+    val view = LocalView.current
+    val minusOneOffset = if (hasMinusOne) 1 else 0
+    val total = (pageCount + minusOneOffset).coerceAtLeast(if (hasMinusOne) 2 else 1)
     val clampedHome = defaultHomePage.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 2.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(total) { pagerIdx ->
-            val selected = currentPagerPage == pagerIdx
-            val tint by animateColorAsState(
-                targetValue = if (selected) Color.White else Color(0x77FFFFFF),
-                label = "page_ind_tint",
-            )
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable { onSelectPagerPage(pagerIdx) }
-                    .padding(horizontal = 5.dp, vertical = 4.dp),
-            ) {
-                when (pagerIdx) {
-                    0 -> Icon(
-                        imageVector = Icons.Rounded.Explore,
-                        contentDescription = "Discover",
-                        tint = tint,
-                        modifier = Modifier.size(if (selected) 13.dp else 11.dp),
-                    )
-                    clampedHome + 1 -> Icon(
-                        imageVector = Icons.Rounded.Home,
-                        contentDescription = stringResource(R.string.phone_pages_home_badge),
-                        tint = tint,
-                        modifier = Modifier.size(if (selected) 14.dp else 11.dp),
-                    )
-                    else -> Box(
-                        modifier = Modifier
-                            .size(if (selected) 8.dp else 5.dp)
-                            .clip(CircleShape)
-                            .background(tint),
-                    )
+    val homePagerIdx = clampedHome + minusOneOffset
+
+    var isPressed by remember { mutableStateOf(false) }
+    var isScrubbing by remember { mutableStateOf(false) }
+    var pillWidthPx by remember { mutableStateOf(0f) }
+
+    val curTotal by rememberUpdatedState(total); val curPage by rememberUpdatedState(currentPagerPage)
+    val curWidthPx by rememberUpdatedState(pillWidthPx); val curOnSelect by rememberUpdatedState(onSelectPagerPage)
+    val curOnScrub by rememberUpdatedState(onScrubPagerPage); val curOnToggle by rememberUpdatedState(onTogglePageManager)
+
+    val pillBg by animateColorAsState(
+        targetValue = when { isScrubbing -> Color(0x52FFFFFF); isPressed -> Color(0x3DFFFFFF); editMode -> Color(0x38FFFFFF); else -> Color(0x1E000000) },
+        label = "page_ind_pill_bg",
+    )
+    val pillBorder by animateColorAsState(if (isScrubbing || isPressed || editMode) Color(0x66FFFFFF) else Color(0x28FFFFFF), label = "page_ind_pill_border")
+    val pillScale by animateFloatAsState(when { isScrubbing -> 1.12f; isPressed -> 1.06f; else -> 1f }, label = "page_ind_pill_scale")
+
+    Box(modifier = modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp), contentAlignment = Alignment.Center) {
+        Row(
+            modifier = Modifier
+                .graphicsLayer { scaleX = pillScale; scaleY = pillScale }
+                .clip(CircleShape)
+                .background(pillBg)
+                .border(1.dp, pillBorder, CircleShape)
+                .onSizeChanged { pillWidthPx = it.width.toFloat() }
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = true)
+                        down.consume(); isPressed = true
+                        val startX = down.position.x
+                        val dragThreshold = viewConfiguration.touchSlop * 0.6f
+                        var lastScrubbed = curPage; var released = false; var scrubbing = false
+                        try {
+                            val timedOut = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                                while (true) {
+                                    val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                                    if (ch == null || !ch.pressed) { ch?.consume(); released = true; break }
+                                    if (!scrubbing && abs(ch.position.x - startX) > dragThreshold) { scrubbing = true; isScrubbing = true }
+                                    if (scrubbing) {
+                                        ch.consume()
+                                        val idx = resolvePageIndicatorIndex(ch.position.x, curWidthPx, curTotal)
+                                        if (idx != lastScrubbed) { lastScrubbed = idx; PhoneHaptics.tick(view); (curOnScrub ?: curOnSelect)(idx) }
+                                    }
+                                }
+                                false
+                            } ?: true
+                            if (released && !scrubbing) {
+                                val idx = resolvePageIndicatorIndex(startX, curWidthPx, curTotal)
+                                when (resolvePageIndicatorTapAction(idx, curPage, curTotal, curOnToggle != null)) {
+                                    is PageIndicatorTapAction.SelectPage -> { PhoneHaptics.tick(view); curOnSelect(idx) }
+                                    PageIndicatorTapAction.TogglePageManager -> { PhoneHaptics.gestureSnap(view); curOnToggle?.invoke() }
+                                    PageIndicatorTapAction.NoOp -> Unit
+                                }
+                            } else if (timedOut && !scrubbing) {
+                                PhoneHaptics.gestureSnap(view)
+                                while (true) {
+                                    val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                                    if (ch == null || !ch.pressed) { ch?.consume(); if (!scrubbing) curOnToggle?.invoke(); break }
+                                    if (!scrubbing && abs(ch.position.x - startX) > dragThreshold) { scrubbing = true; isScrubbing = true }
+                                    if (scrubbing) {
+                                        ch.consume()
+                                        val idx = resolvePageIndicatorIndex(ch.position.x, curWidthPx, curTotal)
+                                        if (idx != lastScrubbed) { lastScrubbed = idx; PhoneHaptics.tick(view); (curOnScrub ?: curOnSelect)(idx) }
+                                    }
+                                }
+                            }
+                        } finally { isPressed = false; isScrubbing = false }
+                    }
+                }
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            repeat(total) { pagerIdx ->
+                val selected = currentPagerPage == pagerIdx
+                val tint by animateColorAsState(if (selected) Color.White else Color(0x88FFFFFF), label = "page_ind_tint")
+                val dotW by animateDpAsState(if (selected) 14.dp else 6.dp, label = "page_ind_dot_w")
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 3.dp, vertical = 2.dp)) {
+                    when {
+                        hasMinusOne && pagerIdx == 0 -> Icon(
+                            imageVector = Icons.Rounded.Explore,
+                            contentDescription = "Discover",
+                            tint = tint,
+                            modifier = Modifier.size(if (selected) 13.dp else 11.dp),
+                        )
+                        pagerIdx == homePagerIdx -> Icon(
+                            imageVector = Icons.Rounded.Home,
+                            contentDescription = stringResource(R.string.phone_pages_home_badge),
+                            tint = tint,
+                            modifier = Modifier.size(if (selected) 14.dp else 11.dp),
+                        )
+                        else -> Box(modifier = Modifier.size(width = dotW, height = 6.dp).clip(CircleShape).background(tint))
+                    }
                 }
             }
         }
