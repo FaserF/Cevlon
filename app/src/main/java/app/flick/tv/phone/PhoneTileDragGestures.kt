@@ -16,6 +16,23 @@ import kotlin.math.abs
 internal const val DRAG_TO_HOME_UP_PX = 72f
 internal const val DRAG_TO_HOME_HORIZONTAL_PX = 85f
 
+internal fun isOffsetOnOccupiedCell(
+    offset: Offset,
+    cellWPx: Float,
+    cellHPx: Float,
+    columns: Int,
+    rows: Int,
+    pageItems: List<PhoneGridItem>,
+): Boolean {
+    if (cellWPx <= 0f || cellHPx <= 0f || columns <= 0 || rows <= 0) return false
+    val cx = (offset.x / cellWPx).toInt().coerceIn(0, columns - 1)
+    val cy = (offset.y / cellHPx).toInt().coerceIn(0, rows - 1)
+    return pageItems.any { item ->
+        cx in item.cellX until (item.cellX + item.spanX) &&
+            cy in item.cellY until (item.cellY + item.spanY)
+    }
+}
+
 internal class DrawerDragToHomeTracker(
     private val onTriggered: () -> Unit,
 ) {
@@ -111,7 +128,7 @@ fun Modifier.phoneTilePointerGestures(
                             }
                             break
                         }
-                        if ((ch.position - downPos).getDistance() > touchSlop) {
+                        if (ch.isConsumed || (ch.position - downPos).getDistance() > touchSlop) {
                             movedBeforeLongPress = true
                             break
                         }
@@ -146,6 +163,7 @@ fun Modifier.phoneTilePointerGestures(
                     val event = awaitPointerEvent()
                     val ch = event.changes.firstOrNull { it.id == pointerId }
                     if (ch == null || !ch.pressed) {
+                        ch?.consume()
                         if (dragStarted) {
                             dragEnded = true
                             curOnDragEnd?.invoke()
@@ -199,6 +217,7 @@ fun Modifier.longPressOverlayTrigger(
             val timedOut = withTimeoutOrNull(timeout) {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (event.changes.count { it.pressed } > 1) return@withTimeoutOrNull false
                     val ch = event.changes.firstOrNull { it.id == pointerId } ?: return@withTimeoutOrNull false
                     if (!ch.pressed) return@withTimeoutOrNull false
                     if ((ch.position - downPos).getDistance() > touchSlop) return@withTimeoutOrNull false

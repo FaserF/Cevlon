@@ -9,33 +9,13 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -119,16 +99,6 @@ fun PhoneWorkspaceGrid(
             .onGloballyPositioned { coords ->
                 val b = coords.boundsInRoot()
                 gridRootOrigin = Offset(b.left, b.top)
-            }
-            .pointerInput(pageIndex, resizingWidgetId) {
-                detectTapGestures(
-                    onTap = { if (resizingWidgetId != null) onSetResizingWidget(null) },
-                    onDoubleTap = { onEmptyDoubleTap() },
-                    onLongPress = {
-                        PhoneHaptics.longPress(view)
-                        onEmptyLongPress()
-                    },
-                )
             },
     ) {
         val cellW = maxWidth / config.gridColumns
@@ -136,6 +106,26 @@ fun PhoneWorkspaceGrid(
         val cellWPx = with(density) { cellW.toPx() }.coerceAtLeast(1f)
         val cellHPx = with(density) { cellH.toPx() }.coerceAtLeast(1f)
         val maxWidthPx = with(density) { maxWidth.toPx() }.coerceAtLeast(1f)
+        val curPageItems by rememberUpdatedState(pageItems)
+        val curCellWPx by rememberUpdatedState(cellWPx); val curCellHPx by rememberUpdatedState(cellHPx)
+        val curCols by rememberUpdatedState(config.gridColumns); val curRows by rememberUpdatedState(config.gridRows)
+        val curResizingId by rememberUpdatedState(resizingWidgetId)
+        val curOnEmptyLongPress by rememberUpdatedState(onEmptyLongPress)
+        val curOnEmptyDoubleTap by rememberUpdatedState(onEmptyDoubleTap)
+        val curOnSetResizingWidget by rememberUpdatedState(onSetResizingWidget)
+        Box(
+            modifier = Modifier.fillMaxSize().pointerInput(pageIndex) {
+                detectTapGestures(
+                    onTap = { if (curResizingId != null) curOnSetResizingWidget(null) },
+                    onDoubleTap = { o -> if (!isOffsetOnOccupiedCell(o, curCellWPx, curCellHPx, curCols, curRows, curPageItems)) curOnEmptyDoubleTap() },
+                    onLongPress = { o ->
+                        if (!isOffsetOnOccupiedCell(o, curCellWPx, curCellHPx, curCols, curRows, curPageItems)) {
+                            PhoneHaptics.longPress(view); curOnEmptyLongPress()
+                        }
+                    },
+                )
+            },
+        )
         val activeDragId = draggingId
         LaunchedEffect(activeDragId, edgeHoverDelta) {
             if (activeDragId != null && edgeHoverDelta != 0 && onRequestPageShift != null) {
@@ -380,18 +370,17 @@ fun PhoneWorkspaceGrid(
 
                     is PhoneGridItem.SmartWidgetTile -> {
                         val isResizing = resizingWidgetId == item.id
-                        Box(modifier = Modifier.fillMaxSize()) {
+                        Box(
+                            modifier = Modifier.fillMaxSize().longPressOverlayTrigger(item.id, !config.lockLayout && !isResizing) {
+                                PhoneHaptics.longPress(view); onSetResizingWidget(item.id)
+                            },
+                        ) {
                             SmartWidgetGridCard(
                                 tile = item,
                                 isResizing = isResizing,
                                 onClick = { if (isResizing) onSetResizingWidget(null) },
                                 widgetContext = smartWidgetContext,
-                                onLongClick = {
-                                    if (!config.lockLayout) {
-                                        PhoneHaptics.longPress(view)
-                                        onSetResizingWidget(item.id)
-                                    }
-                                },
+                                onLongClick = { if (!config.lockLayout && !isResizing) { PhoneHaptics.longPress(view); onSetResizingWidget(item.id) } },
                                 onExitResize = { onSetResizingWidget(null) },
                                 onOpenStudio = onOpenWidgetStudio?.let { cb -> { tab -> cb(item, tab) } },
                             )
@@ -420,6 +409,9 @@ fun PhoneWorkspaceGrid(
                                 .fillMaxSize()
                                 .padding(4.dp)
                                 .clip(RoundedCornerShape(22.dp))
+                                .longPressOverlayTrigger(item.id, !config.lockLayout && !isResizing) {
+                                    PhoneHaptics.longPress(view); onSetResizingWidget(item.id)
+                                }
                                 .let { mod ->
                                     if (isResizing) mod.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(22.dp))
                                     else mod
@@ -434,8 +426,9 @@ fun PhoneWorkspaceGrid(
                                         widgetHost.createView(ctx, item.appWidgetId, widgetInfo).apply {
                                             setAppWidget(item.appWidgetId, widgetInfo)
                                             setOnLongClickListener {
-                                                PhoneHaptics.longPress(view)
-                                                onSetResizingWidget(item.id)
+                                                if (!config.lockLayout && resizingWidgetId != item.id) {
+                                                    PhoneHaptics.longPress(view); onSetResizingWidget(item.id)
+                                                }
                                                 true
                                             }
                                         }
