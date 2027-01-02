@@ -83,8 +83,9 @@ internal object AmbilightDirectPaletteHandler {
         scale: Float,
         nightModeActive: Boolean,
         nightMaxBrightnessPct: Int,
+        globalMinBrightnessPct: Int = 15,
     ): Int {
-        val minB = spec.minBrightnessPct.coerceIn(1, 100)
+        val minB = maxOf(spec.minBrightnessPct, globalMinBrightnessPct).coerceIn(1, 100)
         val rawMax = spec.maxBrightnessPct.coerceIn(minB, 100)
         val effectiveMax = if (nightModeActive) {
             minOf(rawMax, nightMaxBrightnessPct.coerceIn(1, 100)).coerceAtLeast(minB)
@@ -120,7 +121,7 @@ internal object AmbilightDirectPaletteHandler {
                 ColorMath.boostSaturation(rawColor, profile.saturationBoost),
                 cfg.ambilightWarmthBias,
             )
-            val targetBri = scaledBrightness(lamp, palette.brightnessScale, nightModeActive, cfg.ambilightNightMaxBrightness)
+            val targetBri = scaledBrightness(lamp, palette.brightnessScale, nightModeActive, cfg.ambilightNightMaxBrightness, cfg.ambilightMinBrightness)
             val prevRgb = lastSentRgb[id]
             val prevBri = lastSentBrightness[id]
             val colorChanged = prevRgb == null || ColorMath.deltaE76(prevRgb, color) >= profile.deltaE
@@ -164,14 +165,18 @@ internal object AmbilightDirectPaletteHandler {
         onSuccess: (Long) -> Unit,
         onFailure: () -> Unit,
     ) {
-        val calibrated = ColorMath.applyWarmWhiteBalance(ColorMath.boostSaturation(artColor, profile.saturationBoost), cfg.ambilightWarmthBias)
+        val blended = ColorMath.ema(WARM_DRM_BIAS_RGB, artColor, 0.45f)
+        val calibrated = ColorMath.applyWarmWhiteBalance(blended, cfg.ambilightWarmthBias)
         for (lamp in lamps) {
             val id = lamp.entityId
             if (activeLights[id] != true) continue
             if (now - (lastSendMsByEntity[id] ?: 0L) < profile.wholeIntervalMs) continue
+            val minSafeBri = maxOf(lamp.minBrightnessPct, cfg.ambilightMinBrightness).coerceIn(1, 100)
             val prev = lastSentRgb[id]
-            if (prev != null && ColorMath.deltaE76(prev, calibrated) < profile.deltaE) continue
-            val minSafeBri = lamp.minBrightnessPct.coerceAtLeast(1)
+            val prevBri = lastSentBrightness[id]
+            val colorChanged = prev == null || ColorMath.deltaE76(prev, calibrated) >= profile.deltaE
+            val briChanged = prevBri == null || prevBri != minSafeBri
+            if (!colorChanged && !briChanged) continue
             if (haClient.setColor(listOf(id), calibrated, transitionSeconds = profile.transitionSeconds, brightnessPct = minSafeBri)) {
                 lastSentRgb[id] = calibrated
                 lastSentBrightness[id] = minSafeBri

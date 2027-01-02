@@ -127,6 +127,11 @@ class GoveeH6199ProtocolTest {
         val night = GoveeH6199Protocol.computeZoneBrightnessPercents(lumas, minPct = 10, maxPct = 95, nightModeActive = true, nightMaxPct = 45)
         assertEquals(10, night[0])
         assertEquals(45, night[14])
+
+        val floor40 = GoveeH6199Protocol.computeZoneBrightnessPercents(lumas, minPct = 40, maxPct = 95, nightModeActive = false, nightMaxPct = 45)
+        assertEquals(40, floor40[0])
+        assertTrue(floor40.all { it >= 40 })
+        assertEquals(95, floor40[14])
     }
 
     @Test

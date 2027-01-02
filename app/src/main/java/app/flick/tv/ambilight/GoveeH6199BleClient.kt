@@ -65,6 +65,7 @@ class GoveeH6199BleClient(context: Context) {
     @Volatile private var gradientEnabled = true
     @Volatile private var targetMac = ""
     @Volatile private var lastFramePushMs = 0L
+    @Volatile private var lastFallbackPushMs = 0L
     @Volatile private var lastBriSendMs = 0L
     @Volatile private var lastWriteMs = 0L
     @Volatile private var reconnectAttempts = 0
@@ -103,6 +104,18 @@ class GoveeH6199BleClient(context: Context) {
             cfg.ambilightBleEntityOverride.isNotBlank() &&
             cfg.ambilightBleEntityOverride.equals(entityId, ignoreCase = true)
 
+    private fun effectiveMinBri(cfg: TuningConfig, localMin: Int = 10): Int =
+        maxOf(localMin, cfg.ambilightMinBrightness).coerceIn(1, 100)
+
+    /** Keeps all 15 zones lit at the configured minimum floor during short black frames. */
+    fun onBlackFrame(cfg: TuningConfig, nightModeActive: Boolean = false, minBrightnessPct: Int = 10) {
+        if (!active || calibrating || !cfg.ambilightBleEnabled || !isConnected) return
+        val now = SystemClock.elapsedRealtime()
+        val baseMin = effectiveMinBri(cfg, minBrightnessPct)
+        val floor = if (nightModeActive) minOf(baseMin, cfg.ambilightNightMaxBrightness.coerceIn(1, 100)) else baseMin
+        pushUniformBrightnessIfDue(floor, now)
+    }
+
     fun onFrame(
         frame: CapturedFrame,
         cfg: TuningConfig,
@@ -134,17 +147,9 @@ class GoveeH6199BleClient(context: Context) {
             layout = layout,
             expectedSegments = GoveeH6199Protocol.ZONE_COUNT,
         )
+        val minBri = effectiveMinBri(cfg, minBrightnessPct)
         if (analysis.isBlackFrame) {
-            if (now - lastBriSendMs >= BRIGHTNESS_MIN_INTERVAL_MS) {
-                val floor = minBrightnessPct.coerceIn(1, 25)
-                val allDim = List(GoveeH6199Protocol.ZONE_COUNT) { floor }
-                if (lastSentBri.any { it != floor }) {
-                    if (writeChannel.trySend(GoveeH6199Protocol.zoneBrightnessListFrame(allDim)).isSuccess) {
-                        lastBriSendMs = now
-                        allDim.forEachIndexed { i, v -> lastSentBri[i] = v; smoothedBri[i] = v.toFloat() }
-                    }
-                }
-            }
+            onBlackFrame(cfg, nightModeActive, minBri)
             return
         }
 
@@ -158,7 +163,7 @@ class GoveeH6199BleClient(context: Context) {
         for (pkt in planned) if (writeChannel.trySend(pkt.bytes).isSuccess) pkt.zones.forEach { z -> lastSent[z] = pkt.color }
 
         if (cfg.ambilightBlePerZoneBrightness && now - lastBriSendMs >= BRIGHTNESS_MIN_INTERVAL_MS) {
-            val rawPercents = GoveeH6199Protocol.computeZoneBrightnessPercents(analysis.segmentLumas, minBrightnessPct, maxBrightnessPct, nightModeActive, cfg.ambilightNightMaxBrightness)
+            val rawPercents = GoveeH6199Protocol.computeZoneBrightnessPercents(analysis.segmentLumas, minBri, maxBrightnessPct, nightModeActive, cfg.ambilightNightMaxBrightness)
             val smoothedPercents = List(GoveeH6199Protocol.ZONE_COUNT) { i ->
                 val prev = smoothedBri[i]
                 val next = if (prev < 0f) rawPercents[i].toFloat() else prev * 0.30f + rawPercents[i] * 0.70f
@@ -193,7 +198,8 @@ class GoveeH6199BleClient(context: Context) {
         )
         pushCalibratedZones(raw, cfg, profile.saturationBoost, 0.45f, 8f, now)
         val rawMax = if (nightModeActive) minOf(95, cfg.ambilightNightMaxBrightness.coerceIn(10, 100)) else 95
-        val bri = (rawMax * palette.brightnessScale.coerceIn(0.15f, 1.15f)).toInt().coerceIn(10, rawMax)
+        val minBri = effectiveMinBri(cfg)
+        val bri = (rawMax * palette.brightnessScale.coerceIn(0.15f, 1.15f)).toInt().coerceIn(minBri, maxOf(minBri, rawMax))
         pushUniformBrightnessIfDue(bri, now)
     }
 
@@ -209,18 +215,20 @@ class GoveeH6199BleClient(context: Context) {
         val bottom = ColorMath.average(listOf(dom, vib))
         val layout = GoveeH6199Protocol.layoutForSides(cfg.ambilightBleSides, cfg.ambilightLayout)
         pushCalibratedZones(GoveeH6199Protocol.paletteTo15Zones(layout, dom, vib, dom, bottom), cfg, 1.10f, 0.55f, 8f, now)
-        val bri = if (nightModeActive) cfg.ambilightNightMaxBrightness.coerceIn(15, 45) else 65
+        val bri = maxOf(if (nightModeActive) cfg.ambilightNightMaxBrightness.coerceIn(15, 45) else 65, effectiveMinBri(cfg))
         pushUniformBrightnessIfDue(bri, now)
     }
 
-    /** Sets all 15 zones to a calm warm/artwork glow during DRM black frames. */
+    /** Sets all 15 zones to a calm warm-blended glow during DRM/HWC black frames. */
     fun onAmbientFallbackColor(color: RgbColor, cfg: TuningConfig, nightModeActive: Boolean = false) {
         if (!active || calibrating || !cfg.ambilightBleEnabled || !isConnected) return
         val now = SystemClock.elapsedRealtime()
-        if (now - lastFramePushMs < 1_000L) return
-        lastFramePushMs = now
-        pushCalibratedZones(List(GoveeH6199Protocol.ZONE_COUNT) { color }, cfg, 1.0f, 0.60f, 10f, now)
-        pushUniformBrightnessIfDue(if (nightModeActive) 20 else 35, now)
+        if (now - lastFallbackPushMs < 1_000L) return
+        lastFallbackPushMs = now
+        if (lastSentBri.all { it <= 0 }) writeChannel.trySend(GoveeH6199Protocol.powerFrame(true))
+        val blended = ColorMath.ema(AmbilightDirectPaletteHandler.WARM_DRM_BIAS_RGB, color, 0.45f)
+        pushCalibratedZones(List(GoveeH6199Protocol.ZONE_COUNT) { blended }, cfg, 1.0f, 0.55f, 8f, now)
+        pushUniformBrightnessIfDue(maxOf(if (nightModeActive) 20 else 35, effectiveMinBri(cfg)), now)
     }
 
     private fun pushCalibratedZones(raw: List<RgbColor>, cfg: TuningConfig, sat: Float, smooth: Float, deltaE: Float, now: Long) {
@@ -265,6 +273,8 @@ class GoveeH6199BleClient(context: Context) {
                     delay(450L)
                 }
             } finally {
+                writeChannel.trySend(GoveeH6199Protocol.zoneColorFrame(AmbilightDirectPaletteHandler.WARM_START_RGB))
+                writeChannel.trySend(GoveeH6199Protocol.zoneBrightnessFrame(40))
                 resetColorCaches()
                 calibrating = false
             }

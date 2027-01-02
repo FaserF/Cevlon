@@ -98,6 +98,17 @@ fun AmbilightSettingsItems(
             onNotice("Warmth balance: ${(next * 100).toInt()}%")
         }
         AmbilightRow(
+            title = "Minimum brightness",
+            detail = "${tuning.ambilightMinBrightness}% floor across BLE strip & HA lamps",
+            icon = Icons.Default.WbSunny,
+        ) {
+            val steps = listOf(10, 20, 30, 40, 50, 60)
+            val idx = steps.indexOfFirst { it >= tuning.ambilightMinBrightness }.takeIf { it >= 0 } ?: 0
+            val next = steps[(idx + 1).mod(steps.size)]
+            tuningStore.update { it.copy(ambilightMinBrightness = next) }
+            onNotice("Ambilight minimum brightness: $next%")
+        }
+        AmbilightRow(
             title = "Direct BLE strip (H6199)",
             detail = if (tuning.ambilightBleEnabled) "ON · 15-zone local Bluetooth LE (${tuning.ambilightBleMac.ifBlank { "auto-scan" }})" else "OFF · Use Home Assistant only",
             icon = Icons.Default.Tune,

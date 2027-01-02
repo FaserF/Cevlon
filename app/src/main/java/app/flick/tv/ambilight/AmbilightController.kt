@@ -171,7 +171,7 @@ class AmbilightController(
                     if (snap.isOn) {
                         activeLights[lamp.entityId] = true
                     } else if (cfg.ambilightAutoTurnOnDark && darkOutside && lamp.entityId.lowercase() !in manualOffLights) {
-                        val startBri = lamp.minBrightnessPct.coerceIn(1, 100)
+                        val startBri = maxOf(lamp.minBrightnessPct, cfg.ambilightMinBrightness).coerceIn(1, 100)
                         val ok = haClient.setColor(listOf(lamp.entityId), AmbilightDirectPaletteHandler.WARM_START_RGB, 2.0, startBri)
                         if (ok) { activeLights[lamp.entityId] = true; lastSentBrightness[lamp.entityId] = startBri }
                     } else if (lamp.entityId.lowercase() in manualOffLights) {
@@ -256,7 +256,6 @@ class AmbilightController(
             }
 
             val profile = AmbilightProfile.resolve(cfg)
-            if (cfg.ambilightBleEnabled) bleClient.onFrame(frame, cfg, profile, nightModeActive)
             val analysis = SpatialFrameAnalyzer.analyze(ColorMath.stripOverlayTint(frame.pixels, activeEyeCareOverlayArgb()), frame.width, frame.height)
             if (analysis.isBlackFrame) {
                 if (blackSinceMs == 0L) blackSinceMs = now
@@ -271,9 +270,12 @@ class AmbilightController(
                         mode = "drm_bias_fallback"
                         pushArtworkFallback(cfg, lamps, profile, AmbilightDirectPaletteHandler.WARM_DRM_BIAS_RGB, now)
                     }
+                } else if (cfg.ambilightBleEnabled) {
+                    bleClient.onBlackFrame(cfg, nightModeActive)
                 }
                 continue
             }
+            if (cfg.ambilightBleEnabled) bleClient.onFrame(frame, cfg, profile, nightModeActive)
             blackSinceMs = 0L
             ScreenCaptureService.slowPollMode = false
             AmbilightIpcBridge.sendConfig(appContext, slowPollMode = false)
@@ -303,10 +305,11 @@ class AmbilightController(
                     brightnessEngine.shouldSend(prevBri, target.brightnessPct)
 
                 if ((colorChanged || briChanged) && budget.canConsume(cfg.ambilightDailyBudget, 1)) {
+                    val minBri = maxOf(target.spec.minBrightnessPct, cfg.ambilightMinBrightness).coerceIn(1, 100)
                     val rawBri = if (cfg.ambilightDynamicBrightness || prevBri == null) {
-                        target.brightnessPct.coerceAtLeast(target.spec.minBrightnessPct)
+                        target.brightnessPct.coerceAtLeast(minBri)
                     } else null
-                    val sendBri = rawBri?.let { if (de.faserf.hamqtt.dnd.CevlonDndCoordinator.isActiveForDevice()) (it * 0.55f).toInt().coerceAtLeast(target.spec.minBrightnessPct) else it }
+                    val sendBri = rawBri?.let { if (de.faserf.hamqtt.dnd.CevlonDndCoordinator.isActiveForDevice()) (it * 0.55f).toInt().coerceAtLeast(minBri) else it }
                     val ok = haClient.setColor(listOf(id), smoothed, zp.transitionSeconds, sendBri)
                     if (ok) {
                         lastSentRgb[id] = smoothed
@@ -445,7 +448,9 @@ class AmbilightController(
         calibrationJob = scope.launch {
             try {
                 mode = "calibrating"
-                AmbilightDirectPaletteHandler.runCalibration(configuredLamps(tuningStore.current), haClient)
+                val calCfg = tuningStore.current
+                val haLamps = configuredLamps(calCfg).filter { !bleClient.isOverridingEntity(it.entityId, calCfg) }
+                if (haLamps.isNotEmpty()) AmbilightDirectPaletteHandler.runCalibration(haLamps, haClient)
                 if (bleClient.isConnected) bleClient.runBleCalibration()
             } finally {
                 calibrating = false
@@ -466,6 +471,7 @@ class AmbilightController(
         return JSONObject()
             .put("ok", true).put("enabled", cfg.ambilightEnabled).put("room_profile", cfg.ambilightRoomProfile)
             .put("dynamic_brightness", cfg.ambilightDynamicBrightness).put("night_max_brightness", cfg.ambilightNightMaxBrightness)
+            .put("min_brightness", cfg.ambilightMinBrightness)
             .put("night_mode_active", nightModeActive).put("profile", profile.id).put("controller", controller)
             .put("running", (AmbilightIpcBridge.remoteRunning || ScreenCaptureService.running) && active)
             .put("calibrating", calibrating).put("mode", mode).put("budget_used", budget.used())
