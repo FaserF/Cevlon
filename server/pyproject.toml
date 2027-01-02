@@ -1,6 +1,6 @@
 [project]
 name = "cevlon-server"
-version = "0.13.1"
+version = "0.13.2-dev0"
 description = "Unified Cevlon Super-App Hub backend"
 requires-python = ">=3.14"
 dependencies = [
