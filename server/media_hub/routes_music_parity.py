@@ -330,7 +330,7 @@ def build_music_parity_router(state: Any, get_user: Any) -> APIRouter:
     def _get_bookmarks_store() -> Any:
         from pathlib import Path
 
-        from media_hub.music_bookmarks_store import MusicBookmarksStore
+        from .music_bookmarks_store import MusicBookmarksStore
 
         existing = getattr(state, "music_bookmarks_store", None)
         if existing is None:
@@ -392,7 +392,7 @@ def build_music_parity_router(state: Any, get_user: Any) -> APIRouter:
     async def sync_offline_stats(payload: dict[str, Any]) -> dict[str, Any]:
         import time as _time
 
-        from media_hub.scrobbler import ScrobbleTrack
+        from .scrobbler import ScrobbleTrack
 
         events = payload.get("events") if isinstance(payload.get("events"), list) else []
         store = _get_bookmarks_store()

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import asyncio
+import importlib.util
 import logging
 import os
 import re
@@ -217,6 +218,9 @@ def build_cast_router(state: Any, get_user: Any) -> APIRouter:
         hub = getattr(state, "handoff_hub", None)
         if hub is not None and hasattr(hub, "diagnostics"):
             return hub.diagnostics()
-        return {"google_cast": {"available": True}, "note": "handoff_hub not initialized"}
+        return {
+            "google_cast": {"available": importlib.util.find_spec("pychromecast") is not None},
+            "note": "handoff_hub not initialized",
+        }
 
     return router

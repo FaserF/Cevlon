@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import asyncio
+import importlib.util
 import ipaddress
 import logging
 import os
@@ -85,7 +86,7 @@ class HandoffHub:
 
     def diagnostics(self) -> dict[str, Any]:
         return {
-            "google_cast": {"protocol": "google_cast", "available": True},
+            "google_cast": {"protocol": "google_cast", "available": importlib.util.find_spec("pychromecast") is not None},
             "dlna_upnp": self.dlna.diagnostics(),
             "airplay_2": self.airplay.diagnostics(),
             "matter_casting": self.matter.diagnostics(),

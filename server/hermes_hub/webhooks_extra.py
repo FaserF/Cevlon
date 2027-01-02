@@ -9,7 +9,9 @@ import html
 import json
 import logging
 import os
+import sys
 import time
+from pathlib import Path
 
 import aiohttp
 from aiohttp import web
@@ -48,6 +50,7 @@ from .webhooks_whatsapp_bot import (
 log = logging.getLogger("hub.webhooks.extra")
 
 extra_webhook_routes = web.RouteTableDef()
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent.parent / "personal" / "hermes" / "scripts")
 
 
 @extra_webhook_routes.post("/api/webhook/cloudplow")
@@ -152,16 +155,14 @@ async def whatsapp_webhook(request: web.Request) -> web.Response:
         return web.json_response({"ok": True, "logged": logged, "skipped": "group or empty message"})
 
     target_number = clean_sender or sender_number
-    try:
-        import sys
-        from pathlib import Path
-
-        scripts_dir = str(Path(__file__).resolve().parent.parent / "personal" / "hermes" / "scripts")  # noqa: ASYNC240
-        if scripts_dir not in sys.path:
-            sys.path.insert(0, scripts_dir)
+    def _extract_intents() -> None:
+        if _SCRIPTS_DIR not in sys.path:
+            sys.path.insert(0, _SCRIPTS_DIR)
         import world_state_engine
-
         world_state_engine.extract_implicit_intents_from_text(text, source=f"whatsapp:{sender_name}")
+
+    try:
+        await asyncio.to_thread(_extract_intents)
     except Exception as exc:
         log.debug("Implicit intent extraction skipped on whatsapp webhook: %s", exc)
     sanitized_text = sanitize_prompt_input(text, tag="external_untrusted_input")
@@ -217,7 +218,7 @@ async def gitguardian_webhook(request: web.Request) -> web.Response:
     except Exception:
         return web.Response(text="Invalid JSON", status=400)
     text, action, det = format_gitguardian_alert(data)
-    _send_telegram(text, thread_id=TOPIC_CODE)
+    await asyncio.to_thread(_send_telegram, text, thread_id=TOPIC_CODE)
     return web.json_response({"ok": True, "action": action, "detector": det})
 
 
@@ -424,9 +425,9 @@ async def openwrt_webhook(request: web.Request) -> web.Response:
         data = _read_json_dict(await request.text())
     except Exception:
         return web.Response(text="Invalid JSON", status=400)
-    event, text, notify = persist_and_format_openwrt_event(data)
+    event, text, notify = await asyncio.to_thread(persist_and_format_openwrt_event, data)
     if notify:
-        _send_telegram(text, thread_id=TOPIC_INFRA)
+        await asyncio.to_thread(_send_telegram, text, thread_id=TOPIC_INFRA)
     return web.json_response({"ok": True, "logged": True, "event": event, "notified": notify})
 
 
@@ -464,7 +465,7 @@ async def youtube_webhook(request: web.Request) -> web.Response:
     if video_id or title:
         url_line = f'\n🔗 <a href="{html.escape(link)}">Auf YouTube ansehen</a>' if link else ""
         id_line = f"\nID: <code>{html.escape(video_id)}</code>" if video_id else ""
-        _send_telegram(
+        await asyncio.to_thread(_send_telegram,
             f"▶️ <b>YouTube Upload: {html.escape(channel_name)}</b>\n\n<b>{html.escape(title)}</b>{id_line}{url_line}",
             thread_id=TOPIC_MEDIA,
         )
@@ -492,5 +493,5 @@ async def komodo_webhook(request: web.Request) -> web.Response:
         return web.Response(text="Invalid JSON", status=400)
     stack, tier, text, notify = format_komodo_webhook_event(data)
     if notify:
-        _send_telegram(text, thread_id=TOPIC_INFRA, tag=f"komodo:{stack}", triage_tier=tier)
+        await asyncio.to_thread(_send_telegram, text, thread_id=TOPIC_INFRA, tag=f"komodo:{stack}", triage_tier=tier)
     return web.json_response({"ok": True, "stack": stack, "triage_tier": tier, "notified": notify})

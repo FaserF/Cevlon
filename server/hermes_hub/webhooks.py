@@ -227,7 +227,7 @@ async def arr_webhook(request: web.Request) -> web.Response:
         title = movie.get("title") or series.get("title") or "Medientitel"
         quality = mfile.get("quality") or efile.get("quality") or ""
         if str(app_name).strip().lower() != "sonarr":
-            _send_telegram(
+            await asyncio.to_thread(_send_telegram,
                 f"🎬 <b>{html.escape(str(app_name))} Import abgeschlossen</b>\n\n<b>Titel:</b> {html.escape(str(title))}\n<b>Qualität:</b> <code>{html.escape(str(quality))}</code>\n<i>Bereit auf Jellyfin für Direct Play.</i>",
                 thread_id=TOPIC_MEDIA,
             )
@@ -241,7 +241,7 @@ async def arr_webhook(request: web.Request) -> web.Response:
         except Exception as exc:
             log.warning("Could not write cloudplow trigger: %s", exc)
     elif event_type == "HealthIssue":
-        _send_telegram(
+        await asyncio.to_thread(_send_telegram,
             f"⚠️ <b>{html.escape(str(app_name))} Health Issue ({html.escape(str(data.get('level', 'Warning')))})</b>\n\n{html.escape(str(data.get('message', '')))}",
             thread_id=TOPIC_INFRA,
         )
@@ -270,7 +270,7 @@ async def jellyfin_webhook(request: web.Request) -> web.Response:
             str(data.get("ItemType", "Medium")),
             data.get("Year", ""),
         )
-        _send_telegram(
+        await asyncio.to_thread(_send_telegram,
             f"🍿 <b>Neu auf Jellyfin hinzugefügt</b>\n\n<b>{html.escape(item_type)}:</b> {html.escape(name)} {f'({year})' if year else ''}\n<i>Viel Spaß beim Anschauen!</i>",
             thread_id=TOPIC_MEDIA,
         )
@@ -303,7 +303,7 @@ async def homeassistant_webhook(request: web.Request) -> web.Response:
     icon = "🚨" if severity == "critical" else "⚠️" if severity == "warning" else "🏠"
     thread = TOPIC_INFRA if severity in ("critical", "warning") else TOPIC_MEDIA
     _trigger_world_state_refresh()
-    _send_telegram(
+    await asyncio.to_thread(_send_telegram,
         f"{icon} <b>HA [{html.escape(event)}]: {html.escape(title)}</b>\n\n{html.escape(message)}", thread_id=thread
     )
     try:
@@ -396,7 +396,7 @@ async def oci_webhook(request: web.Request) -> web.Response:
     except Exception:
         details_str = str(raw_message)[:1200]
 
-    _send_telegram(
+    await asyncio.to_thread(_send_telegram,
         f"☁️ <b>OCI Event: {html.escape(str(subject))}</b>\n\n<pre><code>{html.escape(details_str)}</code></pre>",
         thread_id=TOPIC_INFRA,
     )
@@ -422,7 +422,7 @@ async def paseo_webhook(request: web.Request) -> web.Response:
     except Exception:
         return web.Response(text="Invalid JSON", status=400)
 
-    process_paseo_event(data, send_telegram_fn=_send_telegram)
+    await asyncio.to_thread(process_paseo_event, data, send_telegram_fn=_send_telegram)
     return web.json_response({"ok": True})
 
 
@@ -466,7 +466,7 @@ async def paperless_webhook(request: web.Request) -> web.Response:
 
     from .webhooks_extra import register_paperless_open_loop
 
-    _send_telegram(register_paperless_open_loop(data, text.strip()), thread_id=TOPIC_OFFICE)
+    await asyncio.to_thread(_send_telegram, register_paperless_open_loop(data, text.strip()), thread_id=TOPIC_OFFICE)
     _schedule_paperless_pipeline(doc_id)
     return web.json_response({"ok": True})
 
@@ -491,5 +491,5 @@ async def shielddns_webhook(request: web.Request) -> web.Response:
 
     text, notify_telegram = format_shielddns_event(data)
     if notify_telegram:
-        _send_telegram(text, thread_id=TOPIC_INFRA)
+        await asyncio.to_thread(_send_telegram, text, thread_id=TOPIC_INFRA)
     return web.json_response({"ok": True, "notified_telegram": notify_telegram})

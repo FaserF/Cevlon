@@ -152,7 +152,7 @@ class MusicBookmarksStore:
 
     async def aadd_bookmark(self, track_id: str, title: str, position_ms: int, note: str = "") -> dict[str, Any]:
         if not self._has_active_db():
-            return self.add_bookmark(track_id, title, position_ms, note)
+            return await asyncio.to_thread(self.add_bookmark, track_id, title, position_ms, note)
         await self._ensure_migrated()
         clean_id = track_id.strip()
         if not clean_id:
@@ -170,7 +170,7 @@ class MusicBookmarksStore:
 
     async def adelete_bookmark(self, bookmark_id: str) -> bool:
         if not self._has_active_db():
-            return self.delete_bookmark(bookmark_id)
+            return await asyncio.to_thread(self.delete_bookmark, bookmark_id)
         await self._ensure_migrated()
         row = await self._db.fetch_one("SELECT id FROM music_bookmarks WHERE id = ?", (bookmark_id,))
         if not row:
@@ -190,7 +190,7 @@ class MusicBookmarksStore:
 
     async def aset_lyrics_offset(self, track_id: str, offset_ms: int) -> int:
         if not self._has_active_db():
-            return self.set_lyrics_offset(track_id, offset_ms)
+            return await asyncio.to_thread(self.set_lyrics_offset, track_id, offset_ms)
         await self._ensure_migrated()
         clean_id = track_id.strip()
         if not clean_id:
@@ -249,7 +249,7 @@ class MusicBookmarksStore:
 
     async def aset_smart_playlists(self, playlists: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if not self._has_active_db():
-            return self.set_smart_playlists(playlists)
+            return await asyncio.to_thread(self.set_smart_playlists, playlists)
         await self._ensure_migrated()
         cleaned = [p for p in playlists if isinstance(p, dict)]
         await self._areplace_smart_playlists(cleaned)
@@ -273,7 +273,7 @@ class MusicBookmarksStore:
 
     async def aimport_state(self, payload: dict[str, Any]) -> dict[str, int]:
         if not self._has_active_db():
-            return self.import_state(payload)
+            return await asyncio.to_thread(self.import_state, payload)
         await self._ensure_migrated()
         return await self._aimport_state_unlocked(payload)
 
