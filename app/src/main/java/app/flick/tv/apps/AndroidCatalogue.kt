@@ -237,6 +237,7 @@ class AndroidCatalogue(context: Context) {
     suspend fun continueItems(): List<ContinueItem> = withContext(Dispatchers.IO) {
         val readContext = currentCoroutineContext()
         readContext.ensureActive()
+        if (!de.faserf.common.DeviceModeHelper.isTvHardware(context)) return@withContext emptyList()
         val results = mutableListOf<ContinueItem>()
         val watchCols = arrayOf("_id", "package_name", "title", "poster_art_uri", "thumbnail_uri", "intent_uri",
             "last_playback_position_millis", "duration_millis", "short_description")

@@ -156,14 +156,18 @@ class VirtualAppHostActivity : FragmentActivity() {
                 de.faserf.designsystem.shell.LocalFaserfAutoHideBottomBarEnabled provides ecoCfg.autoHideBottomBarEnabled,
             ) {
                 FlickTheme(largeText = false, useDynamicColor = ecoCfg.dynamicColorEnabled) {
-                    val isDarkTheme = de.faserf.designsystem.tokens.LocalFaserfIsDark.current
-                    androidx.compose.runtime.LaunchedEffect(isDarkTheme) {
+                    androidx.compose.runtime.LaunchedEffect(Unit) {
+                        // All VirtualAppHostActivity content renders inside FaserfOverlayContainer(darkTheme = true).
                         enableEdgeToEdge(
-                            statusBarStyle = if (isDarkTheme) androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-                            navigationBarStyle = if (isDarkTheme) androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+                            statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+                            navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
                         )
                     }
-                    Surface(modifier = Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = de.faserf.designsystem.tokens.FaserfDarkColors.Bg,
+                        contentColor = de.faserf.designsystem.tokens.FaserfDarkColors.Text,
+                    ) {
                         FaserfOverlayHost(
                             activity = this,
                             ecoOverlay = activeOverlay,

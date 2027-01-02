@@ -145,7 +145,12 @@ internal fun FaserfOverlayHost(
         applySafeInsets = !isTv,
         applyImePadding = true,
     ) {
-        androidx.compose.runtime.CompositionLocalProvider(app.flick.tv.ui.components.LocalLauncherSoundSurface provides app.flick.tv.ui.components.LauncherSoundscapeHost.surfaceForOverlay(ecoOverlay)) {
+        val overlayOnBg = androidx.compose.material3.MaterialTheme.colorScheme.onBackground
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides overlayOnBg,
+            androidx.tv.material3.LocalContentColor provides overlayOnBg,
+            app.flick.tv.ui.components.LocalLauncherSoundSurface provides app.flick.tv.ui.components.LauncherSoundscapeHost.surfaceForOverlay(ecoOverlay),
+        ) {
         androidx.compose.foundation.layout.Box(
             modifier = androidx.compose.ui.Modifier.fillMaxSize().then(
                 if (!isTv) androidx.compose.ui.Modifier.consumeWindowInsets(WindowInsets.safeDrawing) else androidx.compose.ui.Modifier,

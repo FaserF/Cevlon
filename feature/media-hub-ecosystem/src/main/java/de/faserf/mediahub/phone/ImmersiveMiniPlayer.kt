@@ -90,13 +90,14 @@ fun ImmersiveMiniPlayer(
         spring<Float>(dampingRatio = 0.78f, stiffness = 460f, visibilityThreshold = 0.5f)
     }
 
+    val hasValidTrack = track != null && (track.title.isNotBlank() || track.id.isNotBlank())
     AnimatedVisibility(
-        visible = track != null,
+        visible = hasValidTrack,
         enter = fadeIn() + slideInVertically { it / 2 },
         exit = fadeOut() + slideOutVertically { it / 2 },
         modifier = modifier,
     ) {
-        if (track == null) return@AnimatedVisibility
+        if (track == null || !hasValidTrack) return@AnimatedVisibility
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -131,9 +132,10 @@ fun ImmersiveMiniPlayer(
                         },
                     )
                 }
-                .clickable(onClick = onExpand)
-                .then(Modifier.miniPlayerProgressLine(controller, ui.durationMs)),
+                .clickable(onClick = onExpand),
         ) {
+            // Render progress hairline as a sibling overlay so drawInvalidation (which skips drawContent) never hides children.
+            Box(modifier = Modifier.matchParentSize().miniPlayerProgressLine(controller, ui.durationMs))
             Row(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

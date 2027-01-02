@@ -93,6 +93,16 @@ class PhoneLinkLanServer(
     }
 
     private fun handleClient(socket: Socket) {
+        try {
+            handleClientInternal(socket)
+        } catch (_: java.net.SocketTimeoutException) {
+            FaserfLogger.d(TAG, "LAN client read timed out")
+        } catch (err: java.io.IOException) {
+            FaserfLogger.d(TAG, "LAN client I/O closed: ${err.message}")
+        }
+    }
+
+    private fun handleClientInternal(socket: Socket) {
         socket.use { s ->
             s.soTimeout = 10_000
             val input = BufferedInputStream(s.getInputStream())

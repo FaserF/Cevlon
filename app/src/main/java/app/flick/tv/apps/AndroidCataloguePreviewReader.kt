@@ -17,6 +17,7 @@ internal object AndroidCataloguePreviewReader {
     suspend fun readAll(context: Context): List<PreviewChannel> {
         val readContext = currentCoroutineContext()
         readContext.ensureActive()
+        if (!de.faserf.common.DeviceModeHelper.isTvHardware(context)) return emptyList()
         val channels = LinkedHashMap<Long, Triple<String, String, String>>()
         try {
             context.contentResolver.query(
