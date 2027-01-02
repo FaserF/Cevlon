@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -50,7 +52,7 @@ export function useDialogA11y({
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!open || typeof document === "undefined") return;
     const prevActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const container = resolvedRef.current;

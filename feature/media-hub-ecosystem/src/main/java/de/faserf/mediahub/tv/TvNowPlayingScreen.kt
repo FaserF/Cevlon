@@ -162,7 +162,7 @@ fun TvNowPlayingScreen(
     )
 
     val overlayFocusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { overlayFocusRequester.requestFocus() } }
+    LaunchedEffect(Unit) { delay(50); runCatching { overlayFocusRequester.requestFocus() } }
     BackHandler(enabled = oledBlackout || handleBack) {
         if (oledBlackout) { oledBlackout = false; lastActivityMs = System.currentTimeMillis() } else onBack()
     }
@@ -213,7 +213,8 @@ fun TvNowPlayingScreen(
                             includeCanvas = false,
                             isTv = true,
                             onSelect = controller::setSongVideoMode,
-                            modifier = Modifier.focusRequester(overlayFocusRequester).graphicsLayer { alpha = chromeAlpha },
+                            modifier = Modifier.graphicsLayer { alpha = chromeAlpha },
+                            initialFocusRequester = overlayFocusRequester,
                         )
                         if (ui.visualMode == PlayerVisualMode.VIDEO) {
                             InlineMusicVideoSurface(

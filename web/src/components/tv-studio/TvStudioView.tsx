@@ -460,6 +460,7 @@ export const TvStudioView = ({
             role="dialog"
             aria-modal="true"
             aria-label="TV Screenshot"
+            onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setShowScreenshot(false); } }}
             onClick={() => setShowScreenshot(false)}
             className="fixed inset-0 bg-black/60 backdrop-blur z-50 flex items-center justify-center"
           >

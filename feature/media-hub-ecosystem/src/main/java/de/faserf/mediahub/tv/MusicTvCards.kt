@@ -52,7 +52,7 @@ import de.faserf.mediahub.controller.providerBadgeLabel
 
 /** Translucent glass track card matching the TV Launcher Home aesthetic. */
 @Composable
-internal fun TrackCard(track: PlaybackTrack, onClick: () -> Unit) {
+internal fun TrackCard(track: PlaybackTrack, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
         targetValue = if (focused) 1.05f else 1.0f,
@@ -75,7 +75,8 @@ internal fun TrackCard(track: PlaybackTrack, onClick: () -> Unit) {
         modifier = Modifier
             .width(204.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .onFocusChanged { focused = it.isFocused },
+            .onFocusChanged { focused = it.isFocused }
+            .then(modifier),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(
@@ -117,7 +118,7 @@ internal fun TrackCard(track: PlaybackTrack, onClick: () -> Unit) {
 
 /** Translucent glass AI DJ / recommendation card with guaranteed emblem beneath artwork. */
 @Composable
-internal fun MusicRecCard(item: MusicRecItem, onFocused: () -> Unit = {}, onClick: () -> Unit) {
+internal fun MusicRecCard(item: MusicRecItem, modifier: Modifier = Modifier, onFocused: () -> Unit = {}, onClick: () -> Unit) {
     val (sourceLabel, accent) = resolveMusicSourceBadge(item.source, "")
     val isAi = item.source.contains("omniroute", ignoreCase = true) || item.source.equals("ai", ignoreCase = true)
     val shortBadge = when {
@@ -145,7 +146,7 @@ internal fun MusicRecCard(item: MusicRecItem, onFocused: () -> Unit = {}, onClic
             focusedBorder = Border(BorderStroke(FaserfTvTokens.FocusBorderDp.dp, accent), shape = RoundedCornerShape(16.dp)),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
-        modifier = Modifier.width(164.dp).height(212.dp).onFocusChanged { if (it.isFocused) onFocused() },
+        modifier = Modifier.width(164.dp).height(212.dp).onFocusChanged { if (it.isFocused) onFocused() }.then(modifier),
     ) {
         Column(Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Box(

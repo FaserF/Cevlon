@@ -80,7 +80,7 @@ internal fun MusicTvLauncherSubBar(
     onOpenNowPlaying: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onMoveToHeader: (() -> Unit)?,
-    onMoveDown: (() -> Unit)? = null,
+    onMoveDown: (() -> Boolean)? = null,
     controller: FaserfPlaybackController? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -98,7 +98,7 @@ internal fun MusicTvLauncherSubBar(
                 if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (ev.key) {
                     Key.DirectionUp -> if (onMoveToHeader != null) { onMoveToHeader(); true } else false
-                    Key.DirectionDown -> if (onMoveDown != null) { onMoveDown(); true } else false
+                    Key.DirectionDown -> onMoveDown?.invoke() == true
                     else -> false
                 }
             },
