@@ -47,8 +47,8 @@ class PerformanceModePolicyTest {
         assertEquals(PerformanceMode.AUTO, PerformanceMode.fromWire("unknown"))
         assertEquals(2, PerformanceModePolicy.recommendedCoilParallelism(true))
         assertEquals(4, PerformanceModePolicy.recommendedCoilParallelism(false))
-        assertEquals(0.10, PerformanceModePolicy.recommendedCoilCachePercent(true), 0.0001)
-        assertEquals(0.22, PerformanceModePolicy.recommendedCoilCachePercent(false), 0.0001)
+        assertEquals(0.08, PerformanceModePolicy.recommendedCoilCachePercent(true), 0.0001)
+        assertEquals(0.16, PerformanceModePolicy.recommendedCoilCachePercent(false), 0.0001)
         assertEquals(1, PerformanceModePolicy.recommendedKeepAliveTabs(true))
         assertEquals(2, PerformanceModePolicy.recommendedKeepAliveTabs(false))
     }

@@ -33,8 +33,12 @@ object TvAndPhoneDiskArtworkCache {
     private const val BANNER_HEIGHT_PX = 180
     private const val ICON_SIZE_PX = 128
     private const val WEBP_QUALITY = 82
-    private const val MAX_RESIDENT_ENTRIES = 48
+    private const val MAX_RESIDENT_ENTRIES = 32
     private const val TAG = "ArtworkDiskCache"
+    private val HEX_DIGITS = "0123456789abcdef".toCharArray()
+    private val sha256Local = object : ThreadLocal<MessageDigest>() {
+        override fun initialValue(): MessageDigest = MessageDigest.getInstance("SHA-256")
+    }
 
     private val writeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -60,12 +64,15 @@ object TvAndPhoneDiskArtworkCache {
         isBanner: Boolean,
     ): String {
         val raw = "$packageName|$versionCode|$lastUpdateTime|${if (isBanner) "b" else "i"}"
-        val digest = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8))
+        val digest = (sha256Local.get() ?: MessageDigest.getInstance("SHA-256")).run {
+            reset()
+            digest(raw.toByteArray(Charsets.UTF_8))
+        }
         val hex = buildString(24) {
             for (i in 0 until 12) {
                 val b = digest[i].toInt() and 0xFF
-                append("0123456789abcdef"[b ushr 4])
-                append("0123456789abcdef"[b and 0x0F])
+                append(HEX_DIGITS[b ushr 4])
+                append(HEX_DIGITS[b and 0x0F])
             }
         }
         val kind = if (isBanner) "b" else "i"

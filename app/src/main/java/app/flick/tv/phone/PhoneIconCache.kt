@@ -40,10 +40,10 @@ import kotlin.math.abs
  *   and crisp vector icons for all `virtual.faserf.*` and `de.faserf.virtual.*` apps.
  */
 object PhoneIconCache {
-    private const val DEFAULT_ICON_PX = 192
-    private const val LOW_RAM_LIMIT = 64
-    private const val DEFAULT_LIMIT = 160
-    private const val HIGH_RAM_LIMIT = 256
+    private const val DEFAULT_ICON_PX = 160
+    private const val LOW_RAM_LIMIT = 48
+    private const val DEFAULT_LIMIT = 112
+    private const val HIGH_RAM_LIMIT = 160
     @Volatile private var cache = LruCache<IconCacheKey, ImageBitmap>(DEFAULT_LIMIT)
     @Volatile private var cacheSized = false
 

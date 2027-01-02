@@ -118,7 +118,7 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
             ).register(this@FlickApplication)
         }
         appScope.launch {
-            delay(if (isTv) 6_000L else 1_200L)
+            delay(if (isTv) 6_000L else 2_500L)
             if (isTv) {
                 app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(this@FlickApplication, 2_500L)
             }
@@ -132,15 +132,16 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
             de.faserf.common.handoff.UniversalHandoffBridgeHost.instance = ecosystem.universalHandoff
             runCatching { ecosystem.universalHandoff.startDiscovery() }
             runCatching { app.flick.tv.cast.HandoffLiveActivityPublisher.ensureStarted(this@FlickApplication, ecosystem, appScope) }
+            runCatching { PwaLauncherBridge.startMediaBridge(appScope) }
+            runCatching { bindAppFunctionsHost() }
+            runCatching { LauncherAppFunctionsBridge.publishDynamicShortcuts(this@FlickApplication) }
+            delay(if (isTv) 4_000L else 1_500L)
             runCatching { CinemaWatchNextSyncWorker.schedulePeriodic(this@FlickApplication) }
             runCatching { app.flick.tv.backup.AutoBackupScheduler.syncWithConfig(this@FlickApplication) }
             runCatching { app.flick.tv.diagnostics.LauncherIssueReporterBridge.processPendingAsync(this@FlickApplication) }
-            runCatching { PwaLauncherBridge.startMediaBridge(appScope) }
             runCatching {
                 if (!isTv) app.flick.tv.style.DynamicLockscreenWallpaperController.start(this@FlickApplication)
             }
-            runCatching { bindAppFunctionsHost() }
-            runCatching { LauncherAppFunctionsBridge.publishDynamicShortcuts(this@FlickApplication) }
             if (!isTv && android.os.Build.VERSION.SDK_INT >= 35) {
                 runCatching { app.flick.tv.widgets.glance.GlanceWidgetPreviewWorker.scheduleStartup(this@FlickApplication) }
             }
@@ -485,7 +486,7 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(if (lowRam) 48L * 1024L * 1024L else 128L * 1024L * 1024L)
+                    .maxSizeBytes(if (lowRam) 32L * 1024L * 1024L else 80L * 1024L * 1024L)
                     .build()
             }
             .build()

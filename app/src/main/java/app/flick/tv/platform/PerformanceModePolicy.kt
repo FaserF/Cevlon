@@ -42,7 +42,7 @@ object PerformanceModePolicy {
     }
 
     fun recommendedCoilParallelism(lowEnd: Boolean): Int = if (lowEnd) 2 else 4
-    fun recommendedCoilCachePercent(lowEnd: Boolean): Double = if (lowEnd) 0.10 else 0.22
+    fun recommendedCoilCachePercent(lowEnd: Boolean): Double = if (lowEnd) 0.08 else 0.16
     fun recommendedKeepAliveTabs(lowEnd: Boolean): Int = if (lowEnd) 1 else 2
 }
 
