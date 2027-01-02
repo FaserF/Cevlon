@@ -46,14 +46,14 @@ export function CinemaTrackControls({
         <div className="flex flex-wrap items-center gap-2">
           <label className="inline-flex items-center gap-1.5 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-3 py-1.5">
             <FastForward className="h-3.5 w-3.5 text-[var(--faserf-accent)]" aria-hidden="true" />
-            <select aria-label="Cinema quality" value={quality} onChange={(e) => onQualityChange(e.target.value)} className="bg-transparent text-xs text-[var(--faserf-text)] outline-none">
+            <select aria-label="Cinema quality" value={quality} onChange={(e) => onQualityChange(e.target.value)} className="bg-transparent text-xs text-[var(--faserf-text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] rounded">
               {CINEMA_QUALITY_OPTIONS.map((q) => <option key={q.id} value={q.id} className="bg-[var(--faserf-surface)]">{q.label}</option>)}
             </select>
           </label>
           {audioStreams.length > 0 && (
             <label className="inline-flex items-center gap-1.5 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-3 py-1.5">
               <Volume2 className="h-3.5 w-3.5 text-[var(--faserf-accent)]" aria-hidden="true" />
-              <select aria-label="Cinema audio track" value={audioIdx} onChange={(e) => onAudioChange(e.target.value)} className="bg-transparent text-xs text-[var(--faserf-text)] outline-none">
+              <select aria-label="Cinema audio track" value={audioIdx} onChange={(e) => onAudioChange(e.target.value)} className="bg-transparent text-xs text-[var(--faserf-text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] rounded">
                 {audioStreams.map((s, i) => {
                   const id = String(s.Index ?? s.index ?? i);
                   return <option key={id} value={id} className="bg-[var(--faserf-surface)]">{s.DisplayTitle || s.Title || s.Language || `Audio ${i + 1}`}</option>;
@@ -64,7 +64,7 @@ export function CinemaTrackControls({
           {subtitleStreams.length > 0 && (
             <label className="inline-flex items-center gap-1.5 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-3 py-1.5">
               <Captions className="h-3.5 w-3.5 text-[var(--faserf-accent)]" aria-hidden="true" />
-              <select aria-label="Cinema subtitles" value={subIdx} onChange={(e) => onSubChange(e.target.value)} className="bg-transparent text-xs text-[var(--faserf-text)] outline-none">
+              <select aria-label="Cinema subtitles" value={subIdx} onChange={(e) => onSubChange(e.target.value)} className="bg-transparent text-xs text-[var(--faserf-text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] rounded">
                 <option value="off" className="bg-[var(--faserf-surface)]">Subtitles Off</option>
                 {subtitleStreams.map((s, i) => {
                   const id = String(s.Index ?? s.index ?? i);

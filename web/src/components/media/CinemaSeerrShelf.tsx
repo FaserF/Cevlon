@@ -86,7 +86,7 @@ export function CinemaSeerrShelf({
               }}
               aria-label="Search Seerr"
               placeholder="Search Seerr…"
-              className="w-32 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-1)] py-1 pl-7 pr-2.5 text-[11px] text-[var(--faserf-text)] placeholder-[var(--faserf-text-subtle)] focus:border-[var(--faserf-accent)] focus:outline-none sm:w-40"
+              className="w-32 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-1)] py-1 pl-7 pr-2.5 text-[11px] text-[var(--faserf-text)] placeholder-[var(--faserf-text-subtle)] focus:border-[var(--faserf-accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] sm:w-40"
             />
             <button
               type="submit"

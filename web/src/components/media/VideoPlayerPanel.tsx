@@ -436,7 +436,7 @@ export function VideoPlayerPanel({
           )}
           <label className="flex items-center gap-1 rounded-lg border border-border bg-surface-2/70 px-2 py-1">
             <FastForward className="h-3 w-3 text-ok" />
-            <select aria-label="Playback speed" value={String(speed)} onChange={(e) => setSpeed(Number(e.target.value))} className="bg-transparent text-[11px] outline-none">
+            <select aria-label="Playback speed" value={String(speed)} onChange={(e) => setSpeed(Number(e.target.value))} className="bg-transparent text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] rounded">
               {SPEEDS.map((s) => <option key={s} value={String(s)} className="bg-surface">{s}x</option>)}
             </select>
           </label>
@@ -455,7 +455,7 @@ export function VideoPlayerPanel({
           {subtitles.length > 0 && (
             <label className="flex items-center gap-1 rounded-lg border border-border bg-surface-2/70 px-2 py-1">
               <Captions className="h-3 w-3 text-ok" />
-              <select aria-label="Video captions" value={selectedSubLang} onChange={(e) => setSelectedSubLang(e.target.value)} className="bg-transparent text-[11px] outline-none">
+              <select aria-label="Video captions" value={selectedSubLang} onChange={(e) => setSelectedSubLang(e.target.value)} className="bg-transparent text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] rounded">
                 <option value="off" className="bg-surface">CC Off</option>
                 {subtitles.map((s) => <option key={s.language} value={s.language} className="bg-surface">{s.label || s.language}</option>)}
               </select>

@@ -299,7 +299,7 @@ export function WindowsPcRemoteCard({
             onChange={(e) => setToastTitle(e.target.value)}
             placeholder="Toast title"
             aria-label="Toast title"
-            className="w-full rounded-lg border border-border bg-bg/80 px-2.5 py-1.5 text-xs text-text outline-none focus:border-accent"
+            className="w-full rounded-lg border border-border bg-bg/80 px-2.5 py-1.5 text-xs text-text outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
           />
           <div className="flex gap-2">
             <input
@@ -307,7 +307,7 @@ export function WindowsPcRemoteCard({
               onChange={(e) => setToastBody(e.target.value)}
               placeholder="Notification message..."
               aria-label="Toast message"
-              className="flex-1 rounded-lg border border-border bg-bg/80 px-2.5 py-1.5 text-xs text-text outline-none focus:border-accent"
+              className="flex-1 rounded-lg border border-border bg-bg/80 px-2.5 py-1.5 text-xs text-text outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
             />
             <button
               type="submit"

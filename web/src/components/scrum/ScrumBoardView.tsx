@@ -371,7 +371,7 @@ export function ScrumBoardView({ initialIssueKey = null }: ScrumBoardViewProps) 
           <div className="w-full max-w-lg rounded-2xl border border-border bg-surface p-3 space-y-2" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2 border-b border-border pb-2">
               <Search className="h-4 w-4 text-text-muted" aria-hidden="true" />
-              <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search key, title, repo, label…" className="flex-1 bg-transparent text-sm text-text outline-none" />
+              <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search key, title, repo, label…" className="flex-1 bg-transparent text-sm text-text outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] rounded" />
             </div>
             <div className="max-h-64 space-y-1 overflow-y-auto">
               {filtered.slice(0, 12).map((t) => (

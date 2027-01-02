@@ -211,7 +211,7 @@ export function TvRemoteCard({
                 setDraft("");
               }}
             >
-              <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Send text to TV..." className="flex-1 rounded-xl border border-border bg-bg/80 px-3 py-2 text-xs text-text outline-none focus:border-sky-400" />
+              <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Send text to TV..." className="flex-1 rounded-xl border border-border bg-bg/80 px-3 py-2 text-xs text-text outline-none focus:border-sky-400 focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]" />
               <button type="submit" aria-label="Send text" className="inline-flex items-center gap-1 rounded-xl bg-sky-500 px-3 py-2 text-xs font-semibold text-on-accent hover:bg-sky-400">
                 <Send className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
