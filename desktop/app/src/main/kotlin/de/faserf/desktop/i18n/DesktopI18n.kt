@@ -41,10 +41,10 @@ object DesktopI18n {
         else -> MODE_SYSTEM
     }
 
-    private val _systemLocale = MutableStateFlow(Locale.getDefault())
+    private val _systemLocale = MutableStateFlow(Locale.getDefault(Locale.Category.DISPLAY))
     val systemLocale: StateFlow<Locale> = _systemLocale.asStateFlow()
 
-    fun refreshSystemLocale(locale: Locale = Locale.getDefault()) {
+    fun refreshSystemLocale(locale: Locale = Locale.getDefault(Locale.Category.DISPLAY)) {
         _systemLocale.value = locale
     }
 

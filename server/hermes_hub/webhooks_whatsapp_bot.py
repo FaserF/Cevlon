@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import random
@@ -260,10 +261,16 @@ def log_bg_task_result(task: asyncio.Task[object], label: str) -> None:
         log.error("Background WhatsApp task '%s' failed: %s", label, exc)
 
 
+def _append_whatsapp_jsonl_sync(target: str, record: dict[str, Any]) -> bool:
+    if not os.path.isdir(os.path.dirname(target)):
+        return False
+    with open(target, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+    return True
+
+
 async def append_whatsapp_jsonl(record: dict[str, Any]) -> bool:
     """Append an inbound WhatsApp message record to the first writable RAG JSONL path."""
-    import json
-
     for path in (
         os.getenv("WHATSAPP_KNOWLEDGE_JSONL", ""),
         os.path.join(os.getenv("HERMES_DATA_DIR", "/hermes-data"), "knowledge/whatsapp_messages.jsonl"),
@@ -273,16 +280,8 @@ async def append_whatsapp_jsonl(record: dict[str, Any]) -> bool:
     ):
         if not path:
             continue
-
-        def _append_wa(target: str = path) -> bool:
-            if not os.path.isdir(os.path.dirname(target)):
-                return False
-            with open(target, "a", encoding="utf-8") as fh:
-                fh.write(json.dumps(record, ensure_ascii=False) + "\n")
-            return True
-
         try:
-            if await asyncio.to_thread(_append_wa):
+            if await asyncio.to_thread(_append_whatsapp_jsonl_sync, path, record):
                 return True
         except Exception as exc:
             log.debug("Could not write WhatsApp event to %s: %s", path, exc)

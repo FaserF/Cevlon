@@ -55,6 +55,18 @@ def _get_loop_lock(table: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, a
     return lock
 
 
+def _read_legacy_bookmarks_sync(path: Path) -> dict[str, Any] | None:
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+def _mark_legacy_bookmarks_migrated_sync(path: Path) -> None:
+    migrated_path = path.with_suffix(".json.migrated")
+    if not migrated_path.exists():
+        path.replace(migrated_path)
+    else:
+        path.replace(path.with_name(f"{path.stem}.{_now_ms()}.json.migrated"))
+
+
 class MusicBookmarksStore:
     """Thread-safe DB-backed store with automatic legacy JSON migration and sync fallback."""
 
@@ -88,11 +100,8 @@ class MusicBookmarksStore:
                 self._migrated = True
                 return
 
-            def _read_legacy() -> dict[str, Any] | None:
-                return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
-
             try:
-                data = await asyncio.to_thread(_read_legacy)
+                data = await asyncio.to_thread(_read_legacy_bookmarks_sync, path)
             except FileNotFoundError:
                 self._migrated = True
                 return
@@ -108,16 +117,8 @@ class MusicBookmarksStore:
                 return
             await self._aimport_state_unlocked(data)
             self._migrated = True
-
-            def _mark_migrated() -> None:
-                migrated_path = path.with_suffix(".json.migrated")
-                if not migrated_path.exists():
-                    path.replace(migrated_path)
-                else:
-                    path.replace(path.with_name(f"{path.stem}.{_now_ms()}.json.migrated"))
-
             try:
-                await asyncio.to_thread(_mark_migrated)
+                await asyncio.to_thread(_mark_legacy_bookmarks_migrated_sync, path)
             except OSError as exc:
                 _LOGGER.debug("Could not rename migrated legacy JSON %s: %s", path, exc)
 

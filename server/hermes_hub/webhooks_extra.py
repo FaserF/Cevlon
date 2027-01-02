@@ -55,6 +55,11 @@ if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
 
+def _append_trigger_file_sync(trigger_file: str) -> None:
+    with open(trigger_file, "a", encoding="utf-8") as f:
+        f.write(f"{time.time()}\n")
+
+
 @extra_webhook_routes.post("/api/webhook/cloudplow")
 async def cloudplow_webhook(request: web.Request) -> web.Response:
     """Trigger immediate Cloudplow evacuation (local NVMe -> Google Drive)."""
@@ -69,12 +74,7 @@ async def cloudplow_webhook(request: web.Request) -> web.Response:
         return auth_err
     trigger_file = "/data/cloudplow.trigger"
     try:
-
-        def _append_cloudplow() -> None:
-            with open(trigger_file, "a", encoding="utf-8") as f:
-                f.write(f"{time.time()}\n")
-
-        await asyncio.to_thread(_append_cloudplow)
+        await asyncio.to_thread(_append_trigger_file_sync, trigger_file)
         log.info("Cloudplow immediate evacuation triggered via /api/webhook/cloudplow")
         return web.json_response({"ok": True, "service": "cloudplow-instant-trigger", "timestamp": time.time()})
     except Exception as exc:

@@ -200,6 +200,11 @@ async def google_calendar_webhook(request: web.Request) -> web.Response:
     return web.Response(status=200)
 
 
+def _append_cloudplow_trigger_sync(path: str = "/data/cloudplow.trigger") -> None:
+    with open(path, "a", encoding="utf-8") as tf:
+        tf.write(f"{time.time()}\n")
+
+
 @webhook_routes.post("/api/webhook/arr")
 async def arr_webhook(request: web.Request) -> web.Response:
     """Handle Sonarr, Radarr, and Lidarr webhook events."""
@@ -232,11 +237,7 @@ async def arr_webhook(request: web.Request) -> web.Response:
                 thread_id=TOPIC_MEDIA,
             )
         try:
-            def _append_trigger() -> None:
-                with open("/data/cloudplow.trigger", "a", encoding="utf-8") as tf:
-                    tf.write(f"{time.time()}\n")
-
-            await asyncio.to_thread(_append_trigger)
+            await asyncio.to_thread(_append_cloudplow_trigger_sync)
             log.info("Triggered immediate Cloudplow evacuation for %s (%s)", title, event_type)
         except Exception as exc:
             log.warning("Could not write cloudplow trigger: %s", exc)
