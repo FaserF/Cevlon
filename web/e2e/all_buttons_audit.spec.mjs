@@ -70,7 +70,14 @@ async function runFallbackAudit(page, routeLabel, errs, allowlistLabels) {
     const loc = page.locator(`[data-cevlon-btn-idx="${t.idx}"]`).first();
     const box = await loc.boundingBox({ timeout: 2000 }).catch(() => null);
     if (!box) continue;
-    await loc.click({ timeout: 2000 }).catch(() => null);
+    let clickErr = null;
+    await loc.click({ timeout: 2000 }).catch((e) => {
+      clickErr = e;
+    });
+    if (clickErr) {
+      errs.push(`[${routeLabel}] [CLICK_FAILED] button="${t.label}": ${clickErr.message.split("\n")[0]}`);
+      continue;
+    }
     await page.waitForTimeout(150);
     const after = await page.evaluate(() => ({
       url: location.href,
