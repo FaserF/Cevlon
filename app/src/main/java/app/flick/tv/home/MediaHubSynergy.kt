@@ -3,6 +3,7 @@ package app.flick.tv.home
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -10,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -139,10 +141,9 @@ internal fun GlobalNowPlayingOverlay(
         hasActiveVideo = videoUi?.activePlayingItem != null,
         externalMediaActive = media.isActive,
     )
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().background(Color(0xF2080C16))) {
         when (resolved) {
             UnifiedMediaSourceKind.NATIVE_MUSIC -> {
-                de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = true, onBack = onDismiss)
                 TvNowPlayingScreen(controller = controller, onBack = onDismiss)
             }
             UnifiedMediaSourceKind.NATIVE_VIDEO -> {
@@ -177,7 +178,6 @@ internal fun GlobalNowPlayingOverlay(
                 )
             }
             UnifiedMediaSourceKind.NONE -> {
-                de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = true, onBack = onDismiss)
                 TvNowPlayingScreen(controller = controller, onBack = onDismiss)
             }
         }

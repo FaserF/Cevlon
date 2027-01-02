@@ -3,6 +3,8 @@ package de.faserf.mediahub.accounts
 
 import de.faserf.mediahub.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -103,14 +106,18 @@ fun PrivacyAndTierControlsCard(
                     Text(stringResource(R.string.media_recheck_tier))
                 }
             }
+            var freeTierFocused by remember { mutableStateOf(false) }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
+                    .onFocusChanged { freeTierFocused = it.isFocused }
+                    .background(if (freeTierFocused) Color.White.copy(alpha = 0.14f) else Color.Transparent, RoundedCornerShape(10.dp))
+                    .border(if (freeTierFocused) 1.5.dp else 0.dp, if (freeTierFocused) Color.White.copy(alpha = 0.85f) else Color.Transparent, RoundedCornerShape(10.dp))
                     .clickable {
                         privacy = vault.updatePrivacy { it.copy(strictFreeTierFiltering = !it.strictFreeTierFiltering) }
                     }
-                    .padding(vertical = 2.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -129,14 +136,18 @@ fun PrivacyAndTierControlsCard(
                     },
                 )
             }
+            var incognitoFocused by remember { mutableStateOf(false) }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
+                    .onFocusChanged { incognitoFocused = it.isFocused }
+                    .background(if (incognitoFocused) Color.White.copy(alpha = 0.14f) else Color.Transparent, RoundedCornerShape(10.dp))
+                    .border(if (incognitoFocused) 1.5.dp else 0.dp, if (incognitoFocused) Color.White.copy(alpha = 0.85f) else Color.Transparent, RoundedCornerShape(10.dp))
                     .clickable {
                         privacy = vault.updatePrivacy { it.copy(incognitoMode = !it.incognitoMode) }
                     }
-                    .padding(vertical = 2.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -155,10 +166,14 @@ fun PrivacyAndTierControlsCard(
                     },
                 )
             }
+            var hubSyncFocused by remember { mutableStateOf(false) }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
+                    .onFocusChanged { hubSyncFocused = it.isFocused }
+                    .background(if (hubSyncFocused) Color.White.copy(alpha = 0.14f) else Color.Transparent, RoundedCornerShape(10.dp))
+                    .border(if (hubSyncFocused) 1.5.dp else 0.dp, if (hubSyncFocused) Color.White.copy(alpha = 0.85f) else Color.Transparent, RoundedCornerShape(10.dp))
                     .clickable {
                         val next = !sharingEnabled
                         privacy = vault.updatePrivacy {
@@ -169,7 +184,7 @@ fun PrivacyAndTierControlsCard(
                             )
                         }
                     }
-                    .padding(vertical = 2.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {

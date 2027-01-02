@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.mediahub.tv
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -10,6 +11,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
@@ -53,10 +55,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
@@ -155,6 +161,11 @@ fun TvNowPlayingScreen(
         label = "tv_oled_blackout_alpha",
     )
 
+    val overlayFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { overlayFocusRequester.requestFocus() } }
+    BackHandler(enabled = oledBlackout || handleBack) {
+        if (oledBlackout) { oledBlackout = false; lastActivityMs = System.currentTimeMillis() } else onBack()
+    }
     val backState = rememberPredictiveBackScrubState(enabled = oledBlackout || handleBack) {
         if (oledBlackout) { oledBlackout = false; lastActivityMs = System.currentTimeMillis() } else onBack()
     }
@@ -163,9 +174,15 @@ fun TvNowPlayingScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .background(Color(0xF2080C16))
+                .focusGroup()
                 .onPreviewKeyEvent { ev ->
                     if (ev.type == KeyEventType.KeyDown) {
                         lastActivityMs = System.currentTimeMillis()
+                        if (ev.key == Key.Back || ev.key == Key.Escape) {
+                            if (oledBlackout) oledBlackout = false else onBack()
+                            return@onPreviewKeyEvent true
+                        }
                         if (oledBlackout) { oledBlackout = false; return@onPreviewKeyEvent true }
                         if (!chromeVisible) { chromeVisible = true; return@onPreviewKeyEvent true }
                     }
@@ -196,7 +213,7 @@ fun TvNowPlayingScreen(
                             includeCanvas = false,
                             isTv = true,
                             onSelect = controller::setSongVideoMode,
-                            modifier = Modifier.graphicsLayer { alpha = chromeAlpha },
+                            modifier = Modifier.focusRequester(overlayFocusRequester).graphicsLayer { alpha = chromeAlpha },
                         )
                         if (ui.visualMode == PlayerVisualMode.VIDEO) {
                             InlineMusicVideoSurface(

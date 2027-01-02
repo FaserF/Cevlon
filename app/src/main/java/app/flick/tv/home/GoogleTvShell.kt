@@ -423,19 +423,33 @@ fun GoogleTvTopTabs(
                 val showHeaderPill = showMiniPlayer && !homeStageOwnsNowPlaying &&
                     nowPlayingEnvelope?.isActive == true && screenWidthDp >= 900
                 if (showHeaderPill && nowPlayingEnvelope != null) {
-                    de.faserf.designsystem.media.FaserfOmnipresentMiniPlayer(
-                        envelope = nowPlayingEnvelope,
-                        presentation = de.faserf.designsystem.media.MiniPlayerPresentation.TV_TOP_PILL,
-                        onOpenPlayer = onOpenNowPlaying,
-                        onTogglePlayPause = {
-                            if (onToggleNowPlayingPlayPause != null) onToggleNowPlayingPlayPause()
-                            else if (nowPlayingEnvelope.source == de.faserf.designsystem.media.NowPlayingSource.MUSIC) {
-                                playbackController?.togglePlayPause()
-                            } else onOpenNowPlaying()
-                        },
-                        showQuickRemote = false,
-                        modifier = if (screenWidthDp < 1100) Modifier.widthIn(max = 156.dp) else Modifier,
-                    )
+                    if (screenWidthDp >= 1100) {
+                        de.faserf.designsystem.media.FaserfOmnipresentMiniPlayer(
+                            envelope = nowPlayingEnvelope,
+                            presentation = de.faserf.designsystem.media.MiniPlayerPresentation.TV_TOP_PILL,
+                            onOpenPlayer = onOpenNowPlaying,
+                            onTogglePlayPause = {
+                                if (onToggleNowPlayingPlayPause != null) onToggleNowPlayingPlayPause()
+                                else if (nowPlayingEnvelope.source == de.faserf.designsystem.media.NowPlayingSource.MUSIC) {
+                                    playbackController?.togglePlayPause()
+                                } else onOpenNowPlaying()
+                            },
+                            showQuickRemote = false,
+                        )
+                    } else {
+                        Box {
+                            MinimalIconButton(
+                                icon = Icons.Default.MusicNote,
+                                desc = "Now Playing: ${nowPlayingEnvelope.title}",
+                                onClick = onOpenNowPlaying,
+                            )
+                            if (nowPlayingEnvelope.isPlaying) {
+                                Box(
+                                    Modifier.align(Alignment.TopEnd).offset(x = (-3).dp, y = 4.dp).size(8.dp).clip(CircleShape).background(M3ExpressiveTokens.AccentPrimary),
+                                )
+                            }
+                        }
+                    }
                 }
                 if (onOpenQuickRemote != null) {
                     MinimalIconButton(

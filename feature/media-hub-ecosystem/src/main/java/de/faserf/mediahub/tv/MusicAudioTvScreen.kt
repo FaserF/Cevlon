@@ -159,6 +159,8 @@ fun MusicAudioTvScreen(
     var activeCollection by remember { mutableStateOf<MusicCollectionDetail?>(null) }
     var activeArtist by remember { mutableStateOf<MusicArtistDetail?>(null) }
     val entryFocus = remember { FocusRequester() }
+    val bodyFocus = remember { FocusRequester() }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
 
     var discovery by remember { mutableStateOf<SmartMusicDiscovery?>(null) }
     var aiPlaylistShelf by remember { mutableStateOf<MusicRecShelf?>(null) }
@@ -273,7 +275,7 @@ fun MusicAudioTvScreen(
         Box(modifier = Modifier.fillMaxSize().padding(horizontal = if (embeddedInLauncher) 44.dp else 36.dp).then(if (!embeddedInLauncher) Modifier.focusRequester(entryFocus) else Modifier)) {
                     when (activePanel) {
                         TvMusicPanel.ACCOUNTS -> if (configStore != null) {
-                            TvConnectedAccountsTab(configStore, onOpenQrLogin) { if (it.ok) linkedAccountCount = it.connectedCount }
+                            TvConnectedAccountsTab(configStore, onOpenQrLogin, entryFocusRequester = bodyFocus) { if (it.ok) linkedAccountCount = it.connectedCount }
                         }
                         TvMusicPanel.STUDIO -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 110.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                             item { AudioLabSection(ui, controller, configStore) }
@@ -320,6 +322,7 @@ fun MusicAudioTvScreen(
                                                 { playRecItem(it) },
                                                 { item -> controller.searchCatalog(item.spotifyQuery.ifBlank { "${item.artist} ${item.title}" }.trim(), ui.activeProviderFilter); activeTab = MusicTvHubTab.SEARCH },
                                                 { triggerMoodMix(activeMood) },
+                                                primaryFocusRequester = bodyFocus,
                                             )
                                         },
                                     )
@@ -352,7 +355,13 @@ fun MusicAudioTvScreen(
                     onSelectTab = { activePanel = TvMusicPanel.NONE; activeTab = it },
                     onOpenSources = { showSourceDialog = true }, onOpenOptions = { showOptionsSheet = true },
                     onOpenNowPlaying = openNowPlaying, onTogglePlayPause = controller::togglePlayPause,
-                    onMoveToHeader = onMoveToHeader, controller = controller,
+                    onMoveToHeader = onMoveToHeader,
+                    onMoveDown = {
+                        if (runCatching { bodyFocus.requestFocus() }.isFailure) {
+                            focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Next)
+                        }
+                    },
+                    controller = controller,
                 )
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     tvMusicBody()

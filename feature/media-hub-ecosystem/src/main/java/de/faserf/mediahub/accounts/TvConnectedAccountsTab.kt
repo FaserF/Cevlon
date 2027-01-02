@@ -28,6 +28,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
@@ -91,6 +93,7 @@ fun TvZeroAccountsBanner(
 fun TvConnectedAccountsTab(
     configStore: EcosystemConfigStore,
     onOpenQrLogin: () -> Unit = {},
+    entryFocusRequester: FocusRequester? = null,
     onStatusUpdated: (HubAccountsSnapshot) -> Unit = {},
 ) {
     val client = remember(configStore) { HubAccountsClient(configStore) }
@@ -223,7 +226,10 @@ fun TvConnectedAccountsTab(
                     if (snap?.authenticated == false) {
                         Button(onClick = onOpenQrLogin) { Text(stringResource(R.string.media_sign_in_ha_qr)) }
                     }
-                    OutlinedButton(onClick = { refresh() }) { Text(stringResource(R.string.media_refresh)) }
+                    OutlinedButton(
+                        onClick = { refresh() },
+                        modifier = if (entryFocusRequester != null) Modifier.focusRequester(entryFocusRequester) else Modifier,
+                    ) { Text(stringResource(R.string.media_refresh)) }
                 }
             }
         }

@@ -24,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -81,6 +83,7 @@ internal fun MusicHeroSpotlight(
     onPlayMix: (MusicRecItem) -> Unit,
     onSearchNative: (MusicRecItem) -> Unit,
     onGenerateMoodMix: () -> Unit,
+    primaryFocusRequester: FocusRequester? = null,
     modifier: Modifier = Modifier,
 ) {
     val (badgeText, accent) = resolveMusicSourceBadge(item?.source, sourceLabel)
@@ -167,13 +170,20 @@ internal fun MusicHeroSpotlight(
                 )
             }
             Column(Modifier.width(196.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.End) {
-                HeroCtaButton("Play Mix", Icons.Default.PlayArrow, accent, M3ExpressiveTokens.SurfaceBase) {
+                HeroCtaButton(
+                    "Play Mix",
+                    Icons.Default.PlayArrow,
+                    accent,
+                    M3ExpressiveTokens.SurfaceBase,
+                    modifier = if (primaryFocusRequester != null) Modifier.focusRequester(primaryFocusRequester) else Modifier,
+                ) {
                     if (item != null) onPlayMix(item) else onGenerateMoodMix()
                 }
                 androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
                 HeroCtaButton(
                     if (isGenerating) "Mixing…" else "Mood Mix",
-                    Icons.Default.AutoAwesome, Color.White.copy(alpha = 0.14f), Color.White, onGenerateMoodMix,
+                    Icons.Default.AutoAwesome, Color.White.copy(alpha = 0.14f), Color.White,
+                    onClick = onGenerateMoodMix,
                 )
             }
         }
@@ -186,11 +196,12 @@ private fun HeroCtaButton(
     icon: ImageVector,
     containerColor: Color,
     contentColor: Color,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().height(33.dp),
+        modifier = modifier.fillMaxWidth().height(33.dp),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(10.dp)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = containerColor, contentColor = contentColor,
