@@ -160,6 +160,7 @@ fun MusicAudioTvScreen(
     var activeArtist by remember { mutableStateOf<MusicArtistDetail?>(null) }
     val entryFocus = remember { FocusRequester() }
     val bodyFocus = remember { FocusRequester() }
+    val scrolledBodyFocus = remember { FocusRequester() }
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
 
     var discovery by remember { mutableStateOf<SmartMusicDiscovery?>(null) }
@@ -325,10 +326,11 @@ fun MusicAudioTvScreen(
                                                 primaryFocusRequester = bodyFocus,
                                             )
                                         },
+                                        scrolledFocusRequester = scrolledBodyFocus,
                                     )
                                 }
-                                MusicTvHubTab.SEARCH -> SearchSection(ui, controller) { t, q -> controller.playTrack(t, q); openNowPlaying() }
-                                MusicTvHubTab.RADIO_PODS -> RadioTvSection(ui, controller) { t, q -> controller.playTrack(t, q); openNowPlaying() }
+                                MusicTvHubTab.SEARCH -> SearchSection(ui, controller, entryFocusRequester = bodyFocus) { t, q -> controller.playTrack(t, q); openNowPlaying() }
+                                MusicTvHubTab.RADIO_PODS -> RadioTvSection(ui, controller, entryFocusRequester = bodyFocus) { t, q -> controller.playTrack(t, q); openNowPlaying() }
                             }
                         }
                     }
@@ -357,9 +359,9 @@ fun MusicAudioTvScreen(
                     onOpenNowPlaying = openNowPlaying, onTogglePlayPause = controller::togglePlayPause,
                     onMoveToHeader = onMoveToHeader,
                     onMoveDown = {
-                        if (runCatching { bodyFocus.requestFocus() }.isFailure) {
-                            focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Next)
-                        }
+                        runCatching { bodyFocus.requestFocus() }.isSuccess ||
+                            runCatching { scrolledBodyFocus.requestFocus() }.isSuccess ||
+                            focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down)
                     },
                     controller = controller,
                 )

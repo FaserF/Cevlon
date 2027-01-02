@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -26,6 +28,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -72,9 +77,10 @@ import de.faserf.designsystem.tokens.FaserfDarkColors
 internal val AI_MUSIC_MOODS: List<String> = listOf("Focus", "Chill", "Workout", "Synthwave", "Party")
 
 @Composable
-internal fun ActionChip(label: String, selected: Boolean = false, onClick: () -> Unit) {
+internal fun ActionChip(label: String, selected: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
+        modifier = modifier,
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (selected) M3ExpressiveTokens.AccentPrimary else M3ExpressiveTokens.SurfaceContainer.copy(alpha = 0.40f),
@@ -87,12 +93,18 @@ internal fun ActionChip(label: String, selected: Boolean = false, onClick: () ->
 }
 
 @Composable
-internal fun MoodChipRow(activeMood: String, isGenerating: Boolean, onSelectMood: (String) -> Unit) {
+internal fun MoodChipRow(
+    activeMood: String,
+    isGenerating: Boolean,
+    onSelectMood: (String) -> Unit,
+    firstChipFocusRequester: FocusRequester? = null,
+) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
-        items(AI_MUSIC_MOODS, key = { it }) { mood ->
+        itemsIndexed(AI_MUSIC_MOODS, key = { _, m -> m }) { idx, mood ->
             val selected = activeMood.equals(mood, ignoreCase = true)
             Surface(
                 onClick = { onSelectMood(mood) },
+                modifier = if (idx == 0 && firstChipFocusRequester != null) Modifier.focusRequester(firstChipFocusRequester) else Modifier,
                 shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
                 colors = ClickableSurfaceDefaults.colors(
                     containerColor = if (selected) M3ExpressiveTokens.AccentTertiary else M3ExpressiveTokens.SurfaceContainerLow.copy(alpha = 0.40f),
@@ -165,11 +177,22 @@ internal fun ShelvesAndLibrarySection(
     onPlayRec: (MusicRecItem) -> Unit = {},
     bannerContent: (@Composable () -> Unit)? = null,
     heroContent: (@Composable () -> Unit)? = null,
+    scrolledFocusRequester: FocusRequester? = null,
 ) {
     val filteredServerTracks = ui.serverMusic.tracks.filter { ui.activeProviderFilter.matchesTrack(it) }
+    val listState = rememberLazyListState()
+    val nonFocusableKeys = remember {
+        setOf("music_banner", "lib_banner", "pair_banner", "lib_err", "lib_hdr", "srv_hdr", "loc_hdr", "empty_state")
+    }
+    val firstVisibleKey by remember(listState) {
+        derivedStateOf {
+            listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key !in nonFocusableKeys }?.key
+        }
+    }
     if (isLibrary) {
         val filteredLibrary = ui.libraryTracks.filter { ui.activeProviderFilter.matchesTrack(it) }
         LazyColumn(
+            state = listState,
             verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(top = 8.dp, bottom = 110.dp),
         ) {
@@ -185,36 +208,62 @@ internal fun ShelvesAndLibrarySection(
                         Text("No tracks loaded for ${ui.activeProviderFilter.label} yet.", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp)
                     }
                 } else {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) { items(filteredLibrary.mapIndexed { i, t -> i to t }, key = { (i, t) -> "lib_${i}_${t.source}_${t.id}" }) { (_, t) -> TrackCard(t) { onPlay(t, filteredLibrary) } } }
+                    val bindHere = scrolledFocusRequester != null && firstVisibleKey == "lib_row"
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        itemsIndexed(filteredLibrary, key = { i, t -> "lib_${i}_${t.source}_${t.id}" }) { idx, t ->
+                            TrackCard(t, if (bindHere && idx == 0) Modifier.focusRequester(scrolledFocusRequester!!) else Modifier) { onPlay(t, filteredLibrary) }
+                        }
+                    }
                 }
             }
             if (filteredServerTracks.isNotEmpty()) {
                 item(key = "srv_hdr") { Text("${ui.serverMusic.serverName.ifBlank { "Jellyfin" }} Music", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
-                item(key = "srv_row") { LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) { items(filteredServerTracks.mapIndexed { i, t -> i to t }, key = { (i, t) -> "srv_${i}_${t.id}" }) { (_, t) -> TrackCard(t) { onPlay(t, filteredServerTracks) } } } }
+                item(key = "srv_row") {
+                    val bindHere = scrolledFocusRequester != null && firstVisibleKey == "srv_row"
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        itemsIndexed(filteredServerTracks, key = { i, t -> "srv_${i}_${t.id}" }) { idx, t ->
+                            TrackCard(t, if (bindHere && idx == 0) Modifier.focusRequester(scrolledFocusRequester!!) else Modifier) { onPlay(t, filteredServerTracks) }
+                        }
+                    }
+                }
             }
             if (ui.localTracks.isNotEmpty()) {
                 item(key = "loc_hdr") { Text(stringResource(R.string.mediahub_local_offline_audio), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
                 item(key = "loc_row") {
                     val locals = ui.localTracks.map { loc -> PlaybackTrack(id = loc.id, uri = loc.uri, title = loc.title, artist = loc.artist, album = "Local Audio", durationMs = loc.durationMs, source = "local") }
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) { items(locals.mapIndexed { i, t -> i to t }, key = { (i, t) -> "loc_${i}_${t.id}" }) { (_, t) -> TrackCard(t) { onPlay(t, locals) } } }
+                    val bindHere = scrolledFocusRequester != null && firstVisibleKey == "loc_row"
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        itemsIndexed(locals, key = { i, t -> "loc_${i}_${t.id}" }) { idx, t ->
+                            TrackCard(t, if (bindHere && idx == 0) Modifier.focusRequester(scrolledFocusRequester!!) else Modifier) { onPlay(t, locals) }
+                        }
+                    }
                 }
             }
         }
         return
     }
 
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 110.dp)) {
+    LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 110.dp)) {
         if (bannerContent != null) item(key = "music_banner") { bannerContent() }
         if (heroContent != null) item(key = "music_hero") { heroContent() }
         if (ui.catalogError.isNotBlank()) item(key = "pair_banner") { PairMediaHubBanner(ui.catalogError, onOpenQrLogin, onRetry) }
-        item(key = "mood_chips") { MoodChipRow(activeMood, isGeneratingMood, onSelectMood) }
+        item(key = "mood_chips") {
+            MoodChipRow(
+                activeMood,
+                isGeneratingMood,
+                onSelectMood,
+                firstChipFocusRequester = if (scrolledFocusRequester != null && firstVisibleKey == "mood_chips") scrolledFocusRequester else null,
+            )
+        }
         if (aiPlaylistShelf != null && aiPlaylistShelf.items.isNotEmpty()) {
-            item(key = "ai_mix_${aiPlaylistShelf.id}") {
+            val shelfKey = "ai_mix_${aiPlaylistShelf.id}"
+            item(key = shelfKey) {
+                val bindHere = scrolledFocusRequester != null && firstVisibleKey == shelfKey
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     RecShelfHeader(aiPlaylistShelf.title, aiPlaylistShelf.badge, aiPlaylistShelf.items.size)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(aiPlaylistShelf.items, key = { "${aiPlaylistShelf.id}_${it.id}" }) { rec ->
-                            MusicRecCard(rec, onFocused = { onRecFocused(rec) }, onClick = { onPlayRec(rec) })
+                        itemsIndexed(aiPlaylistShelf.items, key = { _, it -> "${aiPlaylistShelf.id}_${it.id}" }) { idx, rec ->
+                            MusicRecCard(rec, if (bindHere && idx == 0) Modifier.focusRequester(scrolledFocusRequester!!) else Modifier, onFocused = { onRecFocused(rec) }, onClick = { onPlayRec(rec) })
                         }
                     }
                 }
@@ -222,11 +271,13 @@ internal fun ShelvesAndLibrarySection(
         }
         val recShelves = discovery?.shelves.orEmpty().filter { it.items.isNotEmpty() }
         items(recShelves, key = { "rec_${it.id}" }) { shelf ->
+            val shelfKey = "rec_${shelf.id}"
+            val bindHere = scrolledFocusRequester != null && firstVisibleKey == shelfKey
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 RecShelfHeader(shelf.title, shelf.badge, shelf.items.size)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(shelf.items, key = { "${shelf.id}_${it.id}" }) { rec ->
-                        MusicRecCard(rec, onFocused = { onRecFocused(rec) }, onClick = { onPlayRec(rec) })
+                    itemsIndexed(shelf.items, key = { _, it -> "${shelf.id}_${it.id}" }) { idx, rec ->
+                        MusicRecCard(rec, if (bindHere && idx == 0) Modifier.focusRequester(scrolledFocusRequester!!) else Modifier, onFocused = { onRecFocused(rec) }, onClick = { onPlayRec(rec) })
                     }
                 }
             }
@@ -235,11 +286,15 @@ internal fun ShelvesAndLibrarySection(
             val items = shelf.items.map { it.toPlaybackTrack() }.filter { ui.activeProviderFilter.matchesTrack(it) }
             if (items.isEmpty()) null else shelf.id to (shelf.title to items)
         }
-        items(filteredProviderShelves, key = { "multi_${it.first}" }) { (_, titleAndItems) ->
+        items(filteredProviderShelves, key = { "multi_${it.first}" }) { (id, titleAndItems) ->
+            val shelfKey = "multi_$id"
+            val bindHere = scrolledFocusRequester != null && firstVisibleKey == shelfKey
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 RecShelfHeader(titleAndItems.first, ui.activeProviderFilter.shortLabel, titleAndItems.second.size)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    items(titleAndItems.second, key = { "${it.source}_${it.id}" }) { t -> TrackCard(t) { onPlay(t, titleAndItems.second) } }
+                    itemsIndexed(titleAndItems.second, key = { _, it -> "${it.source}_${it.id}" }) { idx, t ->
+                        TrackCard(t, if (bindHere && idx == 0) Modifier.focusRequester(scrolledFocusRequester!!) else Modifier) { onPlay(t, titleAndItems.second) }
+                    }
                 }
             }
         }
@@ -248,20 +303,25 @@ internal fun ShelvesAndLibrarySection(
             if (items.isEmpty()) null else shelf.copy(items = items)
         }
         items(filteredHomeShelves, key = { "hub_${it.id}" }) { shelf ->
+            val shelfKey = "hub_${shelf.id}"
+            val bindHere = scrolledFocusRequester != null && firstVisibleKey == shelfKey
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 RecShelfHeader(shelf.title, "Media Hub", shelf.items.size)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    items(shelf.items, key = { "${shelf.id}_${it.id}" }) { t -> TrackCard(t) { onPlay(t, shelf.items) } }
+                    itemsIndexed(shelf.items, key = { _, it -> "${shelf.id}_${it.id}" }) { idx, t ->
+                        TrackCard(t, if (bindHere && idx == 0) Modifier.focusRequester(scrolledFocusRequester!!) else Modifier) { onPlay(t, shelf.items) }
+                    }
                 }
             }
         }
         if (filteredServerTracks.isNotEmpty()) {
             item(key = "server_music_rail") {
+                val bindHere = scrolledFocusRequester != null && firstVisibleKey == "server_music_rail"
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     RecShelfHeader("${ui.serverMusic.serverName.ifBlank { "Jellyfin" }} Music", "Direct", filteredServerTracks.size)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        items(filteredServerTracks.mapIndexed { i, t -> i to t }, key = { (i, t) -> "srv_home_${i}_${t.id}" }) { (_, t) ->
-                            TrackCard(t) { onPlay(t, filteredServerTracks) }
+                        itemsIndexed(filteredServerTracks, key = { i, t -> "srv_home_${i}_${t.id}" }) { idx, t ->
+                            TrackCard(t, if (bindHere && idx == 0) Modifier.focusRequester(scrolledFocusRequester!!) else Modifier) { onPlay(t, filteredServerTracks) }
                         }
                     }
                 }
@@ -283,6 +343,7 @@ internal fun ShelvesAndLibrarySection(
 internal fun SearchSection(
     ui: NativePlayerUiState,
     controller: FaserfPlaybackController,
+    entryFocusRequester: FocusRequester? = null,
     onPlay: (PlaybackTrack, List<PlaybackTrack>) -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
@@ -302,7 +363,9 @@ internal fun SearchSection(
                     cursorBrush = SolidColor(M3ExpressiveTokens.AccentPrimary),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { controller.searchCatalog(query, ui.activeProviderFilter) }),
-                    modifier = Modifier.fillMaxWidth().onFocusChanged { inputFocused = it.isFocused },
+                    modifier = Modifier.fillMaxWidth()
+                        .then(if (entryFocusRequester != null) Modifier.focusRequester(entryFocusRequester) else Modifier)
+                        .onFocusChanged { inputFocused = it.isFocused },
                 )
             }
             ActionChip("Search") { controller.searchCatalog(query, ui.activeProviderFilter) }
@@ -329,6 +392,7 @@ internal fun SearchSection(
 internal fun RadioTvSection(
     ui: NativePlayerUiState,
     controller: FaserfPlaybackController,
+    entryFocusRequester: FocusRequester? = null,
     onPlay: (PlaybackTrack, List<PlaybackTrack>) -> Unit,
 ) {
     val radioTracks = ui.radioStations.map { st ->
@@ -345,10 +409,15 @@ internal fun RadioTvSection(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Live Radio (HTTPS • ${radioTracks.size})", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         if (radioTracks.isEmpty()) {
-            ActionChip("Load Stations") { controller.refreshRadioTop() }
+            ActionChip(
+                "Load Stations",
+                modifier = if (entryFocusRequester != null) Modifier.focusRequester(entryFocusRequester) else Modifier,
+            ) { controller.refreshRadioTop() }
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                items(radioTracks, key = { it.id }) { t -> TrackCard(t) { onPlay(t, radioTracks) } }
+                itemsIndexed(radioTracks, key = { _, it -> it.id }) { idx, t ->
+                    TrackCard(t, if (idx == 0 && entryFocusRequester != null) Modifier.focusRequester(entryFocusRequester) else Modifier) { onPlay(t, radioTracks) }
+                }
             }
         }
     }

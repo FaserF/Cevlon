@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -152,6 +154,7 @@ fun SongVideoModeTogglePill(
     isTv: Boolean,
     onSelect: (PlayerVisualMode) -> Unit,
     modifier: Modifier = Modifier,
+    initialFocusRequester: FocusRequester? = null,
 ) {
     val modes = if (includeCanvas) listOf(PlayerVisualMode.AUDIO, PlayerVisualMode.VIDEO, PlayerVisualMode.CANVAS) else listOf(PlayerVisualMode.AUDIO, PlayerVisualMode.VIDEO)
     Row(
@@ -159,8 +162,9 @@ fun SongVideoModeTogglePill(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        modes.forEach { mode ->
+        modes.forEachIndexed { idx, mode ->
             val selected = visualMode == mode
+            val attachFocus = initialFocusRequester != null && (selected || (idx == 0 && visualMode !in modes))
             val label = when (mode) {
                 PlayerVisualMode.AUDIO -> "Song"
                 PlayerVisualMode.VIDEO -> "Video"
@@ -169,6 +173,7 @@ fun SongVideoModeTogglePill(
             if (isTv) {
                 TvSurface(
                     onClick = { onSelect(mode) },
+                    modifier = if (attachFocus) Modifier.focusRequester(initialFocusRequester) else Modifier,
                     shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
                     colors = ClickableSurfaceDefaults.colors(
                         containerColor = if (selected) Color.White else Color.Transparent,
