@@ -11,6 +11,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
+import android.content.ContextWrapper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -265,5 +272,26 @@ fun PhoneHomeFooterCluster(
             )
         }
         if (!useSideDockRail) dockBlock(false)
+    }
+}
+
+/** Syncs navigation bar icon contrast with the open app drawer surface and restores white icons on Home. */
+@Composable
+internal fun SyncPhoneNavBarAppearance(drawerOpen: Boolean) {
+    val view = LocalView.current
+    val context = LocalContext.current
+    val isLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    val wantLightNav = drawerOpen && isLightSurface
+    LaunchedEffect(wantLightNav, view, context) {
+        val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+            .filterIsInstance<Activity>().firstOrNull() ?: return@LaunchedEffect
+        WindowCompat.getInsetsController(activity.window, view).isAppearanceLightNavigationBars = wantLightNav
+    }
+    DisposableEffect(view, context) {
+        onDispose {
+            val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+                .filterIsInstance<Activity>().firstOrNull() ?: return@onDispose
+            WindowCompat.getInsetsController(activity.window, view).isAppearanceLightNavigationBars = false
+        }
     }
 }

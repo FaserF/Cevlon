@@ -189,7 +189,7 @@ fun PixelPhoneShell(
     val backdropLambda = remember(drawerMotion, anyTransientOverlay) { { maxOf(drawerMotion.currentFraction(), if (anyTransientOverlay) 0.52f else 0f) } }
     LaunchedEffect(backdropLambda) { onBindBackdropProgressProvider(backdropLambda) }
     BindPhonePagerParallax(pagerState, totalPagerPages, onBindParallaxProvider)
-    HomeWallpaperZoomEffect(context, view, drawerMotion); app.flick.tv.phone.ObservePhoneLifecycleForRecents(drawerMotion)
+    HomeWallpaperZoomEffect(context, view, drawerMotion); app.flick.tv.phone.ObservePhoneLifecycleForRecents(drawerMotion); app.flick.tv.phone.SyncPhoneNavBarAppearance(drawerSettledOpen)
     LaunchedEffect(phoneCfg.oneHandReachability) { if (!phoneCfg.oneHandReachability) oneHandPulledDown = false }
     val haEmptyFlow = remember { kotlinx.coroutines.flow.MutableStateFlow<List<de.faserf.ecosystem.ha.HaLiveEntity>>(emptyList()) }
     val haEntities by (ecosystem?.haLiveRepo?.state?.map { it.entities }?.distinctUntilChanged() ?: haEmptyFlow)
