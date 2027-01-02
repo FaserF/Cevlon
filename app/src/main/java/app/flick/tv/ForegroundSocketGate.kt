@@ -22,6 +22,7 @@ class ForegroundSocketGate(
     private val onEnterForeground: () -> Unit,
     private val onEnterBackground: () -> Unit,
 ) : Application.ActivityLifecycleCallbacks {
+    private val stateLock = Any()
     private val startedActivityIds = ConcurrentHashMap.newKeySet<Int>()
     @Volatile private var pendingBackgroundJob: Job? = null
     @Volatile private var isInBackground: Boolean = false
@@ -32,35 +33,51 @@ class ForegroundSocketGate(
 
     fun unregister(app: Application) {
         app.unregisterActivityLifecycleCallbacks(this)
-        pendingBackgroundJob?.cancel()
-        pendingBackgroundJob = null
-        startedActivityIds.clear()
-    }
-
-    /** Exposed for deterministic JVM unit tests. */
-    internal fun dispatchActivityStarted(activityId: Int = 0) {
-        val wasEmpty = startedActivityIds.isEmpty()
-        startedActivityIds.add(activityId)
-        if (wasEmpty) {
+        synchronized(stateLock) {
             pendingBackgroundJob?.cancel()
             pendingBackgroundJob = null
-            if (isInBackground) {
-                isInBackground = false
-                onEnterForeground()
-            }
+            startedActivityIds.clear()
         }
     }
 
     /** Exposed for deterministic JVM unit tests. */
+    internal fun dispatchActivityStarted(activityId: Int = 0) {
+        val shouldEnterForeground = synchronized(stateLock) {
+            val wasEmpty = startedActivityIds.isEmpty()
+            startedActivityIds.add(activityId)
+            if (wasEmpty) {
+                pendingBackgroundJob?.cancel()
+                pendingBackgroundJob = null
+                if (isInBackground) {
+                    isInBackground = false
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
+        }
+        if (shouldEnterForeground) onEnterForeground()
+    }
+
+    /** Exposed for deterministic JVM unit tests. */
     internal fun dispatchActivityStopped(activityId: Int = 0) {
-        if (!startedActivityIds.remove(activityId)) return
-        if (startedActivityIds.isEmpty()) {
-            pendingBackgroundJob?.cancel()
-            pendingBackgroundJob = scope.launch {
-                delay(backgroundGraceMs)
-                if (startedActivityIds.isEmpty() && !isInBackground) {
-                    isInBackground = true
-                    onEnterBackground()
+        synchronized(stateLock) {
+            if (!startedActivityIds.remove(activityId)) return
+            if (startedActivityIds.isEmpty()) {
+                pendingBackgroundJob?.cancel()
+                pendingBackgroundJob = scope.launch {
+                    delay(backgroundGraceMs)
+                    val shouldEnterBackground = synchronized(stateLock) {
+                        if (startedActivityIds.isEmpty() && !isInBackground) {
+                            isInBackground = true
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    if (shouldEnterBackground) onEnterBackground()
                 }
             }
         }

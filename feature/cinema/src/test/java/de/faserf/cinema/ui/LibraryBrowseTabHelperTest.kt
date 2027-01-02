@@ -28,5 +28,13 @@ class LibraryBrowseTabHelperTest {
             emptyList<String>(),
             libraryIncludeItemTypes(LibraryView(id = "5", serverId = "s", name = "Archive", collectionType = "homevideos")),
         )
+        assertEquals(
+            listOf("Movie"),
+            libraryIncludeItemTypes(LibraryView(id = "6", serverId = "s", name = "Talk Show Movies", collectionType = "movies")),
+        )
+        assertEquals(
+            emptyList<String>(),
+            libraryIncludeItemTypes(LibraryView(id = "7", serverId = "s", name = "Family Film", collectionType = "homevideos")),
+        )
     }
 }

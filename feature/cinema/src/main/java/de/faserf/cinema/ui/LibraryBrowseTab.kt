@@ -197,6 +197,7 @@ fun LibraryBrowseTab(
                                 filters = if (unplayedOnly) listOf("IsUnplayed") else emptyList(),
                                 nameStartsWith = letterFilter,
                                 includeItemTypes = includeTypes,
+                                fields = listOf("Overview", "Genres", "ProviderIds", "DateCreated", "PremiereDate", "ParentId"),
                             ),
                         ).items
                     }
@@ -461,9 +462,14 @@ fun LibraryBrowseTab(
     }
 }
 
-internal fun libraryIncludeItemTypes(lib: LibraryView): List<String> = when {
-    lib.collectionType.equals("tvshows", true) || lib.name.contains("series", true) || lib.name.contains("serien", true) || lib.name.contains("show", true) -> listOf("Series")
-    lib.collectionType.equals("movies", true) || lib.name.contains("movie", true) || lib.name.contains("film", true) -> listOf("Movie")
+internal fun libraryIncludeItemTypes(lib: LibraryView): List<String> = when (lib.collectionType?.trim()?.lowercase()) {
+    "tvshows" -> listOf("Series")
+    "movies" -> listOf("Movie")
+    null, "" -> when {
+        listOf("series", "serien", "show").any { lib.name.contains(it, true) } -> listOf("Series")
+        listOf("movie", "film").any { lib.name.contains(it, true) } -> listOf("Movie")
+        else -> emptyList()
+    }
     else -> emptyList()
 }
 
@@ -472,13 +478,8 @@ internal fun pickDefaultCinemaLibrary(
     initialFilter: String?,
 ): LibraryView? {
     if (libraries.isEmpty()) return null
-    val excludedTypes = setOf("books", "music", "playlists", "boxsets")
-    val nonMediaTokens = listOf("bücher", "books", "manga", "music")
-    fun LibraryView.isVideoLibrary(): Boolean {
-        val ct = collectionType.orEmpty().lowercase()
-        val n = name.lowercase()
-        return ct !in excludedTypes && nonMediaTokens.none { n.contains(it) }
-    }
+    val excludedTypes = setOf("books", "music", "playlists", "boxsets"); val nonMediaTokens = listOf("bücher", "books", "manga", "music")
+    fun LibraryView.isVideoLibrary(): Boolean { val ct = collectionType.orEmpty().lowercase(); val n = name.lowercase(); return ct !in excludedTypes && nonMediaTokens.none { n.contains(it) } }
     val filt = initialFilter?.trim()?.lowercase()
     val firstVideo = libraries.firstOrNull { it.isVideoLibrary() }
     return when (filt) {

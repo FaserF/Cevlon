@@ -153,7 +153,7 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
         return;
       }
       const type = String(msg.type ?? "");
-      if (type === "ping") {
+      if (type.toLowerCase() === "ping") {
         if (wsRef.current?.readyState === WebSocket.OPEN) {
           wsRef.current.send(JSON.stringify({ type: "pong" }));
         }

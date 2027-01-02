@@ -126,7 +126,8 @@ fun ImmersiveMiniPlayer(
                         },
                         onHorizontalDrag = { _, dragAmountX ->
                             dragTotal = (dragTotal + dragAmountX).coerceIn(-360f, 360f)
-                            scope.launch { swipeAnimX.snapTo(dragTotal) }
+                            val target = dragTotal
+                            scope.launch { swipeAnimX.snapTo(target) }
                         },
                     )
                 }

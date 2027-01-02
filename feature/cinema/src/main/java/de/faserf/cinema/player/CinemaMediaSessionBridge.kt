@@ -122,14 +122,16 @@ class CinemaMediaSessionBridge(
 
     fun release() {
         isPlayingNow = false
-        activeBridgeRef.compareAndSet(this, null)
+        val wasActive = activeBridgeRef.compareAndSet(this, null)
         runCatching { appContext.unregisterReceiver(commandReceiver) }
-        runCatching {
-            appContext.sendBroadcast(
-                Intent(ACTION_PLAYBACK_STATE)
-                    .setPackage(appContext.packageName)
-                    .putExtra("active", false),
-            )
+        if (wasActive) {
+            runCatching {
+                appContext.sendBroadcast(
+                    Intent(ACTION_PLAYBACK_STATE)
+                        .setPackage(appContext.packageName)
+                        .putExtra("active", false),
+                )
+            }
         }
         val activeSession = session ?: return
         runCatching {

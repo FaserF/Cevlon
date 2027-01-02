@@ -60,7 +60,7 @@ class ExoDownloadService : DownloadService(
     override fun getScheduler(): Scheduler = PlatformScheduler(this, DOWNLOAD_SCHEDULER_JOB_ID)
 
     override fun onTimeout(startId: Int, fgsType: Int) {
-        stopSelf(startId)
+        stopSelf()
     }
 
     override fun getForegroundNotification(

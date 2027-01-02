@@ -5,8 +5,10 @@ import android.os.Handler
 import android.os.Looper
 import app.flick.tv.FaserfEcosystemHost
 import de.faserf.cinema.player.CinemaMediaSessionBridge
+import de.faserf.common.FaserfLogger
 import de.faserf.hamqtt.InternalMediaCommandBridge
 import de.faserf.videohub.service.VideoPlaybackService
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Connects [InternalMediaCommandBridge] directly to Cevlon's internal Music, Video, and Cinema
@@ -14,7 +16,7 @@ import de.faserf.videohub.service.VideoPlaybackService
  * NotificationListenerService or loopback ADB is unavailable.
  */
 object InternalMediaCommandRegistrar {
-    @Volatile private var registered = false
+    private val registered = AtomicBoolean(false)
     private val SUPPORTED_MUSIC_ACTIONS = setOf(
         "play", "pause", "stop", "play_pause", "toggle", "toggle_play",
         "next", "previous", "prev", "seek", "seek_delta",
@@ -22,7 +24,13 @@ object InternalMediaCommandRegistrar {
 
     private fun runOnMain(block: () -> Unit) {
         val main = Looper.getMainLooper()
-        if (Looper.myLooper() == main) block() else Handler(main).post { runCatching(block) }
+        if (Looper.myLooper() == main) {
+            block()
+        } else {
+            Handler(main).post {
+                runCatching(block).onFailure { FaserfLogger.w("InternalMediaCmd", "Main dispatch failed: ${it.message}") }
+            }
+        }
     }
 
     fun shouldKeepHandoffSocketAlive(ecosystem: FaserfEcosystemHost): Boolean {
@@ -30,27 +38,34 @@ object InternalMediaCommandRegistrar {
             return true
         }
         val cinemaSnap = CinemaPlaybackBroadcastReceiver.state.value
+        val musicPlaying = ecosystem.isPlaybackInitialized.value &&
+            runCatching { ecosystem.playbackController.uiState.value.isPlaying }.getOrDefault(false)
         return CinemaMediaSessionBridge.isActive() ||
             cinemaSnap.active ||
             VideoPlaybackService.isActivelyPlaying() ||
-            runCatching { ecosystem.playbackController.uiState.value.isPlaying }.getOrDefault(false)
+            musicPlaying
     }
 
     fun ensureRegistered(ecosystem: FaserfEcosystemHost) {
-        if (registered) return
-        registered = true
+        if (!registered.compareAndSet(false, true)) return
         runCatching { CinemaPlaybackBroadcastReceiver.register(ecosystem.context.applicationContext) }
+            .onFailure { FaserfLogger.w("InternalMediaCmd", "Cinema receiver register failed: ${it.message}") }
         InternalMediaCommandBridge.register { action, positionMs, deltaMs, speed ->
-            val musicUi = runCatching { ecosystem.playbackController.uiState.value }.getOrNull()
+            val cmd = action.trim().lowercase()
+            val musicUi = if (ecosystem.isPlaybackInitialized.value) {
+                runCatching { ecosystem.playbackController.uiState.value }.getOrNull()
+            } else {
+                null
+            }
             val videoUi = runCatching { ecosystem.videoHubController.uiState.value }.getOrNull()
             val cinemaSnap = CinemaPlaybackBroadcastReceiver.state.value
             val cinemaPlaying = CinemaMediaSessionBridge.isPlaying() || (cinemaSnap.active && cinemaSnap.isPlaying)
             val cinemaActive = CinemaMediaSessionBridge.isActive() || cinemaSnap.active
             fun dispatchMusic(): Boolean {
-                if (action !in SUPPORTED_MUSIC_ACTIONS) return false
+                if (cmd !in SUPPORTED_MUSIC_ACTIONS) return false
                 val ctl = ecosystem.playbackController
                 runOnMain {
-                    when (action) {
+                    when (cmd) {
                         "play" -> if (!ctl.uiState.value.isPlaying) ctl.togglePlayPause()
                         "pause", "stop" -> if (ctl.uiState.value.isPlaying) ctl.togglePlayPause()
                         "play_pause", "toggle", "toggle_play" -> ctl.togglePlayPause()
@@ -64,24 +79,24 @@ object InternalMediaCommandRegistrar {
             }
             fun dispatchVideo(): Boolean {
                 val vctl = ecosystem.videoHubController
-                return when (action) {
+                return when (cmd) {
                     "next" -> { runOnMain { vctl.skipNext() }; true }
                     "previous", "prev" -> { runOnMain { vctl.skipPrevious() }; true }
                     "stop" -> {
                         runOnMain {
-                            VideoPlaybackService.dispatchMediaCommand(action, positionMs, deltaMs, speed)
+                            VideoPlaybackService.dispatchMediaCommand(cmd, positionMs, deltaMs, speed)
                             vctl.dismissPlayer()
                         }
                         true
                     }
-                    else -> VideoPlaybackService.dispatchMediaCommand(action, positionMs, deltaMs, speed)
+                    else -> VideoPlaybackService.dispatchMediaCommand(cmd, positionMs, deltaMs, speed)
                 }
             }
             when {
-                cinemaPlaying -> CinemaMediaSessionBridge.dispatchMediaCommand(ecosystem.context, action, positionMs, deltaMs)
+                cinemaPlaying -> CinemaMediaSessionBridge.dispatchMediaCommand(ecosystem.context, cmd, positionMs, deltaMs)
                 VideoPlaybackService.isActivelyPlaying() -> dispatchVideo()
                 musicUi?.isPlaying == true -> dispatchMusic()
-                cinemaActive -> CinemaMediaSessionBridge.dispatchMediaCommand(ecosystem.context, action, positionMs, deltaMs)
+                cinemaActive -> CinemaMediaSessionBridge.dispatchMediaCommand(ecosystem.context, cmd, positionMs, deltaMs)
                 videoUi?.activePlayingItem != null || VideoPlaybackService.hasActivePlayer() ->
                     dispatchVideo() || (musicUi?.track != null && dispatchMusic())
                 musicUi?.track != null -> dispatchMusic()

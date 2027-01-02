@@ -78,7 +78,7 @@ class PhoneLinkService : Service() {
 
     override fun onTimeout(startId: Int, fgsType: Int) {
         FaserfLogger.w(TAG, "Foreground service timeout (fgsType=$fgsType, startId=$startId); stopping cleanly")
-        stopSelf(startId)
+        stopSelf()
     }
 
     override fun onDestroy() {

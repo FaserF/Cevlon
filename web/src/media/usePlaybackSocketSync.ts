@@ -64,7 +64,7 @@ export function usePlaybackSocketSync({
         ws.onmessage = (evt) => {
           try {
             const msg = JSON.parse(String(evt.data)) as { type?: string; state?: RemotePlaybackSnapshot };
-            if (msg.type === "ping") {
+            if (String(msg.type ?? "").toLowerCase() === "ping") {
               if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "pong" }));
               return;
             }
