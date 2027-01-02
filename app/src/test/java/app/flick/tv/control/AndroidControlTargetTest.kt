@@ -267,5 +267,7 @@ class AndroidControlTargetTest {
         assertTrue(host.actionsInvoked.contains("plugins.list"))
         assertTrue(dispatcher.dispatch(ControlRequest("st2", "state", JSONObject().put("scope", "telemetry"))).ok)
         assertTrue(dispatcher.dispatch(ControlRequest("st3", "state", JSONObject().put("scope", "ota"))).ok)
+        val connOverlay = AndroidControlSpecs.overlayForRoute("settings", "section_servers_cast") as EcosystemOverlay.LauncherSettings
+        assertEquals("plugin_facet_servers_cast", connOverlay.initialSectionId)
     }
 }

@@ -21,7 +21,7 @@ internal fun buildServersAndCastSection(
     onOpenPixelAiSettings: () -> Unit = {},
 ): SettingsSection {
     val cfg = configStore.current
-    val castStatus = if (castBoundPort > 0) "Listening on TCP :$castBoundPort" else "Stopped"
+    val castStatus = if (castBoundPort > 0) "TCP :$castBoundPort" else "Stopped"
 
     val peerEntries = if (pairedPeers.isEmpty()) {
         listOf(

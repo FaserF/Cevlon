@@ -191,7 +191,12 @@ internal object AndroidControlSpecs {
         "shorts" -> EcosystemOverlay.Shorts(initialTab = sub?.takeIf { it.isNotBlank() })
         "video" -> EcosystemOverlay.Video(initialVideoId = sub?.takeIf { it.isNotBlank() })
         "media_hub" -> EcosystemOverlay.MediaHub
-        "settings" -> EcosystemOverlay.LauncherSettings(initialSectionId = sub?.takeIf { it.isNotBlank() })
+        "settings" -> EcosystemOverlay.LauncherSettings(
+            initialSectionId = when (sub?.takeIf { it.isNotBlank() }) {
+                "section_servers_cast" -> "plugin_facet_servers_cast"
+                else -> sub?.takeIf { it.isNotBlank() }
+            },
+        )
         "wallpaper" -> EcosystemOverlay.WallpaperAndStyle
         "home_channels" -> EcosystemOverlay.HomeChannelsManager(initialChannelId = sub?.takeIf { it.isNotBlank() })
         "qr_login" -> EcosystemOverlay.QrSsoLogin
