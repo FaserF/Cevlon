@@ -374,7 +374,7 @@ class PhoneWorkspaceStore(context: Context) {
         val installedPkgs = apps.mapTo(HashSet(apps.size)) { it.packageName }
         val prunedItems = cur.items.filterNot { item ->
             item is PhoneGridItem.AppTile &&
-                item.userSerial == 0 &&
+                item.userSerial == 0L &&
                 app.flick.tv.apps.VirtualAppCatalogueBuilder.isVirtualPackage(item.packageName) &&
                 item.packageName !in installedPkgs
         }

@@ -372,12 +372,6 @@ fun SetupWizardDialog(
                     color = M3ExpressiveTokens.OnSurfaceSubtle,
                     fontSize = 13.5.sp,
                 )
-                if (!isTv) {
-                    androidx.compose.material3.OutlinedButton(
-                        onClick = { setStep(resolveNextSetupStep(SetupStep.PAIR_HUB, includeTvModeChoice = false)) },
-                        shape = RoundedCornerShape(999.dp),
-                    ) { M3Text(stringResource(R.string.setup_skip)) }
-                }
             }
             SetupStep.MODE_CHOICE -> de.faserf.tvui.TvFinalModeChoiceStep(
                 selectedModeWire = selectedOperatingMode.wire,

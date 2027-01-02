@@ -90,7 +90,9 @@ class RadioAndOfflineRepository(
     }
 
     suspend fun searchStations(query: String): List<RadioStationItem> = withContext(Dispatchers.IO) {
-        val q = URLEncoder.encode(query.trim(), "UTF-8")
+        val trimmed = query.trim()
+        if (trimmed.isBlank()) return@withContext emptyList()
+        val q = URLEncoder.encode(trimmed, "UTF-8").replace("+", "%20")
         fetchStations("/api/v1/radio/search?q=$q&limit=30").ifEmpty {
             fetchPublicRadioBrowserStations(
                 "https://de1.api.radio-browser.info/json/stations/byname/$q?limit=30&hidebroken=true&is_https=true&order=votes&reverse=true",
@@ -125,6 +127,8 @@ class RadioAndOfflineRepository(
         } finally {
             conn.disconnect()
         }
+    }.onFailure { err ->
+        de.faserf.designsystem.util.FaserfLogger.w("RadioRepo", "Public Radio Browser fallback failed: ${err.message}")
     }.getOrDefault(emptyList())
 
     private fun fetchStations(path: String): List<RadioStationItem> {

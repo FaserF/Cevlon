@@ -412,6 +412,11 @@ fun UnifiedMediaMiniPlayerBar(
     androidx.compose.runtime.LaunchedEffect(computedSuggestion?.id) {
         ecosystem.universalHandoff.publishProactiveSuggestion(computedSuggestion)
     }
+    androidx.compose.runtime.LaunchedEffect(activeEnvelope.sessionFingerprint, activeEnvelope.isPlaying) {
+        if (activeEnvelope.isPlaying && activeEnvelope.sessionFingerprint in dismissedFingerprints) {
+            RemoteMediaSessionRepository.clearDismissedFingerprint(activeEnvelope.sessionFingerprint)
+        }
+    }
     if (!activeEnvelope.isActive || activeEnvelope.sessionFingerprint in dismissedFingerprints) return
 
     val actions = rememberUnifiedMediaActions(ecosystem, activeEnvelope, onSwitchToVideo)

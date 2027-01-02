@@ -3,6 +3,7 @@ package app.flick.tv.updates
 
 import de.faserf.updater.InstallPhase
 import de.faserf.updater.ManagedUpdateItem
+import de.faserf.updater.UpdateChannel
 import de.faserf.updater.UpdateCenterPhase
 import de.faserf.updater.UpdateCenterState
 import de.faserf.updater.UpdateRowItem
@@ -56,7 +57,7 @@ fun mapUpdateStateToOtaModel(
         availableReleaseDate = state.release?.publishedAt?.takeIf { it.isNotBlank() },
         availableSha256Short = state.release?.sha256?.takeIf { it.isNotBlank() }?.take(12),
         silentInstallEngine = silentInstallEngine,
-        channelLabel = state.channel.wire,
+        channelLabel = (if (state.isDevBuild) UpdateChannel.DEV else state.channel).wire,
     )
 }
 
@@ -122,7 +123,7 @@ fun mapToUpdateCenterState(
         appTitle = appTitle,
         installedVersion = state.currentVersion,
         buildLabel = buildLabel,
-        channel = state.channel,
+        channel = if (state.isDevBuild) UpdateChannel.DEV else state.channel,
         phase = phase,
         availableVersion = state.release?.version,
         availableReleaseDate = state.release?.publishedAt?.takeIf { it.isNotBlank() },
