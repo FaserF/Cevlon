@@ -39,7 +39,7 @@ internal class LinuxAppWindow(
             val winState = WindowState(
                 placement = if (fullscreen) WindowPlacement.Fullscreen else WindowPlacement.Floating,
                 width = 1280.dp,
-                height = 720.dp,
+                height = 780.dp,
             )
             Window(
                 onCloseRequest = {
@@ -50,6 +50,7 @@ internal class LinuxAppWindow(
                 undecorated = fullscreen,
                 state = winState,
             ) {
+                window.minimumSize = java.awt.Dimension(960, 600)
                 content()
             }
         }

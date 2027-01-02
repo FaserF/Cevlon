@@ -2,7 +2,9 @@
 package de.faserf.desktop.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -358,6 +360,7 @@ internal fun FooterNavRow(
     onClick: () -> Unit,
 ) {
     val palette = LocalFaserfPalette.current
+    var focused by remember { mutableStateOf(false) }
     val bg = if (selected) palette.selectedPill else Color.Transparent
     val fg = if (selected) palette.text else palette.textMuted
     FaserfTooltipBox(text = if (expanded) "" else label) {
@@ -367,6 +370,8 @@ internal fun FooterNavRow(
                 .height(40.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(bg)
+                .then(if (focused) Modifier.border(2.dp, palette.accent, RoundedCornerShape(10.dp)) else Modifier)
+                .onFocusChanged { focused = it.isFocused }
                 .faserfPointerHand()
                 .testTag(tag)
                 .clickable(role = Role.Tab, onClick = onClick)
@@ -445,35 +450,4 @@ private fun routeLabelFor(route: DesktopRoute): String = when (route) {
     DesktopRoute.TV_REMOTE -> tr("desk_route_remote")
     DesktopRoute.HUB -> tr("desk_route_hub")
     DesktopRoute.SETTINGS -> tr("desk_route_settings")
-}
-
-@Composable
-internal fun QuickSearchDialog(controller: DesktopAppController, onDismiss: () -> Unit) {
-    var query by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(tr("desk_quick_search_title")) },
-        text = {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = { Text(tr("desk_cross_search_hint")) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
-            Button(enabled = query.isNotBlank(), onClick = {
-                controller.searchMusic(query)
-                controller.navigate(DesktopRoute.MUSIC)
-                onDismiss()
-            }) { Text(tr("desk_search")) }
-        },
-        dismissButton = {
-            TextButton(onClick = {
-                controller.navigate(DesktopRoute.CINEMA)
-                onDismiss()
-            }) { Text(tr("desk_route_cinema")) }
-        },
-    )
 }
