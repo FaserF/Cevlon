@@ -199,7 +199,13 @@ export function MediaHubSuiteTabs({
                 }}
                 className="rounded-full border border-border-strong bg-overlay/50 px-2.5 py-1 text-[11px] font-semibold text-text hover:bg-surface-2"
               >
-                {prov === "youtube_music" ? "YT Music" : prov.charAt(0).toUpperCase() + prov.slice(1)}
+                {prov === "youtube_music"
+                  ? "YT Music"
+                  : prov === "youtube"
+                    ? "YouTube"
+                    : prov === "github"
+                      ? "GitHub"
+                      : prov.charAt(0).toUpperCase() + prov.slice(1)}
               </button>
             ))}
             <button
