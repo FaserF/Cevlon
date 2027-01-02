@@ -155,7 +155,11 @@ class FaserfConfigReceiver : BroadcastReceiver() {
                                 },
                                 onFailure = { JSONObject().put("ok", false).put("error", it.message ?: "Invalid value for $key") },
                             )
-                        } else ConfigCommandRouter.set(adapter, key, value)
+                        } else ConfigCommandRouter.set(adapter, key, value).also {
+                            if (key == "ambilight_enabled" && host.tuning.current.ambilightEnabled) {
+                                runCatching { host.ensureAmbilight() }
+                            }
+                        }
                     }
                 }
                 "wallpaper_status" -> {

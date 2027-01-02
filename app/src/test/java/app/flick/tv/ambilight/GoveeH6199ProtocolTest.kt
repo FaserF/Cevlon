@@ -173,4 +173,50 @@ class GoveeH6199ProtocolTest {
         assertTrue(colors0[0] != colors6[0])
         assertTrue(colors6[7].b > colors6[0].b)
     }
+
+    @Test
+    fun `zoneColorFrame legacyV1 encodes 0x0B static V1 frame with valid checksum`() {
+        val frame = GoveeH6199Protocol.zoneColorFrame(RgbColor(255, 100, 20), listOf(0, 14), legacyV1 = true)
+        assertEquals(20, frame.size)
+        assertEquals(0x33, frame[0].toInt() and 0xFF)
+        assertEquals(0x05, frame[1].toInt() and 0xFF)
+        assertEquals(0x0B, frame[2].toInt() and 0xFF)
+        assertEquals(255, frame[3].toInt() and 0xFF)
+        assertEquals(100, frame[4].toInt() and 0xFF)
+        assertEquals(20, frame[5].toInt() and 0xFF)
+        assertEquals(0x07, frame[6].toInt() and 0xFF)
+        assertEquals(0xD0, frame[7].toInt() and 0xFF)
+        assertEquals(0x01, frame[8].toInt() and 0xFF)
+        assertEquals(0x40, frame[9].toInt() and 0xFF)
+        assertTrue(GoveeH6199Protocol.isValidFrame(frame))
+    }
+
+    @Test
+    fun `parsePactGeneration and parseColorModeByte validate checksums`() {
+        val v1 = GoveeH6199Protocol.makeFrame(GoveeH6199Protocol.HEADER_STATUS, GoveeH6199Protocol.CMD_PACT, intArrayOf(0x00, 0x01, 0x01))
+        val v2 = GoveeH6199Protocol.makeFrame(GoveeH6199Protocol.HEADER_STATUS, GoveeH6199Protocol.CMD_PACT, intArrayOf(0x00, 0x02, 0x02))
+        val bad = v1.copyOf().also { it[19] = (it[19].toInt() xor 0xFF).toByte() }
+        assertEquals(1, GoveeH6199Protocol.parsePactGeneration(v1))
+        assertEquals(2, GoveeH6199Protocol.parsePactGeneration(v2))
+        assertEquals(null, GoveeH6199Protocol.parsePactGeneration(bad))
+
+        val modeV1 = GoveeH6199Protocol.makeFrame(GoveeH6199Protocol.HEADER_STATUS, GoveeH6199Protocol.CMD_COLOR, intArrayOf(0x0B))
+        val modeV2 = GoveeH6199Protocol.makeFrame(GoveeH6199Protocol.HEADER_STATUS, GoveeH6199Protocol.CMD_COLOR, intArrayOf(0x15))
+        assertEquals(0x0B, GoveeH6199Protocol.parseColorModeByte(modeV1))
+        assertEquals(0x15, GoveeH6199Protocol.parseColorModeByte(modeV2))
+    }
+
+    @Test
+    fun `connectWaveFrames builds 10 valid compact steps for V2 and V1`() {
+        val v2 = GoveeH6199Protocol.connectWaveFrames(40, legacyV1 = false)
+        val v1 = GoveeH6199Protocol.connectWaveFrames(40, legacyV1 = true)
+        assertEquals(10, v2.size)
+        assertEquals(10, v1.size)
+        assertTrue(v2.all { step -> step.size <= 2 && step.all(GoveeH6199Protocol::isValidFrame) })
+        assertTrue(v1.all { step -> step.size <= 2 && step.all(GoveeH6199Protocol::isValidFrame) })
+        assertEquals(85, v2[0][0][2].toInt() and 0xFF)
+        assertEquals(40, v2[9][1][2].toInt() and 0xFF)
+        assertEquals((85 * 254 / 100.0).toInt(), v1[0][0][2].toInt() and 0xFF)
+        assertEquals((40 * 254 / 100.0).toInt(), v1[9][1][2].toInt() and 0xFF)
+    }
 }

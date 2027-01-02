@@ -479,6 +479,8 @@ class AmbilightController(
             .put("active_lights", activeLights.size).put("last_update_ms", lastUpdateMs).put("last_error", lastError.ifBlank { haClient.lastError })
             .put("ble_enabled", cfg.ambilightBleEnabled).put("ble_connected", bleClient.isConnected).put("ble_last_error", bleClient.lastError)
             .put("ble_sides", cfg.ambilightBleSides).put("ble_mac", bleClient.connectedMac)
+            .put("ble_protocol_gen", bleClient.protocolGen).put("ble_writes_ok", bleClient.writesOk)
+            .put("ble_writes_failed", bleClient.writesFailed).put("ble_notify_rx", bleClient.notifyRxCount)
     }
 
     companion object {

@@ -18,6 +18,7 @@ object GoveeH6199Protocol {
     const val SERVICE_UUID = "00010203-0405-0607-0809-0a0b0c0d1910"
     const val NOTIFY_CHAR_UUID = "00010203-0405-0607-0809-0a0b0c0d2b10"
     const val CONTROL_CHAR_UUID = "00010203-0405-0607-0809-0a0b0c0d2b11"
+    const val CCCD_UUID = "00002902-0000-1000-8000-00805f9b34fb"
 
     const val HEADER_STATUS = 0xAA
     const val HEADER_COMMAND = 0x33
@@ -25,6 +26,8 @@ object GoveeH6199Protocol {
     const val CMD_BRIGHTNESS = 0x04
     const val CMD_COLOR = 0x05
     const val CMD_GRADIENT = 0xA3
+    const val CMD_PACT = 0xEF
+    const val COLOR_MODE_STATIC_V1 = 0x0B
     const val COLOR_MODE_STATIC = 0x15
     const val COLOR_KIND_COLOR = 0x01
     const val COLOR_KIND_ZONE_BRIGHTNESS = 0x02
@@ -70,6 +73,31 @@ object GoveeH6199Protocol {
 
     fun keepAliveFrame(): ByteArray =
         makeFrame(HEADER_STATUS, CMD_POWER, intArrayOf())
+
+    fun getPactFrame(): ByteArray =
+        makeFrame(HEADER_STATUS, CMD_PACT, intArrayOf())
+
+    fun getColorModeFrame(): ByteArray =
+        makeFrame(HEADER_STATUS, CMD_COLOR, intArrayOf(0x01))
+
+    fun brightnessScale(legacyV1: Boolean): Int = if (legacyV1) 254 else 100
+
+    fun isValidFrame(frame: ByteArray): Boolean =
+        frame.size == FRAME_LENGTH &&
+            xorChecksum(frame, FRAME_LENGTH - 1) == (frame[FRAME_LENGTH - 1].toInt() and 0xFF)
+
+    fun parsePactGeneration(frame: ByteArray): Int? {
+        if (!isValidFrame(frame)) return null
+        if ((frame[0].toInt() and 0xFF) != HEADER_STATUS || (frame[1].toInt() and 0xFF) != CMD_PACT) return null
+        val gen = frame[4].toInt() and 0xFF
+        return if (gen in 1..4) gen else null
+    }
+
+    fun parseColorModeByte(frame: ByteArray): Int? {
+        if (!isValidFrame(frame)) return null
+        if ((frame[0].toInt() and 0xFF) != HEADER_STATUS || (frame[1].toInt() and 0xFF) != CMD_COLOR) return null
+        return frame[2].toInt() and 0xFF
+    }
 
     /** Enables or disables smooth hardware color gradient interpolation between the 15 zones. */
     fun gradientFrame(enabled: Boolean): ByteArray =
@@ -181,19 +209,23 @@ object GoveeH6199Protocol {
         return (mask and 0xFF) to ((mask shr 8) and 0xFF)
     }
 
-    fun zoneColorFrame(rgb: RgbColor, zones: Collection<Int>? = null): ByteArray {
+    fun zoneColorFrame(rgb: RgbColor, zones: Collection<Int>? = null, legacyV1: Boolean = false): ByteArray {
         val c = rgb.clamped()
         val (maskLow, maskHigh) = zoneMask(zones)
-        val payload = intArrayOf(
-            COLOR_MODE_STATIC,
-            COLOR_KIND_COLOR,
-            c.r,
-            c.g,
-            c.b,
-            0x00, 0x00, 0x00, 0x00, 0x00,
-            maskLow,
-            maskHigh,
-        )
+        val payload = if (legacyV1) {
+            intArrayOf(COLOR_MODE_STATIC_V1, c.r, c.g, c.b, 0x07, 0xD0, maskLow, maskHigh)
+        } else {
+            intArrayOf(
+                COLOR_MODE_STATIC,
+                COLOR_KIND_COLOR,
+                c.r,
+                c.g,
+                c.b,
+                0x00, 0x00, 0x00, 0x00, 0x00,
+                maskLow,
+                maskHigh,
+            )
+        }
         return makeFrame(HEADER_COMMAND, CMD_COLOR, payload)
     }
 
@@ -206,6 +238,7 @@ object GoveeH6199Protocol {
         lastSent: List<RgbColor?>,
         deltaEThreshold: Float,
         mergeDeltaEThreshold: Float,
+        legacyV1: Boolean = false,
     ): List<BleZoneFrame> {
         val count = minOf(segmentColors.size, ZONE_COUNT)
         if (count == 0) return emptyList()
@@ -231,14 +264,40 @@ object GoveeH6199Protocol {
                 groupColors.add(color)
             } else {
                 val avg = ColorMath.average(groupColors)
-                out.add(BleZoneFrame(groupZones.toList(), avg, zoneColorFrame(avg, groupZones)))
+                out.add(BleZoneFrame(groupZones.toList(), avg, zoneColorFrame(avg, groupZones, legacyV1)))
                 groupZones = mutableListOf(zone)
                 groupColors = mutableListOf(color)
             }
         }
         val avg = ColorMath.average(groupColors)
-        out.add(BleZoneFrame(groupZones.toList(), avg, zoneColorFrame(avg, groupZones)))
+        out.add(BleZoneFrame(groupZones.toList(), avg, zoneColorFrame(avg, groupZones, legacyV1)))
         return out
+    }
+
+    /**
+     * Builds a compact 10-step (<= 2 packets/step) Cyan -> Warm Gold startup wave across
+     * all 15 zones, safe for Android 11 BLE GATT write-ack pacing.
+     */
+    fun connectWaveFrames(minBrightnessPct: Int, legacyV1: Boolean): List<List<ByteArray>> {
+        val scale = brightnessScale(legacyV1)
+        val settleBri = minBrightnessPct.coerceIn(15, 100)
+        val peakBri = maxOf(settleBri + 25, 85).coerceAtMost(100)
+        val deepCyan = RgbColor(0, 145, 255)
+        val iceCyan = RgbColor(160, 250, 255)
+        val warmGold = RgbColor(255, 175, 50)
+        val settleWarm = RgbColor(255, 169, 64)
+        val steps = mutableListOf<List<ByteArray>>()
+        steps.add(listOf(brightnessFrame(peakBri, scale), zoneColorFrame(deepCyan, null, legacyV1)))
+        for (s in 1..8) {
+            val head = ((s - 1) * 2..minOf((s - 1) * 2 + 1, ZONE_COUNT - 1)).toList()
+            val trail = if (s == 1) emptyList() else ((s - 2) * 2..minOf((s - 2) * 2 + 1, ZONE_COUNT - 1)).toList()
+            steps.add(buildList {
+                if (trail.isNotEmpty()) add(zoneColorFrame(warmGold, trail, legacyV1))
+                add(zoneColorFrame(iceCyan, head, legacyV1))
+            })
+        }
+        steps.add(listOf(zoneColorFrame(settleWarm, null, legacyV1), brightnessFrame(settleBri, scale)))
+        return steps
     }
 
     /**
