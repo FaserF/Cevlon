@@ -88,7 +88,7 @@ internal class CinemaPlayerController(
     private var knownExternalSubIndices: Set<Int> = emptySet(); private var tracksAppliedForItemId: String? = null
     private var nextEpisodeFetchedForItemId: String? = null; private var nextEpisodeCancelled = false; private var lastReportedPaused = false
     private var standbyController: FaserfMediaSessionController? = null
-    private var progressJob: Job? = null; private var sleepJob: Job? = null; private var nextEpisodeCountdownJob: Job? = null
+    private var progressJob: Job? = null; private var sleepJob: Job? = null; private var nextEpisodeCountdownJob: Job? = null; private var firstFrameWatchdogJob: Job? = null
     fun ambientLightingOrNull(): AmbientLightingController? = if (::ambientLighting.isInitialized) ambientLighting else null
     fun playbackOutputOrNull(): CinemaPlaybackOutput? = if (::playbackOutput.isInitialized) playbackOutput else null
 
@@ -209,9 +209,11 @@ internal class CinemaPlayerController(
     }
 
     private fun dispatchLoad(request: LoadRequest) {
-        lastLoadRequest = request
-        hasRenderedFirstFrame = false
-        if (useMedia3Engine) media3Player?.load(request) else mpvEngine?.load(request)
+        lastLoadRequest = request; hasRenderedFirstFrame = false; firstFrameWatchdogJob?.cancel()
+        if (useMedia3Engine) media3Player?.load(request) else {
+            mpvEngine?.load(request)
+            firstFrameWatchdogJob = scope.launch { delay(10_000L); if (!hasRenderedFirstFrame && !uiState.value.isPaused && !fallbackAttempted) maybeFallbackToMedia3("First frame timeout") }
+        }
     }
 
     private fun maybeFallbackToMedia3(errorText: String): Boolean {
@@ -248,15 +250,13 @@ internal class CinemaPlayerController(
         resilience.onProgress(state)
         if (resilience.handlePotentialSpuriousEof(state, uiState.value.isLive, uiState.value.activeQualityId == "direct", !activeRequest?.localFilePath.isNullOrBlank())) return
         val displayErr = errMsg?.let { resilience.classifyError(it, uiState.value.activeQualityId == "direct").kind.userMessage }
-        if (state.positionSeconds > 0.05 || (state.loaded && !state.buffering && state.error == null && !state.paused)) {
-            hasRenderedFirstFrame = true
-        }
+        if (state.positionSeconds > 0.05 || (state.loaded && !state.buffering && state.error == null && !state.paused)) { hasRenderedFirstFrame = true; firstFrameWatchdogJob?.cancel() }
         standbyController?.notifyPlaybackState(!state.paused && state.loaded)
         if (state.loaded && !useMedia3Engine && ::ambientLighting.isInitialized) ambientLighting.onFirstFrame()
         if (state.tracks.isNotEmpty()) maybeApplyTracksOnce(state.tracks)
 
         val s = settingsStore.current
-        val skip = CinemaPlayerStateLogic.activeSkipPrompt(posMs, uiState.value.segments, dismissedSkipIds, s.skipIntroMode, s.skipCreditsMode)
+        val skip = if (hasRenderedFirstFrame || state.positionSeconds > 0.05) CinemaPlayerStateLogic.activeSkipPrompt(posMs, uiState.value.segments, dismissedSkipIds, s.skipIntroMode, s.skipCreditsMode) else null
         if (CinemaPlayerStateLogic.shouldAutoSkipNow(skip) && skip != null) {
             dismissedSkipIds.add(skip.segment.id); seekToMs(skip.segment.endPositionMs)
         }

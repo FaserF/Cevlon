@@ -192,7 +192,10 @@ fun CinemaDetailScreen(
             item {
                 val playFocus = remember { FocusRequester() }
                 val accent = MaterialTheme.colorScheme.primary
-                LaunchedEffect(detail.id) { runCatching { playFocus.requestFocus() } }
+                LaunchedEffect(detail.id) {
+                    androidx.compose.runtime.withFrameNanos { }
+                    runCatching { playFocus.requestFocus() }
+                }
                 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
                 androidx.compose.foundation.layout.FlowRow(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
@@ -282,7 +285,7 @@ fun CinemaDetailScreen(
                         }
                     }) { Icon(if (detail.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, "Favorite", tint = accent) }
                     IconButton(onClick = { showEditMetadata = true }) { Icon(Icons.Rounded.Edit, "Edit Metadata", tint = CinemaColors.TextPrimary) }
-                    IconButton(onClick = { showWatchParty = true }) { Icon(Icons.Rounded.Groups, "Watch Party Relay", tint = accent) }
+                    IconButton(onClick = { showWatchParty = true }) { Icon(Icons.Rounded.Sync, "Watch Party Relay", tint = accent) }
                     IconButton(onClick = { showFileInfo = true }) { Icon(Icons.Rounded.Info, "File Info", tint = CinemaColors.TextPrimary) }
                     IconButton(onClick = { showShareDialog = true }) { Icon(Icons.Rounded.Share, "Share", tint = CinemaColors.TextPrimary) }
                 }

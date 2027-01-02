@@ -56,7 +56,13 @@ object CinemaPlayerStateLogic {
         autoSkipCountdownSec: Int = AUTO_SKIP_COUNTDOWN_SEC,
     ): SkipPromptState? {
         val match = segments.firstOrNull { seg ->
-            seg.id !in dismissedIds && positionMs in seg.startPositionMs until seg.endPositionMs
+            seg.id !in dismissedIds &&
+                seg.endPositionMs > seg.startPositionMs &&
+                positionMs in seg.startPositionMs until seg.endPositionMs &&
+                when (seg.type) {
+                    MediaSegmentType.OUTRO, MediaSegmentType.PREVIEW -> positionMs > 0L && seg.startPositionMs > 0L
+                    else -> positionMs > 0L || seg.startPositionMs == 0L
+                }
         } ?: return null
         val mode = when (match.type) {
             MediaSegmentType.INTRO, MediaSegmentType.RECAP -> introMode

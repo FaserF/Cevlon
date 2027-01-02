@@ -142,7 +142,7 @@ fun TvPlayerOsdOverlay(
         showLinkQr,
         state.scrubPreviewMs != null,
     ) {
-        if (state.isOsdVisible && !state.isPaused && !showDrawer && !showSplitTracks &&
+        if (state.isOsdVisible && !state.isPaused && !state.isLoading && !state.isBuffering && state.positionMs > 0L && !showDrawer && !showSplitTracks &&
             !showContentStrip && !showFileInfo && !showLinkQr && state.scrubPreviewMs == null && !state.isInPip
         ) {
             delay(4_000L)

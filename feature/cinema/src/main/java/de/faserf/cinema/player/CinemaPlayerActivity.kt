@@ -348,18 +348,11 @@ class CinemaPlayerActivity : ComponentActivity() {
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { controller.togglePlayPause(); return true }
                 KeyEvent.KEYCODE_MEDIA_PLAY -> { controller.setPaused(false); return true }
                 KeyEvent.KEYCODE_MEDIA_PAUSE -> { controller.setPaused(true); return true }
+                KeyEvent.KEYCODE_MEDIA_STOP -> { exitPlayer(); return true }
                 KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { controller.seekByMs(s.seekForwardSeconds * 1000L); return true }
                 KeyEvent.KEYCODE_MEDIA_REWIND -> { controller.seekByMs(-s.seekBackwardSeconds * 1000L); return true }
-                KeyEvent.KEYCODE_MEDIA_NEXT -> {
-                    if (uiState.value.isLive) controller.stepLiveChannel(1)
-                    else controller.advanceToNextEpisode()
-                    return true
-                }
-                KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
-                    if (uiState.value.isLive) controller.stepLiveChannel(-1)
-                    else controller.seekToMs(0L)
-                    return true
-                }
+                KeyEvent.KEYCODE_MEDIA_NEXT -> { if (uiState.value.isLive) controller.stepLiveChannel(1) else controller.advanceToNextEpisode(); return true }
+                KeyEvent.KEYCODE_MEDIA_PREVIOUS -> { if (uiState.value.isLive) controller.stepLiveChannel(-1) else controller.seekToMs(0L); return true }
                 KeyEvent.KEYCODE_MENU -> {
                     uiState.update {
                         val next = !it.isOsdVisible
