@@ -147,20 +147,15 @@ async function verifyThemes(page, hubUrl) {
   await settingsBtn.click({ timeout: 5000 });
   await page.waitForTimeout(300);
 
-  // Light mode -> html:not(.dark)
-  let lightBtn = page.getByRole("button", { name: /^Light$|^Hell$/i }).first();
-  if (!(await lightBtn.isVisible().catch(() => false))) {
-    const appearanceTab = page.getByRole("tab", { name: /^Appearance$|^Darstellung$/i }).first();
-    const appearanceBtn = page.getByRole("button", { name: /^Appearance$|^Darstellung$/i }).first();
-    if (await appearanceTab.isVisible().catch(() => false)) {
-      await appearanceTab.click({ timeout: 5000 });
-      await page.waitForTimeout(250);
-    } else if (await appearanceBtn.isVisible().catch(() => false)) {
+  const settingsMain = page.locator("main");
+  const lightBtn = settingsMain.getByRole("button", { name: /^Light$|^Hell$/i }).first();
+  await lightBtn.waitFor({ state: "visible", timeout: 5000 }).catch(async () => {
+    const appearanceBtn = settingsMain.getByRole("button", { name: /^Appearance$|^Darstellung$/i }).first();
+    if (await appearanceBtn.isVisible().catch(() => false)) {
       await appearanceBtn.click({ timeout: 5000 });
-      await page.waitForTimeout(250);
     }
-    lightBtn = page.getByRole("button", { name: /^Light$|^Hell$/i }).first();
-  }
+    await lightBtn.waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
+  });
   assert.ok(await lightBtn.isVisible().catch(() => false), "Light theme button not visible");
   await lightBtn.click({ timeout: 5000 });
   await page.waitForTimeout(200);
@@ -172,7 +167,7 @@ async function verifyThemes(page, hubUrl) {
   assert.equal(lightState.theme, "light", `Expected data-faserf-theme="light", got ${lightState.theme}`);
 
   // Dark mode -> html.dark
-  const darkBtn = page.getByRole("button", { name: /^Dark$|^Dunkel$/i }).first();
+  const darkBtn = settingsMain.getByRole("button", { name: /^Dark$|^Dunkel$/i }).first();
   assert.ok(await darkBtn.isVisible().catch(() => false), "Dark theme button not visible");
   await darkBtn.click({ timeout: 5000 });
   await page.waitForTimeout(200);
@@ -184,7 +179,7 @@ async function verifyThemes(page, hubUrl) {
   assert.equal(darkState.theme, "dark", `Expected data-faserf-theme="dark", got ${darkState.theme}`);
 
   // OLED mode -> data-faserf-theme="oled" + data-faserf-oled attribute
-  const oledBtn = page.getByRole("button", { name: /OLED/i }).first();
+  const oledBtn = settingsMain.getByRole("button", { name: /OLED/i }).first();
   assert.ok(await oledBtn.isVisible().catch(() => false), "OLED theme button not visible");
   await oledBtn.click({ timeout: 5000 });
   await page.waitForTimeout(200);

@@ -83,6 +83,7 @@ export function HermesView({
   const activeThread = threads.find((th) => th.thread_id === activeId) ?? threads[0];
 
   const loadWorkspace = useCallback(async () => {
+    if (!(await hasSessionAuth())) return;
     try {
       const list = await fetchChatThreads();
       if (list.length > 0) {
@@ -112,8 +113,13 @@ export function HermesView({
     if (!activeThread?.thread_id) return;
     let cancelled = false;
     setDraftStream("");
-    fetchThreadMessages(activeThread.thread_id)
-      .then((res) => { if (!cancelled) setMessages(res.messages); })
+    void hasSessionAuth()
+      .then((authed) => {
+        if (cancelled || !authed) return;
+        return fetchThreadMessages(activeThread.thread_id).then((res) => {
+          if (!cancelled) setMessages(res.messages);
+        });
+      })
       .catch(() => { if (!cancelled) setMessages([]); });
     return () => { cancelled = true; };
   }, [activeThread?.thread_id]);

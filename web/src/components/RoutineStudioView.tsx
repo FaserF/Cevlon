@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, FileCode2, Play, Plus, RefreshCw, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { apiJson } from "../lib/api";
+import { hasSessionAuth } from "../lib/sessionAuth";
 import {
   BUILTIN_ROUTINE_PRESETS,
   ROUTINE_CATEGORIES,
@@ -29,6 +30,7 @@ export function RoutineStudioView() {
   const [activityLog, setActivityLog] = useState<string[]>([]);
 
   const pullSync = useCallback(async () => {
+    if (!(await hasSessionAuth())) return;
     setSyncing(true);
     try {
       const res = await apiJson<{ ok?: boolean; revision?: number; version?: number; routines?: RoutineRule[] }>(
