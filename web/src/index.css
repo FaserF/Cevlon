@@ -233,6 +233,11 @@ html[data-spatial-depth="cinema"] .faserf-spatial-tilt-hover:hover {
   [data-focus-calm="true"] { transition: none; }
 }
 
+/* Ensure closed native dialogs never stay visible due to Tailwind display utilities (e.g. .flex) */
+dialog.faserf-dialog:not([open]) {
+  display: none !important;
+}
+
 /* Keep standard modal sheets cleanly above floating dock chrome */
 dialog.faserf-dialog[data-sheet-tier="standard"] {
   z-index: 60;

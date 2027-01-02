@@ -106,7 +106,13 @@ export function buildSignalPathReport(input: {
                 ? `Not Confirmed (${(cutoffHz / 1000).toFixed(1)} kHz)`
                 : verdict === "checking"
                   ? "Analyzing loud frames…"
-                  : `${input.codec.toUpperCase()} · ${Math.round(input.sampleRateHz / 1000)} kHz`;
+                  : input.codec.trim()
+                    ? input.sampleRateHz > 0
+                      ? `${input.codec.toUpperCase()} · ${Math.round(input.sampleRateHz / 1000)} kHz`
+                      : input.codec.toUpperCase()
+                    : input.sampleRateHz > 0
+                      ? `Audio · ${Math.round(input.sampleRateHz / 1000)} kHz`
+                      : "Streaming Audio";
 
   return {
     codec: input.codec,

@@ -123,7 +123,7 @@ export function OverviewView({
             className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-25 blur-3xl"
           />
         )}
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 sm:gap-5">
+        <div className="relative z-10 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
           <div className="flex min-w-0 flex-1 items-center gap-3.5 sm:gap-5">
             {track?.artwork ? (
               <img

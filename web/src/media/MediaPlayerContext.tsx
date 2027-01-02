@@ -434,8 +434,8 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
   const signalPath = useMemo(
     () =>
       buildSignalPathReport({
-        codec: currentTrack?.codec ?? "flac",
-        sampleRateHz: liveFft?.sampleRateHz ?? currentTrack?.sample_rate_hz ?? 44_100,
+        codec: currentTrack?.codec ?? "",
+        sampleRateHz: liveFft?.sampleRateHz ?? currentTrack?.sample_rate_hz ?? 0,
         bitrateKbps: currentTrack?.bitrate_kbps ?? 0,
         fftMagnitudesDb: liveFft?.bins,
       }),
