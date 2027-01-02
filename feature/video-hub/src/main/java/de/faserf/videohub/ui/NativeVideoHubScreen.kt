@@ -146,7 +146,7 @@ fun NativeVideoHubScreen(
             controller.selectSection(if (primary == VideoHubSection.LIBRARY) VideoHubSection.HISTORY else primary)
         }
 
-        if (isTv) {
+        if (isTv && !embedded) {
             Row(modifier = Modifier.fillMaxSize()) {
                 VideoHubTvRail(
                     activeSection = activePrimary,
@@ -164,13 +164,9 @@ fun NativeVideoHubScreen(
                     modifier = Modifier.weight(1f).fillMaxHeight().padding(top = if (isCompactLandscape) 8.dp else 20.dp, end = 28.dp, bottom = 20.dp),
                 ) {
                     VideoHubHeaderBar(
-                        title = stringResource(R.string.video_title),
-                        configVersion = state.runtimeConfigVersion,
-                        incognito = state.incognitoMode,
-                        liquidGlass = liquidGlass,
-                        isSignedIn = state.isSignedIn,
-                        compact = isCompactLandscape,
-                        onBack = null,
+                        title = stringResource(R.string.video_title), configVersion = state.runtimeConfigVersion,
+                        incognito = state.incognitoMode, liquidGlass = liquidGlass, isSignedIn = state.isSignedIn,
+                        compact = isCompactLandscape, onBack = null,
                         onToggleIncognito = controller::toggleIncognito,
                         onToggleGlass = { controller.updateSettings { it.copy(liquidGlassEnabled = !it.liquidGlassEnabled) } },
                         onOpenAuth = { controller.setAuthModalVisible(true) },
@@ -180,62 +176,57 @@ fun NativeVideoHubScreen(
                     if (state.suggestEmergencyPwa) EmergencyPwaBanner(controller::openEmergencyPwa, controller::dismissEmergencyPwaSuggestion)
                     VideoSubSectionBar(state.activeFilter, controller::selectSection)
                     if (state.activeFilter == VideoHubSection.SEARCH) {
-                        VideoHubSearchBar(state.searchQuery, state.isSearching, controller::updateSearchQuery) {
-                            scope.launch { controller.search(state.searchQuery) }
-                        }
+                        VideoHubSearchBar(state.searchQuery, state.isSearching, controller::updateSearchQuery) { scope.launch { controller.search(state.searchQuery) } }
                     }
                     SectionContent(
                         state = state, isTv = true, compact = isCompactLandscape,
                         onPlay = { vid, sec -> scope.launch { controller.playVideoById(vid, startSeconds = sec) } },
                         onPlayPlaylist = { pl -> scope.launch { controller.playPlaylist(pl) } },
-                        onPlayOffline = { dl -> controller.playOfflineDownload(dl) },
-                        onOpenChannel = openChannel,
-                        onToggleWatchLater = controller::toggleWatchLater,
-                        onDownload = { controller.requestDownload(it, audioOnly = false) },
-                        onDeleteBookmark = controller::deleteBookmark,
-                        onDeleteDownload = controller::deleteDownload,
-                        onLoadMore = { scope.launch { controller.loadMoreActiveSection() } },
-                        onRetry = { scope.launch { controller.loadFeeds(isAutoLoad = false) } },
+                        onPlayOffline = { dl -> controller.playOfflineDownload(dl) }, onOpenChannel = openChannel,
+                        onToggleWatchLater = controller::toggleWatchLater, onDownload = { controller.requestDownload(it, audioOnly = false) },
+                        onDeleteBookmark = controller::deleteBookmark, onDeleteDownload = controller::deleteDownload,
+                        onLoadMore = { scope.launch { controller.loadMoreActiveSection() } }, onRetry = { scope.launch { controller.loadFeeds(isAutoLoad = false) } },
                         modifier = Modifier.weight(1f),
                     )
                 }
             }
         } else if (embedded) {
-            val embeddedSections = remember { VideoHubSection.PRIMARY_SECTIONS + VideoHubSection.LIVE }
+            val embeddedSections = remember(isTv) {
+                if (isTv) listOf(VideoHubSection.RECOMMENDED, VideoHubSection.SUBSCRIPTIONS, VideoHubSection.LIVE, VideoHubSection.SEARCH)
+                else VideoHubSection.PRIMARY_SECTIONS + VideoHubSection.LIVE
+            }
             val sectionLabels = embeddedSections.associateWith { stringResource(sectionLabelRes(it)) }
-            Column(modifier = Modifier.fillMaxSize()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    if (onOpenShorts != null) {
-                        TextButton(onClick = { onOpenShorts(null) }) { Text(stringResource(R.string.videohub_shorts_arrow), color = VideoHubDesign.AccentPurple) }
-                    } else Spacer(Modifier.height(1.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { controller.selectSection(VideoHubSection.SEARCH) }) { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.video_section_search), tint = Color.White) }
-                        IconButton(onClick = controller::toggleIncognito) { Icon(Icons.Default.VisibilityOff, contentDescription = stringResource(R.string.video_incognito), tint = if (state.incognitoMode) VideoHubDesign.AccentAmber else Color.White.copy(alpha = 0.72f)) }
-                        IconButton(onClick = controller::openEmergencyPwa) { Icon(Icons.Default.Public, contentDescription = stringResource(R.string.video_emergency_pwa_label), tint = Color.White.copy(alpha = 0.85f)) }
-                        IconButton(onClick = { scope.launch { controller.refreshFeedsSilently() } }) { Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.video_refresh), tint = Color.White) }
-                        IconButton(onClick = { controller.setAuthModalVisible(true) }) { Icon(Icons.Default.AccountCircle, contentDescription = stringResource(R.string.video_account), tint = if (state.isSignedIn) VideoHubDesign.AccentGreen else Color.White) }
-                        IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.video_settings), tint = Color.White) }
-                    }
-                }
-                FaserfGlassChipRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+            val embeddedIcons: @Composable () -> Unit = {
+                if (!isTv) IconButton(onClick = { controller.selectSection(VideoHubSection.SEARCH) }) { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.video_section_search), tint = Color.White) }
+                IconButton(onClick = controller::toggleIncognito) { Icon(Icons.Default.VisibilityOff, contentDescription = stringResource(R.string.video_incognito), tint = if (state.incognitoMode) VideoHubDesign.AccentAmber else Color.White.copy(alpha = 0.72f)) }
+                if (!isTv) IconButton(onClick = controller::openEmergencyPwa) { Icon(Icons.Default.Public, contentDescription = stringResource(R.string.video_emergency_pwa_label), tint = Color.White.copy(alpha = 0.85f)) }
+                IconButton(onClick = { scope.launch { controller.refreshFeedsSilently() } }) { Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.video_refresh), tint = Color.White) }
+                IconButton(onClick = { controller.setAuthModalVisible(true) }) { Icon(Icons.Default.AccountCircle, contentDescription = stringResource(R.string.video_account), tint = if (state.isSignedIn) VideoHubDesign.AccentGreen else Color.White) }
+                IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.video_settings), tint = Color.White) }
+            }
+            val embeddedChips: @Composable (Modifier) -> Unit = { mod ->
+                FaserfGlassChipRow(modifier = mod) {
                     embeddedSections.forEach { sec ->
-                        val isSelected = when (sec) {
+                        val isSel = if (isTv) state.activeFilter == sec else when (sec) {
                             VideoHubSection.RECOMMENDED -> state.activeFilter == VideoHubSection.RECOMMENDED
                             VideoHubSection.LIVE -> state.activeFilter == VideoHubSection.LIVE
                             else -> sec == activePrimary
                         }
-                        FaserfGlassChip(
-                            label = sectionLabels[sec].orEmpty(),
-                            selected = isSelected,
-                            onClick = { if (sec == VideoHubSection.LIVE) controller.selectSection(VideoHubSection.LIVE) else onSelectPrimary(sec) },
-                            icon = sectionIcon(sec),
-                            accentColor = VideoHubDesign.AccentBrand,
-                        )
+                        FaserfGlassChip(label = sectionLabels[sec].orEmpty(), selected = isSel, onClick = { if (sec == VideoHubSection.LIVE || (isTv && sec == VideoHubSection.SEARCH)) controller.selectSection(sec) else onSelectPrimary(sec) }, icon = sectionIcon(sec), accentColor = VideoHubDesign.AccentBrand)
                     }
+                }
+            }
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (isTv) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        embeddedChips(Modifier.weight(1f)); embeddedIcons()
+                    }
+                } else {
+                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        if (onOpenShorts != null) TextButton(onClick = { onOpenShorts(null) }) { Text(stringResource(R.string.videohub_shorts_arrow), color = VideoHubDesign.AccentPurple) } else Spacer(Modifier.height(1.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) { embeddedIcons() }
+                    }
+                    embeddedChips(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp))
                 }
                 if (state.suggestEmergencyPwa) EmergencyPwaBanner(controller::openEmergencyPwa, controller::dismissEmergencyPwaSuggestion)
                 if (activePrimary == VideoHubSection.LIBRARY) VideoSubSectionBar(state.activeFilter, controller::selectSection)
@@ -245,7 +236,7 @@ fun NativeVideoHubScreen(
                     }
                 }
                 SectionContent(
-                    state = state, isTv = false, compact = isCompactLandscape,
+                    state = state, isTv = isTv, compact = isCompactLandscape,
                     onPlay = playPhoneItem,
                     onPlayPlaylist = { pl -> scope.launch { controller.playPlaylist(pl) } },
                     onPlayOffline = { dl -> controller.playOfflineDownload(dl) },

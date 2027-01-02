@@ -229,7 +229,10 @@ fun FaserfPlaybackController.searchCatalog(
             (spJob.await() + ytmJob.await() + hubJob.await() + localMatches).distinctBy { "${it.source}:${it.id}" }
         }
 
-        _uiState.value = _uiState.value.copy(searchResults = merged, isLoadingCatalog = false, catalogError = "")
+        val errMsg = if (merged.isEmpty() && providerFilter == MusicProviderFilter.SOUNDCLOUD && !useHub) {
+            "SoundCloud search requires a connected Media Hub. Switch to All or YouTube Music."
+        } else ""
+        _uiState.value = _uiState.value.copy(searchResults = merged, isLoadingCatalog = false, catalogError = errMsg)
     }
 }
 

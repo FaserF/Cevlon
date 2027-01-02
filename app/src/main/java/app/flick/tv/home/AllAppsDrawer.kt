@@ -163,7 +163,7 @@ internal fun AllAppsDrawer(
         }
     }
 
-    val tileWidth = 142.dp
+    val tileWidth = 132.dp
     val baseBg = FlickColors.Background
     val ambientAccent = MaterialTheme.colorScheme.primary
     Box(
@@ -178,9 +178,9 @@ internal fun AllAppsDrawer(
             }
             .background(
                 Brush.verticalGradient(
-                    0.0f to baseBg.copy(alpha = 0.84f),
-                    0.45f to baseBg.copy(alpha = 0.88f),
-                    1.0f to baseBg.copy(alpha = 0.94f),
+                    0.0f to baseBg.copy(alpha = 0.95f),
+                    0.45f to baseBg.copy(alpha = 0.97f),
+                    1.0f to baseBg.copy(alpha = 0.99f),
                 ),
             )
             .background(
@@ -284,7 +284,7 @@ internal fun AllAppsDrawer(
                     state = sectionsListState,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+                    contentPadding = PaddingValues(top = 4.dp, bottom = 48.dp),
                 ) {
                     items(
                         count = sections.size,
@@ -307,7 +307,7 @@ internal fun AllAppsDrawer(
                                 fontWeight = FontWeight.SemiBold,
                             )
                             LazyRow(
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
                                 contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
                             ) {
                                 lazyRowItemsIndexed(

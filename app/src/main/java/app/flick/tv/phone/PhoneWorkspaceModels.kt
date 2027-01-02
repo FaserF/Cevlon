@@ -371,9 +371,19 @@ class PhoneWorkspaceStore(context: Context) {
             )
             return
         }
-        val hasOutOfBounds = cur.items.any { it.cellX + it.spanX > c || it.cellY + it.spanY > r }
-        if (cur.gridCols != c || cur.gridRows != r || hasOutOfBounds) {
-            save(PhoneWorkspaceOps.reflowForGrid(cur, c, r))
+        val installedPkgs = apps.mapTo(HashSet(apps.size)) { it.packageName }
+        val prunedItems = cur.items.filterNot { item ->
+            item is PhoneGridItem.AppTile &&
+                item.userSerial == 0 &&
+                app.flick.tv.apps.VirtualAppCatalogueBuilder.isVirtualPackage(item.packageName) &&
+                item.packageName !in installedPkgs
+        }
+        val base = if (prunedItems.size != cur.items.size) cur.copy(items = prunedItems).normalized() else cur
+        val hasOutOfBounds = base.items.any { it.cellX + it.spanX > c || it.cellY + it.spanY > r }
+        if (base.gridCols != c || base.gridRows != r || hasOutOfBounds) {
+            save(PhoneWorkspaceOps.reflowForGrid(base, c, r))
+        } else if (base !== cur) {
+            save(base)
         }
     }
 

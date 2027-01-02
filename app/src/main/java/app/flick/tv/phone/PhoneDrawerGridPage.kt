@@ -173,7 +173,7 @@ internal fun PhoneDrawerGridPage(
             state = gridState,
             columns = GridCells.Fixed(cols),
             reverseLayout = config.drawerBottomUpGrid,
-            contentPadding = PaddingValues(start = 12.dp, end = if (letters.size > 3 && !isSearchMode) 24.dp else 12.dp, top = 4.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(start = 12.dp, end = if (letters.size > 3 && !isSearchMode) 24.dp else 12.dp, top = 4.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(config.iconSpacing.drawerVerticalDp.dp),
             horizontalArrangement = Arrangement.spacedBy(config.iconSpacing.drawerHorizontalDp.dp),
             modifier = Modifier.fillMaxSize().nestedScroll(hideKeyboardScroll),
@@ -359,7 +359,7 @@ internal fun PhoneDrawerGridPage(
         }
     }
     if (thumbFooter) {
-        Column(modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (showCategoryChips) {
                 PhoneDrawerCategoryStrip(availableCategories, selectedCategory, onSelectCategory, reducedMotion = reducedMotion)
             }

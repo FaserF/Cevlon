@@ -262,6 +262,8 @@ fun UnifiedMediaVirtualAppScreen(
         FaserfVirtualTab(UnifiedMediaTab.LIVE_OFFLINE.id, stringResource(R.string.media_tab_live_offline), Icons.Rounded.LiveTv),
     )
     val castConnected = castState is CastSessionState.Connected
+    val videoUi by ecosystem.videoHubController.uiState.collectAsState()
+    val hideMiniForVideo = activeTab == UnifiedMediaTab.VIDEO && videoUi.activePlayback != null && !videoUi.isPlayerMinimized
 
     val mainShellContent: @Composable () -> Unit = {
     FaserfGlassAmbientStage(modifier = Modifier.fillMaxSize()) {
@@ -311,16 +313,13 @@ fun UnifiedMediaVirtualAppScreen(
             DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.VideoLibrary, null) }, text = { Text(stringResource(R.string.media_requests_seerr)) }, onClick = { dismiss(); activeTab = UnifiedMediaTab.CINEMA; cinemaSubMode = "explore" })
             DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Download, null) }, text = { Text(stringResource(R.string.media_downloads)) }, onClick = { dismiss(); activeTab = UnifiedMediaTab.LIVE_OFFLINE; liveOfflineMode = "downloads" })
         },
-        miniPlayerSlot = {
+        miniPlayerSlot = if (hideMiniForVideo) null else ({
             UnifiedMediaMiniPlayerBar(
                 ecosystem = ecosystem,
                 onOpenQuickRemote = null,
-                onSwitchToVideo = {
-                    showSearch = false
-                    activeTab = UnifiedMediaTab.VIDEO
-                },
+                onSwitchToVideo = { showSearch = false; activeTab = UnifiedMediaTab.VIDEO },
             )
-        },
+        }),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             val tabBodyContent: @Composable () -> Unit = {
