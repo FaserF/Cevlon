@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import app.flick.tv.ui.components.blockUnderlyingTouches
+import de.faserf.designsystem.components.faserfBlockUnderlyingTouches
 import de.faserf.cast.handoff.LiveActivityFreshnessPolicy
 import de.faserf.cast.handoff.LiveActivityRecord
 import de.faserf.common.M3ExpressiveTokens
@@ -204,11 +204,11 @@ fun ContinuityDockStrip(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color(0xB3020617))
-                    .blockUnderlyingTouches()
+                    .faserfBlockUnderlyingTouches()
                     .clickable { showClipboard = false },
                 contentAlignment = Alignment.Center,
             ) {
-                Box(modifier = Modifier.blockUnderlyingTouches()) {
+                Box(modifier = Modifier.faserfBlockUnderlyingTouches()) {
                     ClipboardHistoryDrawer(
                         entries = clipboardHistory,
                         syncEnabled = syncEnabled,

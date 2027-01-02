@@ -72,7 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import app.flick.tv.ui.components.blockUnderlyingTouches
+import de.faserf.designsystem.components.faserfBlockUnderlyingTouches
 import de.faserf.cast.handoff.HandoffContentKind
 import de.faserf.cast.handoff.HandoffDeviceCategory
 import de.faserf.cast.handoff.HandoffDeviceGroup
@@ -139,7 +139,7 @@ fun UniversalHandoffSheetHost(
                             else Modifier.fillMaxWidth().statusBarsPadding().padding(top = 48.dp)
                         )
                         .heightIn(max = 620.dp)
-                        .blockUnderlyingTouches(),
+                        .faserfBlockUnderlyingTouches(),
                     shape = if (isTv) RoundedCornerShape(28.dp) else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                     color = Color(0xF5111827),
                     border = BorderStroke(1.dp, Color(0x33FFFFFF)),
@@ -305,7 +305,7 @@ fun UniversalHandoffSheetHost(
             onDismissRequest = coordinator::dismissPairingPrompt,
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
-            Box(Modifier.fillMaxSize().background(Color(0xB3020617)).blockUnderlyingTouches(), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(Color(0xB3020617)).faserfBlockUnderlyingTouches(), contentAlignment = Alignment.Center) {
                 AirPlayMatterPairingDialog(prompt, coordinator::submitPairingPin, coordinator::dismissPairingPrompt)
             }
         }
@@ -315,7 +315,7 @@ fun UniversalHandoffSheetHost(
             onDismissRequest = { coordinator.answerWanApproval(approval.handoffId, false) },
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
-            Box(Modifier.fillMaxSize().background(Color(0xB3020617)).blockUnderlyingTouches(), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(Color(0xB3020617)).faserfBlockUnderlyingTouches(), contentAlignment = Alignment.Center) {
                 WanApprovalDialog(
                     approval = approval,
                     onApprove = { coordinator.answerWanApproval(approval.handoffId, true) },
@@ -329,7 +329,7 @@ fun UniversalHandoffSheetHost(
             onDismissRequest = coordinator::dismissNfcTagWriter,
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
-            Box(Modifier.fillMaxSize().background(Color(0xB3020617)).blockUnderlyingTouches(), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(Color(0xB3020617)).faserfBlockUnderlyingTouches(), contentAlignment = Alignment.Center) {
                 NfcTagWriterDialog(target, coordinator::dismissNfcTagWriter)
             }
         }

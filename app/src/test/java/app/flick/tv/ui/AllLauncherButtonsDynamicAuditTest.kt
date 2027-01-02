@@ -30,7 +30,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import app.flick.tv.phone.PhoneHomeLongPressMenu
-import app.flick.tv.ui.components.blockUnderlyingTouches
+import de.faserf.designsystem.components.faserfBlockUnderlyingTouches
 import app.flick.tv.wallpaper.BuiltInWallpapers
 import de.faserf.agy.model.AgyChatSession
 import de.faserf.agy.model.AgyExecutionMode
@@ -74,7 +74,7 @@ class AllLauncherButtonsDynamicAuditTest {
                             .width(320.dp)
                             .height(220.dp)
                             .background(Color.DarkGray)
-                            .blockUnderlyingTouches()
+                            .faserfBlockUnderlyingTouches()
                             .testTag("card")
                             .padding(16.dp),
                     ) {
