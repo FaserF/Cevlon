@@ -422,9 +422,9 @@ private fun PlayersPanel(controller: NexScoreController, state: NexScoreUiState,
                 NexScoreFocusButton("Save", {
                     controller.updatePlayer(p.id, editName, emoji = editEmoji.ifBlank { "🎮" })
                     editingPlayer = null
-                })
+                }, isTv = isTv)
             },
-            dismissButton = { NexScoreFocusButton("Cancel", { editingPlayer = null }, outlined = true) },
+            dismissButton = { NexScoreFocusButton("Cancel", { editingPlayer = null }, isTv = isTv, outlined = true) },
         )
     }
 }

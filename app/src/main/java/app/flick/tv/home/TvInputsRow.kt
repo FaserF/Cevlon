@@ -22,6 +22,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import de.faserf.designsystem.dpad.faserfFocus
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -215,7 +217,7 @@ internal fun TvInputsQuickDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.tv_inputs_close)) } },
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.faserfFocus(RoundedCornerShape(999.dp))) { Text(stringResource(R.string.tv_inputs_close)) } },
     )
 
     renamingInput?.let { target ->
@@ -236,6 +238,7 @@ internal fun TvInputsQuickDialog(
             },
             confirmButton = {
                 TextButton(
+                    modifier = Modifier.faserfFocus(RoundedCornerShape(999.dp)),
                     onClick = {
                         val updatedJson = TvInputCustomNameResolver.withRename(
                             ecoCfg.customTvInputNamesJson,
@@ -253,7 +256,7 @@ internal fun TvInputsQuickDialog(
                 ) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { renamingInput = null }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(modifier = Modifier.faserfFocus(RoundedCornerShape(999.dp)), onClick = { renamingInput = null }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -455,6 +458,7 @@ internal fun TvInputsRow(
             },
             confirmButton = {
                 TextButton(
+                    modifier = Modifier.faserfFocus(RoundedCornerShape(999.dp)),
                     onClick = {
                         val updatedJson = TvInputCustomNameResolver.withRename(
                             ecoCfg.customTvInputNamesJson,
@@ -472,7 +476,7 @@ internal fun TvInputsRow(
                 ) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { renamingInput = null }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(modifier = Modifier.faserfFocus(RoundedCornerShape(999.dp)), onClick = { renamingInput = null }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }

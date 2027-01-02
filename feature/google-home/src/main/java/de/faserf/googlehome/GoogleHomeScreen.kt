@@ -346,22 +346,15 @@ fun GoogleHomeScreen(
             },
             confirmButton = {
                 val draft = geminiState.pendingDraft
+                val btnMod = if (isTv) Modifier.faserfFocus(RoundedCornerShape(999.dp)) else Modifier
                 if (draft != null && draft.isValid) {
-                    Button(onClick = {
-                        scope.launch {
-                            controller.confirmPendingDraft()
-                            showCreateDialog = false
-                            automationPrompt = ""
-                        }
-                    }) { Text(stringResource(R.string.google_home_save)) }
+                    Button(modifier = btnMod, onClick = { scope.launch { controller.confirmPendingDraft(); showCreateDialog = false; automationPrompt = "" } }) { Text(stringResource(R.string.google_home_save)) }
                 } else {
-                    Button(onClick = { scope.launch { controller.submitPrompt(automationPrompt, autoExecuteCommands = false) } }) {
-                        Text(stringResource(R.string.google_home_preview_draft))
-                    }
+                    Button(modifier = btnMod, onClick = { scope.launch { controller.submitPrompt(automationPrompt, autoExecuteCommands = false) } }) { Text(stringResource(R.string.google_home_preview_draft)) }
                 }
             },
             dismissButton = {
-                TextButton(onClick = {
+                TextButton(modifier = if (isTv) Modifier.faserfFocus(RoundedCornerShape(999.dp)) else Modifier, onClick = {
                     controller.dismissPendingDraft()
                     showCreateDialog = false
                 }) { Text(stringResource(R.string.google_home_cancel)) }

@@ -52,6 +52,8 @@ import de.faserf.integration.haapps.HaEntityMapping
  * Universal in-app builder for adding HA Ingress, HA Custom Panel, HA Native, or PWA-backed apps.
  * Fully navigable with both Touch (Phone/Tablet) and D-Pad Remote (Android TV).
  */
+private val HA_APP_SLUG_RE = Regex("[^a-z0-9]+")
+
 @Composable
 fun HaAppBuilderSheet(
     onClose: () -> Unit,
@@ -125,7 +127,7 @@ fun HaAppBuilderSheet(
                             Toast.makeText(context, resources.getString(R.string.ha_builder_enter_title), Toast.LENGTH_SHORT).show()
                             return@Button
                         }
-                        val slug = cleanTitle.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+                        val slug = cleanTitle.lowercase().replace(HA_APP_SLUG_RE, "_").trim('_')
                         val bp = HaAppBlueprint(
                             id = slug,
                             title = cleanTitle,

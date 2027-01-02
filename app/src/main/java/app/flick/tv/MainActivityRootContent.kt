@@ -59,6 +59,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
+private val CAMERA_PIP_IDENT_RE = Regex("^[a-z0-9_]+$")
+private val CAMERA_PIP_ENTITY_RE = Regex("^[a-z0-9_]+\\.[a-z0-9_]+$")
+
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class) @Composable
 internal fun MainActivityRootContent(
     activity: ComponentActivity,
@@ -287,12 +290,10 @@ internal fun MainActivityRootContent(
                                         val svcSpec = (if (sepIdx >= 0) raw.substring(0, sepIdx) else raw).trim()
                                         val explicitEntity = (if (sepIdx >= 0) raw.substring(sepIdx + 1) else "").trim()
                                         val svcParts = svcSpec.split('.')
-                                        val identRe = Regex("^[a-z0-9_]+$")
-                                        val entityRe = Regex("^[a-z0-9_]+\\.[a-z0-9_]+$")
                                         val domain = svcParts.getOrNull(0).orEmpty()
                                         val service = svcParts.getOrNull(1).orEmpty()
-                                        val validSvc = svcParts.size == 2 && identRe.matches(domain) && identRe.matches(service)
-                                        val validEntity = explicitEntity.isEmpty() || entityRe.matches(explicitEntity)
+                                        val validSvc = svcParts.size == 2 && CAMERA_PIP_IDENT_RE.matches(domain) && CAMERA_PIP_IDENT_RE.matches(service)
+                                        val validEntity = explicitEntity.isEmpty() || CAMERA_PIP_ENTITY_RE.matches(explicitEntity)
                                         if (!validSvc || !validEntity) {
                                             inFlightCameraPipIds.remove(alert.id)
                                             model.message("Invalid camera action")
