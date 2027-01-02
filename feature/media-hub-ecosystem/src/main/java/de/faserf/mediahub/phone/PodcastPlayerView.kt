@@ -168,7 +168,7 @@ fun PodcastPlayerView(
                     }
                 }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(PODCAST_SPEEDS) { sp ->
+                    items(PODCAST_SPEEDS, key = { it }) { sp ->
                         FilterChip(
                             selected = kotlin.math.abs(ui.playbackSpeed - sp) < 0.01f,
                             onClick = { controller.setSpeedAndPitch(sp, 1.0f) },
@@ -177,15 +177,15 @@ fun PodcastPlayerView(
                     }
                 }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    item { Icon(Icons.Rounded.Bedtime, "Sleep timer", tint = Color.White.copy(alpha = 0.72f), modifier = Modifier.size(16.dp)) }
-                    items(SLEEP_PRESETS) { mins ->
+                    item(key = "sleep_icon") { Icon(Icons.Rounded.Bedtime, "Sleep timer", tint = Color.White.copy(alpha = 0.72f), modifier = Modifier.size(16.dp)) }
+                    items(SLEEP_PRESETS, key = { it }) { mins ->
                         FilterChip(
                             selected = ui.sleepTimerMinutes == mins && !ui.sleepTimerEndOfTrack,
                             onClick = { controller.setSleepTimerMinutes(mins) },
                             label = { Text(if (mins == 0) "Off" else "${mins}m", fontSize = 11.sp) },
                         )
                     }
-                    item {
+                    item(key = "trim_silence") {
                         FilterChip(
                             selected = ui.skipSilence,
                             onClick = { controller.setSkipSilence(!ui.skipSilence) },

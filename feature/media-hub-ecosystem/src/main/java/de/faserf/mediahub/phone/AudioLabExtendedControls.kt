@@ -142,14 +142,14 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
             Text(stringResource(R.string.media_vocal_suppress), color = Color.White, fontSize = 12.sp)
             Switch(checked = cfg.vocalSuppress, onCheckedChange = { v -> controller.updateAudioLab { it.copy(vocalSuppress = v) } })
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.media_sponsorblock_skip), color = Color.White, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.media_sponsorblock_skip), color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
             Switch(checked = cfg.sponsorBlockEnabled, onCheckedChange = { v -> controller.updateAudioLab { it.copy(sponsorBlockEnabled = v) } })
         }
         Text(stringResource(R.string.mediahub_crossfade_curve), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 12.sp)
         androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val curves = listOf("LINEAR" to "Linear", "EQUAL_POWER" to "Equal Power", "S_CURVE" to "S-Curve", "EXPONENTIAL_DIP" to "Exp Dip")
-            items(curves.size) { idx ->
+            items(curves.size, key = { idx -> curves[idx].first }) { idx ->
                 val (id, label) = curves[idx]
                 val sel = ui.crossfadeCurveName.equals(id, ignoreCase = true)
                 Box(
@@ -160,8 +160,8 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
                 ) { Text(label, color = if (sel) M3ExpressiveTokens.SurfaceBase else Color.White, fontSize = 11.sp) }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Pitch: ${"%.0f".format(cfg.pitchSemitones)} st (Link Speed)", color = Color.White, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Pitch: ${"%.0f".format(cfg.pitchSemitones)} st (Link Speed)", color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
             Switch(checked = cfg.linkPitchSpeed, onCheckedChange = { v -> controller.updateAudioLab { it.copy(linkPitchSpeed = v) } })
         }
 
@@ -185,7 +185,7 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
 
         Text(stringResource(R.string.mediahub_dsp_scenes_24), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 12.sp)
         androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(MediaHubDspEngine.DSP_SCENES.size) { idx ->
+            items(MediaHubDspEngine.DSP_SCENES.size, key = { idx -> MediaHubDspEngine.DSP_SCENES[idx].id }) { idx ->
                 val scene = MediaHubDspEngine.DSP_SCENES[idx]
                 val sel = cfg.dspSceneId.equals(scene.id, ignoreCase = true)
                 Text(
@@ -202,15 +202,17 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.mediahub_autoeq_headphones), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 12.sp)
+            Text(stringResource(R.string.mediahub_autoeq_headphones), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 12.sp, modifier = Modifier.weight(1f))
             Text(
                 "Import Text",
                 color = M3ExpressiveTokens.AccentPrimary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(M3ExpressiveTokens.SurfaceContainerHigh)
@@ -219,7 +221,7 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
             )
         }
         androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(MediaHubDspEngine.AUTO_EQ_PROFILES.size) { idx ->
+            items(MediaHubDspEngine.AUTO_EQ_PROFILES.size, key = { idx -> MediaHubDspEngine.AUTO_EQ_PROFILES[idx].id }) { idx ->
                 val prof = MediaHubDspEngine.AUTO_EQ_PROFILES[idx]
                 val sel = cfg.autoEqProfileId.equals(prof.id, ignoreCase = true)
                 Text(

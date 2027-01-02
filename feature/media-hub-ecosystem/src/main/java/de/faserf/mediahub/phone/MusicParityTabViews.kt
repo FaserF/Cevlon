@@ -120,12 +120,12 @@ fun MusicRadioAndPodcastsTabView(controller: FaserfPlaybackController, modifier:
                     modifier = Modifier.fillMaxWidth(),
                 )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(RadioVariety.entries) { v ->
+                    items(RadioVariety.entries, key = { it.name }) { v ->
                         FilterChip(selected = variety == v, onClick = { variety = v }, label = { Text(v.label) })
                     }
                 }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(RadioMood.entries) { m ->
+                    items(RadioMood.entries, key = { it.name }) { m ->
                         FilterChip(selected = mood == m, onClick = { mood = m }, label = { Text(m.label) })
                     }
                 }

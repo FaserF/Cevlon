@@ -150,14 +150,14 @@ internal fun AudioLabSection(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.media_output_target), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(PlaybackOutputMode.entries) { m -> ActionChip(m.label, selected = ui.outputMode == m) { controller.setOutputMode(m) } }
+                    items(PlaybackOutputMode.entries, key = { it.name }) { m -> ActionChip(m.label, selected = ui.outputMode == m) { controller.setOutputMode(m) } }
                     items(ui.castDevices, key = { it.id }) { d -> ActionChip("Cast: ${d.name}") { controller.castToDevice(d.id) } }
                 }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.media_dj_transition), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(TransitionStyle.entries) { st -> ActionChip(st.name, selected = ui.transitionStyle == st) { controller.setTransitionStyle(st) } }
+                    items(TransitionStyle.entries, key = { it.name }) { st -> ActionChip(st.name, selected = ui.transitionStyle == st) { controller.setTransitionStyle(st) } }
                 }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

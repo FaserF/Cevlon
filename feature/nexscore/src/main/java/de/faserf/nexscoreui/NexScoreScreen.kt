@@ -292,7 +292,6 @@ private fun HubCatalogGrid(controller: NexScoreController, state: NexScoreUiStat
                     GameCategory.DIGITAL -> NexScorePalette.Cyan
                     GameCategory.BOARD_GAME -> NexScorePalette.Amber
                     GameCategory.PARTY_DECK -> NexScorePalette.Rose
-                    GameCategory.BOARD_GAME -> NexScorePalette.Amber
                     GameCategory.SUDOKU -> NexScorePalette.Emerald
                 }
                 val isFav = entry.id in state.favorites

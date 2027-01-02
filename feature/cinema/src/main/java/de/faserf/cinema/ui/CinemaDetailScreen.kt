@@ -360,7 +360,7 @@ fun CinemaDetailScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(stringResource(R.string.cinema_cast_crew), color = CinemaColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp))
                         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(detail.people.take(20).withIndex().toList(), key = { (i, p) -> "ppl_${i}_${p.id ?: p.name}" }) { (_, p) ->
+                            items(detail.people.take(20).withIndex().toList(), key = { (i, p) -> "ppl_${i}_${p.id.ifBlank { p.name }}" }) { (_, p) ->
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
                                     color = CinemaColors.SurfaceElevated,
