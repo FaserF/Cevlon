@@ -95,7 +95,7 @@ object ExtraDebugCommands {
         }
         "test_notification" -> {
             val title = intent.getStringExtra("title") ?: "Media Hub Test"
-            val artist = intent.getStringExtra("artist") ?: "Smart Home Launcher"
+            val artist = intent.getStringExtra("artist") ?: "Cevlon"
             FaserfLogger.i("ConfigReceiver", "Test notification requested: $title - $artist")
             JSONObject().put("ok", false).put("error", "Synthetic test notification dispatch is not supported")
         }
