@@ -128,7 +128,7 @@ class RadioAndOfflineRepository(
             conn.disconnect()
         }
     }.onFailure { err ->
-        de.faserf.designsystem.util.FaserfLogger.w("RadioRepo", "Public Radio Browser fallback failed: ${err.message}")
+        de.faserf.common.FaserfLogger.w("RadioRepo", "Public Radio Browser fallback failed: ${err.message}")
     }.getOrDefault(emptyList())
 
     private fun fetchStations(path: String): List<RadioStationItem> {
