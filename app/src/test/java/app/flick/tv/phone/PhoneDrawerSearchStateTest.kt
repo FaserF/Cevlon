@@ -165,4 +165,11 @@ class PhoneDrawerSearchStateTest {
             ),
         )
     }
+
+    @Test
+    fun resetLazyGridToTopTriggersOnlyWhenScrolled() {
+        assertFalse(shouldResetLazyGridToTop(firstVisibleItemIndex = 0, firstVisibleItemScrollOffset = 0))
+        assertTrue(shouldResetLazyGridToTop(firstVisibleItemIndex = 1, firstVisibleItemScrollOffset = 0))
+        assertTrue(shouldResetLazyGridToTop(firstVisibleItemIndex = 0, firstVisibleItemScrollOffset = 12))
+    }
 }

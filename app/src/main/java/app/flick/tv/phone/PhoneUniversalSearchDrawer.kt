@@ -182,6 +182,7 @@ fun PhoneUniversalSearchDrawer(
         var focused = false
         for (attempt in 0 until 4) { withFrameNanos {}; focused = runCatching { focusRequester.requestFocus() }.isSuccess; if (focused) break }
         delay(60L)
+        if (!shouldRequestSearchFocus(motion.currentFraction())) return
         keyboard?.show()
         val act = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
         val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
@@ -208,7 +209,7 @@ fun PhoneUniversalSearchDrawer(
             if (dragging) pendingAutoKeyboard = false
             if (!wasClosed && nowClosed) {
                 pendingAutoKeyboard = false; selectedCategory = PhoneAppCategory.ALL; activeChipScope = de.faserf.search.SearchScope.ALL
-                if (currentSearchQuery.isNotBlank()) currentOnSearchChange(""); personalGridState.scrollToItem(0); workGridState.scrollToItem(0); searchGridState.scrollToItem(0)
+                if (currentSearchQuery.isNotBlank()) currentOnSearchChange(""); scope.resetLazyGridToTopIfScrolled(personalGridState); scope.resetLazyGridToTopIfScrolled(workGridState); scope.resetLazyGridToTopIfScrolled(searchGridState)
             }
             wasOpen = nowOpen
             wasClosed = nowClosed

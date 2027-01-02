@@ -60,6 +60,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import app.flick.tv.R
 import app.flick.tv.apps.AppEntry
 import app.flick.tv.homeassistant.HaControl
@@ -108,6 +110,17 @@ internal fun shouldClearSearchFocusOnClose(drawerFraction: Float): Boolean = dra
 
 /** Always resets category filter, search query, and scroll position when leaving the drawer. */
 internal fun shouldResetDrawerFilterOnTransition(wasOpen: Boolean, nowOpen: Boolean): Boolean = wasOpen && !nowOpen
+
+/** Returns true when a lazy grid has scrolled away from its top position and needs resetting. */
+internal fun shouldResetLazyGridToTop(firstVisibleItemIndex: Int, firstVisibleItemScrollOffset: Int): Boolean =
+    firstVisibleItemIndex > 0 || firstVisibleItemScrollOffset > 0
+
+/** Resets a scrolled [LazyGridState] asynchronously so unattached grids never deadlock callers. */
+internal fun CoroutineScope.resetLazyGridToTopIfScrolled(state: LazyGridState) {
+    if (shouldResetLazyGridToTop(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset)) {
+        launch { state.scrollToItem(0) }
+    }
+}
 
 /** Returns true when no local, live, contact, shortcut, HA, math, plugin, or store results exist. */
 internal fun isSearchResultEmpty(
