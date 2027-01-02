@@ -63,10 +63,10 @@ internal fun NexScoreDigitalScreen(
         ) {
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(BotDifficulty.entries) { diff ->
+                    items(BotDifficulty.entries, key = { it.name }) { diff ->
                         NexScoreFocusButton(diff.name, { controller.setBotDifficulty(diff) }, isTv = isTv, outlined = state.botDifficulty != diff)
                     }
-                    items(listOf(1, 2, 3, 4, 5)) { n ->
+                    items(listOf(1, 2, 3, 4, 5), key = { "bots_$it" }) { n ->
                         NexScoreFocusButton("${n} Bots", { controller.setDigitalBotCount(n); controller.startDigitalGame(gameId) }, isTv = isTv, outlined = state.digitalBotCount != n)
                     }
                 }
@@ -108,7 +108,7 @@ private fun WizardDigitalBody(c: NexScoreController, @Suppress("UNUSED_PARAMETER
             WizardPhase.BIDDING -> {
                 Text(stringResource(R.string.nexscore_place_bid_label), color = NexScorePalette.Amber, fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items((0..st.currentRound).toList()) { bid ->
+                    items((0..st.currentRound).toList(), key = { "bid_$it" }) { bid ->
                         NexScoreFocusButton("$bid", { c.wizardHumanBid(bid) })
                     }
                 }
@@ -143,7 +143,7 @@ private fun QwixxDigitalBody(c: NexScoreController, @Suppress("UNUSED_PARAMETER"
         when (st.phase) {
             QwixxPhase.ROLLING -> NexScoreFocusButton("Roll Dice", c::qwixxHumanRoll, containerColor = NexScorePalette.Emerald)
             QwixxPhase.WHITE_CHOICE -> LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(QwixxColor.entries) { col ->
+                items(QwixxColor.entries, key = { it.name }) { col ->
                     val ok = col !in st.globalLockedRows && ps?.rows?.get(col)?.canCross(st.whiteSum) == true
                     NexScoreFocusButton("${col.name} ${st.whiteSum}", { c.qwixxHumanCrossWhite(col) }, enabled = ok)
                 }
@@ -188,7 +188,7 @@ private fun KniffelDigitalBody(c: NexScoreController, @Suppress("UNUSED_PARAMETE
             }
             Text(stringResource(R.string.nexscore_score_category_label), color = NexScorePalette.TextSecondary, fontSize = 12.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(available) { cat ->
+                items(available, key = { it.name }) { cat ->
                     val pts = c.kniffelDigital.calculateScore(st.dice, cat)
                     NexScoreFocusButton("${cat.name.take(6)} ($pts)", { c.kniffelHumanScore(cat) }, enabled = st.phase == KniffelPhase.SCORING, outlined = pts == 0)
                 }
@@ -223,7 +223,7 @@ private fun ArschlochDigitalBody(c: NexScoreController, @Suppress("UNUSED_PARAME
             NexScoreFocusButton("Auto-Complete All Swaps", c::arschlochAutoSwap, containerColor = NexScorePalette.Emerald)
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(legal.take(12)) { combo ->
+                items(legal.take(12).withIndex().toList(), key = { (i, c) -> "combo_${i}_${c.hashCode()}" }) { (_, combo) ->
                     NexScoreFocusButton(combo.joinToString("") { it.shortLabel }, { c.arschlochHumanPlay(combo) })
                 }
                 if (st.currentPileRank > 0) {

@@ -94,7 +94,7 @@ internal fun VolleyballScoreboardView(
             modifier = Modifier.fillMaxWidth().padding(horizontal = if (isTv) 28.dp else 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(VolleyballRuleSet.entries) { rs ->
+            items(VolleyballRuleSet.entries, key = { it.name }) { rs ->
                 NexScoreFocusButton(rs.name, { controller.setupVolleyball(rs, vb.teamAName, vb.teamBName) }, isTv = isTv, outlined = vb.ruleSet != rs)
             }
             item { NexScoreFocusButton("Rename Teams", { showRename = true }, isTv = isTv, outlined = true) }
@@ -122,7 +122,7 @@ internal fun VolleyballScoreboardView(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = if (isTv) 28.dp else 16.dp, vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(vb.sets.size) { idx ->
+                items(vb.sets.size, key = { "vb_set_$it" }) { idx ->
                     val s = vb.sets[idx]
                     val col = if (s.isFinished) NexScorePalette.Emerald else NexScorePalette.Cyan
                     NexScoreBadge("S${idx + 1}: ${s.scoreA}:${s.scoreB}${if (s.isFinished) " ✓" else ""}", col)

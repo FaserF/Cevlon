@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,6 +53,7 @@ import de.faserf.nexscore.core.Player
  * Adaptive Phone + 10-ft Android TV D-Pad Hub for the NexScore virtual app plugin.
  * Hosts categorized game launching, Players/Groups CRUD, History, Leaderboards, and 5-digit Hub rooms.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun NexScoreScreen(
     controller: NexScoreController,
@@ -102,7 +105,7 @@ fun NexScoreScreen(
                     isTv = isTv,
                     onBack = onBack,
                     trailing = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (state.statusMessage.isNotBlank()) NexScoreBadge(state.statusMessage, NexScorePalette.Emerald)
                             NexScoreFocusButton(if (state.sfxEnabled) "SFX ON" else "SFX", { controller.setSfxEnabled(!state.sfxEnabled) }, isTv = isTv, outlined = !state.sfxEnabled)
                             NexScoreFocusButton(if (state.hapticsEnabled) "Hapt" else "Hapt Off", { controller.setHapticsEnabled(!state.hapticsEnabled) }, isTv = isTv, outlined = !state.hapticsEnabled)

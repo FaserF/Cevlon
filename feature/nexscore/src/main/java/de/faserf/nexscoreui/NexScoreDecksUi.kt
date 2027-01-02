@@ -112,20 +112,20 @@ private fun SipDeckBody(controller: NexScoreController, state: NexScoreUiState, 
     val card = state.sipDeck.currentCard
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(DrinkIntensity.entries) { intensity ->
+            items(DrinkIntensity.entries, key = { it.name }) { intensity ->
                 NexScoreFocusButton(intensity.name, { controller.updateSipDeckFilter(f.copy(intensity = intensity)) }, isTv = isTv, outlined = f.intensity != intensity)
             }
             item { NexScoreFocusButton(if (f.twoPlayerSafeOnly) "2P Safe ON" else "2P Safe", { controller.updateSipDeckFilter(f.copy(twoPlayerSafeOnly = !f.twoPlayerSafeOnly)) }, isTv = isTv, outlined = !f.twoPlayerSafeOnly) }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(SipDeckCategory.entries) { cat ->
+            items(SipDeckCategory.entries, key = { it.name }) { cat ->
                 val active = cat in f.categories
                 NexScoreFocusButton(cat.name.replace('_', ' '), {
                     val next = if (active && f.categories.size > 1) f.categories - cat else f.categories + cat
                     controller.updateSipDeckFilter(f.copy(categories = next))
                 }, isTv = isTv, outlined = !active)
             }
-            items(SipDeckTaskTag.entries) { tag ->
+            items(SipDeckTaskTag.entries, key = { it.name }) { tag ->
                 val disabled = tag in f.disabledTags
                 NexScoreFocusButton(if (disabled) "No ${tag.name}" else tag.name, {
                     val next = if (disabled) f.disabledTags - tag else f.disabledTags + tag
@@ -190,13 +190,13 @@ private fun BuzzTapBody(controller: NexScoreController, state: NexScoreUiState, 
     val bt = state.buzzTap
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(DrinkIntensity.entries) { intensity ->
+            items(DrinkIntensity.entries, key = { it.name }) { intensity ->
                 NexScoreFocusButton(intensity.name, { controller.configureBuzzTap(bt.categories, intensity, bt.twoPlayerSafeOnly, state.adultModeEnabled) }, outlined = bt.intensity != intensity)
             }
             item { NexScoreFocusButton(if (bt.twoPlayerSafeOnly) "2P ON" else "2P Safe", { controller.configureBuzzTap(bt.categories, bt.intensity, !bt.twoPlayerSafeOnly, state.adultModeEnabled) }, outlined = !bt.twoPlayerSafeOnly) }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(BuzzTapCategory.entries) { cat ->
+            items(BuzzTapCategory.entries, key = { it.name }) { cat ->
                 val active = cat in bt.categories
                 NexScoreFocusButton(cat.name, {
                     val next = if (active && bt.categories.size > 1) bt.categories - cat else bt.categories + cat
@@ -247,7 +247,7 @@ private fun WayQuestBody(controller: NexScoreController, state: NexScoreUiState,
     val wq = state.wayQuest
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(WayQuestCategory.entries) { cat ->
+            items(WayQuestCategory.entries, key = { it.name }) { cat ->
                 val active = cat in wq.categories
                 NexScoreFocusButton(cat.name.replace('_', ' '), {
                     val next = if (active && wq.categories.size > 1) wq.categories - cat else wq.categories + cat
@@ -269,7 +269,7 @@ private fun WayQuestBody(controller: NexScoreController, state: NexScoreUiState,
         }
         if (card != null) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(state.players.filterNot { it.isDeleted }) { p ->
+                items(state.players.filterNot { it.isDeleted }, key = { it.id }) { p ->
                     NexScoreFocusButton("+1 ${p.name} (${wq.scores[p.id] ?: 0})", { controller.recordWayQuestWinner(p.id) }, outlined = true)
                 }
             }
@@ -282,7 +282,7 @@ private fun FactQuestBody(controller: NexScoreController, state: NexScoreUiState
     val fq = state.factQuest
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(FactQuestCategory.entries) { cat ->
+            items(FactQuestCategory.entries, key = { it.name }) { cat ->
                 val active = cat in fq.categories
                 NexScoreFocusButton(cat.name.replace('_', ' '), {
                     val next = if (active && fq.categories.size > 1) fq.categories - cat else fq.categories + cat
