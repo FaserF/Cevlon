@@ -433,7 +433,7 @@ function AppShellInner() {
         brandTitle={t("app.title")} brandSubtitle={shellMode === "music" ? "Music & Media" : t("app.subtitle")}
         brandIcon={<Disc3 className="h-5 w-5" />} navItems={flatNavItems} navGroups={navGroups} dockTabs={dockTabs}
         activeTab={route === "media" ? `media:${mediaTab}` : route} onSelectTab={handleDockSelect}
-        pageTitle={pageTitle} amoled={mp.appearance.amoledBlack} density={mp.appearance.density} backdrop={shellBackdrop}
+        pageTitle={pageTitle} amoled={mp.appearance.amoledBlack} density={mp.appearance.density} backdrop={shellBackdrop} forceMobile={isMobilePreviewOnDesktop}
         headerActions={
           <div className="flex items-center gap-1.5">
             <DemoHeaderControls uiModeResolved={uiModeResolved} onChangeUiMode={setUiMode} compact={isMobilePreviewOnDesktop} />
