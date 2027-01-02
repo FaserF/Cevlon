@@ -7,12 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ExpandLess
@@ -20,7 +17,6 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.UploadFile
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
@@ -33,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import de.faserf.desktop.shell.FaserfScrollableAlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -92,25 +89,12 @@ fun DesktopHandoffModal(
         positionMs = ((activePb?.positionSeconds ?: 0.0) * 1000.0).toLong(),
     )
 
-    AlertDialog(
+    FaserfScrollableAlertDialog(
+        title = tr("desk_ho_title"),
         onDismissRequest = onDismiss,
-        title = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(tr("desk_ho_title"), fontWeight = FontWeight.Bold)
-                IconButton(onClick = { scope.launch { handoff.refreshTargets(fallbackPayload.kind) } }) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Refresh targets")
-                }
-            }
-        },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+        maxContentHeightDp = 460,
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("desk_ho_close")) } },
+    ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -121,6 +105,9 @@ fun DesktopHandoffModal(
                         color = DesktopColors.TextMuted,
                         modifier = Modifier.weight(1f),
                     )
+                    IconButton(onClick = { scope.launch { handoff.refreshTargets(fallbackPayload.kind) } }) {
+                        Icon(Icons.Default.Refresh, contentDescription = "Refresh targets")
+                    }
                     if (activeRemote != null) {
                         OutlinedButton(onClick = { handoff.pullToHere() }) {
                             Icon(Icons.Default.Download, contentDescription = null)
@@ -264,10 +251,7 @@ fun DesktopHandoffModal(
                         }
                     }
                 }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("desk_ho_close")) } },
-    )
+    }
 }
 
 @Composable
@@ -337,11 +321,12 @@ fun DesktopWanApprovalDialog(
     onDecision: (approved: Boolean, remember: Boolean) -> Unit,
 ) {
     var rememberPeer by remember { mutableStateOf(false) }
-    AlertDialog(
+    FaserfScrollableAlertDialog(
+        title = tr("desk_ho_wan_title"),
         onDismissRequest = { onDecision(false, false) },
-        title = { Text(tr("desk_ho_wan_title")) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        confirmButton = { Button(onClick = { onDecision(true, rememberPeer) }) { Text(tr("desk_ho_approve")) } },
+        dismissButton = { OutlinedButton(onClick = { onDecision(false, false) }) { Text(tr("desk_ho_reject")) } },
+    ) {
                 Text(tr("desk_ho_peer_fmt", approval.peerName), fontWeight = FontWeight.SemiBold)
                 Text(tr("desk_ho_zone_fmt", approval.trustZone), color = DesktopColors.TextMuted)
                 Text(approval.summary)
@@ -352,11 +337,7 @@ fun DesktopWanApprovalDialog(
                     Checkbox(checked = rememberPeer, onCheckedChange = { rememberPeer = it })
                     Text(tr("desk_ho_remember_peer"))
                 }
-            }
-        },
-        confirmButton = { Button(onClick = { onDecision(true, rememberPeer) }) { Text(tr("desk_ho_approve")) } },
-        dismissButton = { OutlinedButton(onClick = { onDecision(false, false) }) { Text(tr("desk_ho_reject")) } },
-    )
+    }
 }
 
 /** AirPlay 2 PIN or Matter UDC setup-code pairing prompt dialog. */
@@ -367,11 +348,12 @@ fun DesktopExternalPairingDialog(
     onDismiss: () -> Unit,
 ) {
     var code by remember { mutableStateOf("") }
-    AlertDialog(
+    FaserfScrollableAlertDialog(
+        title = tr("desk_ho_pair_title", prompt.protocol.badgeLabel),
         onDismissRequest = onDismiss,
-        title = { Text(tr("desk_ho_pair_title", prompt.protocol.badgeLabel)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        confirmButton = { Button(enabled = code.isNotBlank(), onClick = { onSubmit(code) }) { Text(tr("desk_ho_pair")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("desk_ho_cancel")) } },
+    ) {
                 Text(tr("desk_ho_device_fmt", prompt.targetName))
                 if (prompt.message.isNotBlank()) Text(prompt.message, color = DesktopColors.TextMuted)
                 OutlinedTextField(
@@ -381,9 +363,5 @@ fun DesktopExternalPairingDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-            }
-        },
-        confirmButton = { Button(enabled = code.isNotBlank(), onClick = { onSubmit(code) }) { Text(tr("desk_ho_pair")) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("desk_ho_cancel")) } },
-    )
+    }
 }
