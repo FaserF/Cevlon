@@ -33,6 +33,17 @@ internal object NsdResolveCompat {
         Thread(runnable, "nsd-resolve-compat").apply { isDaemon = true }
     }
 
+    internal fun sanitizeAttributes(raw: Map<String?, ByteArray?>?): Map<String, ByteArray> {
+        if (raw.isNullOrEmpty()) return emptyMap()
+        return buildMap(raw.size) {
+            for ((key, value) in raw) {
+                if (key != null && value != null) {
+                    put(key, value)
+                }
+            }
+        }
+    }
+
     fun pickPreferredHostAddress(addresses: List<InetAddress>): String? {
         val usable = addresses.filter { !it.isLoopbackAddress && !it.isAnyLocalAddress }
         val ipv4 = usable.firstOrNull { it is Inet4Address && !it.isLinkLocalAddress }
@@ -90,7 +101,11 @@ internal object NsdResolveCompat {
                 val name = info.serviceName.orEmpty().ifBlank { fallbackName }
                 runCatching { manager.unregisterServiceInfoCallback(callback) }
                 try {
-                    onResolved(ResolvedNsdService(name, host, info.port, info.attributes ?: emptyMap()))
+                    runCatching {
+                        onResolved(ResolvedNsdService(name, host, info.port, sanitizeAttributes(info.attributes)))
+                    }.onFailure { err ->
+                        FaserfLogger.w(TAG, "onResolved failed for $name: ${err.message}", err)
+                    }
                 } finally {
                     onFinished(name)
                 }
@@ -150,7 +165,11 @@ internal object NsdResolveCompat {
                 val name = info.serviceName.orEmpty().ifBlank { fallbackName }
                 try {
                     val host = info.host?.hostAddress ?: return
-                    onResolved(ResolvedNsdService(name, host, info.port, info.attributes ?: emptyMap()))
+                    runCatching {
+                        onResolved(ResolvedNsdService(name, host, info.port, sanitizeAttributes(info.attributes)))
+                    }.onFailure { err ->
+                        FaserfLogger.w(TAG, "onResolved failed for $name: ${err.message}", err)
+                    }
                 } finally {
                     onFinished(name)
                 }
