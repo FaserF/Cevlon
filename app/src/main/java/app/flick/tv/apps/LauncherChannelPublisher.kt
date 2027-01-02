@@ -202,6 +202,7 @@ object LauncherChannelPublisher {
         displayName: String,
         buildEntries: (Long) -> List<Pair<String, ContentValues>>,
     ) = withContext(Dispatchers.IO) {
+        if (!de.faserf.common.DeviceModeHelper.isTvHardware(context)) return@withContext
         runCatching {
             val channelId = ensureChannel(context, internalId, displayName) ?: return@withContext
             if (browsableRequestedIds.add(channelId)) requestBrowsable(context, channelId)

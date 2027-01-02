@@ -187,7 +187,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".ambilight.CapturePermissionActivity" android:process=":ambilight" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:noHistory="true" android:excludeFromRecents="true" android:launchMode="singleInstance" />
-        <activity android:name=".VirtualAppHostActivity" android:exported="true" android:documentLaunchMode="intoExisting" android:autoRemoveFromRecents="false" android:maxRecents="25" android:taskAffinity="" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden">
+        <activity android:name=".VirtualAppHostActivity" android:exported="true" android:documentLaunchMode="intoExisting" android:autoRemoveFromRecents="true" android:maxRecents="6" android:taskAffinity="" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

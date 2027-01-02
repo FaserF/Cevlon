@@ -12,7 +12,9 @@ import de.faserf.settingsui.SettingsBadge
 import de.faserf.settingsui.SettingsCardGroup
 import de.faserf.settingsui.SettingsEntry
 import de.faserf.settingsui.SettingsTone
+import de.faserf.updater.UpdateChannel
 import de.faserf.updater.UpdatePolicyRules
+import de.faserf.updater.UpdatePreferencesStore
 
 /**
  * Compact `Settings -> Updates & About` group routing all update controls, channel switching,
@@ -33,7 +35,12 @@ internal fun buildUnifiedUpdateHubGroups(
     val pendingFleetCount = fleet.allItems.value.count { it.hasUpdate }
     val hasLauncherUpdate = updateState.phase == UpdatePhase.Available || updateState.phase == UpdatePhase.Ready
     val totalPending = pendingFleetCount + if (hasLauncherUpdate) 1 else 0
-    val channelLabel = UpdatePolicyRules.channelLabel(otaSettings.channel)
+    val effectiveChannel = if (UpdatePreferencesStore.isPrereleaseVersion(BuildConfig.VERSION_NAME)) {
+        UpdateChannel.DEV
+    } else {
+        otaSettings.channel
+    }
+    val channelLabel = UpdatePolicyRules.channelLabel(effectiveChannel)
 
     val updateCenterGroup = SettingsCardGroup(
         id = "updates_center_launcher",

@@ -149,6 +149,16 @@ fun SetupWizardDialog(
         }
     }
 
+    fun skipSetupPersist() {
+        configStore.update { it.copy(setupCompleted = true) }
+        prefs.recordInstalledVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toLong(), BuildConfig.BUILD_DATE)
+        onSkipSession()
+    }
+
+    androidx.activity.compose.BackHandler(enabled = step == SetupStep.WELCOME) {
+        skipSetupPersist()
+    }
+
     fun finishSetup() {
         val resolvedMode = de.faserf.tvshell.TvModeSelectionPolicy.resolveFinalMode(
             explicitChoice = if (isTv) selectedOperatingMode else null,
@@ -234,9 +244,9 @@ fun SetupWizardDialog(
                     id = SetupStep.PERMISSIONS.name,
                     title = resources.getString(R.string.setup_perms_title),
                     subtitle = if (isDe) {
-                        "$essentialGranted/$essentialTotal wichtig · ${snapshot.grantedCount}/${snapshot.totalCount} gesamt · aktualisiert automatisch."
+                        "$essentialGranted/$essentialTotal wichtig · ${snapshot.requiredMissingCount} offen · ${snapshot.grantedCount}/${snapshot.totalCount} gesamt."
                     } else {
-                        "$essentialGranted/$essentialTotal essential · ${snapshot.grantedCount}/${snapshot.totalCount} total · auto-refreshes."
+                        "$essentialGranted/$essentialTotal essential · ${snapshot.requiredMissingCount} required missing · ${snapshot.grantedCount}/${snapshot.totalCount} total."
                     },
                     iconKey = "shield",
                     completed = allEssentialReady && step.ordinal > SetupStep.PERMISSIONS.ordinal,
@@ -310,7 +320,7 @@ fun SetupWizardDialog(
         onBack = if (displayStep != SetupStep.WELCOME) ({ setStep(resolveBackSetupStep(displayStep, includeTvModeChoice = isTv)) }) else null,
         skipLabel = displaySkipLabel,
         onSkip = when (displayStep) {
-            SetupStep.WELCOME, SetupStep.PRESET, SetupStep.PERMISSIONS, SetupStep.MODE_CHOICE -> onSkipSession
+            SetupStep.WELCOME, SetupStep.PRESET, SetupStep.PERMISSIONS, SetupStep.MODE_CHOICE -> ::skipSetupPersist
             SetupStep.PAIR_HUB -> if (isMinimalStandalone) onOpenQrLogin else ({ setStep(resolveNextSetupStep(displayStep, includeTvModeChoice = isTv)) })
             SetupStep.READY -> onRestoreBackup
         },
@@ -351,16 +361,24 @@ fun SetupWizardDialog(
                 notificationListenerComponent = launcherNotificationListenerComponent(context),
                 modifier = Modifier.fillMaxSize(),
             )
-            SetupStep.PAIR_HUB -> Text(
-                when {
-                    isMinimalStandalone && isDe -> "Minimal Standalone ist aktiv — kein Hub nötig. Du kannst direkt fortfahren oder optional später koppeln."
-                    isMinimalStandalone -> "Minimal Standalone is selected — no hub needed. Skip straight to Ready or pair later in Settings."
-                    isDe -> "Scanne den QR-Code, um Home Assistant, Hermes, Medien & zentrale Defaults über alle Geräte zu synchronisieren."
-                    else -> "Scan the QR code to sync Home Assistant, Hermes, Media & central defaults across all devices."
-                },
-                color = M3ExpressiveTokens.OnSurfaceSubtle,
-                fontSize = 13.5.sp,
-            )
+            SetupStep.PAIR_HUB -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    when {
+                        isMinimalStandalone && isDe -> "Minimal Standalone ist aktiv — kein Hub nötig. Du kannst direkt fortfahren oder optional später koppeln."
+                        isMinimalStandalone -> "Minimal Standalone is selected — no hub needed. Skip straight to Ready or pair later in Settings."
+                        isDe -> "Scanne den QR-Code, um Home Assistant, Hermes, Medien & zentrale Defaults über alle Geräte zu synchronisieren."
+                        else -> "Scan the QR code to sync Home Assistant, Hermes, Media & central defaults across all devices."
+                    },
+                    color = M3ExpressiveTokens.OnSurfaceSubtle,
+                    fontSize = 13.5.sp,
+                )
+                if (!isTv) {
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { setStep(resolveNextSetupStep(SetupStep.PAIR_HUB, includeTvModeChoice = false)) },
+                        shape = RoundedCornerShape(999.dp),
+                    ) { M3Text(stringResource(R.string.setup_skip)) }
+                }
+            }
             SetupStep.MODE_CHOICE -> de.faserf.tvui.TvFinalModeChoiceStep(
                 selectedModeWire = selectedOperatingMode.wire,
                 hadLocalRemoteInteraction = hadLocalRemoteInteraction,

@@ -88,6 +88,7 @@ fun QrSsoLoginDialog(
         onDispose { activeServer?.close() }
     }
 
+    androidx.activity.compose.BackHandler(onBack = onDismiss)
     val qrBitmap = remember(qrUrl) { QrBitmap.generate(qrUrl) }
 
     LaunchedEffect(retryKey, cfg.haUrl, cfg.haPublicUrl, cfg.mediaHubUrl, cfg.mediaHubPublicUrl) {
@@ -225,7 +226,8 @@ fun QrSsoLoginDialog(
             qrUrl = ""
             fallbackUrl = ""
             targetHost = ""
-            statusText = "Set ha_public_url (or ha_url) in Settings or via ADB first."
+            userCode = ""
+            statusText = "Configure your Home Assistant server URL in Settings to enable QR sign-in."
         }
     }
 
@@ -283,48 +285,56 @@ fun QrSsoLoginDialog(
                 val isPhone = remember(context, cfg.formFactorOverride) {
                     runCatching { DeviceModeHelper.isPhoneMode(context, cfg.formFactorOverride) }.getOrDefault(false)
                 }
-                if (isPhone && connectedUser == null) {
-                    Surface(
-                        onClick = {
-                            scope.launch {
-                                statusText = "Waiting for Passkey…"
-                                when (val res = LauncherCredentialManager.signInWithPasskey(context, configStore)) {
-                                    is CredentialSignInResult.Success -> {
-                                        connectedUser = res.displayName
-                                        statusText = "Signed in as ${res.displayName}"
-                                        onAuthenticated(res.displayName)
-                                    }
-                                    CredentialSignInResult.Cancelled -> statusText = "Passkey sign-in cancelled"
-                                    is CredentialSignInResult.Unavailable -> statusText = res.reason
-                                    is CredentialSignInResult.Failure -> statusText = res.reason
-                                }
+                val startPasskey: () -> Unit = {
+                    scope.launch {
+                        statusText = "Waiting for Passkey…"
+                        when (val res = LauncherCredentialManager.signInWithPasskey(context, configStore)) {
+                            is CredentialSignInResult.Success -> {
+                                connectedUser = res.displayName
+                                statusText = "Signed in as ${res.displayName}"
+                                onAuthenticated(res.displayName)
                             }
-                        },
-                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
-                        colors = ClickableSurfaceDefaults.colors(containerColor = M3Theme.colorScheme.secondaryContainer, contentColor = M3Theme.colorScheme.onSecondaryContainer, focusedContainerColor = Color.White, focusedContentColor = M3ExpressiveTokens.SurfaceBase),
-                    ) {
-                        Row(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Default.Key, null, modifier = Modifier.size(16.dp))
-                            Text(androidx.compose.ui.res.stringResource(app.flick.tv.R.string.auth_sign_in_passkey), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                            CredentialSignInResult.Cancelled -> statusText = "Passkey sign-in cancelled"
+                            is CredentialSignInResult.Unavailable -> statusText = res.reason
+                            is CredentialSignInResult.Failure -> statusText = res.reason
                         }
                     }
                 }
-                Surface(
-                    onClick = { retryKey++ },
-                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
-                    colors = ClickableSurfaceDefaults.colors(containerColor = M3ExpressiveTokens.AccentPrimary, contentColor = M3ExpressiveTokens.SurfaceBase, focusedContainerColor = Color.White, focusedContentColor = M3ExpressiveTokens.SurfaceBase),
-                ) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Default.Refresh, null, modifier = Modifier.size(16.dp))
-                        Text(stringResource(R.string.ui_new_code), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                val dismissLabel = if (connectedUser != null) "Done" else "Close"
+                if (isPhone) {
+                    if (connectedUser == null) {
+                        androidx.compose.material3.FilledTonalButton(onClick = startPasskey, shape = RoundedCornerShape(999.dp)) {
+                            Icon(Icons.Default.Key, null, modifier = Modifier.size(16.dp))
+                            androidx.compose.material3.Text(stringResource(R.string.auth_sign_in_passkey), fontSize = 12.5.sp, modifier = Modifier.padding(start = 6.dp))
+                        }
                     }
-                }
-                Surface(
-                    onClick = onDismiss,
-                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
-                    colors = ClickableSurfaceDefaults.colors(containerColor = M3Theme.colorScheme.surfaceContainerHigh.copy(alpha = 0.33f), contentColor = M3Theme.colorScheme.onSurface, focusedContainerColor = M3Theme.colorScheme.primary, focusedContentColor = M3Theme.colorScheme.onPrimary),
-                ) {
-                    Text(if (connectedUser != null) "Done" else "Close", fontSize = 12.5.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp))
+                    if (qrUrl.isNotBlank() || connectedUser != null) {
+                        androidx.compose.material3.Button(onClick = { retryKey++ }, shape = RoundedCornerShape(999.dp)) {
+                            Icon(Icons.Default.Refresh, null, modifier = Modifier.size(16.dp))
+                            androidx.compose.material3.Text(stringResource(R.string.ui_new_code), fontSize = 12.5.sp, modifier = Modifier.padding(start = 6.dp))
+                        }
+                    }
+                    androidx.compose.material3.OutlinedButton(onClick = onDismiss, shape = RoundedCornerShape(999.dp)) {
+                        androidx.compose.material3.Text(dismissLabel, fontSize = 12.5.sp)
+                    }
+                } else {
+                    Surface(
+                        onClick = { retryKey++ },
+                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
+                        colors = ClickableSurfaceDefaults.colors(containerColor = M3ExpressiveTokens.AccentPrimary, contentColor = M3ExpressiveTokens.SurfaceBase, focusedContainerColor = Color.White, focusedContentColor = M3ExpressiveTokens.SurfaceBase),
+                    ) {
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Icons.Default.Refresh, null, modifier = Modifier.size(16.dp))
+                            Text(stringResource(R.string.ui_new_code), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Surface(
+                        onClick = onDismiss,
+                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
+                        colors = ClickableSurfaceDefaults.colors(containerColor = M3Theme.colorScheme.surfaceContainerHigh.copy(alpha = 0.33f), contentColor = M3Theme.colorScheme.onSurface, focusedContainerColor = M3Theme.colorScheme.primary, focusedContentColor = M3Theme.colorScheme.onPrimary),
+                    ) {
+                        Text(dismissLabel, fontSize = 12.5.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp))
+                    }
                 }
             },
         )

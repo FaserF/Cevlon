@@ -257,11 +257,7 @@ class FaserfPlaybackController(
                 } else {
                     directDeps.failureTracker.recordFailure()
                     val suggestPwa = directDeps.failureTracker.shouldSuggestEmergencyPwa()
-                    skipUnavailableOrFail(
-                        trackTitle = track.title,
-                        fallbackStatus = if (suggestPwa) "Stream unavailable. Open Emergency Web Player." else "Stream unavailable for ${track.title}",
-                        suggestPwa = suggestPwa,
-                    )
+                    skipUnavailableOrFail(track.title, if (suggestPwa) "Stream unavailable. Open Emergency Web Player." else "Stream unavailable for ${track.title}", suggestPwa, allowAutoSkip = false)
                 }
                 if (!playbackGuard.isCurrentGeneration(gen)) return@launch
                 val nextIdx = nextQueue.indexOfFirst { it.id == track.id } + 1
@@ -288,9 +284,9 @@ class FaserfPlaybackController(
         }
     }
 
-    internal fun skipUnavailableOrFail(trackTitle: String, fallbackStatus: String, suggestPwa: Boolean, resumePosMs: Long = 0L) {
+    internal fun skipUnavailableOrFail(trackTitle: String, fallbackStatus: String, suggestPwa: Boolean, resumePosMs: Long = 0L, allowAutoSkip: Boolean = true) {
         val nextIdx = computeNextQueueIndex(1)
-        if (nextIdx != null && playbackGuard.shouldAutoSkip(_uiState.value.queue.size)) {
+        if (allowAutoSkip && nextIdx != null && playbackGuard.shouldAutoSkip(_uiState.value.queue.size)) {
             _uiState.value = _uiState.value.copy(statusMessage = "Skipped unavailable: $trackTitle")
             scope.launch(Dispatchers.Main) { skipNext() }
             return
