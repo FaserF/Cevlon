@@ -324,8 +324,12 @@ fun AutomationPresetWizardContent(
                         )
                     }
                     item {
-                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(stringResource(R.string.auto_wizard_ts_allow_lan), style = MaterialTheme.typography.bodyMedium)
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(
+                                stringResource(R.string.auto_wizard_ts_allow_lan),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
                             Switch(checked = tsAllowLan, onCheckedChange = { tsAllowLan = it })
                         }
                     }

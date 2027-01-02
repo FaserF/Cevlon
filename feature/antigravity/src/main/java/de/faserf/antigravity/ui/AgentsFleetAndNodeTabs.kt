@@ -157,8 +157,16 @@ internal fun AgentsFleetTabContent(
                     border = BorderStroke(1.dp, when { node.needsAttention -> cs.error; selected -> cs.primary; else -> cs.outlineVariant.copy(alpha = 0.3f) }),
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(node.remoteName, color = cs.onSurface, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                node.remoteName,
+                                color = cs.onSurface,
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
                             Surface(shape = RoundedCornerShape(999.dp), color = statusColor.copy(alpha = 0.16f)) {
                                 Text(
                                     text = "${node.state.uppercase()} · ${node.gemini5hPct?.toInt() ?: 0}%",

@@ -191,12 +191,20 @@ fun ClientOnlyBackupCardSection(
         // GitHub Secret Gist controls
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.backup_gist_title), color = Color.White, fontWeight = FontWeight.Medium, fontSize = 12.sp)
+            Text(
+                stringResource(R.string.backup_gist_title),
+                color = Color.White,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
             gistAuth?.let { auth ->
-                Text("@${auth.login}", color = Color(0xFF4ADE80), fontSize = 11.sp)
+                Text("@${auth.login}", color = Color(0xFF4ADE80), fontSize = 11.sp, maxLines = 1, softWrap = false)
             }
         }
 
@@ -338,13 +346,16 @@ fun ClientOnlyBackupCardSection(
                 gistDevices.forEach { entry ->
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             "${if (entry.encrypted) "🔒 " else ""}${entry.deviceId} (${entry.platform})",
                             color = Color.White,
                             fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
                         OutlinedButton(enabled = !busy, onClick = {
                             busy = true
@@ -356,7 +367,7 @@ fun ClientOnlyBackupCardSection(
                                         .onFailure { err -> onStatus("Gist restore failed: ${err.message}") }
                                 }
                             }
-                        }) { Text(stringResource(R.string.backup_gist_restore)) }
+                        }) { Text(stringResource(R.string.backup_gist_restore), maxLines = 1, softWrap = false) }
                     }
                 }
             }

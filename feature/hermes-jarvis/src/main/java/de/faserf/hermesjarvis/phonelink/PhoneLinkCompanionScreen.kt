@@ -78,16 +78,17 @@ fun PhoneLinkCompanionScreen(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.pl_phone_link_remote), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
                     "LAN :${if (status.lanServerPort > 0) status.lanServerPort else "off"} · Hub ${if (status.hubConnected) "Connected" else "Standby"} · Stream ${status.streamMode}",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.pl_back)) }
+            OutlinedButton(onClick = onBack) { Text(stringResource(R.string.pl_back), maxLines = 1, softWrap = false) }
         }
 
         Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {

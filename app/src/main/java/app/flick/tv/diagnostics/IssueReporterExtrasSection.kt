@@ -117,13 +117,16 @@ internal fun IssueReporterExtrasSection(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 text = "Open GitHub Issues (${openIssues.size})",
                 style = MaterialTheme.typography.titleSmall,
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
             OutlinedButton(
                 shape = LauncherShapeTokens.Pill,
@@ -137,7 +140,7 @@ internal fun IssueReporterExtrasSection(
                         if (res.ok) openIssues = res.issues else issuesError = res.error.orEmpty()
                     }
                 },
-            ) { Text(if (loadingIssues) "Loading…" else "Refresh") }
+            ) { Text(if (loadingIssues) "Loading…" else "Refresh", maxLines = 1, softWrap = false) }
         }
         if (issuesError.isNotBlank()) {
             Text(issuesError, color = Color(0xFFF87171), style = MaterialTheme.typography.bodySmall)

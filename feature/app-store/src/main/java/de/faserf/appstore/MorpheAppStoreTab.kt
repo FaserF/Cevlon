@@ -5,6 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -181,6 +183,7 @@ object MorpheAppStoreClient {
  * Morphe / Patched Apps section inside the native App Store.
  * Gracefully degrades when unconfigured or offline and supports rebuild dispatch + download/install callback.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MorpheAppStoreTab(
     portalBaseUrl: String,
@@ -233,28 +236,27 @@ fun MorpheAppStoreTab(
     }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 stringResource(R.string.app_store_morphe_title),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.CenterVertically),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { triggerRebuild() }, enabled = portalBaseUrl.isNotBlank()) {
-                    Icon(Icons.Default.Build, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text(stringResource(R.string.app_store_morphe_trigger_rebuild))
-                }
-                OutlinedButton(onClick = { refresh() }, enabled = !isLoading) {
-                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text(stringResource(R.string.app_store_refresh))
-                }
+            OutlinedButton(onClick = { triggerRebuild() }, enabled = portalBaseUrl.isNotBlank()) {
+                Icon(Icons.Default.Build, contentDescription = null, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(5.dp))
+                Text(stringResource(R.string.app_store_morphe_trigger_rebuild), maxLines = 1, softWrap = false)
+            }
+            OutlinedButton(onClick = { refresh() }, enabled = !isLoading) {
+                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(5.dp))
+                Text(stringResource(R.string.app_store_refresh), maxLines = 1, softWrap = false)
             }
         }
 
