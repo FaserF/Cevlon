@@ -38,31 +38,31 @@ def attach_cinema_passthrough_routes(router: APIRouter, state: Any, user_auth: l
             media_type=resp.headers.get("content-type", "application/json"),
         )
 
-    @router.api_route("/AiSearch/{subpath:path}", methods=["GET", "POST", "PUT", "DELETE"], dependencies=user_auth)
+    @router.api_route("/AiSearch/{subpath:path}", methods=["GET", "POST", "PUT", "DELETE"], dependencies=user_auth, include_in_schema=False)
     async def passthrough_ai_search(subpath: str, request: Request, server_id: str = "") -> Response:
         return await _proxy_plugin("AiSearch", subpath, request, server_id=server_id)
 
-    @router.api_route("/StreamHub/{subpath:path}", methods=["GET", "POST", "PUT", "DELETE"], dependencies=user_auth)
+    @router.api_route("/StreamHub/{subpath:path}", methods=["GET", "POST", "PUT", "DELETE"], dependencies=user_auth, include_in_schema=False)
     async def passthrough_streamhub(subpath: str, request: Request, server_id: str = "") -> Response:
         return await _proxy_plugin("StreamHub", subpath, request, server_id=server_id)
 
     @router.api_route(
-        "/api/youtubePlugin/{subpath:path}", methods=["GET", "POST", "PUT", "DELETE"], dependencies=user_auth
+        "/api/youtubePlugin/{subpath:path}", methods=["GET", "POST", "PUT", "DELETE"], dependencies=user_auth, include_in_schema=False
     )
     async def passthrough_youtube_plugin(subpath: str, request: Request, server_id: str = "") -> Response:
         return await _proxy_plugin("api/youtubePlugin", subpath, request, server_id=server_id)
 
     @router.api_route(
-        "/api/embyPlugin/{subpath:path}", methods=["GET", "POST", "PUT", "DELETE"], dependencies=user_auth
+        "/api/embyPlugin/{subpath:path}", methods=["GET", "POST", "PUT", "DELETE"], dependencies=user_auth, include_in_schema=False
     )
     async def passthrough_emby_plugin(subpath: str, request: Request, server_id: str = "") -> Response:
         return await _proxy_plugin("api/embyPlugin", subpath, request, server_id=server_id)
 
-    @router.api_route("/EmbyJellyfin/{subpath:path}", methods=["GET", "POST"], dependencies=user_auth)
+    @router.api_route("/EmbyJellyfin/{subpath:path}", methods=["GET", "POST"], dependencies=user_auth, include_in_schema=False)
     async def passthrough_emby_legacy(subpath: str, request: Request, server_id: str = "") -> Response:
         return await _proxy_plugin("EmbyJellyfin", subpath, request, server_id=server_id)
 
-    @router.api_route("/IssueReporter/{subpath:path}", methods=["GET", "POST"], dependencies=user_auth)
+    @router.api_route("/IssueReporter/{subpath:path}", methods=["GET", "POST"], dependencies=user_auth, include_in_schema=False)
     async def passthrough_issue_reporter(subpath: str, request: Request, server_id: str = "") -> Response:
         return await _proxy_plugin("IssueReporter", subpath, request, server_id=server_id)
 
