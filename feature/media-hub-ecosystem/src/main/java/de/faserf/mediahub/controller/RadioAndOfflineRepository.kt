@@ -81,13 +81,51 @@ class RadioAndOfflineRepository(
         get() = File(context.filesDir, "media_offline_cache").apply { mkdirs() }
 
     suspend fun fetchTopStations(limit: Int = 30): List<RadioStationItem> = withContext(Dispatchers.IO) {
-        fetchStations("/api/v1/radio/top?limit=$limit")
+        fetchStations("/api/v1/radio/top?limit=$limit").ifEmpty {
+            fetchPublicRadioBrowserStations(
+                "https://de1.api.radio-browser.info/json/stations/topvote/$limit?hidebroken=true&is_https=true",
+                limit,
+            )
+        }
     }
 
     suspend fun searchStations(query: String): List<RadioStationItem> = withContext(Dispatchers.IO) {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
-        fetchStations("/api/v1/radio/search?q=$q&limit=30")
+        fetchStations("/api/v1/radio/search?q=$q&limit=30").ifEmpty {
+            fetchPublicRadioBrowserStations(
+                "https://de1.api.radio-browser.info/json/stations/byname/$q?limit=30&hidebroken=true&is_https=true&order=votes&reverse=true",
+                30,
+            )
+        }
     }
+
+    private fun fetchPublicRadioBrowserStations(endpoint: String, limit: Int): List<RadioStationItem> = runCatching {
+        val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8000
+            readTimeout = 8000
+            setRequestProperty("User-Agent", "Cevlon/1.0 (+https://github.com/FaserF/Cevlon)")
+        }
+        try {
+            if (conn.responseCode !in 200..299) return@runCatching emptyList()
+            val arr = JSONArray(conn.inputStream.bufferedReader().readText())
+            (0 until minOf(arr.length(), limit)).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val url = o.optString("url_resolved").ifBlank { o.optString("url") }.trim()
+                if (!url.startsWith("https://")) return@mapNotNull null
+                RadioStationItem(
+                    stationUuid = o.optString("stationuuid", url),
+                    name = o.optString("name", "Radio Station").trim(),
+                    streamUrl = url,
+                    country = o.optString("country"),
+                    codec = o.optString("codec", "MP3"),
+                    bitrate = o.optInt("bitrate", 0),
+                    favicon = o.optString("favicon"),
+                )
+            }
+        } finally {
+            conn.disconnect()
+        }
+    }.getOrDefault(emptyList())
 
     private fun fetchStations(path: String): List<RadioStationItem> {
         val base = baseUrlProvider().trimEnd('/')
