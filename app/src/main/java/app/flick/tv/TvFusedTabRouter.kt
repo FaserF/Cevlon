@@ -21,6 +21,29 @@ internal fun resolveTvFusedLauncherTab(target: EcosystemOverlay): LauncherTab? =
     else -> null
 }
 
+internal fun resolveTvFusedSurfaceTab(surfaceId: String, sectionId: String?): LauncherTab? {
+    val norm = surfaceId.trim().lowercase()
+    val sec = sectionId?.trim()?.lowercase().orEmpty()
+    return when {
+        norm == "music" -> LauncherTab.Music
+        norm == "movies" -> LauncherTab.Movies
+        norm == "series" || norm == "shows" -> LauncherTab.Series
+        norm == "collections" -> LauncherTab.Collections
+        norm == "seerr" -> LauncherTab.Seerr
+        norm == "live_tv" || norm == "live" -> LauncherTab.LiveTv
+        norm == "media" || norm == "cinema" -> when (sec) {
+            "series", "shows" -> LauncherTab.Series
+            "collections" -> LauncherTab.Collections
+            "seerr" -> LauncherTab.Seerr
+            "live", "live_tv", "live_offline" -> LauncherTab.LiveTv
+            "music" -> LauncherTab.Music
+            else -> LauncherTab.Movies
+        }
+        norm == "home_assistant" || norm == "home" -> LauncherTab.HomeAssistant
+        else -> null
+    }
+}
+
 internal fun tryRedirectTvFusedOverlay(
     target: EcosystemOverlay,
     isTv: Boolean,

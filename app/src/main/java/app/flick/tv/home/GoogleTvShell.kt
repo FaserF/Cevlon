@@ -247,8 +247,8 @@ fun GoogleTvTopTabs(
         if (idx >= 0) runCatching { stripState.scrollToItem(idx) }
     }
     // Switch tabs explicitly on OK/Click so D-Pad navigation across the header stays instant and never mounts heavy tabs accidentally.
-    val mediaHubForBar = headerSlots.firstOrNull { it.kind == HeaderSlotKind.MEDIA_HUB && it.isActive }
-    val hasMediaSubBar = mediaHubForBar != null && mediaHubForBar.subTabs.size > 1
+    // Media sub-tabs are owned by TvModularMediaTabContent (single unified bar beneath the header).
+    val hasMediaSubBar = false
     val subBarFocusRequester = remember { FocusRequester() }
     Column(
         modifier = modifier
@@ -459,39 +459,6 @@ fun GoogleTvTopTabs(
             }
             Spacer(Modifier.width(4.dp))
             HomeClockHeader(clock24 = clock24, showWeather = showWeather, weather = weather, horizontalAlignment = Alignment.End)
-        }
-        // Contextual inline Media sub-bar when inside the grouped Media Hub.
-        if (hasMediaSubBar && mediaHubForBar != null) {
-            LazyRow(
-                modifier = Modifier.fillMaxWidth().padding(start = 36.dp, end = 36.dp, bottom = 8.dp).onPreviewKeyEvent { ev ->
-                    if (onMoveDown == null) return@onPreviewKeyEvent false
-                    when (downGuard.evaluate(ev.key, ev.type == KeyEventType.KeyDown, ev.nativeKeyEvent.repeatCount, setOf(Key.DirectionDown))) {
-                        de.faserf.designsystem.dpad.DpadKeyDecision.ALLOW -> { onMoveDown(); true }
-                        de.faserf.designsystem.dpad.DpadKeyDecision.CONSUME_SUPPRESSED -> true
-                        de.faserf.designsystem.dpad.DpadKeyDecision.IGNORE -> false
-                    }
-                },
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                itemsIndexed(mediaHubForBar.subTabs, key = { _, sub -> sub.name }) { idx, sub ->
-                    val active = sub == selected
-                    Surface(
-                        onClick = { onSelect(sub) }, shape = ClickableSurfaceDefaults.shape(CircleShape),
-                        colors = ClickableSurfaceDefaults.colors(
-                            containerColor = if (active) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.09f), contentColor = if (active) Color.White else Color.White.copy(alpha = 0.72f),
-                            focusedContainerColor = M3Theme.colorScheme.inverseSurface.copy(alpha = 0.90f), focusedContentColor = M3Theme.colorScheme.inverseOnSurface,
-                        ),
-                        border = ClickableSurfaceDefaults.border(border = if (active) Border(BorderStroke(0.8.dp, Color.White.copy(alpha = 0.44f)), shape = CircleShape) else Border.None, focusedBorder = Border(BorderStroke(1.dp, Color.White), shape = CircleShape)),
-                        modifier = Modifier.height(30.dp).then(if (active || (idx == 0 && mediaHubForBar.subTabs.none { it == selected })) Modifier.focusRequester(subBarFocusRequester) else Modifier),
-                    ) {
-                        Row(modifier = Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Icon(sub.icon, contentDescription = null, modifier = Modifier.size(13.dp))
-                            Text(sub.label, style = MaterialTheme.typography.labelMedium, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
-                        }
-                    }
-                }
-            }
         }
         // Single-surface media rule: no shifting sub-bar below tabs.
         LaunchedEffect(Unit) { onNowPlayingVisibleChanged(false) }

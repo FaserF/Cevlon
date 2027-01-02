@@ -83,6 +83,7 @@ fun ModularLibraryView(
     var letterFilter by remember { mutableStateOf<String?>(null) }
     var availableFilters by remember { mutableStateOf(LibraryFilters()) }
     var facetState by remember { mutableStateOf(FacetFilterState()) }
+    var showFilterDialog by remember { mutableStateOf(false) }
     var items by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var statusText by remember { mutableStateOf("") }
@@ -218,6 +219,14 @@ fun ModularLibraryView(
                             onClick = { unplayedOnly = !unplayedOnly },
                         )
                     }
+                    item {
+                        val activeFilters = (if (letterFilter != null) 1 else 0) + (if (facetState.hasActiveFacets) 1 else 0)
+                        CinemaTvActionChip(
+                            label = if (activeFilters > 0) "Filter · $activeFilters" else "Filter",
+                            selected = activeFilters > 0,
+                            onClick = { showFilterDialog = true },
+                        )
+                    }
                 }
             }
             CinemaTvButton(
@@ -234,23 +243,42 @@ fun ModularLibraryView(
             )
         }
 
-        if (mode != ModularLibraryMode.COLLECTIONS) {
-            LibraryFacetFilterBar(
-                available = availableFilters,
-                state = facetState,
-                onChange = { facetState = it },
-            )
+        if (showFilterDialog && mode != ModularLibraryMode.COLLECTIONS) {
             val alpha = remember { listOf("All") + ('A'..'Z').map { it.toString() } }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(alpha, key = { "alpha_$it" }) { letter ->
-                    val target = if (letter == "All") null else letter
-                    CinemaTvActionChip(
-                        label = letter,
-                        selected = letterFilter == target,
-                        onClick = { letterFilter = target },
-                    )
-                }
-            }
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showFilterDialog = false },
+                containerColor = CinemaColors.SurfaceElevated.copy(alpha = 0.94f),
+                title = { Text("${mode.title} Filters", color = CinemaColors.TextPrimary, fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        LibraryFacetFilterBar(
+                            available = availableFilters,
+                            state = facetState,
+                            onChange = { facetState = it },
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            items(alpha, key = { "alpha_$it" }) { letter ->
+                                val target = if (letter == "All") null else letter
+                                CinemaTvActionChip(
+                                    label = letter,
+                                    selected = letterFilter == target,
+                                    onClick = { letterFilter = target },
+                                )
+                            }
+                        }
+                    }
+                },
+                dismissButton = {
+                    androidx.compose.material3.TextButton(onClick = { letterFilter = null; facetState = FacetFilterState() }) {
+                        Text(androidx.compose.ui.res.stringResource(de.faserf.cinema.R.string.cinema_reset), color = CinemaColors.TextMuted)
+                    }
+                },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = { showFilterDialog = false }) {
+                        Text(androidx.compose.ui.res.stringResource(de.faserf.cinema.R.string.cinema_close), color = CinemaColors.Accent)
+                    }
+                },
+            )
         }
 
         if (statusText.isNotBlank()) {
@@ -271,8 +299,8 @@ fun ModularLibraryView(
             }
         } else {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 152.dp),
-                contentPadding = PaddingValues(top = 6.dp, bottom = 28.dp),
+                columns = GridCells.Adaptive(minSize = 164.dp),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 36.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),

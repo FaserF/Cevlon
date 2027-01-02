@@ -21,7 +21,9 @@ internal class FaserfDirectMusicDeps(
     appContext: Context,
     private val configStore: EcosystemConfigStore,
 ) {
-    val credentialVault = MusicCredentialVault.forContext(appContext)
+    val credentialVault = MusicCredentialVault.forContext(appContext).also {
+        de.faserf.mediahub.accounts.ensureHubSyncDefaultMigrated(appContext, it)
+    }
     val directSpotify = DirectSpotifyClient(credentialVault)
     val directYtm = DirectYtmClient(credentialVault)
     val multiSourceLyrics = MultiSourceLyricsClient(cacheDir = File(appContext.filesDir, "lyrics_cache"))

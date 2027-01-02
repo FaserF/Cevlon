@@ -473,7 +473,12 @@ internal fun TvShellCoordinator(
                 videoHubController = if (playbackReady) ecosystem.videoHubController else null,
             )
         app.flick.tv.search.TvGoogleSearchOverlayHost(showGoogleTvSearch, ecosystem, ecoCfg, state.apps, actions.launchApp) { showGoogleTvSearch = false; markUserActivity() }
-        if (handoffReady) app.flick.tv.cast.HandoffOverlayCluster(ecosystem.universalHandoff, { b -> ecosystem.openSurfaceById(b.appId) }, onMessage)
+        if (handoffReady) app.flick.tv.cast.HandoffOverlayCluster(
+            coordinator = ecosystem.universalHandoff,
+            onOpenVirtualApp = { b -> ecosystem.openSurfaceById(b.appId) },
+            onResultMessage = onMessage,
+            hideDockStrip = selectedTab != LauncherTab.ForYou || homePanelOpen || showNowPlaying,
+        )
         TvShellCameraPipAndPrompt(
             activeCameraPip, tvPipMode, cameraPipCorner, cameraPipPlaying, tvTier, configurePromptTarget, onOpenHomeCamera,
             { cameraPipPlaying = !cameraPipPlaying }, { cameraPipCorner = cameraPipCorner.next() }, onDismissCameraPip, onRunCameraPipAction,

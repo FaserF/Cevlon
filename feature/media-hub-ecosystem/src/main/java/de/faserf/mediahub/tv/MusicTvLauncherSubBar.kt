@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Cast
@@ -28,8 +30,9 @@ import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import androidx.tv.material3.Icon
+import androidx.tv.material3.LocalContentColor
+import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -237,9 +240,10 @@ internal fun MusicTvOptionsSheet(
         Column(
             modifier = Modifier
                 .width(460.dp)
-                .background(Color(0xF20F172A), RoundedCornerShape(24.dp))
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .background(Color(0xEB0F172A), RoundedCornerShape(24.dp))
+                .verticalScroll(rememberScrollState())
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(stringResource(R.string.media_music_options), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             if (hasConfigStore) {
@@ -270,14 +274,14 @@ private fun OptionRow(icon: ImageVector, title: String, subtitle: String, onClic
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Column {
                 Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text(subtitle, fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.68f))
+                Text(subtitle, fontSize = 11.5.sp, color = LocalContentColor.current.copy(alpha = 0.72f))
             }
         }
     }

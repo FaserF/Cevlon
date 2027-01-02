@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.mediahub.accounts
 
+import android.content.Context
 import de.faserf.common.FaserfLogger
 import de.faserf.mediacore.auth.AccountTier
 import de.faserf.mediacore.auth.MusicCredentialVault
+import de.faserf.mediacore.auth.SessionIsolationMode
 import de.faserf.mediacore.auth.SpotifySessionData
 import de.faserf.mediacore.auth.YouTubeSessionData
 import kotlinx.coroutines.Dispatchers
@@ -12,6 +14,51 @@ import okhttp3.Request
 import org.json.JSONObject
 
 private const val SYNC_TAG = "HubVaultSync"
+private const val PREFS_SYNC = "faserf_hub_vault_sync"
+private const val KEY_V2_DEFAULT_HUB_SYNC = "v2_default_hub_sync_enabled"
+
+/**
+ * One-time migration enabling encrypted Hub vault sync by default so Phone & TV
+ * automatically share Spotify/YouTube sessions unless the user later opts out.
+ */
+fun ensureHubSyncDefaultMigrated(context: Context, vault: MusicCredentialVault) {
+    val prefs = context.getSharedPreferences(PREFS_SYNC, Context.MODE_PRIVATE)
+    if (prefs.getBoolean(KEY_V2_DEFAULT_HUB_SYNC, false)) return
+    vault.updatePrivacy {
+        it.copy(
+            allowHubSync = true,
+            sessionIsolationMode = SessionIsolationMode.SHARED_WITH_HUB_OPT_IN,
+        )
+    }
+    prefs.edit().putBoolean(KEY_V2_DEFAULT_HUB_SYNC, true).apply()
+}
+
+/** Counts distinct connected accounts across both local encrypted vault and Hub status. */
+fun effectiveLinkedAccountCount(
+    vault: MusicCredentialVault,
+    snapshot: HubAccountsSnapshot?,
+): Int {
+    val ids = linkedSetOf<String>()
+    if (vault.readSpotify()?.hasSession == true) ids.add("spotify")
+    if (vault.readYouTube()?.hasSession == true) ids.add("youtube_music")
+    snapshot?.providers?.forEach { (k, v) ->
+        if (v.connected) {
+            ids.add(if (k == "youtube") "youtube_music" else k)
+        }
+    }
+    return ids.size
+}
+
+/** Runs default migration, bidirectional vault sync, and returns effective connected count. */
+suspend fun HubAccountsClient.syncAndCountLinkedAccounts(
+    context: Context,
+    deviceId: String,
+): Int {
+    val vault = MusicCredentialVault.forContext(context)
+    ensureHubSyncDefaultMigrated(context, vault)
+    val res = syncWithLocalVault(vault, deviceId)
+    return effectiveLinkedAccountCount(vault, res.snapshot.takeIf { res.snapshot.ok })
+}
 
 data class SyncedProviderSecret(
     val enabled: Boolean,
@@ -192,7 +239,9 @@ suspend fun HubAccountsClient.syncWithLocalVault(
 
     val pulled = mutableListOf<String>()
     val base = baseUrl()
-    if (base.isNotBlank() && canMirror) {
+    val privacy = vault.readPrivacy()
+    val canPull = !privacy.incognitoMode && privacy.sessionIsolationMode != SessionIsolationMode.SEPARATE_PER_DEVICE
+    if (base.isNotBlank() && canPull) {
         runCatching {
             val req = Request.Builder()
                 .url("$base/api/v1/accounts/sync?include_secrets=true")

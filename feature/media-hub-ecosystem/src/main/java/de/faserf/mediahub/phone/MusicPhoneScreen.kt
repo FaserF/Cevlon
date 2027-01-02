@@ -84,6 +84,7 @@ import de.faserf.mediacore.sync.MusicSourceProvider
 import de.faserf.mediacore.sync.PlaybackTrack
 import de.faserf.mediahub.R
 import de.faserf.mediahub.accounts.HubAccountsClient
+import de.faserf.mediahub.accounts.syncAndCountLinkedAccounts
 import de.faserf.mediahub.accounts.PhoneConnectedAccountsTab
 import de.faserf.mediahub.accounts.PhoneZeroAccountsBanner
 import de.faserf.mediahub.accounts.VaultPwaSessionBridge
@@ -166,12 +167,18 @@ fun MusicPhoneScreen(
     var activeArtist by remember { mutableStateOf<MusicArtistDetail?>(null) }
     var activeMood by remember { mutableStateOf("") }
     var moodTracks by remember { mutableStateOf<List<PlaybackTrack>>(emptyList()) }
-    var linkedAccountCount by remember { mutableStateOf<Int?>(null) }
+    var linkedAccountCount by remember(ctx) {
+        val localCount = de.faserf.mediahub.accounts.effectiveLinkedAccountCount(de.faserf.mediacore.auth.MusicCredentialVault.forContext(ctx), null)
+        mutableStateOf<Int?>(localCount.takeIf { it > 0 })
+    }
 
     LaunchedEffect(Unit) {
         controller.connect(); controller.refreshHomeAndLibrary(); controller.refreshServerMusic()
         if (configStore != null) {
-            linkedAccountCount = HubAccountsClient(configStore).fetchStatus().takeIf { it.ok }?.connectedCount
+            val prev = linkedAccountCount ?: 0
+            val next = HubAccountsClient(configStore).syncAndCountLinkedAccounts(ctx, "android_phone")
+            linkedAccountCount = next
+            if (next > prev) controller.refreshHomeAndLibrary()
         }
     }
     LaunchedEffect(ui.libraryTracks.size, ui.serverMusic.tracks.size) { controller.restoreLastQueueIfIdle() }
@@ -449,21 +456,13 @@ private fun PhoneHomeFeedBody(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 24.dp),
     ) {
-        if (ui.suggestEmergencyPwa) {
-            item { EmergencyPwaSuggestionBanner(ui.activeProviderFilter, onOpenPwa, controller::dismissEmergencyPwaSuggestion) }
-        }
-        if (configStore != null && linkedAccountCount == 0) {
-            item { PhoneZeroAccountsBanner(onOpenAccounts = onOpenAccounts) }
-        }
+        if (ui.suggestEmergencyPwa) item { EmergencyPwaSuggestionBanner(ui.activeProviderFilter, onOpenPwa, controller::dismissEmergencyPwaSuggestion) }
+        if (configStore != null && linkedAccountCount == 0) item { PhoneZeroAccountsBanner(onOpenAccounts = onOpenAccounts) }
         if (configStore != null && configStore.current.mediaHubConfigured) {
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(listOf("Focus", "Chill", "Workout", "Synth", "Energy"), key = { it }) { mood ->
-                        FilterChip(
-                            selected = activeMood == mood, onClick = { onMoodClick(mood) },
-                            leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null, modifier = Modifier.size(16.dp)) },
-                            label = { Text(mood, maxLines = 1) }, shape = RoundedCornerShape(999.dp),
-                        )
+                        FilterChip(selected = activeMood == mood, onClick = { onMoodClick(mood) }, leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null, modifier = Modifier.size(16.dp)) }, label = { Text(mood, maxLines = 1) }, shape = RoundedCornerShape(999.dp))
                     }
                 }
             }
@@ -474,11 +473,9 @@ private fun PhoneHomeFeedBody(
             item {
                 FaserfServiceSetupCard(
                     icon = Icons.Rounded.LibraryMusic, title = stringResource(R.string.mediahub_connect_music_sources),
-                    body = stringResource(R.string.mediahub_connect_music_body),
-                    primaryActionLabel = stringResource(R.string.mediahub_open_accounts), onPrimaryAction = onOpenAccounts,
-                    secondaryActionLabel = stringResource(R.string.media_retry),
-                    onSecondaryAction = { controller.refreshHomeAndLibrary(); controller.refreshServerMusic() },
-                    accentColor = musicAccent,
+                    body = stringResource(R.string.mediahub_connect_music_body), primaryActionLabel = stringResource(R.string.mediahub_open_accounts),
+                    onPrimaryAction = onOpenAccounts, secondaryActionLabel = stringResource(R.string.media_retry),
+                    onSecondaryAction = { controller.refreshHomeAndLibrary(); controller.refreshServerMusic() }, accentColor = musicAccent,
                 )
             }
         } else {
@@ -486,9 +483,8 @@ private fun PhoneHomeFeedBody(
             item {
                 QuickPicksSection(
                     title = stringResource(R.string.mediahub_quick_picks), tracks = combined.drop(6).ifEmpty { combined },
-                    onPlay = { t, list -> controller.playTrack(t, list) },
-                    onPlayNext = controller::playNext, onAddToQueue = controller::addToQueue,
-                    onAddToPlaylist = onAddToPlaylist,
+                    onPlay = { t, list -> controller.playTrack(t, list) }, onPlayNext = controller::playNext,
+                    onAddToQueue = controller::addToQueue, onAddToPlaylist = onAddToPlaylist,
                 )
             }
             items(ui.homeShelves.distinctBy { "${it.id}:${it.title}" }, key = { "hs:${it.id}:${it.title}" }) { shelf ->

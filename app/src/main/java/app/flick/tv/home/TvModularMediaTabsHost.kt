@@ -12,8 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.tv.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -127,6 +131,7 @@ internal fun TvModularMediaTabContent(
         LauncherTab.Seerr to "Seerr",
         LauncherTab.LiveTv to "Live TV",
     )
+    var extraMediaSection by rememberSaveable { mutableStateOf<String?>(null) }
     Column(modifier = Modifier.fillMaxSize().padding(top = topContentInset)) {
         Row(
             modifier = Modifier
@@ -141,42 +146,73 @@ internal fun TvModularMediaTabContent(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             mediaTabs.forEach { (mTab, label) ->
-                val selected = tab == mTab
+                val selected = extraMediaSection == null && tab == mTab
                 Surface(
-                    onClick = { onSelectTab(mTab) },
+                    onClick = {
+                        extraMediaSection = null
+                        onSelectTab(mTab)
+                    },
                     shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
                     colors = ClickableSurfaceDefaults.colors(
-                        containerColor = if (selected) Color(0x3D60A5FA) else Color.White.copy(alpha = 0.08f),
+                        containerColor = if (selected) Color(0x3D60A5FA) else Color.White.copy(alpha = 0.09f),
                         contentColor = if (selected) Color.White else Color.White.copy(alpha = 0.85f),
                         focusedContainerColor = Color.White,
                         focusedContentColor = Color(0xFF0F172A),
                     ),
                     border = ClickableSurfaceDefaults.border(
-                        border = Border(BorderStroke(1.dp, if (selected) Color(0xB860A5FA) else Color.White.copy(alpha = 0.14f)), shape = RoundedCornerShape(999.dp)),
+                        border = Border(BorderStroke(1.dp, if (selected) Color(0xB860A5FA) else Color.White.copy(alpha = 0.16f)), shape = RoundedCornerShape(999.dp)),
                         focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = RoundedCornerShape(999.dp)),
                     ),
                 ) {
                     Text(label, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                 }
             }
-            Surface(
-                onClick = { ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "video"), pushToBackStack = true) },
-                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
-                colors = ClickableSurfaceDefaults.colors(containerColor = Color.White.copy(alpha = 0.08f), contentColor = Color.White.copy(alpha = 0.85f), focusedContainerColor = Color.White, focusedContentColor = Color(0xFF0F172A)),
-            ) { Text(stringResource(R.string.media_tab_videos), modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 13.sp) }
-            Surface(
-                onClick = { ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "shorts"), pushToBackStack = true) },
-                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
-                colors = ClickableSurfaceDefaults.colors(containerColor = Color.White.copy(alpha = 0.08f), contentColor = Color.White.copy(alpha = 0.85f), focusedContainerColor = Color.White, focusedContentColor = Color(0xFF0F172A)),
-            ) { Text(stringResource(R.string.tv_media_tab_shorts), modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 13.sp) }
-            Surface(
-                onClick = { ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "streaming"), pushToBackStack = true) },
-                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
-                colors = ClickableSurfaceDefaults.colors(containerColor = Color.White.copy(alpha = 0.08f), contentColor = Color.White.copy(alpha = 0.85f), focusedContainerColor = Color.White, focusedContentColor = Color(0xFF0F172A)),
-            ) { Text(stringResource(R.string.tv_media_tab_streaming), modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 13.sp) }
+            val extraChips = listOf(
+                "video" to stringResource(R.string.media_tab_videos),
+                "shorts" to stringResource(R.string.tv_media_tab_shorts),
+                "streaming" to stringResource(R.string.tv_media_tab_streaming),
+            )
+            extraChips.forEach { (id, label) ->
+                val selected = extraMediaSection == id
+                Surface(
+                    onClick = { extraMediaSection = id },
+                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
+                    colors = ClickableSurfaceDefaults.colors(
+                        containerColor = if (selected) Color(0x3D60A5FA) else Color.White.copy(alpha = 0.09f),
+                        contentColor = if (selected) Color.White else Color.White.copy(alpha = 0.85f),
+                        focusedContainerColor = Color.White,
+                        focusedContentColor = Color(0xFF0F172A),
+                    ),
+                    border = ClickableSurfaceDefaults.border(
+                        border = Border(BorderStroke(1.dp, if (selected) Color(0xB860A5FA) else Color.White.copy(alpha = 0.16f)), shape = RoundedCornerShape(999.dp)),
+                        focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = RoundedCornerShape(999.dp)),
+                    ),
+                ) { Text(label, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) }
+            }
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            when (tab) {
+            when (extraMediaSection) {
+                "video" -> de.faserf.videohub.ui.NativeVideoHubScreen(
+                    controller = ecosystem.videoHubController,
+                    configStore = ecosystem.configStore,
+                    isTv = true,
+                    embedded = true,
+                    onBack = { extraMediaSection = null },
+                    onOpenSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings(), pushToBackStack = true) },
+                )
+                "shorts" -> de.faserf.shortshub.ui.ShortsVirtualAppScreen(
+                    controller = ecosystem.shortsHubController,
+                    isTv = true,
+                    onBack = { extraMediaSection = null },
+                    onOpenInMedia = { extraMediaSection = "video" },
+                )
+                "streaming" -> de.faserf.streaminghub.StreamingHubScreen(
+                    controller = ecosystem.pluginRuntime.streamingHubController,
+                    isTv = true,
+                    embedded = true,
+                    onOpenPluginSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings(), pushToBackStack = true) },
+                )
+                else -> when (tab) {
                 LauncherTab.Movies -> ModularLibraryView(
                     mode = ModularLibraryMode.MOVIES,
                     coordinator = ecosystem.cinemaCoordinator,
@@ -217,6 +253,7 @@ internal fun TvModularMediaTabContent(
                     )
                 }
                 else -> Unit
+            }
             }
         }
     }

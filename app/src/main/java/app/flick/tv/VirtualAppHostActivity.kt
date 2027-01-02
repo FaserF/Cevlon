@@ -119,6 +119,7 @@ class VirtualAppHostActivity : FragmentActivity() {
             ?: intent?.getStringExtra(EXTRA_SECTION)
         val initialExtras = savedInstanceState?.getBundle(STATE_EXTRAS)?.let { Bundle(it) }
             ?: intent?.extras?.let { Bundle(it) }
+        if (maybeRedirectToFusedTvTab(initialSurface, initialSection, initialExtras)) return
         applyActiveSurface(initialSurface, initialSection, initialExtras)
 
         val app = application as FlickApplication
@@ -284,7 +285,25 @@ class VirtualAppHostActivity : FragmentActivity() {
         val surfaceId = resolveSurfaceId(intent)
         val sectionId = intent.getStringExtra(EXTRA_SECTION)
         val extras = intent.extras?.let { Bundle(it) }
+        if (maybeRedirectToFusedTvTab(surfaceId, sectionId, extras)) return
         applyActiveSurface(surfaceId, sectionId, extras)
+    }
+
+    private fun maybeRedirectToFusedTvTab(surfaceId: String, sectionId: String?, extras: Bundle?): Boolean {
+        val eco = (application as FlickApplication).ecosystem
+        if (DeviceModeHelper.isPhoneMode(this, eco.configStore.current.formFactorOverride)) return false
+        val hasDirectItem = !extras?.getString("item_id").isNullOrBlank() ||
+            !extras?.getString("video_id").isNullOrBlank() ||
+            !extras?.getString("short_id").isNullOrBlank()
+        if (hasDirectItem) return false
+        val tab = resolveTvFusedSurfaceTab(surfaceId, sectionId) ?: return false
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra("select_tab", tab.name),
+        )
+        finish()
+        return true
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

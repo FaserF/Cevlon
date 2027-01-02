@@ -101,8 +101,8 @@ internal fun MusicHeroSpotlight(
             .fillMaxWidth()
             .height(142.dp)
             .clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(M3ExpressiveTokens.SurfaceBase.copy(alpha = 0.87f), M3ExpressiveTokens.SurfaceContainerHigh.copy(alpha = 0.80f))))
-            .border(1.dp, accent.copy(alpha = 0.32f), RoundedCornerShape(22.dp)),
+            .background(Brush.linearGradient(listOf(Color(0xFF0F172A).copy(alpha = 0.56f), Color(0xFF1E293B).copy(alpha = 0.42f))))
+            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(22.dp)),
     ) {
         if (!item?.artworkUrl.isNullOrBlank()) {
             val ctx = LocalContext.current
@@ -129,7 +129,7 @@ internal fun MusicHeroSpotlight(
         }
         Box(
             Modifier.fillMaxSize().background(
-                Brush.horizontalGradient(listOf(M3ExpressiveTokens.SurfaceBase.copy(alpha = 0.96f), M3ExpressiveTokens.SurfaceBase.copy(alpha = 0.82f), M3ExpressiveTokens.SurfaceBase.copy(alpha = 0.35f))),
+                Brush.horizontalGradient(listOf(Color(0xFF0F172A).copy(alpha = 0.68f), Color(0xFF0F172A).copy(alpha = 0.46f), Color.Transparent)),
             ),
         )
         Row(
@@ -166,16 +166,14 @@ internal fun MusicHeroSpotlight(
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            Column(Modifier.width(196.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.width(196.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.End) {
                 HeroCtaButton("Play Mix", Icons.Default.PlayArrow, accent, M3ExpressiveTokens.SurfaceBase) {
                     if (item != null) onPlayMix(item) else onGenerateMoodMix()
                 }
-                HeroCtaButton("Search in Hub", Icons.Default.Search, M3ExpressiveTokens.SurfaceContainerLow.copy(alpha = 0.53f), Color.White) {
-                    if (item != null) onSearchNative(item) else onGenerateMoodMix()
-                }
+                androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
                 HeroCtaButton(
-                    if (isGenerating) "Mixing…" else "Generate Mood Mix",
-                    Icons.Default.AutoAwesome, M3ExpressiveTokens.SurfaceContainerHigh.copy(alpha = 0.53f), FaserfDarkColors.Text, onGenerateMoodMix,
+                    if (isGenerating) "Mixing…" else "Mood Mix",
+                    Icons.Default.AutoAwesome, Color.White.copy(alpha = 0.14f), Color.White, onGenerateMoodMix,
                 )
             }
         }

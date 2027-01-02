@@ -4,7 +4,12 @@ package de.faserf.mediahub
 import de.faserf.mediacore.auth.AccountTier
 import de.faserf.mediacore.auth.CredentialStorage
 import de.faserf.mediacore.auth.MusicCredentialVault
+import de.faserf.mediacore.auth.SpotifySessionData
+import de.faserf.mediacore.auth.YouTubeSessionData
+import de.faserf.mediahub.accounts.HubAccountsSnapshot
+import de.faserf.mediahub.accounts.HubProviderStatus
 import de.faserf.mediahub.accounts.applySyncedSecretsToVault
+import de.faserf.mediahub.accounts.effectiveLinkedAccountCount
 import de.faserf.mediahub.accounts.parseSyncAccountsSecrets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -96,5 +101,29 @@ class HubVaultCredentialSyncTest {
         assertTrue(applySyncedSecretsToVault(vault, parsed).isEmpty())
         assertEquals(null, vault.readSpotify())
         assertEquals(null, vault.readYouTube())
+    }
+
+    @Test
+    fun effectiveLinkedAccountCountDeduplicatesLocalAndHubProviders() {
+        val vault = MusicCredentialVault(FakeStorage())
+        assertEquals(0, effectiveLinkedAccountCount(vault, null))
+
+        vault.saveSpotify(SpotifySessionData(spDc = "ABCDEF1234567890XYZ"))
+        assertEquals(1, effectiveLinkedAccountCount(vault, null))
+
+        val snap = HubAccountsSnapshot(
+            ok = true,
+            authenticated = true,
+            providers = mapOf(
+                "spotify" to HubProviderStatus(provider = "spotify", connected = true),
+                "youtube" to HubProviderStatus(provider = "youtube", connected = true),
+                "youtube_music" to HubProviderStatus(provider = "youtube_music", connected = true),
+                "github" to HubProviderStatus(provider = "github", connected = false),
+            ),
+        )
+        assertEquals(2, effectiveLinkedAccountCount(vault, snap))
+
+        vault.saveYouTube(YouTubeSessionData(cookieHeader = "SID=abc; SAPISID=xyz"))
+        assertEquals(2, effectiveLinkedAccountCount(vault, snap))
     }
 }
