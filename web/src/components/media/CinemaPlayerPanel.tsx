@@ -15,6 +15,7 @@ import {
   type WatchPartyRoom,
 } from "../../media/cinemaApi";
 import { formatDurationSec } from "../../media/videoTypes";
+import { CinemaScrubTimeline } from "./CinemaScrubTimeline";
 import { CINEMA_QUALITY_OPTIONS, CinemaTrackControls } from "./CinemaTrackControls";
 import { useAdaptiveMediaAttach, useVideoPlayerShortcuts } from "./useVideoPlayerMedia";
 
@@ -61,7 +62,6 @@ export function CinemaPlayerPanel({
   const [quality, setQuality] = useState<string>("direct");
   const [audioIdx, setAudioIdx] = useState<string>("");
   const [subIdx, setSubIdx] = useState<string>("off");
-  const [hoverTime, setHoverTime] = useState<{ sec: number; pct: number } | null>(null);
   const [zoomPercent, setZoomPercent] = useState<number>(100);
   const [showFileInfo, setShowFileInfo] = useState(false);
   const [showLinkQr, setShowLinkQr] = useState(false);
@@ -324,7 +324,7 @@ export function CinemaPlayerPanel({
                 <button
                   type="button"
                   onClick={() => seamless.setDemoPlaying((v) => !v)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-950 shadow"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-950 shadow outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
                   aria-label={seamless.demoPlaying ? "Pause demo stream" : "Play demo stream"}
                 >
                   {seamless.demoPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
@@ -413,60 +413,13 @@ export function CinemaPlayerPanel({
       </div>
 
       {/* Trickplay Hover Scrub Timeline with Chapter Markers */}
-      {durationSec > 0 && (
-        <div className="relative pt-1">
-          {hoverTime && (
-            <div
-              className="pointer-events-none absolute -top-14 z-10 -translate-x-1/2 overflow-hidden rounded-xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-surface)] p-1 shadow-lg"
-              style={{ left: `${Math.min(92, Math.max(8, hoverTime.pct))}%` }}
-            >
-              {item.backdrop_url && (
-                <img src={item.backdrop_url} alt="" className="h-8 w-16 rounded object-cover opacity-85" />
-              )}
-              <div className="text-center font-mono text-[10px] text-[var(--faserf-text)]">
-                {formatDurationSec(hoverTime.sec)}
-              </div>
-            </div>
-          )}
-          <div
-            role="slider"
-            aria-label="Cinema scrub timeline"
-            aria-valuemin={0}
-            aria-valuemax={Math.round(durationSec)}
-            aria-valuenow={Math.round(currentSec)}
-            tabIndex={0}
-            onMouseMove={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const pct = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100));
-              setHoverTime({ pct, sec: (pct / 100) * durationSec });
-            }}
-            onMouseLeave={() => setHoverTime(null)}
-            onClick={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const frac = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-              seekTo(frac * durationSec);
-            }}
-            className="relative h-2.5 cursor-pointer overflow-hidden rounded-full bg-[var(--faserf-glass-surface-2)]"
-          >
-            <div
-              className="h-full bg-[var(--faserf-accent)]"
-              style={{ width: `${Math.min(100, (currentSec / durationSec) * 100)}%` }}
-            />
-            {chapters.map((ch, idx) => (
-              <span
-                key={`${ch.startSec}-${idx}`}
-                title={`${ch.title} (${formatDurationSec(ch.startSec)})`}
-                className="pointer-events-none absolute top-0 h-full w-0.5 bg-[var(--faserf-text)]/60"
-                style={{ left: `${Math.min(99, (ch.startSec / durationSec) * 100)}%` }}
-              />
-            ))}
-          </div>
-          <div className="mt-1 flex justify-between font-mono text-[10px] text-[var(--faserf-text-muted)]">
-            <span>{formatDurationSec(currentSec)}</span>
-            <span>{formatDurationSec(durationSec)}</span>
-          </div>
-        </div>
-      )}
+      <CinemaScrubTimeline
+        currentSec={currentSec}
+        durationSec={durationSec}
+        backdropUrl={item.backdrop_url}
+        chapters={chapters}
+        onSeek={seekTo}
+      />
 
       {/* Track, Subtitle, Quality & Window Controls */}
       <CinemaTrackControls
@@ -486,7 +439,7 @@ export function CinemaPlayerPanel({
             key={z}
             type="button"
             onClick={() => setZoomPercent(z)}
-            className={`rounded-full px-2.5 py-0.5 font-semibold ${zoomPercent === z ? "bg-[var(--faserf-accent)] text-on-accent" : "bg-[var(--faserf-glass-surface-2)] text-[var(--faserf-text-muted)]"}`}
+            className={`min-h-[32px] whitespace-nowrap rounded-full px-3 py-1 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] ${zoomPercent === z ? "bg-[var(--faserf-accent)] text-on-accent" : "bg-[var(--faserf-glass-surface-2)] text-[var(--faserf-text-muted)]"}`}
           >
             {z}%
           </button>
