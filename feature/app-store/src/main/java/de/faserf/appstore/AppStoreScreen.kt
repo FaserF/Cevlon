@@ -246,40 +246,55 @@ fun AppStoreScreen(
         }
 
         val visibleTabs = remember(isMorpheActive) { StoreTab.entries.filter { it != StoreTab.MORPHE || isMorpheActive } }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            FaserfGlassChipRow(modifier = Modifier.weight(1f)) {
-                visibleTabs.forEach { tab ->
-                    val tabLabel = stringResource(tab.labelRes)
-                    FaserfGlassChip(
-                        label = if (tab == StoreTab.UPDATES && updates.isNotEmpty()) "$tabLabel (${updates.size})" else tabLabel,
-                        selected = activeTab == tab,
-                        onClick = { activeTab = tab },
-                        accentColor = accent,
-                    )
-                }
+        FaserfGlassChipRow(modifier = Modifier.fillMaxWidth()) {
+            visibleTabs.forEach { tab ->
+                val tabLabel = stringResource(tab.labelRes)
+                FaserfGlassChip(
+                    label = if (tab == StoreTab.UPDATES && updates.isNotEmpty()) "$tabLabel (${updates.size})" else tabLabel,
+                    selected = activeTab == tab,
+                    onClick = { activeTab = tab },
+                    accentColor = accent,
+                )
             }
-            if (embedded) {
-                IconButton(onClick = { showTosDialog = true }) {
+        }
+        if (embedded) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End,
+            ) {
+                Text(
+                    stringResource(
+                        if (plugin.currentConfig().isGplayApiPermitted) R.string.app_store_mode_direct else R.string.app_store_mode_standard,
+                    ),
+                    color = M3ExpressiveTokens.OnSurfaceMuted,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(modifier = Modifier.size(36.dp), onClick = { showTosDialog = true }) {
                     Icon(
                         Icons.Default.Security,
                         contentDescription = stringResource(R.string.app_store_power_user_api),
                         tint = if (plugin.currentConfig().isGplayApiPermitted) M3ExpressiveTokens.AccentPositive else M3ExpressiveTokens.OnSurfaceMuted,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
-                IconButton(onClick = {
-                    scope.launch {
-                        updates = plugin.checkAllUpdates()
-                        statusMessage = resources.getString(R.string.app_store_updates_checked, updates.size)
-                    }
-                }) {
+                IconButton(
+                    modifier = Modifier.size(36.dp),
+                    onClick = {
+                        scope.launch {
+                            updates = plugin.checkAllUpdates()
+                            statusMessage = resources.getString(R.string.app_store_updates_checked, updates.size)
+                        }
+                    },
+                ) {
                     Icon(
                         Icons.Default.Refresh,
                         contentDescription = stringResource(R.string.app_store_refresh),
                         tint = M3ExpressiveTokens.OnSurface,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
