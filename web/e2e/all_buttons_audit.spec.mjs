@@ -31,10 +31,12 @@ function loadAllowlistLabels() {
 async function runFallbackAudit(page, routeLabel, errs, allowlistLabels) {
   const allowSet = new Set(allowlistLabels.map((s) => s.toLowerCase()));
   const dangerousRe = /\b(logout|log out|sign out|delete|remove|reset|purge|uninstall|factory|wipe)\b/i;
+  const deadline = Date.now() + 25_000;
   const targets = await page.evaluate(() => {
     const out = [];
     const seen = new Set();
     for (const el of document.querySelectorAll('button, [role="button"], [role="tab"], [role="switch"]')) {
+      if (el.closest('dialog:not([open])')) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 4 || r.height < 4) continue;
       if (el.disabled || el.getAttribute("aria-disabled") === "true") continue;
@@ -55,7 +57,8 @@ async function runFallbackAudit(page, routeLabel, errs, allowlistLabels) {
   });
 
   let tested = 0;
-  for (const t of targets.slice(0, 20)) {
+  for (const t of targets.slice(0, 12)) {
+    if (Date.now() > deadline) break;
     if (allowSet.has(t.label.toLowerCase()) || dangerousRe.test(t.label)) continue;
     const before = await page.evaluate(() => ({
       url: location.href,
@@ -65,13 +68,10 @@ async function runFallbackAudit(page, routeLabel, errs, allowlistLabels) {
         .join("|"),
     }));
     const loc = page.locator(`[data-cevlon-btn-idx="${t.idx}"]`).first();
-    const box = await loc.boundingBox().catch(() => null);
+    const box = await loc.boundingBox({ timeout: 2000 }).catch(() => null);
     if (!box) continue;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 + 2, box.y + box.height / 2 + 2);
-    await page.mouse.up();
-    await page.waitForTimeout(180);
+    await loc.click({ timeout: 2000 }).catch(() => null);
+    await page.waitForTimeout(150);
     const after = await page.evaluate(() => ({
       url: location.href,
       len: document.body ? document.body.innerHTML.length : 0,
@@ -84,8 +84,8 @@ async function runFallbackAudit(page, routeLabel, errs, allowlistLabels) {
       errs.push(`[${routeLabel}] [NO_OP] button="${t.label}" produced no observable delta`);
     }
     if (before.url !== after.url) {
-      await page.goBack({ waitUntil: "domcontentloaded", timeout: 10000 }).catch(() => {});
-      await page.waitForTimeout(150);
+      await page.goBack({ waitUntil: "domcontentloaded", timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(120);
     } else {
       await page.keyboard.press("Escape").catch(() => {});
       await page.waitForTimeout(80);

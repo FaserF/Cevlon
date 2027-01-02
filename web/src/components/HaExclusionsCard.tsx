@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import { apiFetch } from "../lib/api";
+import { hasSessionAuth } from "../lib/sessionAuth";
 
 interface ExclusionsPayload {
   excluded_entities: string[];
@@ -41,12 +42,18 @@ export function HaExclusionsCard() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    fetchExclusions()
-      .then((d) => {
-        setEntities(d.excluded_entities);
-        setPatterns(d.excluded_patterns);
+    let active = true;
+    void hasSessionAuth()
+      .then((authed) => {
+        if (!active || !authed) return;
+        return fetchExclusions().then((d) => {
+          if (!active) return;
+          setEntities(d.excluded_entities);
+          setPatterns(d.excluded_patterns);
+        });
       })
-      .catch(() => setStatus("Offline — unable to load exclusions"));
+      .catch(() => { if (active) setStatus("Offline — unable to load exclusions"); });
+    return () => { active = false; };
   }, []);
 
   const persist = async (nextEntities: string[], nextPatterns: string[]) => {

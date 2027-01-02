@@ -152,10 +152,11 @@ async function verifyHubApis() {
 
   // Verify Hermes/Antigravity/Paseo routes when Hermes Hub is enabled
   if (health.json.features.hermes === true) {
+    const expectedProtectedStatus = API_TOKEN ? 200 : 401;
     const agyQuotas = await fetchJson(`${HUB_URL}/api/agy/quotas`);
-    assert.equal(agyQuotas.status, 200, `GET /api/agy/quotas -> ${agyQuotas.status}`);
+    assert.equal(agyQuotas.status, expectedProtectedStatus, `GET /api/agy/quotas -> ${agyQuotas.status}`);
     const paseoAgents = await fetchJson(`${HUB_URL}/api/paseo/agents`);
-    assert.equal(paseoAgents.status, 200, `GET /api/paseo/agents -> ${paseoAgents.status}`);
+    assert.equal(paseoAgents.status, expectedProtectedStatus, `GET /api/paseo/agents -> ${paseoAgents.status}`);
   }
 
   console.log(

@@ -20,6 +20,7 @@ import {
 } from "../lib/ecosystemApi";
 import { UpdateChangelogSheet } from "./UpdateChangelogSheet";
 import { UpdatesHubItemRow } from "./UpdatesHubItemRow";
+import { hasSessionAuth } from "../lib/sessionAuth";
 
 const INTERVAL_OPTIONS: Array<{ value: UpdateSettings["check_interval_hours"]; label: string }> = [
   { value: 4, label: "4h" },
@@ -53,6 +54,10 @@ export function UpdatesHubPanel() {
 
   const load = useCallback(async () => {
     try {
+      if (!(await hasSessionAuth())) {
+        setItems([]);
+        return;
+      }
       const [res, cfgRes] = await Promise.all([
         fetchManagedUpdateItems(),
         fetchUpdateSettings().catch(() => null),

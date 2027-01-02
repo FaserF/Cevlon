@@ -62,6 +62,7 @@ export function PluginsAndUpdatesHub({
 
   const refreshUpdateCount = useCallback(async () => {
     try {
+      if (!(await hasSessionAuth())) return;
       const res = await fetchManagedUpdateItems();
       const count = (res.items ?? []).filter((i) => i.has_update && !i.skipped_version).length;
       setPendingUpdates(count);

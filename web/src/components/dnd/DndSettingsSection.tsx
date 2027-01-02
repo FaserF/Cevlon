@@ -11,6 +11,7 @@ import {
   type FocusMode,
   type GermanRegionOption,
 } from "../../lib/dndApi";
+import { hasSessionAuth } from "../../lib/sessionAuth";
 
 const BYPASS_CATEGORIES = ["security", "critical", "alarm", "call", "wellbeing"] as const;
 const FOCUS_MODES: ReadonlyArray<{ value: FocusMode; label: string }> = [
@@ -54,8 +55,11 @@ export function DndSettingsSection() {
 
   useEffect(() => {
     let active = true;
-    fetchDndConfig()
-      .then((res) => { if (active) { setCfg(res.config); setRegions(res.regions); } })
+    void hasSessionAuth()
+      .then((authed) => {
+        if (!active || !authed) return;
+        return fetchDndConfig().then((res) => { if (active) { setCfg(res.config); setRegions(res.regions); } });
+      })
       .catch(() => { /* Keep defaults when offline or unauthenticated */ });
     return () => { active = false; };
   }, []);
