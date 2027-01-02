@@ -113,16 +113,16 @@ internal fun NexScoreSudokuScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = if (isTv) 28.dp else 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            items(SudokuDifficulty.entries) { d ->
+            items(SudokuDifficulty.entries, key = { it.name }) { d ->
                 NexScoreFocusButton(d.name, { controller.startSudoku(board.variant, d, board.mode, board.theme) }, isTv = isTv, outlined = board.difficulty != d)
             }
-            items(SudokuVariant.entries) { v ->
+            items(SudokuVariant.entries, key = { it.name }) { v ->
                 NexScoreFocusButton(v.name.substringBefore('_'), { controller.startSudoku(v, board.difficulty, board.mode, board.theme) }, isTv = isTv, outlined = board.variant != v)
             }
-            items(SudokuMode.entries) { m ->
+            items(SudokuMode.entries, key = { it.name }) { m ->
                 NexScoreFocusButton(m.name, { controller.startSudoku(board.variant, board.difficulty, m, board.theme) }, isTv = isTv, outlined = board.mode != m)
             }
-            items(SudokuTheme.entries) { t ->
+            items(SudokuTheme.entries, key = { it.name }) { t ->
                 NexScoreFocusButton(t.name, { controller.setSudokuTheme(t) }, isTv = isTv, outlined = board.theme != t)
             }
             item { NexScoreFocusButton("Stats", { showStats = true }, isTv = isTv, outlined = true) }
@@ -327,10 +327,10 @@ internal fun NexScoreSudokuScreen(
                         )
                     }
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(SudokuVariant.entries) { v -> NexScoreFocusButton(v.name.substringBefore('_'), { pickedVariant = v }, outlined = pickedVariant != v) }
+                        items(SudokuVariant.entries, key = { it.name }) { v -> NexScoreFocusButton(v.name.substringBefore('_'), { pickedVariant = v }, outlined = pickedVariant != v) }
                     }
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(SudokuDifficulty.entries) { d -> NexScoreFocusButton(d.name, { pickedDiff = d }, outlined = pickedDiff != d) }
+                        items(SudokuDifficulty.entries, key = { it.name }) { d -> NexScoreFocusButton(d.name, { pickedDiff = d }, outlined = pickedDiff != d) }
                     }
                 }
             },

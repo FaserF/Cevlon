@@ -110,7 +110,7 @@ private fun WizardScoreboardBody(controller: NexScoreController, ids: List<Strin
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(WizardScoringVariant.entries) { v ->
+            items(WizardScoringVariant.entries, key = { it.name }) { v ->
                 NexScoreFocusButton(v.name, {
                     eng.updateState(eng.state.copy(scoringVariant = v))
                     controller.bumpScoreboard()
@@ -130,7 +130,7 @@ private fun WizardScoreboardBody(controller: NexScoreController, ids: List<Strin
                     controller.bumpScoreboard()
                 }, isTv = isTv, outlined = !anniv)
             }
-            items(JesterTrumpRule.entries) { jr ->
+            items(JesterTrumpRule.entries, key = { it.name }) { jr ->
                 NexScoreFocusButton("J:${jr.name.substringBefore('_')}", {
                     eng.updateState(eng.state.copy(jesterTrumpRules = jr))
                     controller.bumpScoreboard()
@@ -191,7 +191,7 @@ private fun QwixxScoreboardBody(controller: NexScoreController, ids: List<String
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(QwixxVariant.entries) { v ->
+            items(QwixxVariant.entries, key = { it.name }) { v ->
                 NexScoreFocusButton(v.name.replace('_', ' '), {
                     eng.setVariant(v)
                     controller.bumpScoreboard()
@@ -221,7 +221,7 @@ private fun QwixxScoreboardBody(controller: NexScoreController, ids: List<String
                     NexScoreFocusButton(if (locked) "Locked" else "Lock Row", { eng.lockRow(color); controller.bumpScoreboard() }, outlined = true, enabled = !locked)
                 }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    items(nums) { num ->
+                    items(nums.withIndex().toList(), key = { (i, n) -> "qx_${i}_$n" }) { (_, num) ->
                         val crossed = num in crosses
                         val cellColorEnum = QwixxScoreEngine.getCellColor(color, num, eng.state.variant)
                         val cellColor = when (cellColorEnum) {
@@ -281,7 +281,7 @@ private fun SchafkopfScoreboardBody(controller: NexScoreController, ids: List<St
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val balances = remember(version, four) { eng.balances() }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(four) { pid ->
+            items(four.withIndex().toList(), key = { (i, pid) -> "sk_${i}_$pid" }) { (_, pid) ->
                 NexScoreBadge("${controller.playerName(pid)}: ${"%.2f€".format(balances[pid] ?: 0.0)}", if ((balances[pid] ?: 0.0) >= 0) NexScorePalette.Emerald else NexScorePalette.Rose)
             }
             item { NexScoreBadge("Stock: ${"%.2f€".format(eng.state.stock)}", NexScorePalette.Amber) }
@@ -296,18 +296,18 @@ private fun SchafkopfScoreboardBody(controller: NexScoreController, ids: List<St
         NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Amber) {
             Text(stringResource(R.string.nexscore_tariff_game_type), color = NexScorePalette.TextPrimary, fontWeight = FontWeight.Bold)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(SchafkopfGameType.entries) { gt ->
+                items(SchafkopfGameType.entries, key = { it.name }) { gt ->
                     NexScoreFocusButton(gt.name, { gameType = gt }, outlined = gameType != gt)
                 }
             }
             Text(stringResource(R.string.nexscore_active_player), color = NexScorePalette.TextSecondary, fontSize = 12.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(four) { pid -> NexScoreFocusButton(controller.playerName(pid), { activePid = pid }, outlined = activePid != pid) }
+                items(four.withIndex().toList(), key = { (i, pid) -> "sk_${i}_$pid" }) { (_, pid) -> NexScoreFocusButton(controller.playerName(pid), { activePid = pid }, outlined = activePid != pid) }
             }
             if (gameType == SchafkopfGameType.SAUSPIEL) {
                 Text(stringResource(R.string.nexscore_partner), color = NexScorePalette.TextSecondary, fontSize = 12.sp)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(four.filter { it != activePid }) { pid ->
+                    items(four.filter { it != activePid }.withIndex().toList(), key = { (i, pid) -> "skp_${i}_$pid" }) { (_, pid) ->
                         NexScoreFocusButton(controller.playerName(pid), { partnerPid = pid }, outlined = partnerPid != pid)
                     }
                 }
@@ -344,7 +344,7 @@ private fun KniffelScoreboardBody(controller: NexScoreController, ids: List<Stri
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(ids) { pid ->
+            items(ids.withIndex().toList(), key = { (i, pid) -> "cs_pid_${i}_$pid" }) { (_, pid) ->
                 NexScoreFocusButton("${controller.playerName(pid)}: ${eng.state.playerSheets[pid]?.totalScore ?: 0}", { activePid = pid }, isTv = isTv, outlined = pid != activePid)
             }
         }

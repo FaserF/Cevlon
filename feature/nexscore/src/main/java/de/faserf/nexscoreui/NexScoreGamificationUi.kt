@@ -200,7 +200,7 @@ internal fun CareerPanel(
             NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Emerald) {
                 Text(stringResource(R.string.nexscore_gdpr_xp_leaderboard), color = NexScorePalette.Emerald, fontWeight = FontWeight.Bold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(modes) { (m, label) ->
+                    items(modes, key = { (m, _) -> "gm_$m" }) { (m, label) ->
                         NexScoreFocusButton(label, { controller.setLeaderboardMode(m) }, outlined = state.leaderboardMode != m)
                     }
                 }

@@ -117,10 +117,10 @@ internal fun DartsScoreboardBody(controller: NexScoreController, ids: List<Strin
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item { NexScoreFocusButton("301", { controller.setupDarts(301, eng.state.finishType, eng.state.startType) }, outlined = eng.state.targetScore != 301) }
             item { NexScoreFocusButton("501", { controller.setupDarts(501, eng.state.finishType, eng.state.startType) }, outlined = eng.state.targetScore != 501) }
-            items(DartsFinishType.entries) { ft ->
+            items(DartsFinishType.entries, key = { it.name }) { ft ->
                 NexScoreFocusButton("${ft.name} OUT", { controller.setupDarts(eng.state.targetScore, ft, eng.state.startType) }, outlined = eng.state.finishType != ft)
             }
-            items(DartsStartType.entries) { st ->
+            items(DartsStartType.entries, key = { it.name }) { st ->
                 NexScoreFocusButton("${st.name} IN", { controller.setupDarts(eng.state.targetScore, eng.state.finishType, st) }, outlined = eng.state.startType != st)
             }
         }
@@ -130,7 +130,7 @@ internal fun DartsScoreboardBody(controller: NexScoreController, ids: List<Strin
         }
         state.dartsBustAlert?.let { NexScoreBadge(it, NexScorePalette.Rose) }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(ids) { pid ->
+            items(ids.withIndex().toList(), key = { (i, pid) -> "ex_pid_${i}_$pid" }) { (_, pid) ->
                 NexScoreFocusButton("${controller.playerName(pid)}: ${remaining[pid] ?: 501}", { activePid = pid; pendingThrows.clear() }, outlined = pid != activePid)
             }
         }
@@ -161,7 +161,7 @@ internal fun DartsScoreboardBody(controller: NexScoreController, ids: List<Strin
                 Text("Queue: ${pendingThrows.joinToString { "${listOf("", "S", "D", "T")[it.multiplier]}${it.score}" }.ifBlank { "—" }}", color = NexScorePalette.TextSecondary, fontSize = 12.sp)
             }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                items((1..20).toList() + listOf(25)) { seg ->
+                items((1..20).toList() + listOf(25), key = { "seg_$it" }) { seg ->
                     NexScoreFocusButton("$seg", {
                         val safeMult = if (seg == 25 && multiplier == 3) 2 else multiplier
                         if (pendingThrows.size < 3) pendingThrows.add(DartThrow(seg, safeMult))
@@ -195,7 +195,7 @@ internal fun Phase10ScoreboardBody(controller: NexScoreController, ids: List<Str
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(Phase10Variant.entries) { v ->
+            items(Phase10Variant.entries, key = { it.name }) { v ->
                 NexScoreFocusButton(v.name, {
                     eng.initPlayers(ids, v)
                     controller.bumpScoreboard()
@@ -269,7 +269,7 @@ internal fun RommeScoreboardBody(controller: NexScoreController, ids: List<Strin
     NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Emerald) {
         Text("Winner of Round ${eng.state.rounds.size + 1}", color = NexScorePalette.TextPrimary, fontWeight = FontWeight.Bold)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(ids) { pid ->
+            items(ids.withIndex().toList(), key = { (i, pid) -> "ex_pid_${i}_$pid" }) { (_, pid) ->
                 NexScoreFocusButton("${controller.playerName(pid)} (${scores[pid] ?: 0})", { winnerId = pid }, outlined = pid != winnerId)
             }
         }
