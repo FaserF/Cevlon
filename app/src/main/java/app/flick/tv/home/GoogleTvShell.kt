@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -418,7 +419,9 @@ fun GoogleTvTopTabs(
                         onClick = onOpenTvInputs,
                     )
                 }
-                val showHeaderPill = showMiniPlayer && !homeStageOwnsNowPlaying && nowPlayingEnvelope?.isActive == true
+                val screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+                val showHeaderPill = showMiniPlayer && !homeStageOwnsNowPlaying &&
+                    nowPlayingEnvelope?.isActive == true && screenWidthDp >= 900
                 if (showHeaderPill && nowPlayingEnvelope != null) {
                     de.faserf.designsystem.media.FaserfOmnipresentMiniPlayer(
                         envelope = nowPlayingEnvelope,
@@ -431,6 +434,7 @@ fun GoogleTvTopTabs(
                             } else onOpenNowPlaying()
                         },
                         showQuickRemote = false,
+                        modifier = if (screenWidthDp < 1100) Modifier.widthIn(max = 156.dp) else Modifier,
                     )
                 }
                 if (onOpenQuickRemote != null) {

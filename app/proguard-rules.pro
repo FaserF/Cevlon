@@ -36,3 +36,5 @@
 -keep class de.faserf.notify.** { *; }
 -keep class de.faserf.common.notify.** { *; }
 -keep class de.faserf.common.FaserfLogger { *; }
+# Keep ML Kit CommonComponentRegistrar constructor invoked reflectively by ComponentDiscovery.
+-keep class com.google.mlkit.common.internal.CommonComponentRegistrar { <init>(); }

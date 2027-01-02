@@ -339,7 +339,14 @@ internal class FleetUpdateCheckers(
 
         val catalogRes = morpheSource.fetchCatalog(effectiveUrl, cfg.morphePortalToken)
         val res = catalogRes.getOrElse { err ->
-            FaserfLogger.w("FleetUpdateCheckers", "Morphe catalog fetch failed ($effectiveUrl): ${err.message}", err)
+            val msg = err.message.orEmpty()
+            val isNonJson = err is org.json.JSONException || msg.contains("JSONObject text must begin with", ignoreCase = true)
+            if (isNonJson) {
+                FaserfLogger.d("FleetUpdateCheckers", "Morphe catalog returned non-JSON ($effectiveUrl)")
+            } else {
+                FaserfLogger.w("FleetUpdateCheckers", "Morphe catalog fetch failed ($effectiveUrl): $msg")
+            }
+            val errSubtitle = if (isNonJson) "Morphe catalog returned non-JSON response" else "Morphe catalog unreachable"
             val errItems = BuiltInUpdateCatalog.KNOWN_MORPHE_APPS.mapNotNull { (slug, pair) ->
                 val inst = findInstalledMorphePackage(slug, pair.second, byPkg) ?: return@mapNotNull null
                 ManagedUpdateItem(
@@ -347,7 +354,7 @@ internal class FleetUpdateCheckers(
                     deviceId = cfg.deviceId,
                     deviceName = cfg.deviceName,
                     title = pair.first,
-                    subtitle = "Morphe catalog unreachable",
+                    subtitle = errSubtitle,
                     packageName = inst.packageName,
                     kind = UpdateTargetKind.MORPHE_APP,
                     categoryId = UpdateCategoryIds.MORPHE,
@@ -356,7 +363,7 @@ internal class FleetUpdateCheckers(
                     installedVersion = inst.versionName,
                     installedVersionCode = inst.versionCode,
                     latestVersion = inst.versionName,
-                    error = err.message ?: "Catalog fetch failed",
+                    error = if (isNonJson) "Non-JSON response" else msg.ifBlank { "Catalog fetch failed" },
                     updatedAtMs = System.currentTimeMillis(),
                 )
             }
