@@ -62,6 +62,8 @@ class GoveeH6199BleClient(context: Context) {
 
     @Volatile private var active = false
     @Volatile private var calibrating = false
+    @Volatile private var playedConnectAnim = false
+    @Volatile private var currentMinBri = 40
     @Volatile private var gradientEnabled = true
     @Volatile private var targetMac = ""
     @Volatile private var lastFramePushMs = 0L
@@ -73,29 +75,22 @@ class GoveeH6199BleClient(context: Context) {
 
     fun start(cfg: TuningConfig) {
         if (!cfg.ambilightBleEnabled) return
-        active = true
+        if (!active) playedConnectAnim = false
+        active = true; currentMinBri = cfg.ambilightMinBrightness.coerceIn(1, 100)
         targetMac = cfg.ambilightBleMac.trim()
-        val prevGrad = gradientEnabled
-        gradientEnabled = cfg.ambilightBleGradient
-        lastError = ""
-        startWorkersIfNeeded()
-        if (isConnected && prevGrad != gradientEnabled) {
-            writeChannel.trySend(GoveeH6199Protocol.gradientFrame(gradientEnabled))
-        }
+        val prevGrad = gradientEnabled; gradientEnabled = cfg.ambilightBleGradient
+        lastError = ""; startWorkersIfNeeded()
+        if (isConnected && prevGrad != gradientEnabled) writeChannel.trySend(GoveeH6199Protocol.gradientFrame(gradientEnabled))
         if (!isConnected) ensureConnected()
     }
 
     fun disconnect() {
-        active = false
-        calibrating = false
+        active = false; calibrating = false; playedConnectAnim = false
         calibrationJob?.cancel(); calibrationJob = null
         scanJob?.cancel(); scanJob = null
         keepAliveJob?.cancel(); keepAliveJob = null
         writerJob?.cancel(); writerJob = null
-        stopScan()
-        closeGatt()
-        resetColorCaches()
-        reconnectAttempts = 0
+        stopScan(); closeGatt(); resetColorCaches(); reconnectAttempts = 0
     }
 
     fun isOverridingEntity(entityId: String, cfg: TuningConfig): Boolean =
@@ -109,8 +104,9 @@ class GoveeH6199BleClient(context: Context) {
 
     /** Keeps all 15 zones lit at the configured minimum floor during short black frames. */
     fun onBlackFrame(cfg: TuningConfig, nightModeActive: Boolean = false, minBrightnessPct: Int = 10) {
-        if (!active || calibrating || !cfg.ambilightBleEnabled || !isConnected) return
+        if (!active || calibrating || !cfg.ambilightBleEnabled) return
         val now = SystemClock.elapsedRealtime()
+        if (!isConnected) { if (now >= nextConnectAllowedMs) ensureConnected(); return }
         val baseMin = effectiveMinBri(cfg, minBrightnessPct)
         val floor = if (nightModeActive) minOf(baseMin, cfg.ambilightNightMaxBrightness.coerceIn(1, 100)) else baseMin
         pushUniformBrightnessIfDue(floor, now)
@@ -221,8 +217,9 @@ class GoveeH6199BleClient(context: Context) {
 
     /** Sets all 15 zones to a calm warm-blended glow during DRM/HWC black frames. */
     fun onAmbientFallbackColor(color: RgbColor, cfg: TuningConfig, nightModeActive: Boolean = false) {
-        if (!active || calibrating || !cfg.ambilightBleEnabled || !isConnected) return
+        if (!active || calibrating || !cfg.ambilightBleEnabled) return
         val now = SystemClock.elapsedRealtime()
+        if (!isConnected) { if (now >= nextConnectAllowedMs) ensureConnected(); return }
         if (now - lastFallbackPushMs < 1_000L) return
         lastFallbackPushMs = now
         if (lastSentBri.all { it <= 0 }) writeChannel.trySend(GoveeH6199Protocol.powerFrame(true))
@@ -244,7 +241,6 @@ class GoveeH6199BleClient(context: Context) {
         for (pkt in GoveeH6199Protocol.planSegmentFrames(targets, lastSent.toList(), deltaE, cfg.ambilightMergeDeltaE.coerceAtLeast(4f))) {
             if (writeChannel.trySend(pkt.bytes).isSuccess) pkt.zones.forEach { z -> lastSent[z] = pkt.color }
         }
-        lastWriteMs = now
     }
 
     private fun pushUniformBrightnessIfDue(bri: Int, now: Long) {
@@ -253,8 +249,28 @@ class GoveeH6199BleClient(context: Context) {
         if (lastSentBri.none { abs(it - clamped) >= 4 }) return
         val list = List(GoveeH6199Protocol.ZONE_COUNT) { clamped }
         if (writeChannel.trySend(GoveeH6199Protocol.zoneBrightnessListFrame(list)).isSuccess) {
-            lastBriSendMs = now
-            list.forEachIndexed { i, v -> lastSentBri[i] = v; smoothedBri[i] = v.toFloat() }
+            lastBriSendMs = now; list.forEachIndexed { i, v -> lastSentBri[i] = v; smoothedBri[i] = v.toFloat() }
+        }
+    }
+
+    /** Smooth ~1.4s Cyan -> Warm Gold startup wave confirming Cevlon connected to the H6199 strip. */
+    private fun playConnectAnimation() {
+        if (!isConnected || calibrating) return
+        calibrating = true; calibrationJob?.cancel()
+        calibrationJob = scope.launch {
+            try {
+                writeChannel.trySend(GoveeH6199Protocol.gradientFrame(true))
+                var prev: List<RgbColor?> = List(GoveeH6199Protocol.ZONE_COUNT) { null }
+                for (step in 0 until 12) {
+                    val (colors, bris) = GoveeH6199Protocol.buildConnectWaveStep(step, 12, currentMinBri)
+                    writeChannel.trySend(GoveeH6199Protocol.zoneBrightnessListFrame(bris))
+                    for (pkt in GoveeH6199Protocol.planSegmentFrames(colors, prev, 4f, 10f)) writeChannel.trySend(pkt.bytes)
+                    prev = colors; delay(115L)
+                }
+            } finally {
+                if (!gradientEnabled) writeChannel.trySend(GoveeH6199Protocol.gradientFrame(false))
+                resetColorCaches(); calibrating = false
+            }
         }
     }
 
@@ -304,13 +320,9 @@ class GoveeH6199BleClient(context: Context) {
         }
     }
 
-    private fun hasBlePermissions(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            hasPerm(Manifest.permission.BLUETOOTH_CONNECT) && hasPerm(Manifest.permission.BLUETOOTH_SCAN)
-        } else {
-            hasPerm(Manifest.permission.BLUETOOTH) && hasPerm(Manifest.permission.ACCESS_FINE_LOCATION)
-        }
-    }
+    private fun hasBlePermissions(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        hasPerm(Manifest.permission.BLUETOOTH_CONNECT) && hasPerm(Manifest.permission.BLUETOOTH_SCAN)
+    } else hasPerm(Manifest.permission.BLUETOOTH) && hasPerm(Manifest.permission.ACCESS_FINE_LOCATION)
 
     private fun hasPerm(permission: String): Boolean =
         ContextCompat.checkSelfPermission(appContext, permission) == PackageManager.PERMISSION_GRANTED
@@ -418,13 +430,11 @@ class GoveeH6199BleClient(context: Context) {
             val svc = g.getService(UUID.fromString(GoveeH6199Protocol.SERVICE_UUID))
             val ch = svc?.getCharacteristic(UUID.fromString(GoveeH6199Protocol.CONTROL_CHAR_UUID))
             if (status == BluetoothGatt.GATT_SUCCESS && ch != null) {
-                controlChar = ch
-                isConnected = true
-                lastError = ""
-                resetColorCaches()
+                controlChar = ch; isConnected = true; lastError = ""; resetColorCaches()
                 writeChannel.trySend(GoveeH6199Protocol.powerFrame(true))
                 writeChannel.trySend(GoveeH6199Protocol.brightnessFrame(100))
                 writeChannel.trySend(GoveeH6199Protocol.gradientFrame(gradientEnabled))
+                if (!playedConnectAnim) { playedConnectAnim = true; playConnectAnimation() }
                 FaserfLogger.i("AmbilightBLE", "Connected to H6199 $connectedMac (15-zone GATT ready, gradient=$gradientEnabled)")
             } else {
                 lastError = "H6199 GATT characteristic missing (status=$status)"
@@ -461,26 +471,17 @@ class GoveeH6199BleClient(context: Context) {
 
     @SuppressLint("MissingPermission")
     private fun closeGatt() {
-        isConnected = false
-        controlChar = null
-        val old = gatt
-        gatt = null
-        runCatching { old?.disconnect() }
-        runCatching { old?.close() }
+        isConnected = false; controlChar = null
+        val old = gatt; gatt = null
+        runCatching { old?.disconnect() }; runCatching { old?.close() }
     }
 
     private fun scheduleBackoff() {
-        val exp = reconnectAttempts.coerceAtMost(5)
-        reconnectAttempts++
+        val exp = reconnectAttempts.coerceAtMost(5); reconnectAttempts++
         nextConnectAllowedMs = SystemClock.elapsedRealtime() + (2_000L shl exp).coerceAtMost(30_000L)
     }
 
-    private fun resetColorCaches() {
-        lastSent.fill(null)
-        smoothed.fill(null)
-        smoothedBri.fill(-1f)
-        lastSentBri.fill(-1)
-    }
+    private fun resetColorCaches() { lastSent.fill(null); smoothed.fill(null); smoothedBri.fill(-1f); lastSentBri.fill(-1) }
 
     companion object {
         private const val WRITE_SPACING_MS = 12L

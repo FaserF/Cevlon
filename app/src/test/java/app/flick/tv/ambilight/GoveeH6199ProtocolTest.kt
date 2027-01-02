@@ -159,4 +159,18 @@ class GoveeH6199ProtocolTest {
         assertEquals(r, three[11])
         assertEquals(r, three[14])
     }
+
+    @Test
+    fun `buildConnectWaveStep produces 15 smooth colors and honors min brightness`() {
+        val (colors0, bri0) = GoveeH6199Protocol.buildConnectWaveStep(0, 12, 40)
+        val (colors6, bri6) = GoveeH6199Protocol.buildConnectWaveStep(6, 12, 40)
+        val (colors11, bri11) = GoveeH6199Protocol.buildConnectWaveStep(11, 12, 40)
+        assertEquals(15, colors0.size)
+        assertEquals(15, bri0.size)
+        assertTrue(bri0.all { it in 40..100 })
+        assertTrue(bri6.all { it in 40..100 })
+        assertTrue(bri11.all { it == 40 })
+        assertTrue(colors0[0] != colors6[0])
+        assertTrue(colors6[7].b > colors6[0].b)
+    }
 }

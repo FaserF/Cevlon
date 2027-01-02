@@ -240,4 +240,43 @@ object GoveeH6199Protocol {
         out.add(BleZoneFrame(groupZones.toList(), avg, zoneColorFrame(avg, groupZones)))
         return out
     }
+
+    /**
+     * Generates a single frame of a smooth Philips-style Cyan -> Warm Gold startup wave across
+     * all 15 zones so users immediately see when Cevlon connects to the H6199 strip.
+     */
+    fun buildConnectWaveStep(
+        step: Int,
+        totalSteps: Int,
+        minBrightnessPct: Int,
+    ): Pair<List<RgbColor>, List<Int>> {
+        val t = (step.toFloat() / (totalSteps - 1).coerceAtLeast(1)).coerceIn(0f, 1f)
+        val lo = minBrightnessPct.coerceIn(25, 80)
+        val hi = maxOf(lo + 20, 90).coerceAtMost(100)
+        val crest = RgbColor(0, 212, 255)
+        val warmGold = RgbColor(255, 179, 71)
+        val settle = RgbColor(255, 167, 87)
+        val center = t * (ZONE_COUNT - 1)
+        val fadeOut = ((t - 0.72f) / 0.28f).coerceIn(0f, 1f)
+        val colors = List(ZONE_COUNT) { z ->
+            val dist = kotlin.math.abs(z - center) / 3.2f
+            val wave = kotlin.math.exp(-(dist * dist).toDouble()).toFloat()
+            val mix = RgbColor(
+                r = (warmGold.r + (crest.r - warmGold.r) * wave).toInt(),
+                g = (warmGold.g + (crest.g - warmGold.g) * wave).toInt(),
+                b = (warmGold.b + (crest.b - warmGold.b) * wave).toInt(),
+            ).clamped()
+            RgbColor(
+                r = (mix.r + (settle.r - mix.r) * fadeOut).toInt(),
+                g = (mix.g + (settle.g - mix.g) * fadeOut).toInt(),
+                b = (mix.b + (settle.b - mix.b) * fadeOut).toInt(),
+            ).clamped()
+        }
+        val bris = List(ZONE_COUNT) { z ->
+            val dist = kotlin.math.abs(z - center) / 3.2f
+            val wave = kotlin.math.exp(-(dist * dist).toDouble()).toFloat() * (1f - fadeOut)
+            (lo + (hi - lo) * wave).toInt().coerceIn(lo, hi)
+        }
+        return colors to bris
+    }
 }
