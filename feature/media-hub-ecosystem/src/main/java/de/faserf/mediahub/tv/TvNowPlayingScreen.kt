@@ -230,9 +230,8 @@ fun TvNowPlayingScreen(
                             InlineMusicVideoSurface(
                                 controller = controller,
                                 modifier = Modifier
-                                    .fillMaxWidth()
                                     .heightIn(max = if (isCompactHeight) 168.dp else 236.dp)
-                                    .aspectRatio(16f / 9f)
+                                    .aspectRatio(16f / 9f, matchHeightConstraintsFirst = true)
                                     .clip(RoundedCornerShape(20.dp)),
                                 artworkContent = {
                                     val artUrl = ui.track?.artworkUrl.orEmpty()

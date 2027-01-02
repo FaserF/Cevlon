@@ -160,7 +160,6 @@ fun MusicAudioTvScreen(
     var activeArtist by remember { mutableStateOf<MusicArtistDetail?>(null) }
     val entryFocus = remember { FocusRequester() }
     val bodyFocus = remember { FocusRequester() }
-    val scrolledBodyFocus = remember { FocusRequester() }
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
 
     var discovery by remember { mutableStateOf<SmartMusicDiscovery?>(null) }
@@ -317,16 +316,16 @@ fun MusicAudioTvScreen(
                                         bannerContent = if (configStore != null && tab == MusicTvHubTab.HOME && linkedAccountCount == 0) {
                                             { TvZeroAccountsBanner(onOpenAccounts = { activePanel = TvMusicPanel.ACCOUNTS }) }
                                         } else null,
-                                        heroContent = {
+                                        heroContent = { heroFocus ->
                                             MusicHeroSpotlight(
                                                 focusedRec ?: discovery?.hero, activeMood, discovery?.source.orEmpty(), heroStatus, isGeneratingMood,
                                                 { playRecItem(it) },
                                                 { item -> controller.searchCatalog(item.spotifyQuery.ifBlank { "${item.artist} ${item.title}" }.trim(), ui.activeProviderFilter); activeTab = MusicTvHubTab.SEARCH },
                                                 { triggerMoodMix(activeMood) },
-                                                primaryFocusRequester = bodyFocus,
+                                                primaryFocusRequester = heroFocus,
                                             )
                                         },
-                                        scrolledFocusRequester = scrolledBodyFocus,
+                                        bodyFocusRequester = bodyFocus,
                                     )
                                 }
                                 MusicTvHubTab.SEARCH -> SearchSection(ui, controller, entryFocusRequester = bodyFocus) { t, q -> controller.playTrack(t, q); openNowPlaying() }
@@ -360,7 +359,6 @@ fun MusicAudioTvScreen(
                     onMoveToHeader = onMoveToHeader,
                     onMoveDown = {
                         runCatching { bodyFocus.requestFocus() }.isSuccess ||
-                            runCatching { scrolledBodyFocus.requestFocus() }.isSuccess ||
                             focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down)
                     },
                     controller = controller,

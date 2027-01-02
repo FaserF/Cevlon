@@ -2,14 +2,15 @@
 package de.faserf.mediahub.tv
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -62,10 +63,11 @@ internal fun TvFloatingMiniPlayerPill(
         videoSession.status == InlineVideoStatus.READY
     Row(
         modifier = Modifier
-            .fillMaxWidth()
+            .widthIn(min = 280.dp, max = 380.dp)
             .heightIn(min = TvPlayerHudTokens.FOCUS_TARGET_MIN_DP.dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(M3ExpressiveTokens.SurfaceBase.copy(alpha = 0.82f))
+            .background(Color(0xF00B1120))
+            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(999.dp))
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -83,7 +85,7 @@ internal fun TvFloatingMiniPlayerPill(
             if (showMiniVideo && controller != null) {
                 InlineMiniVideoPreview(
                     controller = controller,
-                    modifier = Modifier.size(width = 58.dp, height = 34.dp).clip(RoundedCornerShape(8.dp)),
+                    modifier = Modifier.size(width = 64.dp, height = 36.dp).clip(RoundedCornerShape(8.dp)),
                 )
             } else {
                 AsyncImage(
