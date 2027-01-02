@@ -50,6 +50,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -158,7 +163,7 @@ fun NotificationCenterDrawer(
                 alpha = 1f - p * 0.14f
                 translationX = p * 24.dp.toPx()
             }
-            .background(M3Theme.colorScheme.scrim.copy(alpha = 0.47f))
+            .background(M3Theme.colorScheme.scrim.copy(alpha = 0.62f))
             .pointerInput(Unit) { detectTapGestures { onDismiss() } },
     ) {
         Column(
@@ -170,11 +175,19 @@ fun NotificationCenterDrawer(
                 .clip(sheetShape)
                 .background(
                     Brush.verticalGradient(
-                        listOf(M3Theme.colorScheme.surfaceContainerHigh.copy(alpha = 0.91f), M3Theme.colorScheme.surfaceContainer.copy(alpha = 0.88f)),
+                        listOf(M3Theme.colorScheme.surfaceContainerHigh.copy(alpha = 0.97f), M3Theme.colorScheme.surfaceContainer.copy(alpha = 0.96f)),
                     ),
                 )
                 .border(1.dp, M3Theme.colorScheme.outlineVariant, sheetShape)
                 .faserfBlockUnderlyingTouches()
+                .onPreviewKeyEvent { ev ->
+                    if (ev.type == KeyEventType.KeyDown && (ev.key == Key.Back || ev.key == Key.Escape)) {
+                        onDismiss()
+                        true
+                    } else {
+                        false
+                    }
+                }
                 .focusProperties { onExit = { cancelFocusChange() } }
                 .focusGroup()
                 .padding(horizontal = 22.dp, vertical = 20.dp),
@@ -248,7 +261,7 @@ fun NotificationCenterDrawer(
 
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 NoticeFilter.entries.forEachIndexed { idx, tab ->
                     DrawerFilterChip(

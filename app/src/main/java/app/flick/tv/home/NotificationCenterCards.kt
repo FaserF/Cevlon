@@ -373,7 +373,7 @@ internal fun DrawerActionChip(
     val shape = RoundedCornerShape(999.dp)
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = 38.dp),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (primary) accent.copy(alpha = 0.28f) else M3Theme.colorScheme.onSurface.copy(alpha = 0.11f),
@@ -391,7 +391,7 @@ internal fun DrawerActionChip(
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp),
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
@@ -414,9 +414,9 @@ internal fun DrawerFilterChip(
     app.flick.tv.ui.components.TvFilterChip(
         selected = selected,
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = 36.dp),
         accentColor = M3ExpressiveTokens.AccentPrimary,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 6.dp),
         focusedScale = 1.04f,
     ) {
         Text(label, fontSize = 11.5.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)

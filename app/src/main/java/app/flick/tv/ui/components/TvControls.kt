@@ -189,7 +189,7 @@ fun TvFilterChip(
         scale = ClickableSurfaceDefaults.scale(focusedScale = focusedScale),
     ) {
         Row(
-            modifier = Modifier.padding(contentPadding),
+            modifier = Modifier.align(Alignment.Center).padding(contentPadding),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
             content = content,
