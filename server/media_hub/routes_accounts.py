@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from .account_sync import AccountSyncStore, normalize_sync_provider
 from .auth import AuthPrincipal
-from .routes_accounts_helpers import broadcast_accounts_synced
+from .routes_accounts_helpers import broadcast_accounts_synced, canonical_sync_user_id
 from .routes_accounts_providers import build_accounts_providers_router
 
 _LOGGER = logging.getLogger("media_hub.routes_accounts")
@@ -75,7 +75,7 @@ def build_accounts_router(state: Any, get_user: Any) -> APIRouter:
         _require_non_guest(principal)
         store = _get_store(state)
         return store.get_snapshot(
-            principal.user_id,
+            canonical_sync_user_id(principal),
             since_rev=since_rev,
             include_secrets=include_secrets,
         )
@@ -91,8 +91,9 @@ def build_accounts_router(state: Any, get_user: Any) -> APIRouter:
         store = _get_store(state)
         updates = {prov: entry.model_dump(exclude_none=True) for prov, entry in req.accounts.items()}
         try:
+            sync_uid = canonical_sync_user_id(principal)
             snapshot = store.upsert_accounts(
-                principal.user_id,
+                sync_uid,
                 updates,
                 device_id=req.device_id,
                 include_secrets=include_secrets,
@@ -103,7 +104,7 @@ def build_accounts_router(state: Any, get_user: Any) -> APIRouter:
             try:
                 await state.ws_bus.broadcast(
                     "accounts_synced",
-                    {"user_id": principal.user_id, "revision": snapshot["revision"]},
+                    {"user_id": sync_uid, "revision": snapshot["revision"]},
                 )
             except Exception as exc:  # noqa: BLE001
                 _LOGGER.debug("ws_bus accounts_synced broadcast failed: %s", exc)
@@ -120,7 +121,7 @@ def build_accounts_router(state: Any, get_user: Any) -> APIRouter:
             norm = normalize_sync_provider(provider)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        entry = _get_store(state).get_account(principal.user_id, norm, include_secrets=include_secrets)
+        entry = _get_store(state).get_account(canonical_sync_user_id(principal), norm, include_secrets=include_secrets)
         if entry is None:
             raise HTTPException(status_code=404, detail=f"No synced account for provider '{norm}'")
         return entry
@@ -137,7 +138,7 @@ def build_accounts_router(state: Any, get_user: Any) -> APIRouter:
         try:
             norm = normalize_sync_provider(provider)
             snapshot = _get_store(state).upsert_accounts(
-                principal.user_id,
+                canonical_sync_user_id(principal),
                 {norm: req.model_dump(exclude_none=True)},
                 device_id=device_id,
                 include_secrets=include_secrets,
@@ -161,16 +162,17 @@ def build_accounts_router(state: Any, get_user: Any) -> APIRouter:
             norm = normalize_sync_provider(provider)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        res = _get_store(state).delete_account(principal.user_id, norm, device_id=device_id)
+        sync_uid = canonical_sync_user_id(principal)
+        res = _get_store(state).delete_account(sync_uid, norm, device_id=device_id)
         if hasattr(state, "users") and hasattr(state.users, "get_state") and norm in ("spotify", "youtube_music"):
             try:
-                user_st = await state.users.get_state(principal.user_id, role=principal.role)
+                user_st = await state.users.get_state(sync_uid, role=principal.role)
                 if isinstance(getattr(user_st, "linked_providers", None), dict) and norm in user_st.linked_providers:
                     user_st.linked_providers.pop(norm, None)
                     await state.users.persist_state(user_st)
             except Exception as exc:  # noqa: BLE001
                 _LOGGER.debug("Failed clearing legacy linked_providers for %s: %s", norm, exc)
-        await broadcast_accounts_synced(state, principal.user_id, int(res.get("revision") or 0))
+        await broadcast_accounts_synced(state, sync_uid, int(res.get("revision") or 0))
         return res
 
     @router.post("/api/v1/accounts/sync/github/device/start")
@@ -199,8 +201,9 @@ def build_accounts_router(state: Any, get_user: Any) -> APIRouter:
         if res.get("ok") and res.get("access_token"):
             user = dict(res.get("user") or {})
             login = str(user.get("login") or "")
+            sync_uid = canonical_sync_user_id(principal)
             snap = _get_store(state).upsert_accounts(
-                principal.user_id,
+                sync_uid,
                 {
                     "github": {
                         "enabled": True,
@@ -212,7 +215,7 @@ def build_accounts_router(state: Any, get_user: Any) -> APIRouter:
                 },
                 device_id=str(body.get("device_id") or "hub"),
             )
-            await broadcast_accounts_synced(state, principal.user_id, int(snap["revision"]))
+            await broadcast_accounts_synced(state, sync_uid, int(snap["revision"]))
             res.pop("access_token", None)
         return res
 

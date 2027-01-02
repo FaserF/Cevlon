@@ -66,56 +66,44 @@ def _cookie_header_for_keys(raw: str, keys: tuple[str, ...]) -> str:
 async def verify_spotify_session(
     raw_cookie: str,
     *,
+    access_token: str = "",
+    allow_totp_unverified: bool = False,
     allow_unverified_fallback: bool = True,
     client: httpx.AsyncClient | None = None,
 ) -> dict[str, Any]:
-    """Verify a Spotify `sp_dc` cookie via pure HTTP (never requires Chromium CDP)."""
-    pairs = extract_cookie_pair(raw_cookie, ("sp_dc",))
-    sp_dc = pairs.get("sp_dc", "").strip()
-    if not sp_dc or len(sp_dc) < 16:
+    """Verify a Spotify `sp_dc` cookie (or supplied Bearer token) via pure HTTP."""
+    sp_dc = extract_cookie_pair(raw_cookie, ("sp_dc",)).get("sp_dc", "").strip()
+    supplied_tok = access_token.strip()
+    if len(sp_dc) < 16 and not supplied_tok:
         raise ValueError("Invalid Spotify session cookie: paste your sp_dc value (minimum 16 characters).")
-
     owns_client = client is None
     http = client or httpx.AsyncClient(timeout=8.0, follow_redirects=True)
     headers = {"User-Agent": _BROWSER_UA, "Cookie": f"sp_dc={sp_dc}", "Accept": "application/json", "Accept-Language": "en-US,en;q=0.9", "app-platform": "WebPlayer", "Referer": "https://open.spotify.com/"}
+    def _me_payload(me: dict[str, Any], tok: str) -> dict[str, Any]:
+        imgs = me.get("images") or []
+        uid = str(me.get("id") or "")
+        prod = str(me.get("product") or "free").strip().lower()
+        return {"ok": True, "verified": True, "sp_dc": sp_dc, "access_token": tok, "account_id": uid, "username": uid, "display_name": str(me.get("display_name") or uid or "Spotify Account"), "avatar_url": str(imgs[0].get("url") or "") if imgs and isinstance(imgs[0], dict) else "", "product": prod, "account_tier": "premium" if prod == "premium" else "free", "is_premium": prod == "premium"}
     try:
+        if supplied_tok:
+            me_resp = await http.get(_SPOTIFY_ME_URL, headers={"Authorization": f"Bearer {supplied_tok}", "Accept": "application/json"})
+            if me_resp.status_code == 200:
+                return _me_payload(me_resp.json(), supplied_tok)
         tok_resp = await http.get(_SPOTIFY_TOKEN_URL, headers=headers)
-        if tok_resp.status_code in (401, 403):
+        if tok_resp.status_code in (401, 403) and not allow_totp_unverified:
             raise ValueError("Spotify rejected this sp_dc session cookie (invalid or expired).")
         if tok_resp.status_code == 200:
             tok_data = tok_resp.json() if tok_resp.content else {}
-            access_token = str(tok_data.get("accessToken") or "").strip()
+            tok_val = str(tok_data.get("accessToken") or "").strip()
             is_anon = bool(tok_data.get("isAnonymous", False))
-            if is_anon or not access_token:
-                if is_anon:
-                    raise ValueError("Spotify returned an anonymous session. Make sure sp_dc is copied while logged in.")
-            else:
-                me_resp = await http.get(
-                    _SPOTIFY_ME_URL,
-                    headers={"Authorization": f"Bearer {access_token}", "Accept": "application/json"},
-                )
-                if me_resp.status_code in (401, 403):
+            if is_anon and not allow_totp_unverified:
+                raise ValueError("Spotify returned an anonymous session. Make sure sp_dc is copied while logged in.")
+            if not is_anon and tok_val:
+                me_resp = await http.get(_SPOTIFY_ME_URL, headers={"Authorization": f"Bearer {tok_val}", "Accept": "application/json"})
+                if me_resp.status_code in (401, 403) and not allow_totp_unverified:
                     raise ValueError("Spotify rejected this sp_dc session cookie (invalid or expired).")
                 if me_resp.status_code == 200:
-                    me = me_resp.json()
-                    images = me.get("images") or []
-                    avatar = str(images[0].get("url") or "") if images and isinstance(images[0], dict) else ""
-                    uid = str(me.get("id") or "")
-                    display = str(me.get("display_name") or uid or "Spotify Account")
-                    raw_prod = str(me.get("product") or "free").strip().lower()
-                    is_prem = raw_prod == "premium"
-                    return {
-                        "ok": True,
-                        "verified": True,
-                        "sp_dc": sp_dc,
-                        "account_id": uid,
-                        "username": uid,
-                        "display_name": display,
-                        "avatar_url": avatar,
-                        "product": raw_prod,
-                        "account_tier": "premium" if is_prem else "free",
-                        "is_premium": is_prem,
-                    }
+                    return _me_payload(me_resp.json(), tok_val)
         warning = f"Spotify web-player verification returned HTTP {tok_resp.status_code}; saved session unverified."
     except ValueError:
         raise
@@ -125,19 +113,9 @@ async def verify_spotify_session(
     finally:
         if owns_client:
             await http.aclose()
-
     if not allow_unverified_fallback:
         raise ValueError(warning)
-    return {
-        "ok": True,
-        "verified": False,
-        "sp_dc": sp_dc,
-        "account_id": "",
-        "username": "",
-        "display_name": "Spotify Account",
-        "avatar_url": "",
-        "warning": warning,
-    }
+    return {"ok": True, "verified": False, "sp_dc": sp_dc, "access_token": supplied_tok, "account_id": "", "username": "", "display_name": "Spotify Account", "avatar_url": "", "warning": warning}
 
 
 async def verify_youtube_session(

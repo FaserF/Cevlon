@@ -260,3 +260,37 @@ def test_real_google_device_flow_no_fake_codes_and_oidc_redirect(tmp_path: Path,
     r_redir = client.get("/api/v1/auth/oidc/login?redirect=true", follow_redirects=False, headers={"X-Forwarded-Host": "hub.example.test"})
     assert r_redir.status_code == 302
     assert r_redir.headers["location"].startswith("https://ha.example.test/oidc/auth")
+
+
+def test_owner_alias_sync_bucket_and_spotify_totp_fallback(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def _run() -> None:
+        def _handler(req: httpx.Request) -> httpx.Response:
+            if "get_access_token" in str(req.url):
+                return httpx.Response(403, json={"error": "totp_required"})
+            if "api.spotify.com/v1/me" in str(req.url):
+                return httpx.Response(200, json={"id": "sp1", "display_name": "Test SP", "product": "premium"})
+            return httpx.Response(404)
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(_handler)) as http:
+            saved = await verifier.verify_spotify_session("sp_dc=valid_cookie_value_1234567890", allow_totp_unverified=True, client=http)
+            assert saved["ok"] is True and saved["verified"] is False
+            direct = await verifier.verify_spotify_session("sp_dc=valid_cookie_value_1234567890", access_token="tok_123", client=http)
+            assert direct["verified"] is True and direct["access_token"] == "tok_123" and direct["display_name"] == "Test SP"
+
+    asyncio.run(_run())
+
+    from server.media_hub.routes_accounts_helpers import canonical_sync_user_id
+
+    assert canonical_sync_user_id(AuthPrincipal(user_id="owner", role="owner")) == "owner"
+    assert canonical_sync_user_id(AuthPrincipal(user_id="oidc:owner", role="owner")) == "owner"
+    assert canonical_sync_user_id(AuthPrincipal(user_id="649657901", role="owner", via_ingress=True)) == "owner"
+    assert canonical_sync_user_id(AuthPrincipal(user_id="oidc:alice", role="owner")) == "oidc:alice"
+    assert canonical_sync_user_id(AuthPrincipal(user_id="oidc:bob", role="user")) == "oidc:bob"
+
+    app, auth, _ws = _build_hub_app(tmp_path, monkeypatch)
+    client = TestClient(app)
+    owner_hdrs = _headers(auth, "owner")
+    oidc_owner_hdrs = _headers(auth, "oidc:owner")
+    assert client.put("/api/v1/accounts/sync/youtube_music", json={"enabled": True, "credentials": {"cookie": "SAPISID=x; LOGIN_INFO=y"}}, headers=owner_hdrs).status_code == 200
+    assert client.get("/api/v1/accounts/hub/status", headers=oidc_owner_hdrs).json()["providers"]["youtube_music"]["connected"] is True
+    assert client.get("/api/v1/accounts/hub/status", headers=_headers(auth, "oidc:alice")).json()["connected_count"] == 0

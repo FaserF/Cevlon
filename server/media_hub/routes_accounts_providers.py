@@ -29,6 +29,7 @@ from .routes_accounts_helpers import (
     SPOTIFY_SCOPES,
     broadcast_accounts_synced,
     build_hub_status_payload,
+    canonical_sync_user_id,
     get_oauth_config_store,
     mirror_provider_to_legacy_stores,
     normalize_hub_provider,
@@ -108,8 +109,16 @@ def build_accounts_providers_router(state: Any, get_user: Any, get_store: Any, r
 
         try:
             if prov == "spotify":
-                res = await verify_spotify_session(req.cookie or req.token_json or req.access_token)
+                tok_in = req.access_token.strip()
+                res = await verify_spotify_session(
+                    req.cookie or req.token_json or tok_in,
+                    access_token=tok_in,
+                    allow_totp_unverified=(req.device_id in ("android_phone", "android_tv", "desktop") or bool(tok_in)),
+                )
                 verified, warning, raw_secret = bool(res.get("verified")), str(res.get("warning") or ""), str(res["sp_dc"])
+                sp_creds: dict[str, str] = {"sp_dc": raw_secret}
+                if res.get("access_token") or tok_in:
+                    sp_creds["access_token"] = str(res.get("access_token") or tok_in)
                 updates["spotify"] = {
                     "enabled": True,
                     "deleted": False,
@@ -117,7 +126,7 @@ def build_accounts_providers_router(state: Any, get_user: Any, get_store: Any, r
                     "username": str(res.get("username") or ""),
                     "display_name": req.display_name.strip() or str(res.get("display_name") or "Spotify"),
                     "metadata": {"auth_mode": "sp_dc", "verified": verified, "avatar_url": str(res.get("avatar_url") or ""), "product": str(res.get("product") or "")},
-                    "credentials": {"sp_dc": raw_secret},
+                    "credentials": sp_creds,
                 }
                 linked_providers = ["spotify"]
             elif prov in ("youtube_music", "youtube"):
@@ -154,10 +163,11 @@ def build_accounts_providers_router(state: Any, get_user: Any, get_store: Any, r
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-        snap = get_store(state).upsert_accounts(principal.user_id, updates, device_id=req.device_id)
+        sync_uid = canonical_sync_user_id(principal)
+        snap = get_store(state).upsert_accounts(sync_uid, updates, device_id=req.device_id)
         for p in linked_providers:
             await mirror_provider_to_legacy_stores(state, principal, p, updates[p], raw_secret=raw_secret)
-        await broadcast_accounts_synced(state, principal.user_id, int(snap["revision"]))
+        await broadcast_accounts_synced(state, sync_uid, int(snap["revision"]))
         return {
             "ok": True,
             "verified": verified,
@@ -183,8 +193,9 @@ def build_accounts_providers_router(state: Any, get_user: Any, get_store: Any, r
             "metadata": {"auth_mode": "token", "verified": True, "avatar_url": str(res.get("avatar_url") or "")},
             "credentials": {"access_token": str(res["access_token"])},
         }
-        snap = get_store(state).upsert_accounts(principal.user_id, {"github": entry}, device_id=req.device_id)
-        await broadcast_accounts_synced(state, principal.user_id, int(snap["revision"]))
+        sync_uid = canonical_sync_user_id(principal)
+        snap = get_store(state).upsert_accounts(sync_uid, {"github": entry}, device_id=req.device_id)
+        await broadcast_accounts_synced(state, sync_uid, int(snap["revision"]))
         return {"ok": True, "verified": True, "username": entry["username"], "display_name": entry["display_name"], "revision": snap["revision"]}
 
     @router.post("/api/v1/accounts/sync/spotify/oauth/start")
@@ -199,7 +210,7 @@ def build_accounts_providers_router(state: Any, get_user: Any, get_store: Any, r
         pkce_state = secrets.token_urlsafe(24)
         cb = f"{request_base_url(state, request)}/api/v1/accounts/sync/spotify/oauth/callback"
         prune_pkce(state)[pkce_state] = {
-            "user_id": principal.user_id,
+            "user_id": canonical_sync_user_id(principal),
             "code_verifier": verifier,
             "client_id": cid,
             "client_secret": cfg["spotify_client_secret"],
@@ -277,8 +288,9 @@ def build_accounts_providers_router(state: Any, get_user: Any, get_store: Any, r
                 p: {"enabled": True, "deleted": False, "account_id": str(res.get("account_id") or ""), "username": str(res.get("username") or ""), "display_name": str(res.get("display_name") or p), "metadata": {"auth_mode": "oauth_device", "verified": True, "avatar_url": str(res.get("avatar_url") or "")}, "credentials": dict(creds)}
                 for p in targets
             }
-            snap = get_store(state).upsert_accounts(principal.user_id, updates, device_id=req.device_id)
-            await broadcast_accounts_synced(state, principal.user_id, int(snap["revision"]))
+            sync_uid = canonical_sync_user_id(principal)
+            snap = get_store(state).upsert_accounts(sync_uid, updates, device_id=req.device_id)
+            await broadcast_accounts_synced(state, sync_uid, int(snap["revision"]))
             return {"ok": True, "status": "authorized", "linked_providers": targets, "display_name": str(res.get("display_name") or "YouTube Account"), "username": str(res.get("username") or ""), "revision": snap["revision"]}
         return res
 

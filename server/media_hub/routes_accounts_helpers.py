@@ -40,6 +40,14 @@ async def broadcast_accounts_synced(state: Any, user_id: str, revision: int) -> 
             _LOGGER.debug("ws_bus accounts_synced broadcast failed: %s", exc)
 
 
+def canonical_sync_user_id(principal: AuthPrincipal) -> str:
+    """Normalize owner aliases ('owner', 'oidc:owner', HA API ingress owner) to 'owner'."""
+    uid = (principal.user_id or "").strip()
+    if uid in ("owner", "oidc:owner") or (principal.via_ingress and principal.role == "owner"):
+        return "owner"
+    return uid or "owner"
+
+
 async def mirror_provider_to_legacy_stores(
     state: Any,
     principal: AuthPrincipal,
@@ -49,10 +57,11 @@ async def mirror_provider_to_legacy_stores(
     raw_secret: str = "",
 ) -> None:
     """Best-effort mirror into `state.users`, `state.vault`, and Chromium CDP without ever failing."""
+    owner_uid = canonical_sync_user_id(principal)
     if provider in ("spotify", "youtube_music") and hasattr(state, "users") and hasattr(state.users, "link_provider_account"):
         try:
             await state.users.link_provider_account(
-                principal.user_id,
+                owner_uid,
                 provider,
                 {
                     "id": entry.get("account_id") or entry.get("username") or "",
@@ -69,7 +78,7 @@ async def mirror_provider_to_legacy_stores(
         vault_key = "youtube_oauth" if provider == "youtube" else provider
         if vault_key in ("spotify", "youtube_music", "youtube_oauth"):
             try:
-                state.vault.set_secret(vault_key, raw_secret, note=f"synced by {principal.user_id}"[:120])
+                state.vault.set_secret(vault_key, raw_secret, note=f"synced by {owner_uid}"[:120])
             except Exception as exc:  # noqa: BLE001
                 _LOGGER.debug("Legacy vault mirror failed for %s: %s", vault_key, exc)
 
@@ -152,7 +161,7 @@ def build_hub_status_payload(
             "providers": providers,
         }
 
-    snap = get_store(state).get_snapshot(principal.user_id, include_secrets=False)
+    snap = get_store(state).get_snapshot(canonical_sync_user_id(principal), include_secrets=False)
     raw_accounts = snap.get("accounts") or {}
     connected_count = 0
     for p in HUB_PROVIDERS:
