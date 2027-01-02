@@ -158,7 +158,11 @@ fun HaAppBuilderSheet(
 
         val allApps = remember(userApps) { HaAppBlueprintCatalog.mergeBlueprints(userDefined = userApps) }
         Text("Configured Apps (${allApps.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 16.dp),
+            modifier = Modifier.weight(1f),
+        ) {
             items(allApps, key = { it.id }) { bp ->
                 Surface(
                     onClick = { onOpenApp(bp.id) },

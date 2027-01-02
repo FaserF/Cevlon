@@ -77,7 +77,11 @@ fun TailscaleScreen(
             transparentBackground = true,
         ) {
             LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    start = 16.dp, end = 16.dp, top = 10.dp,
+                    bottom = 10.dp + de.faserf.designsystem.components.LocalBottomBarInsetDp.current,
+                ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
         item {

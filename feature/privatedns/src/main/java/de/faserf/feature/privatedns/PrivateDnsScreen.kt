@@ -160,7 +160,12 @@ fun PrivateDnsScreen(
             val entryFocus = remember { FocusRequester() }
             LaunchedEffect(isTv) { if (isTv) runCatching { entryFocus.requestFocus() } }
             LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = if (isTv) 28.dp else 16.dp, vertical = if (isTv) 20.dp else 10.dp),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    start = if (isTv) 28.dp else 16.dp, end = if (isTv) 28.dp else 16.dp,
+                    top = if (isTv) 20.dp else 10.dp,
+                    bottom = (if (isTv) 20.dp else 10.dp) + de.faserf.designsystem.components.LocalBottomBarInsetDp.current,
+                ),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
@@ -356,13 +361,16 @@ fun PrivateDnsScreen(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
                     text = stringResource(R.string.pdns_auto_rules),
                     color = Color.White,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
                 OutlinedButton(
                     colors = dnsOutlinedButtonColors(),
@@ -373,7 +381,7 @@ fun PrivateDnsScreen(
                     },
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null)
-                    Text(stringResource(R.string.pdns_rule_add))
+                    Text(stringResource(R.string.pdns_rule_add), maxLines = 1, softWrap = false)
                 }
             }
         }
