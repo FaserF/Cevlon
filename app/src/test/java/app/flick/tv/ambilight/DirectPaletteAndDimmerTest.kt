@@ -130,4 +130,63 @@ class DirectPaletteAndDimmerTest {
         assertTrue(AmbilightDirectPaletteHandler.shouldApplyDirectPalette(launcher, launcherForeground = true))
         assertTrue(AmbilightDirectPaletteHandler.shouldApplyDirectPalette(screensaver, launcherForeground = false))
     }
+
+    @Test
+    fun `stripOverlayTint removes EyeCare amber over black and preserves vivid colors`() {
+        val overlay = (0x29 shl 24) or (0xFF shl 16) or (0xC8 shl 8) or 0x9B
+        val blackWithOverlay = (0xFF shl 24) or (41 shl 16) or (32 shl 8) or 25
+        val strippedBlack = ColorMath.stripOverlayTint(intArrayOf(blackWithOverlay), overlay)[0]
+        assertEquals(0, (strippedBlack shr 16) and 0xFF)
+        assertEquals(0, (strippedBlack shr 8) and 0xFF)
+        assertEquals(0, strippedBlack and 0xFF)
+
+        val alpha = ((overlay ushr 24) and 0xFF) / 255f
+        val origR = 30; val origG = 140; val origB = 240
+        val comp = (0xFF shl 24) or
+            (((origR * (1f - alpha) + 0xFF * alpha).toInt()) shl 16) or
+            (((origG * (1f - alpha) + 0xC8 * alpha).toInt()) shl 8) or
+            ((origB * (1f - alpha) + 0x9B * alpha).toInt())
+        val restored = ColorMath.stripOverlayTint(intArrayOf(comp), overlay)[0]
+        assertTrue(((restored shr 16) and 0xFF) in (origR - 3)..(origR + 3))
+        assertTrue(((restored shr 8) and 0xFF) in (origG - 3)..(origG + 3))
+        assertTrue((restored and 0xFF) in (origB - 3)..(origB + 3))
+    }
+
+    @Test
+    fun `ArtworkPalette preserves distinct blue and cyan zones without amber washout`() {
+        val palette = ArtworkPalette(
+            left = RgbColor(20, 120, 255),
+            top = RgbColor(0, 210, 230),
+            right = RgbColor(60, 70, 240),
+            bottom = RgbColor(15, 90, 180),
+        )
+        val left = AmbilightDirectPaletteHandler.resolveFallbackColor(palette, LampZone.LEFT, warmthBias = 0.08f, isDrmFallback = false)
+        val right = AmbilightDirectPaletteHandler.resolveFallbackColor(palette, LampZone.RIGHT, warmthBias = 0.08f, isDrmFallback = false)
+        val top = AmbilightDirectPaletteHandler.resolveFallbackColor(palette, LampZone.TOP, warmthBias = 0.08f, isDrmFallback = false)
+        assertTrue("Expected left blue dominant, got $left", left.b > left.r + 120)
+        assertTrue("Expected top cyan dominant, got $top", top.b > top.r + 120 && top.g > top.r + 120)
+        assertTrue("Expected distinct left vs right, got $left vs $right", ColorMath.deltaE76(left, right) > 5f)
+        assertTrue("Expected distinct left vs top, got $left vs $top", ColorMath.deltaE76(left, top) > 10f)
+
+        val drm = AmbilightDirectPaletteHandler.resolveFallbackColor(
+            ArtworkPalette.uniform(AmbilightDirectPaletteHandler.WARM_DRM_BIAS_RGB),
+            LampZone.LEFT,
+            warmthBias = 0.08f,
+            isDrmFallback = true,
+        )
+        assertTrue("Expected warm DRM bias red dominant, got $drm", drm.r > drm.b + 80)
+
+        val zones = GoveeH6199Protocol.paletteTo15Zones(
+            GoveeH6199Protocol.layoutForSides("4_sided"),
+            palette.left,
+            palette.top,
+            palette.right,
+            palette.bottom,
+        )
+        assertEquals(GoveeH6199Protocol.ZONE_COUNT, zones.size)
+        assertEquals(palette.left, zones.first())
+        assertEquals(palette.top, zones[4])
+        assertEquals(palette.right, zones[9])
+        assertEquals(palette.bottom, zones.last())
+    }
 }

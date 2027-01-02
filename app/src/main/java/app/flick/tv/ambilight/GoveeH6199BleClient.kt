@@ -144,7 +144,7 @@ class GoveeH6199BleClient(context: Context) {
 
         val zonePacing = profile.forZone(de.faserf.ambilight.LampZone.BEHIND_TV)
         val targets = analysis.segmentColors.mapIndexed { idx, raw ->
-            val cal = ColorMath.applyWarmWhiteBalance(ColorMath.boostSaturation(raw, profile.saturationBoost), cfg.ambilightWarmthBias)
+            val cal = ColorMath.applyWarmWhiteBalance(ColorMath.boostSaturation(raw, profile.saturationBoost), cfg.ambilightWarmthBias * 0.5f)
             val sm = smoothed[idx]?.let { ColorMath.ema(it, cal, zonePacing.smoothing.coerceAtMost(0.35f)) } ?: cal
             smoothed[idx] = sm; sm
         }
@@ -213,16 +213,26 @@ class GoveeH6199BleClient(context: Context) {
         pushUniformBrightnessIfDue(bri, now)
     }
 
-    /** Sets all 15 zones to a calm warm-blended glow during DRM/HWC black frames. */
-    fun onAmbientFallbackColor(color: RgbColor, cfg: TuningConfig, nightModeActive: Boolean = false) {
+    /** Sets all 15 zones from a poster palette (or warm bias if [isDrmFallback]) during DRM/HWC black frames. */
+    fun onAmbientFallbackColor(color: RgbColor, cfg: TuningConfig, nightModeActive: Boolean = false) =
+        onAmbientFallbackPalette(ArtworkPalette.uniform(color), cfg, nightModeActive, isDrmFallback = true)
+
+    internal fun onAmbientFallbackPalette(
+        palette: ArtworkPalette,
+        cfg: TuningConfig,
+        nightModeActive: Boolean = false,
+        isDrmFallback: Boolean = false,
+    ) {
         if (!active || calibrating || !cfg.ambilightBleEnabled) return
         val now = SystemClock.elapsedRealtime()
         if (!isConnected) { if (now >= nextConnectAllowedMs) ensureConnected(); return }
         if (now - lastFallbackPushMs < 1_000L) return
         lastFallbackPushMs = now
         if (lastSentBri.all { it <= 0 }) writeChannel.trySend(GoveeH6199Protocol.powerFrame(true))
-        val blended = ColorMath.ema(AmbilightDirectPaletteHandler.WARM_DRM_BIAS_RGB, color, 0.45f)
-        pushCalibratedZones(List(GoveeH6199Protocol.ZONE_COUNT) { blended }, cfg, 1.0f, 0.55f, 8f, now)
+        val layout = GoveeH6199Protocol.layoutForSides(cfg.ambilightBleSides, cfg.ambilightLayout)
+        val zones = if (isDrmFallback) List(GoveeH6199Protocol.ZONE_COUNT) { palette.top }
+        else GoveeH6199Protocol.paletteTo15Zones(layout, palette.left, palette.top, palette.right, palette.bottom)
+        pushCalibratedZones(zones, cfg, if (isDrmFallback) 1.0f else 1.08f, 0.55f, 8f, now)
         pushUniformBrightnessIfDue(maxOf(if (nightModeActive) 20 else 35, effectiveMinBri(cfg)), now)
     }
 
@@ -232,7 +242,7 @@ class GoveeH6199BleClient(context: Context) {
             writeChannel.trySend(GoveeH6199Protocol.gradientFrame(gradientEnabled))
         }
         val targets = raw.mapIndexed { idx, c ->
-            val cal = ColorMath.applyWarmWhiteBalance(ColorMath.boostSaturation(c, sat), cfg.ambilightWarmthBias)
+            val cal = ColorMath.applyWarmWhiteBalance(ColorMath.boostSaturation(c, sat), cfg.ambilightWarmthBias * 0.5f)
             val sm = smoothed[idx]?.let { ColorMath.ema(it, cal, smooth) } ?: cal
             smoothed[idx] = sm; sm
         }
@@ -322,7 +332,7 @@ class GoveeH6199BleClient(context: Context) {
         if (!hasBlePermissions()) { lastError = "Missing Bluetooth permissions"; scheduleBackoff(); return }
         val adapter = appContext.getSystemService(BluetoothManager::class.java)?.adapter
         if (adapter == null || !adapter.isEnabled) { lastError = "Bluetooth disabled or unavailable"; scheduleBackoff(); return }
-        if (targetMac.isNotBlank()) {
+        if (targetMac.isNotBlank() && reconnectAttempts == 0) {
             runCatching { adapter.getRemoteDevice(targetMac.uppercase()) }
                 .onSuccess(::connectToDevice)
                 .onFailure { lastError = "Invalid BLE MAC: ${it.message}"; scheduleBackoff() }
@@ -406,6 +416,7 @@ class GoveeH6199BleClient(context: Context) {
     }
 
     @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION")
     private suspend fun initializeSession(g: BluetoothGatt, notifyChar: BluetoothGattCharacteristic?) {
         if (notifyChar != null) {
             runCatching { g.setCharacteristicNotification(notifyChar, true) }
@@ -415,7 +426,7 @@ class GoveeH6199BleClient(context: Context) {
                 val en = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
                 val ok = runCatching {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) g.writeDescriptor(cccd, en) == android.bluetooth.BluetoothStatusCodes.SUCCESS
-                    else { @Suppress("DEPRECATION") cccd.value = en; @Suppress("DEPRECATION") g.writeDescriptor(cccd) }
+                    else { cccd.value = en; g.writeDescriptor(cccd) }
                 }.getOrDefault(false)
                 if (ok) withTimeoutOrNull(1_000L) { ack.await() }
                 descriptorAck = null
@@ -440,6 +451,7 @@ class GoveeH6199BleClient(context: Context) {
     }
 
     @SuppressLint("MissingPermission")
+    @Suppress("DEPRECATION")
     private suspend fun writeGattBytesAndAwait(bytes: ByteArray): Boolean = writeMutex.withLock {
         if (!active) return@withLock false
         val g = gatt ?: return@withLock false
@@ -450,7 +462,7 @@ class GoveeH6199BleClient(context: Context) {
         val ack = CompletableDeferred<Int>(); writeAck = ack
         val started = runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) g.writeCharacteristic(ch, bytes, writeType) == android.bluetooth.BluetoothStatusCodes.SUCCESS
-            else { ch.writeType = writeType; @Suppress("DEPRECATION") ch.value = bytes; @Suppress("DEPRECATION") g.writeCharacteristic(ch) }
+            else { ch.writeType = writeType; ch.value = bytes; g.writeCharacteristic(ch) }
         }.getOrElse { lastError = "BLE write failed: ${it.message}"; false }
         if (!started) { writeAck = null; writesFailed++; return@withLock false }
         val st = withTimeoutOrNull(350L) { ack.await() }; writeAck = null

@@ -151,11 +151,22 @@ internal object AmbilightDirectPaletteHandler {
         }
     }
 
+    fun resolveFallbackColor(
+        palette: ArtworkPalette,
+        zone: LampZone,
+        warmthBias: Float,
+        isDrmFallback: Boolean,
+    ): RgbColor = if (isDrmFallback) {
+        ColorMath.applyWarmWhiteBalance(palette.top, warmthBias)
+    } else {
+        ColorMath.applyWarmWhiteBalance(ColorMath.boostSaturation(palette.colorForZone(zone), 1.08f), warmthBias)
+    }
+
     suspend fun pushArtworkFallback(
         cfg: TuningConfig,
         lamps: List<SpatialLampSpec>,
         profile: ResolvedAmbilightProfile,
-        artColor: RgbColor,
+        palette: ArtworkPalette,
         activeLights: Map<String, Boolean>,
         lastSentRgb: MutableMap<String, RgbColor>,
         lastSentBrightness: MutableMap<String, Int>,
@@ -164,13 +175,13 @@ internal object AmbilightDirectPaletteHandler {
         now: Long,
         onSuccess: (Long) -> Unit,
         onFailure: () -> Unit,
+        isDrmFallback: Boolean = false,
     ) {
-        val blended = ColorMath.ema(WARM_DRM_BIAS_RGB, artColor, 0.45f)
-        val calibrated = ColorMath.applyWarmWhiteBalance(blended, cfg.ambilightWarmthBias)
         for (lamp in lamps) {
             val id = lamp.entityId
             if (activeLights[id] != true) continue
             if (now - (lastSendMsByEntity[id] ?: 0L) < profile.wholeIntervalMs) continue
+            val calibrated = resolveFallbackColor(palette, lamp.zone, cfg.ambilightWarmthBias, isDrmFallback)
             val minSafeBri = maxOf(lamp.minBrightnessPct, cfg.ambilightMinBrightness).coerceIn(1, 100)
             val prev = lastSentRgb[id]
             val prevBri = lastSentBrightness[id]

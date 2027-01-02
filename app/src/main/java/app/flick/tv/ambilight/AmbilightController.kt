@@ -118,6 +118,8 @@ class AmbilightController(
                         FaserfLogger.i("Ambilight", "Lamp config changed — restarting sync")
                         stopAndRestore("config_changed")
                         startSync()
+                    } else if (active && !calibrating) {
+                        if (cfg.ambilightBleEnabled) bleClient.start(cfg) else bleClient.disconnect()
                     }
                 } else if (active && !calibrating) {
                     stopAndRestore("disabled")
@@ -256,26 +258,25 @@ class AmbilightController(
             }
 
             val profile = AmbilightProfile.resolve(cfg)
-            val analysis = SpatialFrameAnalyzer.analyze(ColorMath.stripOverlayTint(frame.pixels, activeEyeCareOverlayArgb()), frame.width, frame.height)
+            val cleanPixels = ColorMath.stripOverlayTint(frame.pixels, activeEyeCareOverlayArgb())
+            val analysis = SpatialFrameAnalyzer.analyze(cleanPixels, frame.width, frame.height)
             if (analysis.isBlackFrame) {
                 if (blackSinceMs == 0L) blackSinceMs = now
                 if (now - blackSinceMs >= 2_000L) {
                     ScreenCaptureService.slowPollMode = true
                     AmbilightIpcBridge.sendConfig(appContext, slowPollMode = true)
-                    val artColor = artworkResolver.resolve()
-                    if (artColor != null) {
+                    val artPalette = artworkResolver.resolvePalette()
+                    if (artPalette != null) {
                         mode = "artwork_fallback"
-                        pushArtworkFallback(cfg, lamps, profile, artColor, now)
+                        pushArtworkFallback(cfg, lamps, profile, artPalette, now, isDrmFallback = false)
                     } else {
                         mode = "drm_bias_fallback"
-                        pushArtworkFallback(cfg, lamps, profile, AmbilightDirectPaletteHandler.WARM_DRM_BIAS_RGB, now)
+                        pushArtworkFallback(cfg, lamps, profile, ArtworkPalette.uniform(AmbilightDirectPaletteHandler.WARM_DRM_BIAS_RGB), now, isDrmFallback = true)
                     }
-                } else if (cfg.ambilightBleEnabled) {
-                    bleClient.onBlackFrame(cfg, nightModeActive)
-                }
+                } else if (cfg.ambilightBleEnabled) bleClient.onBlackFrame(cfg, nightModeActive)
                 continue
             }
-            if (cfg.ambilightBleEnabled) bleClient.onFrame(frame, cfg, profile, nightModeActive)
+            if (cfg.ambilightBleEnabled) bleClient.onFrame(if (cleanPixels === frame.pixels) frame else frame.copy(pixels = cleanPixels), cfg, profile, nightModeActive)
             blackSinceMs = 0L
             ScreenCaptureService.slowPollMode = false
             AmbilightIpcBridge.sendConfig(appContext, slowPollMode = false)
@@ -326,11 +327,11 @@ class AmbilightController(
         }
     }
 
-    private suspend fun pushArtworkFallback(cfg: TuningConfig, lamps: List<SpatialLampSpec>, profile: ResolvedAmbilightProfile, artColor: RgbColor, now: Long) {
-        if (cfg.ambilightBleEnabled) bleClient.onAmbientFallbackColor(artColor, cfg, nightModeActive)
+    private suspend fun pushArtworkFallback(cfg: TuningConfig, lamps: List<SpatialLampSpec>, profile: ResolvedAmbilightProfile, artPalette: ArtworkPalette, now: Long, isDrmFallback: Boolean) {
+        if (cfg.ambilightBleEnabled) bleClient.onAmbientFallbackPalette(artPalette, cfg, nightModeActive, isDrmFallback)
         val haLights = activeLights.filterKeys { !bleClient.isOverridingEntity(it, cfg) }
         if (haLights.isEmpty()) return
-        AmbilightDirectPaletteHandler.pushArtworkFallback(cfg, lamps, profile, artColor, haLights, lastSentRgb, lastSentBrightness, lastSendMsByEntity, haClient, now, { lastUpdateMs = it }, { handleHaFailure() })
+        AmbilightDirectPaletteHandler.pushArtworkFallback(cfg, lamps, profile, artPalette, haLights, lastSentRgb, lastSentBrightness, lastSendMsByEntity, haClient, now, { lastUpdateMs = it }, { handleHaFailure() }, isDrmFallback)
     }
 
     private suspend fun refreshEnvIfDue(now: Long) {
