@@ -24,6 +24,9 @@ class CinemaMediaSessionBridgeTest {
         assertTrue(CinemaMediaSessionBridge.isSupportedAction("seek"))
         assertTrue(CinemaMediaSessionBridge.isSupportedAction("seek_delta"))
         assertTrue(CinemaMediaSessionBridge.isSupportedAction("stop"))
+        assertTrue(CinemaMediaSessionBridge.isSupportedAction("PLAY"))
+        assertTrue(CinemaMediaSessionBridge.isSupportedAction("Pause"))
+        assertTrue(CinemaMediaSessionBridge.isSupportedAction("SEEK_DELTA"))
         assertFalse(CinemaMediaSessionBridge.isSupportedAction("next"))
         assertFalse(CinemaMediaSessionBridge.isSupportedAction("unknown"))
     }

@@ -78,6 +78,28 @@ class DesktopWellbeingCoordinator(
     private var sunsetMin: Int? = null
     @Volatile
     private var isDarkOutside: Boolean? = null
+    @Volatile
+    private var authBackoffUntilMs: Long = 0L
+    @Volatile
+    private var lastBackoffToken: String = ""
+
+    internal fun canCallAuthenticatedHub(baseUrl: String, token: String, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (baseUrl.isBlank() || token.isBlank()) return false
+        if (token != lastBackoffToken) {
+            lastBackoffToken = token
+            authBackoffUntilMs = 0L
+        }
+        return nowMs >= authBackoffUntilMs
+    }
+
+    internal fun recordHubAuthStatus(code: Int, token: String, nowMs: Long = System.currentTimeMillis()) {
+        if (code == 401 || code == 403) {
+            authBackoffUntilMs = nowMs + AUTH_BACKOFF_MS
+            lastBackoffToken = token
+        } else if (code in 200..299) {
+            authBackoffUntilMs = 0L
+        }
+    }
 
     fun start(tickMinutes: Int = 1) {
         if (tickJob?.isActive == true) return
@@ -242,13 +264,14 @@ class DesktopWellbeingCoordinator(
 
     private fun streamEventsOnce() {
         val base = hubUrlProvider().trim().trimEnd('/')
-        if (base.isEmpty()) return
+        val token = hubTokenProvider().trim()
+        if (!canCallAuthenticatedHub(base, token)) return
         val sseClient = http.newBuilder().readTimeout(0, TimeUnit.MILLISECONDS).build()
         val reqBuilder = Request.Builder().url("$base/api/v1/wellbeing/stream").header("Accept", "text/event-stream")
-        val token = hubTokenProvider().trim()
-        if (token.isNotEmpty()) reqBuilder.header("Authorization", "Bearer $token")
+        reqBuilder.header("Authorization", "Bearer $token")
         runCatching {
             sseClient.newCall(reqBuilder.build()).execute().use { resp ->
+                recordHubAuthStatus(resp.code, token)
                 if (!resp.isSuccessful) return@use
                 val reader = BufferedReader(InputStreamReader(resp.body?.byteStream() ?: return@use, Charsets.UTF_8))
                 var eventName = ""
@@ -273,10 +296,10 @@ class DesktopWellbeingCoordinator(
 
     private fun requestJson(method: String, path: String, body: JSONObject? = null): JSONObject? {
         val base = hubUrlProvider().trim().trimEnd('/')
-        if (base.isEmpty()) return null
-        val builder = Request.Builder().url("$base$path")
         val token = hubTokenProvider().trim()
-        if (token.isNotEmpty()) builder.header("Authorization", "Bearer $token")
+        if (!canCallAuthenticatedHub(base, token)) return null
+        val builder = Request.Builder().url("$base$path")
+        builder.header("Authorization", "Bearer $token")
         val reqBody = (body ?: JSONObject()).toString().toRequestBody(JSON_MEDIA_TYPE)
         when (method) {
             "POST" -> builder.post(reqBody)
@@ -285,6 +308,7 @@ class DesktopWellbeingCoordinator(
         }
         return runCatching {
             http.newCall(builder.build()).execute().use { resp ->
+                recordHubAuthStatus(resp.code, token)
                 if (!resp.isSuccessful) null else resp.body?.string()?.takeIf(String::isNotBlank)?.let(::JSONObject)
             }
         }.getOrNull()
@@ -292,6 +316,7 @@ class DesktopWellbeingCoordinator(
 
     companion object {
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+        internal const val AUTH_BACKOFF_MS = 5 * 60_000L
 
         fun shouldShowDesktopOverlay(nativeDelivered: Boolean, isCritical: Boolean): Boolean =
             NotificationSurfacePolicy.shouldUseCustomOverlay(

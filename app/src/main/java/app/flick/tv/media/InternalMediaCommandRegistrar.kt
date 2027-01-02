@@ -37,11 +37,11 @@ object InternalMediaCommandRegistrar {
         if (app.flick.tv.BuildConfig.TV_ONLY || de.faserf.common.DeviceModeHelper.isTvHardware(ecosystem.context)) {
             return true
         }
-        val cinemaSnap = CinemaPlaybackBroadcastReceiver.state.value
+        val cinemaActive = CinemaMediaSessionBridge.isActive() ||
+            CinemaPlaybackBroadcastReceiver.isEffectivelyActive(ecosystem.context)
         val musicPlaying = ecosystem.isPlaybackInitialized.value &&
             runCatching { ecosystem.playbackController.uiState.value.isPlaying }.getOrDefault(false)
-        return CinemaMediaSessionBridge.isActive() ||
-            cinemaSnap.active ||
+        return cinemaActive ||
             VideoPlaybackService.isActivelyPlaying() ||
             musicPlaying
     }
@@ -58,9 +58,10 @@ object InternalMediaCommandRegistrar {
                 null
             }
             val videoUi = runCatching { ecosystem.videoHubController.uiState.value }.getOrNull()
+            val cinemaEffActive = CinemaPlaybackBroadcastReceiver.isEffectivelyActive(ecosystem.context)
             val cinemaSnap = CinemaPlaybackBroadcastReceiver.state.value
-            val cinemaPlaying = CinemaMediaSessionBridge.isPlaying() || (cinemaSnap.active && cinemaSnap.isPlaying)
-            val cinemaActive = CinemaMediaSessionBridge.isActive() || cinemaSnap.active
+            val cinemaPlaying = CinemaMediaSessionBridge.isPlaying() || (cinemaEffActive && cinemaSnap.isPlaying)
+            val cinemaActive = CinemaMediaSessionBridge.isActive() || cinemaEffActive
             fun dispatchMusic(): Boolean {
                 if (cmd !in SUPPORTED_MUSIC_ACTIONS) return false
                 val ctl = ecosystem.playbackController

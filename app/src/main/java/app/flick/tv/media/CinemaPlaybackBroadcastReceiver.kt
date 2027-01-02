@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.media
 
+import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -25,6 +26,7 @@ data class CinemaPlaybackSnapshot(
     val isPlaying: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
+    val updatedAtMs: Long = 0L,
 ) {
     fun toEnvelope(): NowPlayingEnvelope = if (!active || title.isBlank()) {
         NowPlayingEnvelope.Empty
@@ -71,6 +73,7 @@ class CinemaPlaybackBroadcastReceiver : BroadcastReceiver() {
             isPlaying = intent.getBooleanExtra(EXTRA_IS_PLAYING, false),
             positionMs = intent.getLongExtra(EXTRA_POSITION_MS, 0L).coerceAtLeast(0L),
             durationMs = intent.getLongExtra(EXTRA_DURATION_MS, 0L).coerceAtLeast(0L),
+            updatedAtMs = System.currentTimeMillis(),
         )
     }
 
@@ -84,9 +87,40 @@ class CinemaPlaybackBroadcastReceiver : BroadcastReceiver() {
         const val EXTRA_IS_PLAYING = "is_playing"
         const val EXTRA_POSITION_MS = "position_ms"
         const val EXTRA_DURATION_MS = "duration_ms"
+        internal const val STALE_PAUSED_TTL_MS = 15 * 60_000L
 
         private val _state = MutableStateFlow(CinemaPlaybackSnapshot())
         val state: StateFlow<CinemaPlaybackSnapshot> = _state.asStateFlow()
+
+        internal fun isSnapshotStale(
+            snapshot: CinemaPlaybackSnapshot,
+            nowMs: Long,
+            playerProcessAlive: Boolean?,
+        ): Boolean {
+            if (!snapshot.active) return true
+            if (playerProcessAlive == false) return true
+            if (!snapshot.isPlaying && snapshot.updatedAtMs > 0L && nowMs - snapshot.updatedAtMs > STALE_PAUSED_TTL_MS) {
+                return true
+            }
+            return false
+        }
+
+        fun isEffectivelyActive(context: Context, nowMs: Long = System.currentTimeMillis()): Boolean {
+            val snap = _state.value
+            if (!snap.active) return false
+            val playerProcName = "${context.packageName}:player"
+            val alive: Boolean? = runCatching {
+                val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                val procs = am?.runningAppProcesses
+                if (procs.isNullOrEmpty()) null else procs.any { it.processName == playerProcName }
+            }.getOrNull()
+            return if (isSnapshotStale(snap, nowMs, alive)) {
+                clear()
+                false
+            } else {
+                true
+            }
+        }
 
         fun updateSnapshot(snapshot: CinemaPlaybackSnapshot) {
             _state.value = snapshot

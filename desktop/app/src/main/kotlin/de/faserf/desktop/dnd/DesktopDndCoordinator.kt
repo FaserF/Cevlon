@@ -62,6 +62,26 @@ class DesktopDndCoordinator(
 
     @Volatile private var currentOverride: FocusDndOverride? = null
     @Volatile private var seq: Long = 0L
+    @Volatile private var authBackoffUntilMs: Long = 0L
+    @Volatile private var lastBackoffToken: String = ""
+
+    internal fun canCallAuthenticatedHub(baseUrl: String, token: String, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (baseUrl.isBlank() || token.isBlank()) return false
+        if (token != lastBackoffToken) {
+            lastBackoffToken = token
+            authBackoffUntilMs = 0L
+        }
+        return nowMs >= authBackoffUntilMs
+    }
+
+    internal fun recordHubAuthStatus(code: Int, token: String, nowMs: Long = System.currentTimeMillis()) {
+        if (code == 401 || code == 403) {
+            authBackoffUntilMs = nowMs + AUTH_BACKOFF_MS
+            lastBackoffToken = token
+        } else if (code in 200..299) {
+            authBackoffUntilMs = 0L
+        }
+    }
 
     init {
         scope.launch {
@@ -174,10 +194,12 @@ class DesktopDndCoordinator(
 
     private fun syncFromHub() {
         val base = hubBaseUrlProvider().trimEnd('/')
-        if (base.isBlank()) return
+        val token = hubTokenProvider().trim()
+        if (!canCallAuthenticatedHub(base, token)) return
         val req = Request.Builder().url("$base/api/dnd/status?device_id=${deviceIdProvider()}").applyAuth().get().build()
         runCatching {
             http.newCall(req).execute().use { resp ->
+                recordHubAuthStatus(resp.code, token)
                 if (!resp.isSuccessful) return
                 val obj = JSONObject(resp.body?.string().orEmpty())
                 val remoteSeq = obj.optLong("seq", 0L)
@@ -223,11 +245,14 @@ class DesktopDndCoordinator(
 
     private fun pushOverrideToHub(action: String) {
         val base = hubBaseUrlProvider().trimEnd('/')
-        if (base.isBlank()) return
+        val token = hubTokenProvider().trim()
+        if (!canCallAuthenticatedHub(base, token)) return
         val body = JSONObject().put("action", action).put("origin_device_id", deviceIdProvider())
         val req = Request.Builder().url("$base/api/dnd/override").applyAuth()
             .post(body.toString().toRequestBody(jsonMedia)).build()
-        runCatching { http.newCall(req).execute().close() }
+        runCatching {
+            http.newCall(req).execute().use { resp -> recordHubAuthStatus(resp.code, token) }
+        }
     }
 
     private fun Request.Builder.applyAuth(): Request.Builder {
@@ -238,5 +263,9 @@ class DesktopDndCoordinator(
 
     override fun close() {
         scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+    }
+
+    companion object {
+        internal const val AUTH_BACKOFF_MS = 5 * 60_000L
     }
 }

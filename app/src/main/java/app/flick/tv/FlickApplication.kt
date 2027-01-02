@@ -157,8 +157,8 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
                     val eco = ecosystem.configStore.current
                     val plCfg = de.faserf.hamqtt.phonelink.PhoneLinkConfigStore(this@FlickApplication)
                     plCfg.syncFromEcosystem(
-                        eco.hermesHubUrl.ifBlank { eco.hermesUrl }.ifBlank { eco.mediaHubUrl },
-                        eco.hermesToken.ifBlank { eco.mediaHubToken },
+                        eco.hermesHubUrl.ifBlank { eco.hermesUrl },
+                        eco.hermesToken,
                     )
                     if (plCfg.enabled && !eco.mqttConfigured) {
                         de.faserf.hamqtt.phonelink.PhoneLinkService.start(this@FlickApplication)

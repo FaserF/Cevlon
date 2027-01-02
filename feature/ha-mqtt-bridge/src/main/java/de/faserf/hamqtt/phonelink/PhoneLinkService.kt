@@ -44,6 +44,8 @@ class PhoneLinkService : Service() {
     private lateinit var config: PhoneLinkConfigStore
     private lateinit var lanServer: PhoneLinkLanServer
     @Volatile private var activeWs: WebSocket? = null
+    @Volatile private var authBackoffUntilMs: Long = 0L
+    @Volatile private var lastBackoffToken: String = ""
 
     override fun onCreate() {
         super.onCreate()
@@ -170,12 +172,21 @@ class PhoneLinkService : Service() {
         if (token.isBlank()) {
             return
         }
+        val now = System.currentTimeMillis()
+        if (token != lastBackoffToken) {
+            lastBackoffToken = token
+            authBackoffUntilMs = 0L
+        }
+        if (now < authBackoffUntilMs) {
+            return
+        }
         val wsUrl = "$wsBase/api/v1/mobile/link?device_id=${config.deviceId}&token=$token"
         val req = Request.Builder().url(wsUrl).build()
         activeWs = client.newWebSocket(
             req,
             object : WebSocketListener() {
                 override fun onOpen(webSocket: WebSocket, response: Response) {
+                    authBackoffUntilMs = 0L
                     PhoneLinkEventBus.updateStatus { it.copy(hubConnected = true) }
                     webSocket.send(
                         JSONObject()
@@ -205,6 +216,10 @@ class PhoneLinkService : Service() {
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                     if (activeWs === webSocket) activeWs = null
                     PhoneLinkEventBus.updateStatus { it.copy(hubConnected = false) }
+                    if (response?.code == 401 || response?.code == 403) {
+                        authBackoffUntilMs = System.currentTimeMillis() + AUTH_BACKOFF_MS
+                        lastBackoffToken = token
+                    }
                     FaserfLogger.d(TAG, "Hub WS disconnected: ${t.message}")
                 }
             },
@@ -246,6 +261,7 @@ class PhoneLinkService : Service() {
 
     companion object {
         private const val TAG = "PhoneLinkService"
+        private const val AUTH_BACKOFF_MS = 5 * 60_000L
         private const val CHANNEL_ID = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_SYS_BRIDGE
         private const val NOTIF_ID = 4402
 
