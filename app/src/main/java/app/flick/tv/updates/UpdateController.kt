@@ -341,9 +341,9 @@ class UpdateController(context: Context, private val scope: CoroutineScope, priv
         val silentEngine = silentInstallEngine()
         if (silentEngine == null && !installer.allowed()) {
             UpdateForegroundCoordinator.runOrDeferInstall({ install(onPermissionRequired) })
-            mutableState.update { it.copy(message = "Allow Smart Home Launcher to install updates, installation will resume automatically.") }
+            mutableState.update { it.copy(message = "Allow Cevlon to install updates, installation will resume automatically.") }
             runCatching { onPermissionRequired(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}"))) }
-                .onFailure { mutableState.update { it.copy(message = "Open Android Settings and allow Smart Home Launcher under Install unknown apps, then return to Updates.") } }
+                .onFailure { mutableState.update { it.copy(message = "Open Android Settings and allow Cevlon under Install unknown apps, then return to Updates.") } }
             return
         }
         val epoch = generation.incrementAndGet()
@@ -367,7 +367,7 @@ class UpdateController(context: Context, private val scope: CoroutineScope, priv
 
     private suspend fun fallbackSessionInstall(file: File, versionCode: Long, onPermissionRequired: (Intent) -> Unit) {
         if (!installer.allowed()) {
-            mutableState.update { it.copy(phase = UpdatePhase.Ready, message = "Allow Flick to install updates, then tap Install.") }
+            mutableState.update { it.copy(phase = UpdatePhase.Ready, message = "Allow Cevlon to install updates, then tap Install.") }
             runCatching { onPermissionRequired(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}"))) }
             return
         }

@@ -119,6 +119,18 @@ object TvCompanionExtendedActions {
     fun isValidPng(bytes: ByteArray): Boolean =
         bytes.size >= PNG_MAGIC.size && PNG_MAGIC.indices.all { bytes[it] == PNG_MAGIC[it] }
 
+    /** Strips vendor stdout preamble (e.g. TCL Android 11 TV) emitted before PNG magic bytes. */
+    fun extractPngBytes(bytes: ByteArray): ByteArray? {
+        if (bytes.size < PNG_MAGIC.size) return null
+        val lastStart = bytes.size - PNG_MAGIC.size
+        for (offset in 0..lastStart) {
+            if (PNG_MAGIC.indices.all { bytes[offset + it] == PNG_MAGIC[it] }) {
+                return if (offset == 0) bytes else bytes.copyOfRange(offset, bytes.size)
+            }
+        }
+        return null
+    }
+
     fun isSystemPackage(context: Context, packageName: String): Boolean {
         val ai = runCatching { context.packageManager.getApplicationInfo(packageName, 0) }.getOrNull()
             ?: return false
@@ -136,8 +148,7 @@ object TvCompanionExtendedActions {
         if (raw.isBlank()) return Result.failure(IllegalStateException("Empty screenshot output"))
         return runCatching {
             val decoded = Base64.decode(raw.replace(Regex("\\s+"), ""), Base64.DEFAULT)
-            if (!isValidPng(decoded)) error("Invalid PNG header from screencap")
-            decoded
+            extractPngBytes(decoded) ?: error("Invalid PNG header from screencap")
         }
     }
 

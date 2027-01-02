@@ -5,11 +5,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
+
+__version__ = "12.7.7"
 
 try:
     from android_ui_crawler_lib import (
@@ -169,8 +172,6 @@ def _crawl_phone_home_long_press_menu(
     settle_sec: float,
 ) -> int:
     """Long-press empty home space to open PhoneHomeLongPressMenu and verify every row."""
-    import re
-
     adb.control("navigate", {"route": "home", "sub": ""})
     time.sleep(0.5)
     size_out = adb.shell("wm", "size")
@@ -203,7 +204,7 @@ def _crawl_phone_home_long_press_menu(
         time.sleep(0.3)
         adb.control("navigate", {"route": "home", "sub": ""})
         time.sleep(0.4)
-        adb.shell("input", "swipe", "540", "700", "540", "700", "650")
+        adb.shell("input", "swipe", lx, ly, lx, ly, "650")
         time.sleep(0.5)
         menu_nodes = parse_ui_nodes(adb.dump_ui_xml())
     adb.shell("input", "keyevent", "KEYCODE_BACK")

@@ -28,7 +28,16 @@ dump_ui() {
 
 capture_shot() {
   local name="$1"
-  adb_s exec-out screencap -p > "$OUT_DIR/${name}.png" 2>/dev/null || true
+  local dest="$OUT_DIR/${name}.png"
+  adb_s exec-out screencap -p 2>/dev/null | python3 -c '
+import sys
+data = sys.stdin.buffer.read()
+magic = b"\x89PNG\r\n\x1a\n"
+idx = data.find(magic)
+if idx < 0:
+    sys.exit(1)
+sys.stdout.buffer.write(data[idx:])
+' > "$dest" || rm -f "$dest"
 }
 
 press_key() {

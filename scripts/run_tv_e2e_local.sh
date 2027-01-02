@@ -129,7 +129,13 @@ sleep 8
 # Capture launch state & full crash/system logcat BEFORE any BACK/navigation keys.
 adb -s "$ADB_TARGET" shell pidof "$PACKAGE_NAME" > "$OUT_DIR/app_pid.txt" 2>&1 || true
 adb -s "$ADB_TARGET" shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" > "$OUT_DIR/focus.txt" || true
-adb -s "$ADB_TARGET" exec-out screencap -p > "$OUT_DIR/tv-e2e-screen-launch.png" || true
+adb -s "$ADB_TARGET" exec-out screencap -p 2>/dev/null | python3 -c '
+import sys
+d = sys.stdin.buffer.read()
+i = d.find(b"\x89PNG\r\n\x1a\n")
+if i < 0: sys.exit(1)
+sys.stdout.buffer.write(d[i:])
+' > "$OUT_DIR/tv-e2e-screen-launch.png" || rm -f "$OUT_DIR/tv-e2e-screen-launch.png"
 
 for keycode in $DPAD_KEYS; do
   adb -s "$ADB_TARGET" shell input keyevent "$keycode" || true
@@ -153,7 +159,13 @@ if [ -n "$VERIFY_SCRIPT" ] && [ -f "$VERIFY_SCRIPT" ]; then
   MAIN_ACTIVITY="$MAIN_ACTIVITY" bash "$VERIFY_SCRIPT" "$ADB_TARGET" "$PACKAGE_NAME" "$OUT_DIR"
 else
   adb -s "$ADB_TARGET" shell dumpsys gfxinfo "$PACKAGE_NAME" > "$OUT_DIR/gfxinfo.txt" 2>/dev/null || true
-  adb -s "$ADB_TARGET" exec-out screencap -p > "$OUT_DIR/tv-e2e-screen.png" || true
+  adb -s "$ADB_TARGET" exec-out screencap -p 2>/dev/null | python3 -c '
+import sys
+d = sys.stdin.buffer.read()
+i = d.find(b"\x89PNG\r\n\x1a\n")
+if i < 0: sys.exit(1)
+sys.stdout.buffer.write(d[i:])
+' > "$OUT_DIR/tv-e2e-screen.png" || rm -f "$OUT_DIR/tv-e2e-screen.png"
   adb -s "$ADB_TARGET" logcat -d -b main,system,crash > "$OUT_DIR/logcat.txt" 2>/dev/null || true
   grep -Ei "de\.fabiseitz|flick\.tv|AndroidRuntime|FATAL|ANR in |Process.*died|Displayed " "$OUT_DIR/logcat.txt" > "$OUT_DIR/logcat-app.txt" || true
 fi
