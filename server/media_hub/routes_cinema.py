@@ -136,7 +136,8 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
             headers={"Cache-Control": "public, max-age=86400"},
         )
 
-    @router.api_route("/stream/{item_id}", methods=["GET", "HEAD"], dependencies=user_auth)
+    @router.get("/stream/{item_id}", dependencies=user_auth)
+    @router.head("/stream/{item_id}", dependencies=user_auth, include_in_schema=False)
     async def cinema_stream_proxy(
         item_id: str,
         request: Request,

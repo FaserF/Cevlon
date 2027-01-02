@@ -221,7 +221,8 @@ def build_shorts_router(state: Any, get_user: Any) -> APIRouter:
         ]
         return {"ok": True, "items": items}
 
-    @router.api_route("/proxy", methods=["GET", "HEAD"], dependencies=user_auth)
+    @router.get("/proxy", dependencies=user_auth)
+    @router.head("/proxy", dependencies=user_auth, include_in_schema=False)
     async def proxy_short_media(request: Request, url: str = Query(min_length=8)) -> Response:
         if not _is_allowed_short_cdn_url(url):
             raise HTTPException(status_code=403, detail="Disallowed short CDN host")

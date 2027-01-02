@@ -200,7 +200,8 @@ def build_router(state: Any) -> APIRouter:
         limits=httpx.Limits(max_connections=64, max_keepalive_connections=32),
     )
 
-    @router.api_route("/novnc/{subpath:path}", methods=["GET", "HEAD"])
+    @router.get("/novnc/{subpath:path}")
+    @router.head("/novnc/{subpath:path}", include_in_schema=False)
     async def proxy_novnc_http(subpath: str, request: Request) -> Response:
         if not _has_novnc_access(request):
             raise HTTPException(status_code=403, detail="Admin or active login session required")

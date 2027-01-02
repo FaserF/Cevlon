@@ -383,7 +383,8 @@ def build_video_router(state: Any, get_user: Any) -> APIRouter:
             headers={"Cache-Control": "private, max-age=120", "Access-Control-Allow-Origin": "*"},
         )
 
-    @router.api_route("/proxy", methods=["GET", "HEAD"], dependencies=user_auth)
+    @router.get("/proxy", dependencies=user_auth)
+    @router.head("/proxy", dependencies=user_auth, include_in_schema=False)
     async def video_stream_proxy(request: Request, url: str = Query(..., min_length=1)) -> Response:
         return await proxy_video_stream(request, url)
 

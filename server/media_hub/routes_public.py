@@ -273,7 +273,8 @@ self.addEventListener('fetch', (e) => {{
 """
             return Response(content=js.strip(), media_type="application/javascript")
 
-    @router.api_route("/api/v1/cast/stream/{token}", methods=["GET", "HEAD", "OPTIONS"])
+    @router.get("/api/v1/cast/stream/{token}")
+    @router.api_route("/api/v1/cast/stream/{token}", methods=["HEAD", "OPTIONS"], include_in_schema=False)
     async def signed_cast_stream(token: str, request: Request) -> Response:
         from .cast import proxy_signed_cast_stream
 

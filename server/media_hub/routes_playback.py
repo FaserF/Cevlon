@@ -261,7 +261,8 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         if principal.role == "guest" and _is_trusted_origin(raw_url, trusted):
             raise HTTPException(status_code=403, detail="Guest role cannot access authenticated stream proxy")
 
-    @router.api_route("/api/v1/stream/proxy", methods=["GET", "HEAD"], dependencies=user_auth)
+    @router.get("/api/v1/stream/proxy", dependencies=user_auth)
+    @router.head("/api/v1/stream/proxy", dependencies=user_auth, include_in_schema=False)
     async def proxy_audio_stream(
         url: str,
         request: Request,
@@ -272,7 +273,8 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         _check_guest_stream_access(principal, url, trusted)
         return await _proxy_resolved_url(url, request, trusted_origins=trusted)
 
-    @router.api_route("/api/v1/playback/stream", methods=["GET", "HEAD"], dependencies=user_auth)
+    @router.get("/api/v1/playback/stream", dependencies=user_auth)
+    @router.head("/api/v1/playback/stream", dependencies=user_auth, include_in_schema=False)
     async def playback_stream(
         request: Request,
         track_id: str = "",
@@ -454,7 +456,8 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         )
         return {"ok": True, "queue_length": len(user_st.queue)}
 
-    @router.api_route("/api/v1/audio/stream", methods=["GET", "HEAD"], dependencies=user_auth)
+    @router.get("/api/v1/audio/stream", dependencies=user_auth)
+    @router.head("/api/v1/audio/stream", dependencies=user_auth, include_in_schema=False)
     async def stream_audio(
         request: Request,
         fmt: str | None = None,
