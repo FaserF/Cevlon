@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.media
 
+import android.os.Handler
+import android.os.Looper
 import app.flick.tv.FaserfEcosystemHost
 import de.faserf.cinema.player.CinemaMediaSessionBridge
 import de.faserf.hamqtt.InternalMediaCommandBridge
@@ -13,6 +15,15 @@ import de.faserf.videohub.service.VideoPlaybackService
  */
 object InternalMediaCommandRegistrar {
     @Volatile private var registered = false
+    private val SUPPORTED_MUSIC_ACTIONS = setOf(
+        "play", "pause", "stop", "play_pause", "toggle", "toggle_play",
+        "next", "previous", "prev", "seek", "seek_delta",
+    )
+
+    private fun runOnMain(block: () -> Unit) {
+        val main = Looper.getMainLooper()
+        if (Looper.myLooper() == main) block() else Handler(main).post { runCatching(block) }
+    }
 
     fun shouldKeepHandoffSocketAlive(ecosystem: FaserfEcosystemHost): Boolean {
         if (app.flick.tv.BuildConfig.TV_ONLY || de.faserf.common.DeviceModeHelper.isTvHardware(ecosystem.context)) {
@@ -36,26 +47,31 @@ object InternalMediaCommandRegistrar {
             val cinemaPlaying = CinemaMediaSessionBridge.isPlaying() || (cinemaSnap.active && cinemaSnap.isPlaying)
             val cinemaActive = CinemaMediaSessionBridge.isActive() || cinemaSnap.active
             fun dispatchMusic(): Boolean {
+                if (action !in SUPPORTED_MUSIC_ACTIONS) return false
                 val ctl = ecosystem.playbackController
-                return when (action) {
-                    "play" -> { if (!ctl.uiState.value.isPlaying) ctl.togglePlayPause(); true }
-                    "pause", "stop" -> { if (ctl.uiState.value.isPlaying) ctl.togglePlayPause(); true }
-                    "play_pause", "toggle", "toggle_play" -> { ctl.togglePlayPause(); true }
-                    "next" -> { ctl.skipNext(); true }
-                    "previous", "prev" -> { ctl.skipPrevious(); true }
-                    "seek" -> { ctl.seekToMs(positionMs.coerceAtLeast(0L)); true }
-                    "seek_delta" -> { ctl.seekToMs((ctl.uiState.value.positionMs + deltaMs).coerceAtLeast(0L)); true }
-                    else -> false
+                runOnMain {
+                    when (action) {
+                        "play" -> if (!ctl.uiState.value.isPlaying) ctl.togglePlayPause()
+                        "pause", "stop" -> if (ctl.uiState.value.isPlaying) ctl.togglePlayPause()
+                        "play_pause", "toggle", "toggle_play" -> ctl.togglePlayPause()
+                        "next" -> ctl.skipNext()
+                        "previous", "prev" -> ctl.skipPrevious()
+                        "seek" -> ctl.seekToMs(positionMs.coerceAtLeast(0L))
+                        "seek_delta" -> ctl.seekToMs((ctl.uiState.value.positionMs + deltaMs).coerceAtLeast(0L))
+                    }
                 }
+                return true
             }
             fun dispatchVideo(): Boolean {
                 val vctl = ecosystem.videoHubController
                 return when (action) {
-                    "next" -> vctl.skipNext()
-                    "previous", "prev" -> vctl.skipPrevious()
+                    "next" -> { runOnMain { vctl.skipNext() }; true }
+                    "previous", "prev" -> { runOnMain { vctl.skipPrevious() }; true }
                     "stop" -> {
-                        VideoPlaybackService.dispatchMediaCommand(action, positionMs, deltaMs, speed)
-                        vctl.dismissPlayer()
+                        runOnMain {
+                            VideoPlaybackService.dispatchMediaCommand(action, positionMs, deltaMs, speed)
+                            vctl.dismissPlayer()
+                        }
                         true
                     }
                     else -> VideoPlaybackService.dispatchMediaCommand(action, positionMs, deltaMs, speed)
