@@ -196,9 +196,9 @@ fun AtAGlanceOverviewSheet(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Text(if (german) "Smart Home Status inline zeigen" else "Show Smart Home status inline", style = MaterialTheme.typography.bodyMedium)
+                            Text(if (german) "Smart Home Status inline zeigen" else "Show Smart Home status inline", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                             Switch(
                                 checked = cfg.showSmartHomeInlineChip,
                                 onCheckedChange = { on -> store.updateSmartSpace { it.copy(showSmartHomeInlineChip = on) } },

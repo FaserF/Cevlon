@@ -108,13 +108,13 @@ fun DiscoverStudioSheet(
                         }
                     }
                     item {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             DiscoverDensity.entries.forEach { d ->
-                                FilterChip(selected = cfg.density == d, onClick = { store.updateDiscover { it.copy(density = d) } }, label = { Text(d.label(german)) })
+                                FilterChip(selected = cfg.density == d, onClick = { store.updateDiscover { it.copy(density = d) } }, label = { Text(d.label(german), maxLines = 1, softWrap = false) })
                             }
                         }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(if (german) "Alerts automatisch nach oben" else "Boost urgent alerts automatically", style = MaterialTheme.typography.bodyMedium)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (german) "Alerts automatisch nach oben" else "Boost urgent alerts automatically", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                             Switch(checked = cfg.autoContextualBoost, onCheckedChange = { on -> store.updateDiscover { it.copy(autoContextualBoost = on) } })
                         }
                         Text(
@@ -180,8 +180,8 @@ fun DiscoverStudioSheet(
                         }
                     }
                     items(cfg.newsCustomQueries, key = { "q_$it" }) { q ->
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(q, style = MaterialTheme.typography.bodyMedium)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(q, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             IconButton(onClick = { store.updateDiscover { it.copy(newsCustomQueries = it.newsCustomQueries - q) } }) { Icon(Icons.Rounded.Close, "Remove", modifier = Modifier.size(18.dp)) }
                         }
                     }
@@ -211,8 +211,8 @@ fun DiscoverStudioSheet(
                     if (cfg.mutedNewsSources.isNotEmpty()) {
                         item { Text(if (german) "Stummgeschaltete Quellen" else "Muted sources", style = MaterialTheme.typography.labelLarge, color = cs.primary) }
                         items(cfg.mutedNewsSources.toList(), key = { "m_$it" }) { src ->
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text(src, style = MaterialTheme.typography.bodyMedium)
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(src, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 IconButton(onClick = { store.unmuteNewsSource(src) }) { Icon(Icons.Rounded.Close, "Unmute", modifier = Modifier.size(18.dp)) }
                             }
                         }

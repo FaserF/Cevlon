@@ -458,7 +458,7 @@ private fun PhoneHomeFeedBody(
         if (configStore != null && configStore.current.mediaHubConfigured) {
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf("Focus", "Chill", "Workout", "Synth", "Energy")) { mood ->
+                    items(listOf("Focus", "Chill", "Workout", "Synth", "Energy"), key = { it }) { mood ->
                         FilterChip(
                             selected = activeMood == mood, onClick = { onMoodClick(mood) },
                             leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null, modifier = Modifier.size(16.dp)) },

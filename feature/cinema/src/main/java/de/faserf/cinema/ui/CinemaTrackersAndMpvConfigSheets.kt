@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.faserf.cinema.engine.CinemaPlaybackDiagnostics
@@ -286,10 +287,10 @@ fun MpvConfigEditorDialog(
                     Text("${fonts.size} custom font(s)", color = CinemaColors.TextMuted, fontSize = 12.sp)
                 }
                 fonts.take(4).forEach { f ->
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("• ${f.name}", color = CinemaColors.TextMuted, fontSize = 11.sp)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("• ${f.name}", color = CinemaColors.TextMuted, fontSize = 11.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         TextButton(onClick = { fontStore.deleteFont(f.name); fonts = fontStore.listFonts() }) {
-                            Text(stringResource(R.string.cinema_remove), fontSize = 10.sp)
+                            Text(stringResource(R.string.cinema_remove), fontSize = 10.sp, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -297,10 +298,10 @@ fun MpvConfigEditorDialog(
                 Surface(shape = RoundedCornerShape(8.dp), color = CinemaColors.Bg, modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.padding(8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(stringResource(R.string.cinema_diagnostics_redacted), color = CinemaColors.TextPrimary, fontSize = 12.sp)
+                        Text(stringResource(R.string.cinema_diagnostics_redacted), color = CinemaColors.TextPrimary, fontSize = 12.sp, modifier = Modifier.weight(1f))
                         OutlinedButton(onClick = {
                             val report = CinemaDiagnosticsExporter.buildRedactedReport(
                                 diagnostics = CinemaPlaybackDiagnostics.read(context),
@@ -309,7 +310,7 @@ fun MpvConfigEditorDialog(
                             )
                             clipboard.setText(AnnotatedString(report))
                             notice = "Copied redacted diagnostics (${report.length} chars)"
-                        }) { Text(stringResource(R.string.cinema_copy_log), fontSize = 11.sp) }
+                        }) { Text(stringResource(R.string.cinema_copy_log), fontSize = 11.sp, maxLines = 1, softWrap = false) }
                     }
                 }
                 notice?.let { Text(it, color = CinemaColors.Accent, fontSize = 11.sp) }
@@ -333,10 +334,10 @@ fun MpvConfigEditorDialog(
 private fun TrackerToggleHeader(label: String, enabled: Boolean, onToggle: (Boolean) -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, color = CinemaColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = CinemaColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         Switch(checked = enabled, onCheckedChange = onToggle)
     }
 }

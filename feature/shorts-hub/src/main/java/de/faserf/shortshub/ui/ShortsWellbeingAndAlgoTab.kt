@@ -59,14 +59,15 @@ fun ShortsWellbeingAndAlgoTab(
         val isDe = LocalConfiguration.current.locales.get(0)?.language.equals("de", ignoreCase = true)
         val todayDur = HumanDurationFormatter.formatSeconds(state.usage.watchedSecToday.toLong(), isGerman = isDe)
         Text(stringResource(R.string.shorts_wellbeing_title), style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.Bold)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (isDe) "Heute: $todayDur · ${state.usage.itemsWatchedToday} Shorts" else "Today: $todayDur · ${state.usage.itemsWatchedToday} shorts",
                 color = Color.White.copy(alpha = 0.72f),
                 fontSize = 13.sp,
+                modifier = Modifier.weight(1f),
             )
             if (onOpenCentralWellbeing != null) {
-                TextButton(onClick = onOpenCentralWellbeing) { Text(stringResource(R.string.shorts_all_wellbeing_settings)) }
+                TextButton(onClick = onOpenCentralWellbeing) { Text(stringResource(R.string.shorts_all_wellbeing_settings), maxLines = 1, softWrap = false) }
             }
         }
 

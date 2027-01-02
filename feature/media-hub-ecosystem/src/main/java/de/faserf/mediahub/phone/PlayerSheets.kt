@@ -99,7 +99,7 @@ fun AudioLabSheet(controller: FaserfPlaybackController, onClose: () -> Unit) {
     BottomGlassModal("Audio Lab • Dual-Deck DSP", onClose) {
         Text(stringResource(R.string.media_transition_style_full), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 12.sp)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(TransitionStyle.entries) { style ->
+            items(TransitionStyle.entries, key = { it.name }) { style ->
                 val selected = ui.transitionStyle == style
                 Text(
                     style.name,
