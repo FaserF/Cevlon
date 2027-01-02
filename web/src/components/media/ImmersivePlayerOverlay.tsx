@@ -122,6 +122,7 @@ export function ImmersivePlayerOverlay() {
   return (
     <>
     <ImmersivePlayerSheet
+      className="cevlon-immersive-sheet"
       open={mp.immersiveOpen}
       onClose={() => mp.setImmersiveOpen(false)}
       title={mp.currentTrack.title}
@@ -226,7 +227,7 @@ export function ImmersivePlayerOverlay() {
       }
       transportExtras={
         <>
-          <div className="w-full basis-full pb-1"><MiniSyncedLyricLine lines={mp.lyrics.synced} positionMs={positionSec * 1000} /></div>
+          <div className="w-full basis-full pb-0.5"><MiniSyncedLyricLine lines={mp.lyrics.synced} positionMs={positionSec * 1000} /></div>
           <button
             type="button"
             onClick={mp.toggleShuffle}

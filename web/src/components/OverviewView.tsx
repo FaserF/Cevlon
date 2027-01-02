@@ -56,7 +56,7 @@ export function OverviewView({
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 pb-28 sm:space-y-8 sm:pb-6">
       {/* Editorial Greeting + Subtle Status Pill */}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
@@ -123,27 +123,27 @@ export function OverviewView({
             className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-25 blur-3xl"
           />
         )}
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-5">
-          <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 sm:gap-5">
+          <div className="flex min-w-0 flex-1 items-center gap-3.5 sm:gap-5">
             {track?.artwork ? (
               <img
                 src={track.artwork}
                 alt={track.title}
-                className="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-3 sm:h-24 sm:w-24"
+                className="h-16 w-16 shrink-0 rounded-2xl object-cover shadow-3 sm:h-24 sm:w-24"
               />
             ) : (
-              <div className="grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[var(--faserf-accent)] to-info text-on-accent shadow-3 sm:h-24 sm:w-24">
-                <Disc3 className="h-10 w-10" />
+              <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[var(--faserf-accent)] to-info text-on-accent shadow-3 sm:h-24 sm:w-24">
+                <Disc3 className="h-8 w-8 sm:h-10 sm:w-10" />
               </div>
             )}
             <div className="min-w-0">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--faserf-text)]">
                 {track ? "Now Playing" : "Media Hub"}
               </div>
-              <h2 className="mt-0.5 truncate text-xl font-bold tracking-tight text-[var(--faserf-text)] sm:text-2xl">
+              <h2 className="mt-0.5 text-lg font-bold leading-snug tracking-tight text-[var(--faserf-text)] sm:truncate sm:text-2xl">
                 {track ? track.title : "Jump back into your music"}
               </h2>
-              <p className="truncate text-sm text-[var(--faserf-text-muted)]">
+              <p className="text-xs text-[var(--faserf-text-muted)] sm:truncate sm:text-sm">
                 {track ? track.artist : "Lossless audio, synced lyrics, video & live radio"}
               </p>
             </div>

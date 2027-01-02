@@ -232,3 +232,32 @@ html[data-spatial-depth="cinema"] .faserf-spatial-tilt-hover:hover {
 @media (prefers-reduced-motion: reduce) {
   [data-focus-calm="true"] { transition: none; }
 }
+
+/* Keep standard modal sheets cleanly above floating dock chrome */
+dialog.faserf-dialog[data-sheet-tier="standard"] {
+  z-index: 60;
+}
+
+/* Fit ImmersivePlayerSheet artwork & transport cleanly on shorter viewports (e.g. 1280x800) */
+@media (max-height: 860px) {
+  .cevlon-immersive-sheet > header {
+    padding-bottom: 0.375rem;
+  }
+  .cevlon-immersive-sheet > div.grid {
+    padding-top: 0.25rem;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    align-items: start;
+  }
+  .cevlon-immersive-sheet > div.grid > div:first-child {
+    gap: 0.875rem;
+  }
+  .cevlon-immersive-sheet > div.grid > div:first-child > div:first-child {
+    max-width: min(320px, 34vh);
+    max-height: 34vh;
+  }
+  .cevlon-immersive-sheet > div.grid > div:first-child button[aria-label="Play"],
+  .cevlon-immersive-sheet > div.grid > div:first-child button[aria-label="Pause"] {
+    width: 3.75rem;
+    height: 3.75rem;
+  }
+}

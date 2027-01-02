@@ -103,7 +103,11 @@ async function main() {
     if (typeof mod.auditRouteButtons === "function") auditRouteButtons = mod.auditRouteButtons;
   }
 
-  const browser = await chromium.launch({ headless: true });
+  const executablePath = process.env.CHROMIUM_PATH || undefined;
+  const browser = await chromium.launch({
+    headless: true,
+    ...(executablePath ? { executablePath } : {}),
+  });
   const errs = [];
   const viewports = [
     { name: "desktop-pwa", width: 1440, height: 900, hash: "#/" },

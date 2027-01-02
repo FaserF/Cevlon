@@ -108,40 +108,44 @@ export function UiModeAndCastCard() {
         })}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 border-t border-[var(--faserf-border)] pt-3 sm:grid-cols-2">
-        <div className="space-y-2">
+      <div className="grid grid-cols-1 gap-8 border-t border-[var(--faserf-border)] pt-4 sm:grid-cols-2">
+        <div className="space-y-2.5">
           <div className="text-xs font-semibold text-[var(--faserf-text)]">Ambient Options</div>
-          <label className="flex cursor-pointer items-center justify-between gap-2 text-xs text-[var(--faserf-text-muted)]">
-            <span>Keep Screen Awake (Wake Lock)</span>
+          <label className="flex cursor-pointer items-center justify-start gap-2.5 text-xs text-[var(--faserf-text-muted)]">
             <input
               type="checkbox"
               checked={prefs.keepAwake}
               onChange={(e) => updatePrefs({ keepAwake: e.target.checked })}
+              className="h-4 w-4 shrink-0 accent-[var(--faserf-accent)]"
             />
+            <span>Keep Screen Awake (Wake Lock)</span>
           </label>
-          <label className="flex cursor-pointer items-center justify-between gap-2 text-xs text-[var(--faserf-text-muted)]">
-            <span>Show Clock &amp; Date</span>
+          <label className="flex cursor-pointer items-center justify-start gap-2.5 text-xs text-[var(--faserf-text-muted)]">
             <input
               type="checkbox"
               checked={prefs.showClock}
               onChange={(e) => updatePrefs({ showClock: e.target.checked })}
+              className="h-4 w-4 shrink-0 accent-[var(--faserf-accent)]"
             />
+            <span>Show Clock &amp; Date</span>
           </label>
-          <label className="flex cursor-pointer items-center justify-between gap-2 text-xs text-[var(--faserf-text-muted)]">
-            <span>Show Smart Home Status Pills</span>
+          <label className="flex cursor-pointer items-center justify-start gap-2.5 text-xs text-[var(--faserf-text-muted)]">
             <input
               type="checkbox"
               checked={prefs.showSmartHomePills}
               onChange={(e) => updatePrefs({ showSmartHomePills: e.target.checked })}
+              className="h-4 w-4 shrink-0 accent-[var(--faserf-accent)]"
             />
+            <span>Show Smart Home Status Pills</span>
           </label>
-          <label className="flex cursor-pointer items-center justify-between gap-2 text-xs text-[var(--faserf-text-muted)]">
-            <span>Show Phone-Control Hint</span>
+          <label className="flex cursor-pointer items-center justify-start gap-2.5 text-xs text-[var(--faserf-text-muted)]">
             <input
               type="checkbox"
               checked={prefs.showPhoneHint}
               onChange={(e) => updatePrefs({ showPhoneHint: e.target.checked })}
+              className="h-4 w-4 shrink-0 accent-[var(--faserf-accent)]"
             />
+            <span>Show Phone-Control Hint</span>
           </label>
         </div>
 
@@ -254,14 +258,15 @@ export function UiModeAndCastCard() {
               </select>
             </label>
           </div>
-          <label className="flex cursor-pointer items-center justify-between gap-2 text-xs text-[var(--faserf-text-muted)]">
-            <span>Live Connect State Sync</span>
+          <label className="flex cursor-pointer items-center justify-start gap-2.5 text-xs text-[var(--faserf-text-muted)]">
             <input
               type="checkbox"
               aria-label="Live Connect State Sync"
               checked={prefs.liveConnectMirror}
               onChange={(e) => updatePrefs({ liveConnectMirror: e.target.checked })}
+              className="h-4 w-4 shrink-0 accent-[var(--faserf-accent)]"
             />
+            <span>Live Connect State Sync</span>
           </label>
         </div>
       </div>

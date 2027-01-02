@@ -24,7 +24,7 @@ export function DemoHeaderControls({ uiModeResolved, onChangeUiMode, compact = f
       <div
         role="group"
         aria-label="UI Surface Mode"
-        className="inline-flex items-center rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)]/90 p-0.5 backdrop-blur-md"
+        className="hidden items-center rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)]/90 p-0.5 backdrop-blur-md sm:inline-flex"
       >
         {MODES.map(({ id, label, icon: Icon, testId }) => {
           const active = activeKey === id;
