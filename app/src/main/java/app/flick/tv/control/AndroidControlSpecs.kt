@@ -104,6 +104,7 @@ internal object AndroidControlSpecs {
     val ACTIONS: List<ControlActionSpec> = listOf(
         ControlActionSpec("media.play", "Start or resume Media Hub playback"),
         ControlActionSpec("media.pause", "Pause Media Hub playback"),
+        ControlActionSpec("media.stop", "Stop Media Hub playback"),
         ControlActionSpec("media.toggle", "Toggle Media Hub play/pause"),
         ControlActionSpec("media.next", "Skip to next track"),
         ControlActionSpec("media.previous", "Skip to previous track"),

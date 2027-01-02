@@ -10,6 +10,7 @@ enum class TvPlayerKeyAction {
     TOGGLE_PLAY_PAUSE,
     PLAY,
     PAUSE,
+    STOP,
     SEEK_BACKWARD,
     SEEK_FORWARD,
     PREVIOUS_ITEM,
@@ -35,6 +36,7 @@ fun mapTvPlayerKeyEvent(
     KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> TvPlayerKeyAction.TOGGLE_PLAY_PAUSE
     KeyEvent.KEYCODE_MEDIA_PLAY -> TvPlayerKeyAction.PLAY
     KeyEvent.KEYCODE_MEDIA_PAUSE -> TvPlayerKeyAction.PAUSE
+    KeyEvent.KEYCODE_MEDIA_STOP -> TvPlayerKeyAction.STOP
     KeyEvent.KEYCODE_MEDIA_REWIND -> TvPlayerKeyAction.SEEK_BACKWARD
     KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> TvPlayerKeyAction.SEEK_FORWARD
     KeyEvent.KEYCODE_MEDIA_PREVIOUS -> TvPlayerKeyAction.PREVIOUS_ITEM

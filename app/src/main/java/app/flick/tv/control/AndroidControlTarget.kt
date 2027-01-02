@@ -196,6 +196,7 @@ internal class AndroidControlTarget(
     override fun invokeAction(id: String, args: JSONObject): JSONObject = when (id.trim().lowercase()) {
         "media.play" -> host.mediaCommand("play").getOrThrow()
         "media.pause" -> host.mediaCommand("pause").getOrThrow()
+        "media.stop" -> host.mediaCommand("stop").getOrThrow()
         "media.toggle", "media.play_pause" -> host.mediaCommand("play_pause").getOrThrow()
         "media.next" -> host.mediaCommand("next").getOrThrow()
         "media.previous", "media.prev" -> host.mediaCommand("previous").getOrThrow()

@@ -184,6 +184,7 @@ fun TvVideoPlayerOverlay(
                         return@onPreviewKeyEvent if (errorMsg == null) { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play(); true } else false
                     TvPlayerKeyAction.PLAY -> { exoPlayer.play(); return@onPreviewKeyEvent true }
                     TvPlayerKeyAction.PAUSE -> { exoPlayer.pause(); return@onPreviewKeyEvent true }
+                    TvPlayerKeyAction.STOP -> { exoPlayer.stop(); onDismiss(); return@onPreviewKeyEvent true }
                     TvPlayerKeyAction.SEEK_BACKWARD -> {
                         controlsVisible = true
                         seekBy(-10_000L)

@@ -53,6 +53,13 @@ class FaserfMediaLibraryService : MediaLibraryService() {
             SpeakerKeepAlive.set(isPlaying)
         }
 
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState == Player.STATE_IDLE) {
+                SpeakerKeepAlive.set(false)
+                standbyController?.notifyPlaybackState(false)
+            }
+        }
+
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
                 dualDeck?.onUserPaused()
@@ -283,6 +290,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
     ): ForwardingPlayer = object : ForwardingPlayer(player) {
         override fun getAvailableCommands(): Player.Commands =
             super.getAvailableCommands().buildUpon()
+                .add(COMMAND_STOP)
                 .add(COMMAND_SEEK_TO_NEXT)
                 .add(COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
                 .add(COMMAND_SEEK_TO_PREVIOUS)
@@ -290,12 +298,19 @@ class FaserfMediaLibraryService : MediaLibraryService() {
                 .build()
 
         override fun isCommandAvailable(command: Int): Boolean = when (command) {
+            COMMAND_STOP,
             COMMAND_SEEK_TO_NEXT,
             COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
             COMMAND_SEEK_TO_PREVIOUS,
             COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
             -> true
             else -> super.isCommandAvailable(command)
+        }
+
+        override fun stop() {
+            dualDeck?.onUserPaused()
+            SpeakerKeepAlive.set(false)
+            super.stop()
         }
 
         override fun seekToNext() {

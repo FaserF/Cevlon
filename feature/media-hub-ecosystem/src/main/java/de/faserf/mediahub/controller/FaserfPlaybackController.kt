@@ -308,7 +308,7 @@ class FaserfPlaybackController(
         val curUi = _uiState.updateAndGet { it.copy(isPlaying = !it.isPlaying, positionMs = pos) }; val next = curUi.isPlaying
         progressClock.update(pos, curUi.durationMs, next, curUi.playbackSpeed); _positionMsFlow.value = pos; drawSignal.invalidate()
         if (curUi.outputMode == PlaybackOutputMode.LOCAL_MEDIA3) {
-            if (next) mc?.play() else { mc?.pause(); savePersistentQueueSnapshot(); curUi.track?.takeIf { it.id.startsWith("pod:") && mid == it.id && (it.uri.isBlank() || mcUri.isBlank() || mcUri == it.uri) && pos > 0L }?.let { val d = mcDur.takeIf { v -> v > 0L } ?: curUi.durationMs.takeIf { v -> v > 0L } ?: it.durationMs; if (d > 0L) reportPodcastProgress(it.id.removePrefix("pod:"), pos, d, it.uri) } }
+            if (next) { if (mc != null && mc.playbackState == Player.STATE_IDLE && mc.currentMediaItem != null) mc.prepare(); mc?.play() } else { mc?.pause(); savePersistentQueueSnapshot(); curUi.track?.takeIf { it.id.startsWith("pod:") && mid == it.id && (it.uri.isBlank() || mcUri.isBlank() || mcUri == it.uri) && pos > 0L }?.let { val d = mcDur.takeIf { v -> v > 0L } ?: curUi.durationMs.takeIf { v -> v > 0L } ?: it.durationMs; if (d > 0L) reportPodcastProgress(it.id.removePrefix("pod:"), pos, d, it.uri) } }
         }
         scope.launch { socket.sendCommand(JSONObject().put("action", if (next) "play" else "pause")) }
         if (curUi.togetherConnected) curUi.track?.id?.let { togetherClient.sendSync(it, pos, next) }

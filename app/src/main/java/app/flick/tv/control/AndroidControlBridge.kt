@@ -26,6 +26,9 @@ import de.faserf.common.WallpaperSourceMode
 import de.faserf.control.ControlDispatcher
 import de.faserf.ecosystem.hermes.sendDuplexVoiceQuery
 import de.faserf.hamqtt.HaMqttBridgeService
+import de.faserf.mediahub.controller.pausePlayback
+import de.faserf.mediahub.controller.resumePlayback
+import de.faserf.mediahub.controller.stopPlayback
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -130,16 +133,39 @@ internal object AndroidControlBridge {
         }
 
         override fun mediaCommand(action: String): Result<JSONObject> = runCatching {
-            val ctl = host.playbackController
-            when (action) {
-                "play_pause", "toggle" -> ctl.togglePlayPause()
-                "play" -> if (!ctl.uiState.value.isPlaying) ctl.togglePlayPause()
-                "pause" -> if (ctl.uiState.value.isPlaying) ctl.togglePlayPause()
-                "next" -> ctl.skipNext()
-                "prev", "previous" -> ctl.skipPrevious()
-                else -> throw IllegalArgumentException("Unknown media action '$action'")
+            val norm = action.trim().lowercase()
+            if (norm !in setOf("play_pause", "toggle", "play", "pause", "stop", "next", "prev", "previous")) {
+                throw IllegalArgumentException("Unknown media action '$action'")
             }
-            playbackState().put("action", action)
+            val ctl = host.playbackController
+            val exec: () -> Unit = {
+                when (norm) {
+                    "play_pause", "toggle" -> ctl.togglePlayPause()
+                    "play" -> ctl.resumePlayback()
+                    "pause" -> ctl.pausePlayback()
+                    "stop" -> ctl.stopPlayback()
+                    "next" -> ctl.skipNext()
+                    "prev", "previous" -> ctl.skipPrevious()
+                }
+            }
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                exec()
+            } else {
+                val latch = CountDownLatch(1)
+                var failure: Throwable? = null
+                Handler(Looper.getMainLooper()).post {
+                    try {
+                        exec()
+                    } catch (t: Throwable) {
+                        failure = t
+                    } finally {
+                        latch.countDown()
+                    }
+                }
+                latch.await(2L, TimeUnit.SECONDS)
+                failure?.let { throw it }
+            }
+            playbackState().put("action", norm)
         }
 
         override fun playbackState(): JSONObject {

@@ -4,6 +4,9 @@ import android.content.Context
 import android.content.Intent
 import de.faserf.common.DeviceModeHelper
 import de.faserf.common.FaserfLogger
+import de.faserf.mediahub.controller.pausePlayback
+import de.faserf.mediahub.controller.resumePlayback
+import de.faserf.mediahub.controller.stopPlayback
 import org.json.JSONObject
 
 /**
@@ -52,8 +55,9 @@ object ExtraDebugCommands {
                 val ctl = host.playbackController
                 val err = when (action) {
                     "play_pause", "toggle" -> { ctl.togglePlayPause(); null }
-                    "play" -> { if (!ctl.uiState.value.isPlaying) ctl.togglePlayPause(); null }
-                    "pause" -> { if (ctl.uiState.value.isPlaying) ctl.togglePlayPause(); null }
+                    "play" -> { ctl.resumePlayback(); null }
+                    "pause" -> { ctl.pausePlayback(); null }
+                    "stop" -> { ctl.stopPlayback(); null }
                     "next" -> { ctl.skipNext(); null }
                     "prev", "previous" -> { ctl.skipPrevious(); null }
                     else -> "Unknown media_cmd action '$action'"

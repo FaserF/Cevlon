@@ -14,6 +14,7 @@ class TvPlayerHudDpadTest {
             assertEquals(TvPlayerKeyAction.TOGGLE_PLAY_PAUSE, mapTvPlayerKeyEvent(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, visible))
             assertEquals(TvPlayerKeyAction.PLAY, mapTvPlayerKeyEvent(KeyEvent.KEYCODE_MEDIA_PLAY, visible))
             assertEquals(TvPlayerKeyAction.PAUSE, mapTvPlayerKeyEvent(KeyEvent.KEYCODE_MEDIA_PAUSE, visible))
+            assertEquals(TvPlayerKeyAction.STOP, mapTvPlayerKeyEvent(KeyEvent.KEYCODE_MEDIA_STOP, visible))
             assertEquals(TvPlayerKeyAction.SEEK_BACKWARD, mapTvPlayerKeyEvent(KeyEvent.KEYCODE_MEDIA_REWIND, visible))
             assertEquals(TvPlayerKeyAction.SEEK_FORWARD, mapTvPlayerKeyEvent(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, visible))
             assertEquals(TvPlayerKeyAction.PREVIOUS_ITEM, mapTvPlayerKeyEvent(KeyEvent.KEYCODE_MEDIA_PREVIOUS, visible))

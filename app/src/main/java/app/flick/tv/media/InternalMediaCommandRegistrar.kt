@@ -3,10 +3,14 @@ package app.flick.tv.media
 
 import android.os.Handler
 import android.os.Looper
+import android.view.KeyEvent
 import app.flick.tv.FaserfEcosystemHost
 import de.faserf.cinema.player.CinemaMediaSessionBridge
 import de.faserf.common.FaserfLogger
 import de.faserf.hamqtt.InternalMediaCommandBridge
+import de.faserf.mediahub.controller.pausePlayback
+import de.faserf.mediahub.controller.resumePlayback
+import de.faserf.mediahub.controller.stopPlayback
 import de.faserf.videohub.service.VideoPlaybackService
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -31,6 +35,20 @@ object InternalMediaCommandRegistrar {
                 runCatching(block).onFailure { FaserfLogger.w("InternalMediaCmd", "Main dispatch failed: ${it.message}") }
             }
         }
+    }
+
+    fun handleMediaKeyEvent(keyCode: Int, repeatCount: Int): Boolean {
+        if (repeatCount != 0) return false
+        val action = when (keyCode) {
+            KeyEvent.KEYCODE_MEDIA_STOP -> "stop"
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> "pause"
+            KeyEvent.KEYCODE_MEDIA_PLAY -> "play"
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "play_pause"
+            KeyEvent.KEYCODE_MEDIA_NEXT -> "next"
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "previous"
+            else -> return false
+        }
+        return InternalMediaCommandBridge.dispatch(action)
     }
 
     fun shouldKeepHandoffSocketAlive(ecosystem: FaserfEcosystemHost): Boolean {
@@ -67,8 +85,9 @@ object InternalMediaCommandRegistrar {
                 val ctl = ecosystem.playbackController
                 runOnMain {
                     when (cmd) {
-                        "play" -> if (!ctl.uiState.value.isPlaying) ctl.togglePlayPause()
-                        "pause", "stop" -> if (ctl.uiState.value.isPlaying) ctl.togglePlayPause()
+                        "play" -> ctl.resumePlayback()
+                        "pause" -> ctl.pausePlayback()
+                        "stop" -> ctl.stopPlayback()
                         "play_pause", "toggle", "toggle_play" -> ctl.togglePlayPause()
                         "next" -> ctl.skipNext()
                         "previous", "prev" -> ctl.skipPrevious()

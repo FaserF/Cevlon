@@ -281,6 +281,7 @@ class MainActivity : FragmentActivity() {
             }
             return true
         }
+        if (app.flick.tv.media.InternalMediaCommandRegistrar.handleMediaKeyEvent(keyCode, event?.repeatCount ?: 0)) return true
         return super.onKeyDown(keyCode, event)
     }
 
