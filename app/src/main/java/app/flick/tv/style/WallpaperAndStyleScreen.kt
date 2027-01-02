@@ -393,6 +393,7 @@ fun WallpaperAndStyleScreen(
                     }
 
                     controlsColumn()
+                    Spacer(Modifier.height(de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 16.dp))
                 }
             }
         }

@@ -167,8 +167,13 @@ fun NotificationChannelsScreen(
             .fillMaxSize()
             .background(scheme.background)
             .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(16.dp),
+            .navigationBarsPadding(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 16.dp,
+            bottom = 16.dp + de.faserf.designsystem.components.LocalBottomBarInsetDp.current,
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {

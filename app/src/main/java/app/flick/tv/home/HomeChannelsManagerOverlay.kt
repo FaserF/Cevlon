@@ -244,6 +244,9 @@ fun HomeChannelsManagerOverlay(
                     }
                     LazyColumn(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 16.dp,
+                        ),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         if (groupByApp) {

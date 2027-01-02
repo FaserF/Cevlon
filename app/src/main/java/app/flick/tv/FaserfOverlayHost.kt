@@ -138,7 +138,7 @@ internal fun FaserfOverlayHost(
     androidx.compose.runtime.CompositionLocalProvider(
         LocalFaserfTvGraphicsTier provides tvTier,
         de.faserf.designsystem.shell.LocalFaserfAutoHideBottomBarEnabled provides ecoCfg.autoHideBottomBarEnabled,
-        de.faserf.designsystem.components.LocalBottomBarInsetDp provides if (showFloatingMiniPlayer) (if (isTv) 116.dp else 84.dp) else 0.dp,
+        de.faserf.designsystem.components.LocalBottomBarInsetDp provides if (showFloatingMiniPlayer) (if (isTv) 116.dp else 104.dp) else 0.dp,
     ) {
     ProvideFaserfTvPivotScroll(anchorFraction = 0.35f) {
     FaserfOverlayContainer(
