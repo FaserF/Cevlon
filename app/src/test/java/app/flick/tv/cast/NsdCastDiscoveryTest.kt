@@ -70,6 +70,9 @@ class NsdCastDiscoveryTest {
         assertTrue(text.contains("fun refreshNow()"))
         assertTrue(text.contains("deviceType"))
         assertTrue(text.contains("room"))
+        assertTrue(text.contains("MulticastLock"))
+        assertTrue(text.contains("faserf_cast_nsd"))
+        assertTrue(text.contains("NsdResolveCompat.resolve("))
         assertTrue(
             NsdCastDiscovery.DEFAULT_CAPABILITIES.containsAll(
                 setOf(
@@ -85,5 +88,25 @@ class NsdCastDiscoveryTest {
                 ),
             ),
         )
+    }
+
+    @Test fun parseManualHandoffHostHandlesPortsSchemesAndIpv6() {
+        assertEquals(ParsedManualHost("192.0.2.10", 8090), parseManualHandoffHost("192.0.2.10", 8090))
+        assertEquals(ParsedManualHost("192.0.2.10", 9001), parseManualHandoffHost("http://192.0.2.10:9001/ws", 8090))
+        assertEquals(ParsedManualHost("tv.local", 8765), parseManualHandoffHost("ws://tv.local:8765/cast", 8090))
+        assertEquals(ParsedManualHost("fe80::1", 8090), parseManualHandoffHost("[fe80::1]", 8090))
+        assertEquals(ParsedManualHost("2001:db8::5", 9123), parseManualHandoffHost("[2001:db8::5]:9123", 8090))
+        assertEquals(null, parseManualHandoffHost("   ", 8090))
+        assertEquals(null, parseManualHandoffHost("bad host name", 8090))
+    }
+
+    @Test fun pickPreferredHostAddressPrefersNonLinkLocalIpv4() {
+        val addrs = listOf(
+            java.net.InetAddress.getByName("127.0.0.1"),
+            java.net.InetAddress.getByName("fe80::1"),
+            java.net.InetAddress.getByName("169.254.1.2"),
+            java.net.InetAddress.getByName("192.0.2.42"),
+        )
+        assertEquals("192.0.2.42", NsdResolveCompat.pickPreferredHostAddress(addrs))
     }
 }

@@ -333,10 +333,11 @@ class FaserfEcosystemHost(internal val context: Context) {
         if (!meshStarted) { meshStarted = true; EcosystemDeviceMeshFactory.bindAndStart(context, configStore, meshWsClient, deviceMeshBridge) }
     }
 
+    private val virtualAppForegroundCount = java.util.concurrent.atomic.AtomicInteger(0)
+    fun onVirtualAppForegroundChanged(foreground: Boolean) { virtualAppForegroundCount.updateAndGet { cur -> (cur + if (foreground) 1 else -1).coerceAtLeast(0) } }
     fun ensureBridgeRunning() { if (!HaMqttBridgeService.isRunning() && HaMqttBridgeService.shouldRunOnDevice(context)) runCatching { HaMqttBridgeService.start(context) }.onFailure { FaserfLogger.w("EcosystemHost", "Bridge retry skipped: ${it.message}", it) } }
-    fun pauseLanDiscovery() { if (castHost.isRunning) runCatching { castDiscovery.stop() } }
-    fun resumeLanDiscovery() { if (castHost.isRunning) runCatching { castDiscovery.start() }; runCatching { universalHandoff.startDiscovery() } }
-    fun startCastReceiver() { if (!castHost.isRunning && isPluginActive("cast-handoff")) castHost.start(); if (castHost.isRunning) runCatching { castDiscovery.start() }; runCatching { universalHandoff.startDiscovery() } }
+    fun pauseLanDiscovery() { if (virtualAppForegroundCount.get() == 0 && castHost.isRunning) runCatching { castDiscovery.stop() } }
+    fun resumeLanDiscovery() { runCatching { castDiscovery.start() }; runCatching { universalHandoff.startDiscovery() } }; fun startCastReceiver() { if (!castHost.isRunning && isPluginActive("cast-handoff")) castHost.start(); runCatching { castDiscovery.start() }; runCatching { universalHandoff.startDiscovery() } }
 
     /** Always refreshes Continue Watching on Home return (debounced 20s and deferred past Frame 1). */
     fun refreshContinueWatchingOnReturn() {

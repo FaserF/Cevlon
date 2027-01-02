@@ -4,6 +4,7 @@ package app.flick.tv.cast
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.net.wifi.WifiManager
 import android.os.Handler
 import android.os.Looper
 import de.faserf.cast.discovery.CastDiscovery
@@ -108,6 +109,9 @@ class NsdCastDiscovery(
     private val serviceType: String = CastProtocol.DNS_SD_SERVICE_TYPE,
 ) : CastDiscovery, CastServiceAdvertiser {
     private val nsd = context.applicationContext.getSystemService(Context.NSD_SERVICE) as? NsdManager
+    private val wifiManager = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+    @Volatile
+    private var multicastLock: WifiManager.MulticastLock? = null
     private val discovering = AtomicBoolean(false)
     private val registered = AtomicBoolean(false)
 
@@ -115,16 +119,11 @@ class NsdCastDiscovery(
 
     init {
         resolveQueue = NsdResolveQueue<NsdServiceInfo> { serviceInfo ->
-        val manager = nsd ?: return@NsdResolveQueue false
-        val listener = object : NsdManager.ResolveListener {
-            override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
-                FaserfLogger.w(TAG, "NSD resolve failed for ${info.serviceName}: $errorCode")
-                resolveQueue.complete(info.serviceName.orEmpty().ifBlank { serviceInfo.serviceName.orEmpty() })
-            }
-
-            override fun onServiceResolved(info: NsdServiceInfo) {
-                try {
-                    val host = info.host?.hostAddress ?: return
+            val manager = nsd ?: return@NsdResolveQueue false
+            NsdResolveCompat.resolve(
+                manager = manager,
+                serviceInfo = serviceInfo,
+                onResolved = { info ->
                     val attrs = info.attributes
                     val id = attrs["id"]?.toString(Charsets.UTF_8).orEmpty().ifBlank { info.serviceName }
                     val name = attrs["name"]?.toString(Charsets.UTF_8).orEmpty().ifBlank { info.serviceName }
@@ -145,7 +144,7 @@ class NsdCastDiscovery(
                         CastServiceAnnouncement(
                             id = id,
                             name = name,
-                            host = host,
+                            host = info.host,
                             port = info.port,
                             wsPath = path,
                             capabilities = caps,
@@ -153,17 +152,14 @@ class NsdCastDiscovery(
                             source = CastDiscoverySource.MDNS,
                         ),
                     )
-                } finally {
-                    resolveQueue.complete(info.serviceName.orEmpty().ifBlank { serviceInfo.serviceName.orEmpty() })
-                }
-            }
-        }
-        runCatching {
-            manager.resolveService(serviceInfo, listener)
-            true
-        }.onFailure {
-            FaserfLogger.w(TAG, "NSD resolve invocation failed: ${it.message}", it)
-        }.getOrDefault(false)
+                },
+                onFailed = { name, errorCode ->
+                    FaserfLogger.w(TAG, "NSD resolve failed for $name: $errorCode")
+                },
+                onFinished = { name ->
+                    resolveQueue.complete(name.ifBlank { serviceInfo.serviceName.orEmpty() })
+                },
+            )
         }
     }
 
@@ -188,6 +184,7 @@ class NsdCastDiscovery(
             if (activeDiscoveryListener === this) {
                 activeDiscoveryListener = null
                 discovering.set(false)
+                releaseMulticastLock()
             }
             resolveQueue.clearPending()
             FaserfLogger.w(TAG, "NSD start discovery failed ($serviceType): $errorCode")
@@ -197,6 +194,7 @@ class NsdCastDiscovery(
             if (activeDiscoveryListener === this) {
                 activeDiscoveryListener = null
                 discovering.set(false)
+                releaseMulticastLock()
             }
             resolveQueue.clearPending()
             FaserfLogger.w(TAG, "NSD stop discovery failed ($serviceType): $errorCode")
@@ -208,6 +206,7 @@ class NsdCastDiscovery(
 
         override fun onDiscoveryStopped(serviceType: String) {
             resolveQueue.clearPending()
+            releaseMulticastLock()
             FaserfLogger.i(TAG, "NSD discovery stopped for $serviceType")
         }
 
@@ -258,6 +257,7 @@ class NsdCastDiscovery(
     override fun start() {
         val manager = nsd ?: return
         if (!discovering.compareAndSet(false, true)) return
+        acquireMulticastLock()
         val listener = newDiscoveryListener()
         activeDiscoveryListener = listener
         mainHandler.removeCallbacks(autoStopRunnable)
@@ -268,6 +268,7 @@ class NsdCastDiscovery(
             mainHandler.removeCallbacks(autoStopRunnable)
             if (activeDiscoveryListener === listener) activeDiscoveryListener = null
             discovering.set(false)
+            releaseMulticastLock()
             FaserfLogger.w(TAG, "Failed starting NSD discovery: ${it.message}", it)
         }
     }
@@ -275,15 +276,38 @@ class NsdCastDiscovery(
     override fun stop() {
         mainHandler.removeCallbacks(autoStopRunnable)
         val manager = nsd ?: return
-        if (!discovering.compareAndSet(true, false)) return
+        if (!discovering.compareAndSet(true, false)) {
+            releaseMulticastLock()
+            return
+        }
         val listener = activeDiscoveryListener
         activeDiscoveryListener = null
         resolveQueue.clearPending()
         if (listener != null) {
             runCatching {
                 manager.stopServiceDiscovery(listener)
-            }.onFailure { FaserfLogger.w(TAG, "Failed stopping NSD discovery: ${it.message}", it) }
+            }.onFailure {
+                releaseMulticastLock()
+                FaserfLogger.w(TAG, "Failed stopping NSD discovery: ${it.message}", it)
+            }
+        } else {
+            releaseMulticastLock()
         }
+    }
+
+    private fun acquireMulticastLock() {
+        if (multicastLock?.isHeld == true) return
+        val lock = multicastLock ?: runCatching {
+            wifiManager?.createMulticastLock("faserf_cast_nsd")?.apply { setReferenceCounted(false) }
+        }.getOrNull()
+        multicastLock = lock
+        runCatching { lock?.acquire() }
+            .onFailure { FaserfLogger.d(TAG, "MulticastLock acquire skipped: ${it.message}") }
+    }
+
+    private fun releaseMulticastLock() {
+        runCatching { if (multicastLock?.isHeld == true) multicastLock?.release() }
+            .onFailure { FaserfLogger.d(TAG, "MulticastLock release skipped: ${it.message}") }
     }
 
     override fun isRunning(): Boolean = discovering.get()

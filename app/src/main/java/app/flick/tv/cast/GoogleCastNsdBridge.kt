@@ -72,39 +72,31 @@ class GoogleCastNsdBridge(
     init {
         resolveQueue = NsdResolveQueue { serviceInfo ->
             val manager = nsd ?: return@NsdResolveQueue false
-            val listener = object : NsdManager.ResolveListener {
-                override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
-                    FaserfLogger.d(TAG, "Google Cast resolve failed for ${info.serviceName}: $errorCode")
-                    resolveQueue.complete(info.serviceName.orEmpty().ifBlank { serviceInfo.serviceName.orEmpty() })
-                }
-
-                override fun onServiceResolved(info: NsdServiceInfo) {
-                    try {
-                        val host = info.host?.hostAddress ?: return
-                        val txt = info.attributes.mapValues { (_, bytes) ->
-                            bytes?.toString(Charsets.UTF_8).orEmpty()
-                        }
-                        val target = GoogleCastTxtParser.parse(
-                            serviceName = info.serviceName,
-                            host = host,
-                            port = info.port,
-                            txtAttributes = txt,
-                        ) ?: return
-                        val room = txt["rm"].orEmpty().ifBlank { txt["room"].orEmpty() }.ifBlank { null }
-                        val enriched = if (room != null) target.copy(roomName = room) else target
-                        devices[enriched.id] = enriched
-                        _targets.value = devices.values.sortedBy { it.name.lowercase() }
-                    } finally {
-                        resolveQueue.complete(info.serviceName.orEmpty().ifBlank { serviceInfo.serviceName.orEmpty() })
+            NsdResolveCompat.resolve(
+                manager = manager,
+                serviceInfo = serviceInfo,
+                onResolved = { info ->
+                    val txt = info.attributes.mapValues { (_, bytes) ->
+                        bytes.toString(Charsets.UTF_8)
                     }
-                }
-            }
-            runCatching {
-                manager.resolveService(serviceInfo, listener)
-                true
-            }.onFailure { err ->
-                FaserfLogger.d(TAG, "Google Cast resolve call skipped: ${err.message}")
-            }.getOrDefault(false)
+                    val target = GoogleCastTxtParser.parse(
+                        serviceName = info.serviceName,
+                        host = info.host,
+                        port = info.port,
+                        txtAttributes = txt,
+                    ) ?: return@resolve
+                    val room = txt["rm"].orEmpty().ifBlank { txt["room"].orEmpty() }.ifBlank { null }
+                    val enriched = if (room != null) target.copy(roomName = room) else target
+                    devices[enriched.id] = enriched
+                    _targets.value = devices.values.sortedBy { it.name.lowercase() }
+                },
+                onFailed = { name, errorCode ->
+                    FaserfLogger.d(TAG, "Google Cast resolve failed for $name: $errorCode")
+                },
+                onFinished = { name ->
+                    resolveQueue.complete(name.ifBlank { serviceInfo.serviceName.orEmpty() })
+                },
+            )
         }
     }
 

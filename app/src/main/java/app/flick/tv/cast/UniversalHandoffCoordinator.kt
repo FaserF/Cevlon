@@ -268,6 +268,7 @@ class UniversalHandoffCoordinator(
         _activeRequest.value = UniversalHandoffRequest(payload = payload, titleOverride = titleOverride)
         refreshAllTargets()
     }
+    fun registerManualHost(rawHost: String): HandoffTarget? = registerManualHandoffHost(faserfDiscovery, rawHost)
 
     fun dismissPicker() { _activeRequest.value = null }
     fun dismissVirtualAppBanner() { _virtualAppSyncBanner.value = null }

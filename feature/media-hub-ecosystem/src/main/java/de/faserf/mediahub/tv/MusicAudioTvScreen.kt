@@ -136,6 +136,8 @@ fun MusicAudioTvScreen(
     topContentInset: Dp = 0.dp,
     embeddedInLauncher: Boolean = false,
     onMoveToHeader: (() -> Unit)? = null,
+    onOpenCastPicker: (() -> Unit)? = null,
+    onOpenFullNowPlaying: (() -> Unit)? = null,
 ) {
     val ui by controller.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -146,6 +148,9 @@ fun MusicAudioTvScreen(
     var activeTab by remember { mutableStateOf(MusicTvHubTab.HOME) }
     var activePanel by remember { mutableStateOf(TvMusicPanel.NONE) }
     var showFullNowPlaying by remember { mutableStateOf(false) }
+    val openNowPlaying: () -> Unit = {
+        if (onOpenFullNowPlaying != null) onOpenFullNowPlaying() else showFullNowPlaying = true
+    }
     var showCastPicker by remember { mutableStateOf(false) }
     var showToolsSheet by remember { mutableStateOf(false) }
     var showOptionsSheet by remember { mutableStateOf(false) }
@@ -205,7 +210,7 @@ fun MusicAudioTvScreen(
         fun MusicRecItem.toTrack() = PlaybackTrack(id, streamUrl, title, artist, album, artworkUrl, 0L, source.ifBlank { "ai" })
         val track = item.toTrack()
         controller.playTrack(track, shelfItems.takeIf { it.isNotEmpty() }?.map { it.toTrack() } ?: listOf(track))
-        showFullNowPlaying = true
+        openNowPlaying()
     }
 
     LaunchedEffect(initialAiMood) {
@@ -302,7 +307,7 @@ fun MusicAudioTvScreen(
                                     }
                                     ShelvesAndLibrarySection(
                                         ui = ui, isLibrary = tab == MusicTvHubTab.LIBRARY, onRetry = controller::refreshHomeAndLibrary,
-                                        onOpenQrLogin = onOpenQrLogin, onPlay = { t, q -> controller.playTrack(t, q); showFullNowPlaying = true },
+                                        onOpenQrLogin = onOpenQrLogin, onPlay = { t, q -> controller.playTrack(t, q); openNowPlaying() },
                                         discovery = discovery, aiPlaylistShelf = aiPlaylistShelf, activeMood = activeMood,
                                         isGeneratingMood = isGeneratingMood, onSelectMood = ::triggerMoodMix,
                                         onRecFocused = { focusedRec = it }, onPlayRec = { playRecItem(it) },
@@ -319,8 +324,8 @@ fun MusicAudioTvScreen(
                                         },
                                     )
                                 }
-                                MusicTvHubTab.SEARCH -> SearchSection(ui, controller) { t, q -> controller.playTrack(t, q); showFullNowPlaying = true }
-                                MusicTvHubTab.RADIO_PODS -> RadioTvSection(ui, controller) { t, q -> controller.playTrack(t, q); showFullNowPlaying = true }
+                                MusicTvHubTab.SEARCH -> SearchSection(ui, controller) { t, q -> controller.playTrack(t, q); openNowPlaying() }
+                                MusicTvHubTab.RADIO_PODS -> RadioTvSection(ui, controller) { t, q -> controller.playTrack(t, q); openNowPlaying() }
                             }
                         }
                     }
@@ -346,10 +351,17 @@ fun MusicAudioTvScreen(
                     entryFocus = entryFocus,
                     onSelectTab = { activePanel = TvMusicPanel.NONE; activeTab = it },
                     onOpenSources = { showSourceDialog = true }, onOpenOptions = { showOptionsSheet = true },
-                    onOpenNowPlaying = { showFullNowPlaying = true }, onTogglePlayPause = controller::togglePlayPause,
+                    onOpenNowPlaying = openNowPlaying, onTogglePlayPause = controller::togglePlayPause,
                     onMoveToHeader = onMoveToHeader, controller = controller,
                 )
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) { tvMusicBody() }
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    tvMusicBody()
+                    if (ui.track != null && ui.visualMode == de.faserf.mediahub.controller.PlayerVisualMode.VIDEO) {
+                        Box(modifier = Modifier.align(Alignment.BottomEnd).padding(end = 28.dp, bottom = 20.dp)) {
+                            TvFloatingMiniPlayerPill(ui.track, ui.isPlaying, openNowPlaying, controller::togglePlayPause, controller)
+                        }
+                    }
+                }
             }
         } else {
             FaserfMediaShell(
@@ -377,7 +389,7 @@ fun MusicAudioTvScreen(
                     ActionChip("Options") { showOptionsSheet = true }
                 },
                 miniPlayerSlot = if (ui.track != null) {
-                    { TvFloatingMiniPlayerPill(ui.track, ui.isPlaying, { showFullNowPlaying = true }, controller::togglePlayPause, controller) }
+                    { TvFloatingMiniPlayerPill(ui.track, ui.isPlaying, openNowPlaying, controller::togglePlayPause, controller) }
                 } else null,
             ) { tvMusicBody() }
         }
@@ -395,7 +407,7 @@ fun MusicAudioTvScreen(
                     hasConfigStore = configStore != null,
                     onOpenAccounts = { activePanel = TvMusicPanel.ACCOUNTS },
                     onOpenStudio = { activePanel = TvMusicPanel.STUDIO },
-                    onOpenCast = { showCastPicker = true },
+                    onOpenCast = { if (onOpenCastPicker != null) onOpenCastPicker() else showCastPicker = true },
                     onOpenTools = { showToolsSheet = true },
                     onToggleLook = { controller.setAmoledBlack(!ui.amoledBlack) },
                     onOpenWebFallback = {
@@ -409,8 +421,8 @@ fun MusicAudioTvScreen(
                     MusicCastPickerDialog(controller.castBridge, { controller.castCurrentQueueTo(it) }, { showCastPicker = false })
                 }
             }
-        if (showToolsSheet) MusicLibraryToolsDialog(controller, isTv = true, onPlayStarted = { showFullNowPlaying = true }, onDismiss = { showToolsSheet = false })
-        MusicDeepLinkPreviewDialog(controller, isTv = true, onOpenPlayer = { showFullNowPlaying = true }, onOpenTogether = { showFullNowPlaying = true })
+        if (showToolsSheet) MusicLibraryToolsDialog(controller, isTv = true, onPlayStarted = openNowPlaying, onDismiss = { showToolsSheet = false })
+        MusicDeepLinkPreviewDialog(controller, isTv = true, onOpenPlayer = openNowPlaying, onOpenTogether = openNowPlaying)
     }
     val tvMusicRoot: @Composable () -> Unit = {
         if (embeddedInLauncher) {
@@ -443,15 +455,15 @@ fun MusicAudioTvScreen(
                 showFullNowPlaying -> TvNowPlayingScreen(controller, { showFullNowPlaying = false }, { ctx.sendBroadcast(android.content.Intent("de.faserf.launcher.ACTION_TCL_AUDIO_ONLY").setPackage(ctx.packageName)) }, handleBack = false)
                 activeArtist != null -> activeArtist?.let { artist ->
                     MusicArtistDetailView(
-                        artist, ui.track?.id, { t, q -> controller.playTrack(t, q); showFullNowPlaying = true },
-                        { controller.startTunedRadio(listOf(artist.name)); activeArtist = null; showFullNowPlaying = true },
+                        artist, ui.track?.id, { t, q -> controller.playTrack(t, q); openNowPlaying() },
+                        { controller.startTunedRadio(listOf(artist.name)); activeArtist = null; openNowPlaying() },
                         { album -> activeArtist = null; activeCollection = album },
                         { name -> controller.searchCatalog(name, ui.activeProviderFilter); activeArtist = null; activeTab = MusicTvHubTab.SEARCH },
                         onBack = { activeArtist = null }, isTv = true, handleBack = false,
                     )
                 }
                 activeCollection != null -> activeCollection?.let { col ->
-                    MusicCollectionDetailView(col, ui.track?.id, { t, q -> controller.playTrack(t, q); showFullNowPlaying = true }, controller::playNext, onBack = { activeCollection = null }, handleBack = false)
+                    MusicCollectionDetailView(col, ui.track?.id, { t, q -> controller.playTrack(t, q); openNowPlaying() }, controller::playNext, onBack = { activeCollection = null }, handleBack = false)
                 }
             }
         }

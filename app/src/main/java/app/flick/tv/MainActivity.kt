@@ -169,7 +169,7 @@ class MainActivity : FragmentActivity() {
             setTheme(R.style.Theme_Flick_Phone)
         }
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
-        super.onCreate(savedInstanceState)
+        super.onCreate(savedInstanceState); excludeLauncherTaskFromRecents(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val isTvHdr = BuildConfig.TV_ONLY || DeviceModeHelper.isTvHardware(this)
         if (!isTvHdr) Android18PlatformCompat.enableUltraHdrIfSupported(window)
@@ -286,7 +286,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
+        super.onNewIntent(intent); excludeLauncherTaskFromRecents(this)
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
             setIntent(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
             app.flick.tv.platform.TvIdlePowerController.markActive()
@@ -412,7 +412,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onResume() {
-        super.onResume()
+        super.onResume(); excludeLauncherTaskFromRecents(this)
         val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
         if (isPhone) Android18PlatformCompat.requestHighRefreshSpringBurst(window?.decorView, targetFps = 120f)
         if (de.faserf.hamqtt.LauncherNotificationListenerService.instance != null) {

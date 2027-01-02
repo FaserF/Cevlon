@@ -58,9 +58,9 @@
         <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
         <intent><action android:name="android.speech.action.WEB_SEARCH" /></intent>
-        <intent><action android:name="android.intent.action.WEB_SEARCH" /></intent>
-        <intent><action android:name="android.intent.action.VOICE_COMMAND" /></intent>
-        <intent><action android:name="android.intent.action.ASSIST" /></intent>
+        <intent><action android:name="android.speech.action.WEB_SEARCH" /></intent>
+        <intent><action android:name="android.speech.action.VOICE_COMMAND" /></intent>
+        <intent><action android:name="android.speech.action.ASSIST" /></intent>
         <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="https" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="googleapp" /></intent>
@@ -187,7 +187,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".ambilight.CapturePermissionActivity" android:process=":ambilight" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:noHistory="true" android:excludeFromRecents="true" android:launchMode="singleInstance" />
-        <activity android:name=".VirtualAppHostActivity" android:exported="true" android:documentLaunchMode="intoExisting" android:autoRemoveFromRecents="true" android:maxRecents="6" android:taskAffinity="" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden">
+        <activity android:name=".VirtualAppHostActivity" android:exported="true" android:documentLaunchMode="intoExisting" android:autoRemoveFromRecents="false" android:maxRecents="25" android:taskAffinity="" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -195,10 +195,43 @@
                 <data android:scheme="faserf-vapp" />
             </intent-filter>
         </activity>
+        <activity android:name=".vapp.SettingsVirtualAppActivity" android:label="@string/vapp_settings_short" android:icon="@drawable/ic_virtual_settings" android:banner="@drawable/banner_virtual_settings" android:taskAffinity="app.flick.tv.vapp.settings" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.TvRemoteVirtualAppActivity" android:label="@string/vapp_remote_short" android:icon="@drawable/ic_virtual_remote" android:banner="@drawable/banner_virtual_remote" android:taskAffinity="app.flick.tv.vapp.tv_remote" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.MediaVirtualAppActivity" android:label="@string/vapp_mediahub_short" android:icon="@drawable/ic_virtual_mediahub" android:banner="@drawable/banner_virtual_cinema" android:taskAffinity="app.flick.tv.vapp.media" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.MusicVirtualAppActivity" android:label="@string/vapp_music_long" android:icon="@drawable/ic_virtual_music" android:banner="@drawable/banner_virtual_music" android:taskAffinity="app.flick.tv.vapp.music" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.ShortsVirtualAppActivity" android:label="Shorts" android:icon="@drawable/ic_virtual_shorts" android:banner="@drawable/banner_virtual_video" android:taskAffinity="app.flick.tv.vapp.shorts" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.HermesVirtualAppActivity" android:label="@string/vapp_hermes_short" android:icon="@drawable/ic_virtual_hermes" android:banner="@drawable/banner_virtual_hermes" android:taskAffinity="app.flick.tv.vapp.hermes" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.AgentsVirtualAppActivity" android:label="Antigravity" android:icon="@drawable/ic_virtual_agents" android:banner="@drawable/banner_virtual_hermes" android:taskAffinity="app.flick.tv.vapp.agents" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.IntegrationsVirtualAppActivity" android:label="Plugins" android:icon="@drawable/ic_virtual_integrations" android:banner="@drawable/banner_virtual_settings" android:taskAffinity="app.flick.tv.vapp.integrations" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.UpdatesVirtualAppActivity" android:label="Updates" android:icon="@drawable/ic_virtual_updates" android:banner="@drawable/banner_virtual_settings" android:taskAffinity="app.flick.tv.vapp.updates" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.StoreVirtualAppActivity" android:label="@string/vapp_store_long" android:icon="@drawable/ic_virtual_store" android:banner="@drawable/banner_virtual_settings" android:taskAffinity="app.flick.tv.vapp.store" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.MessagingHubVirtualAppActivity" android:label="@string/vapp_messaging_hub_long" android:icon="@drawable/ic_virtual_messaging" android:banner="@drawable/banner_virtual_hermes" android:taskAffinity="app.flick.tv.vapp.messaging_hub" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.GoogleHomeVirtualAppActivity" android:label="@string/vapp_google_home_long" android:icon="@drawable/ic_virtual_google_home" android:banner="@drawable/banner_virtual_remote" android:taskAffinity="app.flick.tv.vapp.google_home" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.VirtualAndroidVirtualAppActivity" android:label="Cloud Phone" android:icon="@drawable/ic_virtual_android" android:banner="@drawable/banner_virtual_remote" android:taskAffinity="app.flick.tv.vapp.virtual_android" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.NexScoreVirtualAppActivity" android:label="NexScore" android:icon="@drawable/ic_virtual_nexscore" android:banner="@drawable/banner_virtual_nexscore" android:taskAffinity="app.flick.tv.vapp.nexscore" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.TransitVirtualAppActivity" android:label="Transit" android:icon="@drawable/ic_virtual_transit" android:banner="@drawable/banner_virtual_hermes" android:taskAffinity="app.flick.tv.vapp.transit" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.ChatsVirtualAppActivity" android:label="Chats" android:icon="@drawable/ic_virtual_chats" android:banner="@drawable/banner_virtual_hermes" android:taskAffinity="app.flick.tv.vapp.chats" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.MonitorVirtualAppActivity" android:label="Monitor" android:icon="@drawable/ic_virtual_monitor" android:banner="@drawable/banner_virtual_hermes" android:taskAffinity="app.flick.tv.vapp.monitor" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.AutomationsVirtualAppActivity" android:label="Routines" android:icon="@drawable/ic_virtual_automations" android:banner="@drawable/banner_virtual_hermes" android:taskAffinity="app.flick.tv.vapp.automations" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.NewsVirtualAppActivity" android:label="News" android:icon="@drawable/ic_virtual_news" android:banner="@drawable/banner_virtual_hermes" android:taskAffinity="app.flick.tv.vapp.news" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.CodingFleetVirtualAppActivity" android:label="Coding" android:icon="@drawable/ic_virtual_coding" android:banner="@drawable/banner_virtual_hermes" android:taskAffinity="app.flick.tv.vapp.coding_fleet" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.TeamAgoraVirtualAppActivity" android:label="Agora" android:icon="@drawable/ic_virtual_agora" android:banner="@drawable/banner_virtual_hermes" android:taskAffinity="app.flick.tv.vapp.team_agora" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.KnowledgeMemoryVirtualAppActivity" android:label="Memory" android:icon="@drawable/ic_virtual_memory" android:banner="@drawable/banner_virtual_hermes" android:taskAffinity="app.flick.tv.vapp.knowledge_memory" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.FinanceVirtualAppActivity" android:label="Finance" android:icon="@drawable/ic_virtual_finance" android:banner="@drawable/banner_virtual_hermes" android:taskAffinity="app.flick.tv.vapp.finance" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.OmniDeskVirtualAppActivity" android:label="OmniDesk" android:icon="@drawable/ic_virtual_omnidesk" android:banner="@drawable/banner_virtual_remote" android:taskAffinity="app.flick.tv.vapp.omnidesk" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.PwaHostVirtualAppActivity" android:label="Web Apps" android:icon="@drawable/ic_virtual_pwa" android:banner="@drawable/banner_virtual_settings" android:taskAffinity="app.flick.tv.vapp.pwa_host" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.SwitchCraftVirtualAppActivity" android:label="SwitchCraft" android:icon="@drawable/ic_virtual_switchcraft" android:banner="@drawable/banner_virtual_hermes" android:taskAffinity="app.flick.tv.vapp.switchcraft" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.MorpheVirtualAppActivity" android:label="Morphe" android:icon="@drawable/ic_virtual_morphe" android:banner="@drawable/banner_virtual_settings" android:taskAffinity="app.flick.tv.vapp.morphe" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.PrivateDnsVirtualAppActivity" android:label="Private DNS" android:icon="@drawable/ic_virtual_private_dns" android:banner="@drawable/banner_virtual_settings" android:taskAffinity="app.flick.tv.vapp.private_dns" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.PcRemoteVirtualAppActivity" android:label="PC Remote" android:icon="@drawable/ic_virtual_pc_remote" android:banner="@drawable/banner_virtual_remote" android:taskAffinity="app.flick.tv.vapp.pc_remote" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.NotificationBlockerVirtualAppActivity" android:label="Notification Blocker" android:icon="@drawable/ic_virtual_notif_blocker" android:banner="@drawable/banner_virtual_settings" android:taskAffinity="app.flick.tv.vapp.notification_blocker" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.IssueReporterVirtualAppActivity" android:label="Issue Reporter" android:icon="@drawable/ic_virtual_issue_reporter" android:banner="@drawable/banner_virtual_settings" android:taskAffinity="app.flick.tv.vapp.issue_reporter" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.TailscaleVirtualAppActivity" android:label="Tailscale" android:icon="@drawable/ic_virtual_tailscale" android:banner="@drawable/banner_virtual_settings" android:taskAffinity="app.flick.tv.vapp.tailscale" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
+        <activity android:name=".vapp.AiNotificationsVirtualAppActivity" android:label="AI Notifications" android:icon="@drawable/ic_virtual_ai_notifications" android:banner="@drawable/banner_virtual_hermes" android:taskAffinity="app.flick.tv.vapp.ai_notifications" android:launchMode="singleTask" android:autoRemoveFromRecents="false" android:exported="false" android:windowSoftInputMode="adjustResize" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:allowEmbedded="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden" />
         <service android:name=".notifications.NotificationService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled Home Assistant connection for TV notifications over other apps." />
         </service>
-        <activity android:name=".MainActivity" android:label="@string/app_name" android:exported="true" android:launchMode="singleTask" android:alwaysRetainTaskState="true" android:windowSoftInputMode="adjustNothing" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|colorMode|mcc|mnc|touchscreen" android:excludeFromRecents="true">
+        <activity android:name=".MainActivity" android:label="@string/app_name" android:exported="true" android:launchMode="singleTask" android:taskAffinity="app.flick.tv.home" android:stateNotNeeded="true" android:clearTaskOnLaunch="true" android:windowSoftInputMode="adjustNothing" android:enableOnBackInvokedCallback="true" android:resizeableActivity="true" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|colorMode|mcc|mnc|touchscreen" android:excludeFromRecents="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
@@ -285,7 +318,7 @@
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
         <activity android:name=".phone.QsTilePreferencesActivity" android:exported="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.NoDisplay"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" /><category android:name="android.intent.category.DEFAULT" /></intent-filter></activity>
-        <activity-alias android:name=".LauncherSettingsAlias" android:targetActivity=".VirtualAppHostActivity" android:label="@string/vapp_settings_short" android:icon="@drawable/ic_virtual_settings" android:banner="@drawable/banner_virtual_settings" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".LauncherSettingsAlias" android:targetActivity=".vapp.SettingsVirtualAppActivity" android:label="@string/vapp_settings_short" android:icon="@drawable/ic_virtual_settings" android:banner="@drawable/banner_virtual_settings" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="settings" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -293,7 +326,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".RemoteControlLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="@string/vapp_remote_short" android:icon="@drawable/ic_virtual_remote" android:banner="@drawable/banner_virtual_remote" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".RemoteControlLauncherAlias" android:targetActivity=".vapp.TvRemoteVirtualAppActivity" android:label="@string/vapp_remote_short" android:icon="@drawable/ic_virtual_remote" android:banner="@drawable/banner_virtual_remote" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="tv_remote" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -301,7 +334,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".MediaLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="@string/vapp_mediahub_short" android:icon="@drawable/ic_virtual_mediahub" android:banner="@drawable/banner_virtual_cinema" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".MediaLauncherAlias" android:targetActivity=".vapp.MediaVirtualAppActivity" android:label="@string/vapp_mediahub_short" android:icon="@drawable/ic_virtual_mediahub" android:banner="@drawable/banner_virtual_cinema" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="media" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -309,7 +342,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".CinemaLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="@string/vapp_cinema_long" android:icon="@drawable/ic_virtual_cinema" android:banner="@drawable/banner_virtual_cinema" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".CinemaLauncherAlias" android:targetActivity=".vapp.MediaVirtualAppActivity" android:label="@string/vapp_cinema_long" android:icon="@drawable/ic_virtual_cinema" android:banner="@drawable/banner_virtual_cinema" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="cinema" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -317,7 +350,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".MusicLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="@string/vapp_music_long" android:icon="@drawable/ic_virtual_music" android:banner="@drawable/banner_virtual_music" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".MusicLauncherAlias" android:targetActivity=".vapp.MusicVirtualAppActivity" android:label="@string/vapp_music_long" android:icon="@drawable/ic_virtual_music" android:banner="@drawable/banner_virtual_music" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="music" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -325,15 +358,15 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".ShortsLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="Shorts" android:icon="@drawable/ic_virtual_shorts" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".ShortsLauncherAlias" android:targetActivity=".vapp.ShortsVirtualAppActivity" android:label="Shorts" android:icon="@drawable/ic_virtual_shorts" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="shorts" />
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".VirtualAndroidLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="Cloud Phone" android:icon="@drawable/ic_virtual_android" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".VirtualAndroidLauncherAlias" android:targetActivity=".vapp.VirtualAndroidVirtualAppActivity" android:label="Cloud Phone" android:icon="@drawable/ic_virtual_android" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="virtual_android" />
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".HermesLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="@string/vapp_hermes_short" android:icon="@drawable/ic_virtual_hermes" android:banner="@drawable/banner_virtual_hermes" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".HermesLauncherAlias" android:targetActivity=".vapp.HermesVirtualAppActivity" android:label="@string/vapp_hermes_short" android:icon="@drawable/ic_virtual_hermes" android:banner="@drawable/banner_virtual_hermes" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="hermes" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -341,7 +374,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".AgentsLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="Antigravity" android:icon="@drawable/ic_virtual_agents" android:banner="@drawable/banner_virtual_hermes" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".AgentsLauncherAlias" android:targetActivity=".vapp.AgentsVirtualAppActivity" android:label="Antigravity" android:icon="@drawable/ic_virtual_agents" android:banner="@drawable/banner_virtual_hermes" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="agents" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -349,7 +382,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".IntegrationsLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="Plugins" android:icon="@drawable/ic_virtual_integrations" android:banner="@drawable/banner_virtual_settings" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".IntegrationsLauncherAlias" android:targetActivity=".vapp.IntegrationsVirtualAppActivity" android:label="Plugins" android:icon="@drawable/ic_virtual_integrations" android:banner="@drawable/banner_virtual_settings" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="integrations" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -357,7 +390,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".UpdatesLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="Updates" android:icon="@drawable/ic_virtual_updates" android:banner="@drawable/banner_virtual_settings" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".UpdatesLauncherAlias" android:targetActivity=".vapp.UpdatesVirtualAppActivity" android:label="Updates" android:icon="@drawable/ic_virtual_updates" android:banner="@drawable/banner_virtual_settings" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="updates" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -365,7 +398,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StoreLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="@string/vapp_store_long" android:icon="@drawable/ic_virtual_store" android:banner="@drawable/banner_virtual_settings" android:enabled="true" android:exported="true">
+        <activity-alias android:name=".StoreLauncherAlias" android:targetActivity=".vapp.StoreVirtualAppActivity" android:label="@string/vapp_store_long" android:icon="@drawable/ic_virtual_store" android:banner="@drawable/banner_virtual_settings" android:enabled="true" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="store" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -373,7 +406,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreamingLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="@string/vapp_streaming_hub_long" android:icon="@drawable/ic_virtual_cinema" android:banner="@drawable/banner_virtual_video" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreamingLauncherAlias" android:targetActivity=".vapp.MediaVirtualAppActivity" android:label="@string/vapp_streaming_hub_long" android:icon="@drawable/ic_virtual_cinema" android:banner="@drawable/banner_virtual_video" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="streaming_hub" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -381,7 +414,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".MessagingLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="@string/vapp_messaging_hub_long" android:icon="@drawable/ic_virtual_messaging" android:banner="@drawable/banner_virtual_hermes" android:enabled="true" android:exported="true">
+        <activity-alias android:name=".MessagingLauncherAlias" android:targetActivity=".vapp.MessagingHubVirtualAppActivity" android:label="@string/vapp_messaging_hub_long" android:icon="@drawable/ic_virtual_messaging" android:banner="@drawable/banner_virtual_hermes" android:enabled="true" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="messaging_hub" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -389,7 +422,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".GoogleHomeLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="@string/vapp_google_home_long" android:icon="@drawable/ic_virtual_google_home" android:banner="@drawable/banner_virtual_remote" android:enabled="true" android:exported="true">
+        <activity-alias android:name=".GoogleHomeLauncherAlias" android:targetActivity=".vapp.GoogleHomeVirtualAppActivity" android:label="@string/vapp_google_home_long" android:icon="@drawable/ic_virtual_google_home" android:banner="@drawable/banner_virtual_remote" android:enabled="true" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="google_home" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -397,7 +430,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name="de.faserf.virtualapps.alias.NexScoreAlias" android:targetActivity=".VirtualAppHostActivity" android:label="NexScore" android:icon="@drawable/ic_virtual_nexscore" android:banner="@drawable/banner_virtual_nexscore" android:enabled="true" android:exported="true">
+        <activity-alias android:name="de.faserf.virtualapps.alias.NexScoreAlias" android:targetActivity=".vapp.NexScoreVirtualAppActivity" android:label="NexScore" android:icon="@drawable/ic_virtual_nexscore" android:banner="@drawable/banner_virtual_nexscore" android:enabled="true" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="nexscore" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -405,7 +438,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name="de.faserf.virtualapps.alias.TransitAlias" android:targetActivity=".VirtualAppHostActivity" android:label="Transit" android:icon="@drawable/ic_virtual_integrations" android:banner="@drawable/banner_virtual_hermes" android:enabled="true" android:exported="true">
+        <activity-alias android:name="de.faserf.virtualapps.alias.TransitAlias" android:targetActivity=".vapp.TransitVirtualAppActivity" android:label="Transit" android:icon="@drawable/ic_virtual_transit" android:banner="@drawable/banner_virtual_hermes" android:enabled="true" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="transit" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -413,7 +446,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name="de.faserf.virtualapps.alias.SwitchCraftAlias" android:targetActivity=".VirtualAppHostActivity" android:label="SwitchCraft" android:icon="@drawable/ic_virtual_switchcraft" android:banner="@drawable/banner_virtual_hermes" android:enabled="false" android:exported="true">
+        <activity-alias android:name="de.faserf.virtualapps.alias.SwitchCraftAlias" android:targetActivity=".vapp.SwitchCraftVirtualAppActivity" android:label="SwitchCraft" android:icon="@drawable/ic_virtual_switchcraft" android:banner="@drawable/banner_virtual_hermes" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="switchcraft" />
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>

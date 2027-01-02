@@ -225,24 +225,19 @@ internal fun FaserfOverlayHost(
                     )
                 }
                 EcosystemOverlay.Music -> {
+                    val openMusicCastPicker: () -> Unit = { val p = app.flick.tv.media.MusicHandoffResumeHelper.exportLocalMusicPayload(ecosystem) ?: de.faserf.cast.handoff.UniversalHandoffPayload(kind = de.faserf.cast.handoff.HandoffContentKind.MUSIC_AUDIO, title = "Music Queue"); ecosystem.universalHandoff.openPicker(p, titleOverride = "Cast Music Queue") }
                     if (isTv || BuildConfig.TV_ONLY) {
                         de.faserf.mediahub.tv.MusicAudioTvScreen(
-                            controller = ecosystem.playbackController,
-                            onBackHome = dismissOverlay,
+                            controller = ecosystem.playbackController, onBackHome = dismissOverlay,
                             onOpenQrLogin = { openChildOverlay(EcosystemOverlay.QrSsoLogin, true) },
-                            configStore = ecosystem.configStore,
-                            initialAiMood = pendingMusicAiMood,
-                            onAiMoodConsumed = onMusicAiMoodConsumed,
+                            configStore = ecosystem.configStore, initialAiMood = pendingMusicAiMood,
+                            onAiMoodConsumed = onMusicAiMoodConsumed, onOpenCastPicker = openMusicCastPicker,
                         )
                     } else {
                         de.faserf.mediahub.phone.MusicPhoneScreen(
-                            controller = ecosystem.playbackController,
-                            tier = glassTier,
-                            configStore = ecosystem.configStore,
-                            isTv = isTv,
-                            onBack = dismissOverlay,
-                            onOpenSettings = { openChildOverlay(EcosystemOverlay.LauncherSettings(), true) },
-                    onConfigureSection = { sectionId -> openChildOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = sectionId), true) },
+                            controller = ecosystem.playbackController, tier = glassTier, configStore = ecosystem.configStore,
+                            isTv = isTv, onBack = dismissOverlay, onOpenSettings = { openChildOverlay(EcosystemOverlay.LauncherSettings(), true) },
+                            onConfigureSection = { sectionId -> openChildOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = sectionId), true) }, onOpenCastPicker = openMusicCastPicker,
                         )
                     }
                 }

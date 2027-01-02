@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Nfc
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.ScreenShare
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Speaker
@@ -184,6 +185,9 @@ fun UniversalHandoffSheetHost(
                                 fontSize = 12.sp,
                             )
                         }
+                        IconButton(onClick = { coordinator.refreshAllTargets() }) {
+                            Icon(Icons.Rounded.Refresh, contentDescription = "Refresh", tint = FaserfDarkColors.Text)
+                        }
                         IconButton(onClick = { coordinator.dismissPicker() }) {
                             Icon(Icons.Rounded.Close, contentDescription = "Close", tint = FaserfDarkColors.Text)
                         }
@@ -293,6 +297,20 @@ fun UniversalHandoffSheetHost(
                             Text("Play on ${selectedMultiRoom.size} rooms")
                         }
                     }
+
+                    UniversalHandoffManualEntry(
+                        onConnect = { rawHost ->
+                            val target = coordinator.registerManualHost(rawHost)
+                            if (target != null) {
+                                scope.launch {
+                                    val out = coordinator.handoff(target, active.payload)
+                                    onResultMessage(out.message)
+                                }
+                            } else {
+                                onResultMessage("Invalid host or IP")
+                            }
+                        },
+                    )
                     }
                 }
             }

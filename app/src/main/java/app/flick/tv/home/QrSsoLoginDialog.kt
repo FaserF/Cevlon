@@ -343,15 +343,40 @@ fun QrSsoLoginDialog(
 
 private fun safeHost(url: String): String = runCatching { URI(url).host.orEmpty() }.getOrDefault("")
 
-private fun rewriteOriginIfNeeded(url: String, publicOrigin: String): String {
+internal fun rewriteOriginIfNeeded(url: String, publicOrigin: String): String {
     val cleanPublic = publicOrigin.trimEnd('/')
     if (cleanPublic.isBlank()) return url
     return runCatching {
         val parsed = URI(url)
+        val scheme = parsed.scheme?.lowercase().orEmpty()
+        val host = parsed.host.orEmpty()
+        if (scheme == "https" && host.isNotBlank() && !isInternalOrLocalHost(host)) {
+            return@runCatching url
+        }
         val pathAndQuery = buildString {
             append(parsed.rawPath.orEmpty())
             parsed.rawQuery?.let { append('?').append(it) }
         }
         "$cleanPublic$pathAndQuery"
     }.getOrDefault(url)
+}
+
+private fun isInternalOrLocalHost(rawHost: String): Boolean {
+    val host = rawHost.trim().lowercase().trim('[', ']')
+    if (host.isBlank() || host == "localhost" || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".lan")) {
+        return true
+    }
+    if (!host.contains('.') && !host.contains(':')) return true
+    if (host == "::1" || host.startsWith("fe80:") || host.startsWith("fc") || host.startsWith("fd")) return true
+    val parts = host.split('.')
+    if (parts.size == 4 && parts.all { it.toIntOrNull() in 0..255 }) {
+        val a = parts[0].toInt()
+        val b = parts[1].toInt()
+        return a == 10 || a == 127 ||
+            (a == 192 && b == 168) ||
+            (a == 172 && b in 16..31) ||
+            (a == 100 && b in 64..127) ||
+            (a == 169 && b == 254)
+    }
+    return false
 }

@@ -133,6 +133,7 @@ fun MusicPhoneScreen(
     onBack: (() -> Unit)? = null,
     onOpenSettings: (() -> Unit)? = null,
     onConfigureSection: ((String) -> Unit)? = null,
+    onOpenCastPicker: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val ui by controller.uiState.collectAsStateWithLifecycle()
@@ -271,7 +272,7 @@ fun MusicPhoneScreen(
                     IconButton(modifier = Modifier.size(38.dp), onClick = { val next = !showQueueSheet; closeSidePanels(); showQueueSheet = next }) {
                         Icon(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.mediahub_queue), tint = if (showQueueSheet) musicAccent else MaterialTheme.colorScheme.onSurface)
                     }
-                    IconButton(modifier = Modifier.size(38.dp), onClick = { showCastPicker = true }) {
+                    IconButton(modifier = Modifier.size(38.dp), onClick = { if (onOpenCastPicker != null) onOpenCastPicker() else showCastPicker = true }) {
                         Icon(Icons.Rounded.Cast, stringResource(R.string.mediahub_cast_queue), tint = MaterialTheme.colorScheme.onSurface)
                     }
                 },
@@ -301,7 +302,7 @@ fun MusicPhoneScreen(
                     }
                 } else null,
             ) {
-                MusicCastBar(bridge = controller.castBridge, onOpenPicker = { showCastPicker = true })
+                MusicCastBar(bridge = controller.castBridge, onOpenPicker = { if (onOpenCastPicker != null) onOpenCastPicker() else showCastPicker = true })
                 val musicAvail = configStore?.let { FeatureAvailabilityResolver.forFeature(it.current, "music") }
                 if (musicAvail != null && !musicAvail.available) {
                     val activeLocale = LocalConfiguration.current.locales.get(0) ?: java.util.Locale.US
@@ -411,7 +412,7 @@ fun MusicPhoneScreen(
     if (hasSubScreen) {
         PredictiveLayerPeekContainer(backState.progress, backState.swipeEdge, Modifier.fillMaxSize(), rememberIsReducedMotion(), underneathContent = musicRoot) {
             when {
-                expandedPlayer -> ImmersivePlayerOverlay(controller, tier, { expandedPlayer = false }, { expandedPlayer = false; showCastPicker = true })
+                expandedPlayer -> ImmersivePlayerOverlay(controller, tier, { expandedPlayer = false }, { expandedPlayer = false; if (onOpenCastPicker != null) onOpenCastPicker() else showCastPicker = true })
                 activeArtist != null -> activeArtist?.let { artist ->
                     MusicArtistDetailView(
                         artist = artist, activeTrackId = ui.track?.id, onPlayTrack = { t, list -> controller.playTrack(t, list) },

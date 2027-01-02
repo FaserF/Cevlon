@@ -24,15 +24,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import app.flick.tv.cast.UniversalHandoffSheetHost
 import app.flick.tv.home.HermesDjHandler
 import app.flick.tv.phone.PhoneLauncherPrefsStore
 import app.flick.tv.phone.PhoneWorkspaceStore
 import app.flick.tv.ui.theme.FlickTheme
+import app.flick.tv.vapp.VirtualAppIdentityCatalog
 import de.faserf.common.DeviceModeHelper
 import de.faserf.common.FaserfLogger
 import de.faserf.ecosystem.platform.Android18PlatformCompat
 import de.faserf.feature.pixelai.LauncherAppFunctionsBridge
 import de.faserf.notify.android.VirtualAppNotificationRegistry
+import de.faserf.plugin.PluginAppIdentity
+import de.faserf.virtualapps.VirtualAppCategory
+import de.faserf.virtualapps.VirtualAppIdentity
+import de.faserf.virtualapps.VirtualAppIdentityPrefs
+import de.faserf.virtualapps.VirtualAppManifest
 import de.faserf.virtualapps.VirtualAppRegistry
 import de.faserf.virtualapps.VirtualAppSubAppInfoSheet
 import de.faserf.virtualapps.VirtualAppTaskLauncher
@@ -43,12 +50,14 @@ import kotlinx.coroutines.launch
  * Sub-App with a deduplicated Recents card, branded icon/title/accent color, `LocusId`,
  * process-death state restore, live `onNewIntent()` switching, and Sub-App Info sheet.
  */
-class VirtualAppHostActivity : FragmentActivity() {
+open class VirtualAppHostActivity : FragmentActivity() {
+    protected open val defaultSurfaceId: String? = null
     private var currentSurfaceId by mutableStateOf(VirtualAppRegistry.CORE_SETTINGS)
     private var currentSectionId by mutableStateOf<String?>(null)
     private var currentExtras by mutableStateOf<Bundle?>(null)
     private var launchNonce by mutableStateOf(0)
     private var showSubAppInfo by mutableStateOf(false)
+    private var ownIdentityEnabled by mutableStateOf(true)
     private var localOverlayStack by mutableStateOf<List<EcosystemOverlay>>(emptyList())
     private var systemBackObserver: AutoCloseable? = null
 
@@ -182,7 +191,7 @@ class VirtualAppHostActivity : FragmentActivity() {
                             },
                             onSelectTab = { tab ->
                                 startActivity(Intent(this, MainActivity::class.java).apply {
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
                                     putExtra("select_tab", tab.name)
                                 })
                                 finish()
@@ -238,30 +247,42 @@ class VirtualAppHostActivity : FragmentActivity() {
                                 localOverlayStack = localOverlayStack + target
                             },
                         )
+                        UniversalHandoffSheetHost(
+                            coordinator = ecosystem.universalHandoff,
+                            onResultMessage = toastMsg,
+                        )
                         if (showSubAppInfo) {
-                            val manifest = VirtualAppRegistry.findById(currentSurfaceId)
-                            if (manifest != null) {
-                                val enriched = AliasIconManager.manifestWithResources(manifest)
+                            val activeManifest = VirtualAppRegistry.findById(currentSurfaceId)
+                                ?: synthesizeUtilityManifest(currentSurfaceId)
+                            if (activeManifest != null) {
+                                val enriched = AliasIconManager.manifestWithResources(activeManifest)
                                 val aliasEnabled = AliasIconManager.isAliasEnabled(
                                     this@VirtualAppHostActivity,
-                                    manifest.id,
-                                    defaultValue = manifest.defaultAliasEnabled(isTv),
+                                    activeManifest.id,
+                                    defaultValue = activeManifest.defaultAliasEnabled(isTv),
                                 )
                                 VirtualAppSubAppInfoSheet(
                                     manifest = enriched,
                                     isTv = isTv,
                                     aliasEnabled = aliasEnabled,
                                     onToggleAlias = { enabled ->
-                                        AliasIconManager.setAliasEnabled(this@VirtualAppHostActivity, manifest.id, enabled)
-                                        toastMsg(if (enabled) "${manifest.title} shown in app drawer" else "${manifest.title} hidden from app drawer")
+                                        AliasIconManager.setAliasEnabled(this@VirtualAppHostActivity, activeManifest.id, enabled)
+                                        toastMsg(if (enabled) "${activeManifest.title} shown in app drawer" else "${activeManifest.title} hidden from app drawer")
+                                    },
+                                    ownIdentityEnabled = ownIdentityEnabled,
+                                    onToggleOwnIdentity = { enabled ->
+                                        VirtualAppIdentityPrefs.setOwnIdentityEnabled(this@VirtualAppHostActivity, activeManifest.id, enabled)
+                                        ownIdentityEnabled = enabled
+                                        applyTaskDescription(currentSurfaceId)
+                                        toastMsg(if (enabled) "${activeManifest.title} uses own Recents identity" else "${activeManifest.title} grouped under Cevlon in Recents")
                                     },
                                     onPinShortcut = {
                                         val ok = AliasIconManager.shortcutBridge(this@VirtualAppHostActivity).requestPinShortcut(enriched)
-                                        toastMsg(if (ok) "Pinned ${manifest.title}" else "Pinned shortcuts not supported")
+                                        toastMsg(if (ok) "Pinned ${activeManifest.title}" else "Pinned shortcuts not supported")
                                     },
                                     onClearCache = {
-                                        VirtualAppNotificationRegistry.clearBadge(manifest.id)
-                                        toastMsg("Cleared state for ${manifest.title}")
+                                        VirtualAppNotificationRegistry.clearBadge(activeManifest.id)
+                                        toastMsg("Cleared state for ${activeManifest.title}")
                                     },
                                     onDismiss = { showSubAppInfo = false },
                                 )
@@ -271,6 +292,20 @@ class VirtualAppHostActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val eco = (application as FlickApplication).ecosystem
+        eco.onVirtualAppForegroundChanged(true)
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { eco.resumeLanDiscovery() }
+        }
+    }
+
+    override fun onStop() {
+        (application as FlickApplication).ecosystem.onVirtualAppForegroundChanged(false)
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -299,7 +334,7 @@ class VirtualAppHostActivity : FragmentActivity() {
         val tab = resolveTvFusedSurfaceTab(surfaceId, sectionId) ?: return false
         startActivity(
             Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
                 .putExtra("select_tab", tab.name),
         )
         finish()
@@ -313,12 +348,20 @@ class VirtualAppHostActivity : FragmentActivity() {
     }
 
     private fun applyActiveSurface(surfaceId: String, sectionId: String?, extras: Bundle?) {
-        val canonicalId = VirtualAppRegistry.findById(surfaceId)?.id ?: surfaceId
+        val canonicalId = VirtualAppIdentityCatalog.resolve(surfaceId)?.canonicalId
+            ?: VirtualAppRegistry.findById(surfaceId)?.id
+            ?: surfaceId
         currentSurfaceId = surfaceId
         currentSectionId = sectionId
         currentExtras = extras
         localOverlayStack = emptyList()
         launchNonce += 1
+        val eco = (application as FlickApplication).ecosystem
+        val globalEnabled = eco.configStore.current.virtualAppStandaloneIdentitiesEnabled
+        val defaultEnabled = resolvePluginIdentity(eco, surfaceId)?.enabled
+            ?: VirtualAppRegistry.findById(surfaceId)?.resolvedIdentity()?.enabledByDefault
+            ?: true
+        ownIdentityEnabled = VirtualAppIdentityPrefs.isOwnIdentityEnabled(this, canonicalId, globalEnabled, defaultEnabled)
         LauncherAppFunctionsBridge.setLocusContext(this, "locus:vapp_$canonicalId")
         VirtualAppNotificationRegistry.clearBadge(canonicalId)
         if (!BuildConfig.TV_ONLY && !DeviceModeHelper.isTvHardware(this)) {
@@ -339,23 +382,73 @@ class VirtualAppHostActivity : FragmentActivity() {
             }.getOrNull()
         }
         if (!fromMeta.isNullOrBlank()) return fromMeta.trim().lowercase()
-        return VirtualAppRegistry.CORE_SETTINGS
+        return defaultSurfaceId?.takeIf { it.isNotBlank() } ?: VirtualAppRegistry.CORE_SETTINGS
+    }
+
+    private fun resolvePluginIdentity(eco: FaserfEcosystemHost, rawId: String): PluginAppIdentity? {
+        val key = rawId.trim().lowercase()
+        return runCatching {
+            val reg = eco.pluginStoreController.registry
+            val store = eco.pluginStoreController.configStore
+            reg.activePlugins(store, null).firstNotNullOfOrNull { plugin ->
+                val facet = plugin.virtualAppFacet()
+                if (facet != null && facet.appId.equals(key, ignoreCase = true)) facet.identity else null
+            }
+        }.getOrNull()
+    }
+
+    private fun synthesizeUtilityManifest(rawId: String): VirtualAppManifest? {
+        val entry = VirtualAppIdentityCatalog.resolve(rawId) ?: return null
+        return VirtualAppManifest(
+            id = entry.canonicalId,
+            virtualPackage = "de.faserf.virtual.${entry.canonicalId}",
+            title = entry.label,
+            subtitle = "Built-in Cevlon utility surface",
+            category = VirtualAppCategory.PLUGIN,
+            iconKey = entry.canonicalId,
+            iconRes = entry.iconRes,
+            bannerRes = entry.bannerRes,
+            aliasClassName = entry.activityClass.name,
+            accentColorArgb = entry.accentColorArgb,
+            identity = VirtualAppIdentity(
+                recentsLabel = entry.label,
+                iconKey = entry.canonicalId,
+                accentColorArgb = entry.accentColorArgb,
+                taskAffinitySuffix = entry.canonicalId,
+                notificationChannelId = "vapp_${entry.canonicalId}",
+            ),
+        )
     }
 
     private fun applyTaskDescription(rawId: String) {
+        val eco = (application as FlickApplication).ecosystem
+        val catalogEntry = VirtualAppIdentityCatalog.resolve(rawId)
         val manifest = VirtualAppRegistry.findById(rawId)
-        val label = when (rawId.lowercase()) {
-            "pc-remote", "pc_remote", "pcremote", "windows-remote", "windows_remote" -> "PC Remote"
-            "notification_blocker", "notif_blocker" -> "Notification Blocker"
-            "private_dns", "privatedns", "dns" -> "Private DNS"
-            "issue_reporter", "diagnostics" -> "Issue Reporter"
-            "nexscore" -> "NexScore"
-            "switchcraft" -> "SwitchCraft"
-            "transit", "dbf", "dbf_transit", "dbf-transit", "bahnvorhersage" -> "Transit"
-            else -> manifest?.title ?: getString(R.string.app_name)
+        val pluginIdentity = resolvePluginIdentity(eco, rawId)
+        val canonicalId = catalogEntry?.canonicalId ?: manifest?.id ?: rawId.trim().lowercase()
+        val globalEnabled = eco.configStore.current.virtualAppStandaloneIdentitiesEnabled
+        val defaultEnabled = pluginIdentity?.enabled ?: manifest?.resolvedIdentity()?.enabledByDefault ?: true
+        val useOwn = VirtualAppIdentityPrefs.isOwnIdentityEnabled(this, canonicalId, globalEnabled, defaultEnabled)
+        ownIdentityEnabled = useOwn
+        val label: String
+        val iconRes: Int
+        val accentColor: Int
+        if (!useOwn) {
+            label = getString(R.string.app_name)
+            iconRes = R.mipmap.ic_launcher
+            accentColor = 0xFF0F172A.toInt()
+        } else {
+            label = pluginIdentity?.recentsLabel?.takeIf { it.isNotBlank() }
+                ?: catalogEntry?.label
+                ?: manifest?.resolvedIdentity()?.recentsLabel
+                ?: manifest?.title
+                ?: getString(R.string.app_name)
+            iconRes = catalogEntry?.iconRes ?: AliasIconManager.iconResFor(rawId)
+            accentColor = pluginIdentity?.accentColorArgb
+                ?: catalogEntry?.accentColorArgb
+                ?: manifest?.resolvedIdentity()?.accentColorArgb
+                ?: 0xFF0F172A.toInt()
         }
-        val iconRes = AliasIconManager.iconResFor(rawId)
-        val accentColor = manifest?.accentColorArgb ?: 0xFF0F172A.toInt()
         runCatching {
             setTaskDescription(VirtualAppTaskLauncher.buildTaskDescription(this, label, iconRes, accentColor))
         }.onFailure { FaserfLogger.d("VirtualAppHost", "TaskDescription update skipped: ${it.message}") }
@@ -380,13 +473,24 @@ class VirtualAppHostActivity : FragmentActivity() {
             sectionId: String? = null,
             extras: Bundle? = null,
             preferFreeform: Boolean = false,
-        ): Boolean = VirtualAppTaskLauncher.launch(
-            context = context,
-            hostActivityClass = VirtualAppHostActivity::class.java,
-            surfaceId = surfaceId,
-            sectionId = sectionId,
-            extras = extras,
-            preferFreeform = preferFreeform,
-        )
+        ): Boolean {
+            val canonicalId = VirtualAppIdentityCatalog.resolve(surfaceId)?.canonicalId
+                ?: VirtualAppRegistry.findById(surfaceId)?.id
+                ?: surfaceId.trim().lowercase()
+            val globalEnabled = (context.applicationContext as? FlickApplication)
+                ?.ecosystem?.configStore?.current?.virtualAppStandaloneIdentitiesEnabled ?: true
+            val defaultEnabled = VirtualAppRegistry.findById(canonicalId)?.resolvedIdentity()?.enabledByDefault ?: true
+            val useOwnIdentity = VirtualAppIdentityPrefs.isOwnIdentityEnabled(context, canonicalId, globalEnabled, defaultEnabled)
+            return VirtualAppTaskLauncher.launch(
+                context = context,
+                hostActivityClass = VirtualAppHostActivity::class.java,
+                surfaceId = surfaceId,
+                sectionId = sectionId,
+                extras = extras,
+                preferFreeform = preferFreeform,
+                identityHostResolver = VirtualAppIdentityCatalog::activityClassFor,
+                useOwnIdentity = useOwnIdentity,
+            )
+        }
     }
 }
